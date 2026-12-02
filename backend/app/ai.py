@@ -27,6 +27,8 @@ from pydantic import BaseModel, ValidationError, create_model
 logger = logging.getLogger(__name__)
 
 OPENAI_URL = 'https://api.openai.com/v1/responses'
+# Bump when a prompt or a schema changes, and re-run the S13 eval. Stored in each job's usage; S13's cards were 1.
+PROMPT_VERSION = 2
 TIMEOUT_SECONDS = 120  # well inside the worker's 5-minute lease, so a live worker never loses its job mid-call
 
 # USD per 1M tokens, from the feasibility harness's llm.py.
@@ -90,7 +92,7 @@ def card_model(category_paths: tuple[str, ...]) -> type[BaseModel]:
 KINDS = ('novel or book', 'manga or comic volume', 'art book or guide', 'box set or slipcase set',
          'video game', 'movie or TV disc set', 'amiibo or figure', 'trading card or card product',
          'board game or puzzle', 'toy or building set', 'wall art or decor', 'electronics or accessory',
-         'other')
+         'kitchen appliance', 'kitchenware', 'furniture', 'other')
 
 
 class FoundItem(BaseModel):
@@ -122,10 +124,13 @@ Propose the card that gets saved for it. The owner confirms or edits it, so be a
 - category: the one category from the list below the owner would most likely browse this under.
 - name: the name as it should appear in the collection, specific enough to tell it apart from similar things
   (e.g. "New Nintendo 3DS XL - Hyrule Edition", not "Nintendo 3DS").
-- brand_or_maker, franchise_or_series, edition_or_model, platform_or_format (console, 4K UHD / Blu-ray / DVD,
-  steelbook...): null when not applicable or not visible.
-- attributes: the few extra fields worth keeping for this kind of thing (color, size, material, scent, set number,
-  disc count, player count...). Only what you can see or are confident about.
+- brand_or_maker, franchise_or_series, edition_or_model: null when not applicable or not visible. A building set's
+  number is not an edition: give it as the "set number" attribute.
+- platform_or_format: the console or media format, written exactly as in the lists below, with no other words. If it
+  has one that is not listed, only its short name. null when not applicable or you cannot tell which. A steelbook or
+  slipcover is not a format: give it as the "packaging" attribute.{choices}
+- attributes: the few extra fields worth keeping for this kind of thing (color, size, material, scent, "set number"
+  for building sets, disc count, player count...). Only what you can see or are confident about.
 - condition: sealed / new in box only if packaging is visibly unopened (shrink wrap, seals); otherwise opened or
   cannot tell.
 - bundle_contents: if it is a bundle, box set or kit, what it includes; else empty.
@@ -149,7 +154,8 @@ confirm them in one pass.
 - text_read_on_item: quote the words you can really read on the item. If you cannot read it, say so.
 - Only identify what is visible or what the visible text or art makes certain. Do not guess titles from a color or
   shape. If you can see something but cannot identify it, count it in visible_but_unidentifiable instead of inventing.
-- Include partly hidden items if enough is visible to identify them. Ignore furniture, cables, bags and background.
+- Include partly hidden items if enough is visible to identify them. Ignore the shelves and furniture the things sit
+  on, cables, bags and background.
 - confidence is about the exact identification, not the general type.
 - position: where it is in the photo (shelf, left/middle/right) so the owner can find it.
 """ + INJECTION_RULE
@@ -164,6 +170,7 @@ class Categories:
     ids: dict[str, str]        # "Parent > Child" -> category id
     card: type[BaseModel]
     system: str
+    choices: str = ''          # the platform and format spellings, as the system prompt lists them
 
     @classmethod
     def from_rows(cls, rows: list[dict]) -> 'Categories':
@@ -178,8 +185,23 @@ class Categories:
         if not leaves:
             raise RuntimeError('No built-in categories found')
         listing = '\n'.join(f'- {p}: {" ".join((r.get("description") or "").split())}'.rstrip(': ') for p, r in leaves)
+        choices = pick_lists([r for _, r in sorted((path(r), r) for r in rows)])
         return cls(ids={p: r['id'] for p, r in leaves}, card=card_model(tuple(p for p, _ in leaves)),
-                   system=SINGLE_SYSTEM.format(rule=INJECTION_RULE, categories=listing))
+                   system=SINGLE_SYSTEM.format(rule=INJECTION_RULE, categories=listing, choices=choices),
+                   choices=choices)
+
+
+def pick_lists(rows: list[dict]) -> str:
+    """The platform and format options of every built-in category, each listed once ("Other" is not a spelling to
+    write). `rows` come in a fixed order, so the prompt is the same text from run to run."""
+    lines = ''
+    for key, label in (('platform', 'Platforms'), ('format', 'Formats')):
+        options = dict.fromkeys(o for r in rows for f in r.get('field_template') or []
+                                if f.get('key') == key and f.get('type') == 'choice'
+                                for o in f.get('options') or [] if o != 'Other')
+        if options:
+            lines += f'\n  {label}: {"; ".join(options)}.'
+    return lines
 
 
 # --- the call -------------------------------------------------------------------------------------------------
@@ -230,7 +252,7 @@ def usage_record(model: str, body: dict, latency_ms: int) -> dict:
     reasoning = int((u.get('output_tokens_details') or {}).get('reasoning_tokens') or 0)
     return {'model': model, 'input_tokens': inp, 'cached_tokens': cached, 'output_tokens': out,
             'reasoning_tokens': reasoning, 'cost_usd': round(cost_usd(model, inp, cached, out), 6),
-            'latency_ms': latency_ms}
+            'latency_ms': latency_ms, 'prompt_version': PROMPT_VERSION}
 
 
 def read_response(body: dict, schema: type[BaseModel]) -> BaseModel:

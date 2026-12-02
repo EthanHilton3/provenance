@@ -80,6 +80,10 @@ Work:
   field plus an other detail, in unit tests; a building-set card fills Set number; a fake shelf photo with a toaster
   files it under Kitchen › Appliances; the single prompt names the options; backend and frontend suites pass.
 
+*2026-12-02: F1 built ([record](../progress/f1-picklists.md)). Beyond the above: alternate spellings (4K Ultra HD,
+PlayStation 2), and joined values ("4K UHD / Blu-ray") choose nothing; "longest wins" applies only to a match inside
+another.*
+
 ### F2: shared works from cleaned titles (fix 2), about 1 h, Sonnet
 
 Causes found:
@@ -106,6 +110,28 @@ Work:
 - Done when: the 5 S13 search strings give clean titles in backend tests (taken from the S13 record, no real data in
   the repo); a fake game card shares a work titled without its console; a catalog pick is unchanged; `/code-review
   high` (shared catalog).
+
+*2026-12-02, Ethan: F2 takes the cleaned title (default 4). F2 also fixes `norm_format()` in
+`backend/app/embeddings.py`, which rewrites a shared format by substring: HD DVD is saved as DVD, Game Boy Color as
+Game Boy, Sega CD as CD, Mass market as Paperback (older than F1; found 2026-12-02). A listed option must come out
+unchanged, with a test over every platform and format option. Protect titles where "Collection" is part of a game's name.*
+
+*2026-12-02: F2 built ([record](../progress/f2-work-titles.md)). The shared title uses its own cleaner (`work_title()`),
+which peels words off the end only: `loosen()` removes them anywhere and would have shared "Mario Kart 8" for "Mario Kart
+8 Deluxe". The card's line comes from a dry call (`POST /api/releases/work-title`).*
+
+### F6: two formats on one disc, about 2 h, Opus (after F2, before F3 and D1)
+
+*Added 2026-12-02: Ethan wants a disc markable as both 4K UHD and Blu-ray, or Blu-ray and DVD.*
+
+- Add the options "4K UHD + Blu-ray" and "Blu-ray + DVD" to Movies & TV › Discs in `supabase/category_tree.json`.
+- Database: a **new** migration. `scripts/build_category_migration.py` writes into `20261125000000_category_redesign.sql`,
+  which the cloud has already run, so the script and its DB tests need to change first.
+- Server: `norm_format()` keeps a combo (after F2's fix). `upc.py` takes only the first format in a store listing.
+- Page: `optionFor()` reads "4K UHD + Blu-ray" as the combo while "or" and "/" still ask; Discs then has 7 formats, past
+  `MAX_CHOICES` (6), so keep the one-tap Format question.
+- Prompt: the new spellings, `PROMPT_VERSION` 3. F3 runs after this.
+- Cloud push: a later Cloud/ops step or D2, after a dry run and Ethan's yes.
 
 ### F3: eval, the new prompt and 1,024 px (fixes 1 and 7 checked, fix 6 tried), about 0.5 h, Sonnet
 
@@ -199,6 +225,15 @@ F2: shared works from cleaned titles (S13 fix 2)
 Build session. Branch f2-work-titles from main (after F1 merges). Sonnet.
 Build docs/S13_FIXES_PLAN.md F2 (read sections 1, 3 "F2" and 4 only), with CLAUDE.md and PROGRESS.md.
 Touches the shared catalog: no migration, nothing pushed to the cloud.
+Stop after the Definition of done in CLAUDE.md G (/code-review high); propose the commits and wait.
+```
+
+F6 (after F2 merges, before F3):
+```
+F6: two formats on one disc (4K UHD + Blu-ray, Blu-ray + DVD)
+Build session. Branch f6-combo-formats from main (after F2 merges). Opus.
+Build docs/S13_FIXES_PLAN.md F6 (read sections 1, 3 "F6" and 4 only), with CLAUDE.md, PROGRESS.md and DESIGN.md "Data model (ERD)".
+New migration (never edit one); local only, no paid runs, no cloud push.
 Stop after the Definition of done in CLAUDE.md G (/code-review high); propose the commits and wait.
 ```
 

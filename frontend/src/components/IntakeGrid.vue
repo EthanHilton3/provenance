@@ -103,7 +103,7 @@ import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'
 import { api } from '../lib/backend'
 import { categories, categoryFields, categoryPath, cleanDraft, loadCategories } from '../lib/categories'
-import { categoryIdForKind, clearFlags, confirmItem, foundToDraft, itemErrors, readyRows } from '../lib/intake'
+import { categoryIdForKind, clearFlags, confirmItem, foundToDraft, itemErrors, noteFor, readyRows } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
 import { emptyDraft } from '../lib/item'
 
@@ -144,11 +144,7 @@ watch([rows, occasionId], () => {
   if (ready.value) saveDraft(props.job.id, { kind: 'group', rows: rows.value, occasionId: occasionId.value })
 }, { deep: true })
 
-const SHORT = { name: 'Check title', sealed: 'Sealed is a guess' }
-function notesFor(r) {
-  return [...new Set(Object.keys(r.flags).map((k) => SHORT[k]
-    || (/volume/.test(k) ? 'Check volumes' : k.startsWith('attributes.') ? 'Check edition' : 'Check')))]
-}
+const notesFor = (r) => [...new Set(Object.keys(r.flags).map(noteFor))]
 
 async function onRow(r, next) {
   const before = r.draft

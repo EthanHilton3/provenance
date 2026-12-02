@@ -95,6 +95,13 @@ test('a game gets its platform; a format the category has no field for is left a
   assert.equal(categoryForKind(null, CATS), '')
 })
 
+test('a release format that only holds an option is not cut down to it', () => {
+  for (const format of ['Blu-ray steelbook', '4K UHD / Blu-ray']) {
+    const { draft } = lookupToDraft({ ...LOTR, release: { ...LOTR.release, format } }, DISCS)
+    assert.equal(draft.attributes.format, format)
+  }
+})
+
 test('a release that states its own edition and format is used as is', () => {
   const verified = { ...LOTR, release: { ...LOTR.release, edition: 'Extended', format: 'Blu-ray' } }
   const { draft, flags } = lookupToDraft(verified, DISCS)

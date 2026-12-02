@@ -54,11 +54,14 @@ def add_usage(total: dict | None, call: dict | None) -> dict | None:
     out['cost_usd'] = round(out.get('cost_usd', 0) + call.get('cost_usd', 0), 6)
     out['calls'] = out.get('calls', 0) + 1
     out['model'] = call['model']
+    if 'prompt_version' in call:
+        out['prompt_version'] = call['prompt_version']
     return out
 
 
 async def load_categories(db: Rest) -> Categories:
-    rows = await db.select('categories', {'select': 'id,name,parent_id,description', 'owner_id': 'is.null'})
+    rows = await db.select('categories', {'select': 'id,name,parent_id,description,field_template',
+                                          'owner_id': 'is.null'})
     return Categories.from_rows(rows)
 
 

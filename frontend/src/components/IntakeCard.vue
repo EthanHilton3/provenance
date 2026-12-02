@@ -30,7 +30,7 @@
       </template>
 
       <CatalogMatch v-if="ready && shareable(kind) && !already" :key="kind" v-model="catalog" :query="query" :kind="kind"
-        allow-share />
+        :name="draft.name" allow-share />
 
       <DuplicatePrompt v-if="similar" :similar="similar" :busy="busy" @use="useExisting" @different="notMine"
         @cancel="similar = null" />
@@ -126,7 +126,10 @@ const onAnswer = (key, value) => onDraft(answer(draft.value, key, value))
 
 const kind = computed(() => (draft.value ? catalogKind(draft.value.category_id, categories.byId, card.value) : null))
 const query = ref({})
-watch(kind, (k) => { query.value = catalogQuery({ card: card.value, draft: draft.value, kind: k, barcode: props.job.barcode }) })
+// Rebuilt when the category changes, and for a game when the name does (it has no search box).
+watch([kind, () => (kind.value === 'game' ? draft.value?.name : null)], ([k]) => {
+  query.value = catalogQuery({ card: card.value, draft: draft.value, kind: k, barcode: props.job.barcode })
+})
 const catalog = ref(null)       // {choice, share, query, result} from CatalogMatch
 const similar = ref(null)
 const declined = ref([])

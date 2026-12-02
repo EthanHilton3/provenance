@@ -2,9 +2,10 @@
 
 It answers with canned proposals that pass the real schemas, chosen from the photo's average colour so a walk is
 repeatable:
-* single mode: mostly red -> a Switch game (sure); mostly green -> a film on disc (unsure, asks "4K or Blu-ray?",
-  can't tell if sealed); mostly blue or anything else -> a mug (low confidence).
-* group mode: always the same shelf of six items, two of them unidentifiable.
+* single mode: mostly red -> a Switch game (sure, its platform in too many words and on the end of its search
+  text); mostly green -> a film on disc (unsure, asks "4K or Blu-ray?", can't tell if sealed, its format not one of the choices); mostly blue or anything
+  else -> a mug (low confidence).
+* group mode: always the same shelf of seven items (one a toaster), two more of them unidentifiable.
 * a nearly black photo -> an AI error, so the retry and failed states can be seen (3 attempts, then failed).
 
 Never used unless --fake is passed, and the worker refuses --fake against anything but a local Supabase.
@@ -15,15 +16,18 @@ import io
 from PIL import Image, ImageStat
 from pydantic import BaseModel
 
-from .ai import AIError, ModeConfig, Scene
+from .ai import PROMPT_VERSION, AIError, ModeConfig, Scene
 
 GAME = {'item_count': 1, 'category': 'Video Games > Games', 'name': 'The Legend of Zelda: Tears of the Kingdom',
         'brand_or_maker': 'Nintendo', 'franchise_or_series': 'The Legend of Zelda', 'edition_or_model': None,
-        'platform_or_format': 'Switch', 'attributes': [{'key': 'Region', 'value': 'US'}], 'condition': 'opened / used',
-        'bundle_contents': [], 'catalog': 'igdb_game', 'catalog_query': 'Tears of the Kingdom', 'confidence': 'high',
+        'platform_or_format': 'Nintendo Switch game card', 'attributes': [{'key': 'Region', 'value': 'US'}],
+        'condition': 'opened / used',
+        'bundle_contents': [], 'catalog': 'igdb_game',
+        'catalog_query': 'The Legend of Zelda: Tears of the Kingdom Nintendo Switch', 'confidence': 'high',
         'ask_user': None}
 DISC = {'item_count': 1, 'category': 'Movies & TV > Discs', 'name': 'Spirited Away', 'brand_or_maker': 'GKIDS',
-        'franchise_or_series': 'Studio Ghibli', 'edition_or_model': None, 'platform_or_format': None,
+        'franchise_or_series': 'Studio Ghibli', 'edition_or_model': None,
+        'platform_or_format': '4K UHD or Blu-ray; not visible',
         'attributes': [{'key': 'disc count', 'value': '2'}, {'key': 'packaging', 'value': 'steelbook'}],
         'condition': 'cannot tell', 'bundle_contents': [], 'catalog': 'tmdb_movie', 'catalog_query': 'Spirited Away',
         'confidence': 'medium', 'ask_user': 'Is this the 4K UHD or the Blu-ray release?'}
@@ -55,6 +59,7 @@ SHELF = {
                series='Super Mario', edition='Switch'),
         _found('Link amiibo', 'amiibo or figure', 'medium', 'bottom shelf, right', maker='Nintendo',
                series='The Legend of Zelda', text='amiibo'),
+        _found('Two-slice toaster', 'kitchen appliance', 'high', 'bottom shelf, middle', sealed=False, text='TOASTER'),
     ],
     'visible_but_unidentifiable': 2,
     'notes': 'Fake model: a canned shelf.',
@@ -75,7 +80,7 @@ class FakeAIClient:
 
     async def parse(self, cfg: ModeConfig, system: str, content: list[dict], schema: type[BaseModel]):
         usage = {'model': f'fake-{cfg.model}', 'input_tokens': 0, 'cached_tokens': 0, 'output_tokens': 0,
-                 'reasoning_tokens': 0, 'cost_usd': 0.0, 'latency_ms': 0}
+                 'reasoning_tokens': 0, 'cost_usd': 0.0, 'latency_ms': 0, 'prompt_version': PROMPT_VERSION}
         r, g, b = _photo_colour(content)
         if max(r, g, b) < 24:
             raise AIError('The fake AI was told to fail (an all-black photo)', usage)

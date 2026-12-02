@@ -186,6 +186,8 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
       request('POST', '/catalog/search', { title, kind, ...(year ? { year } : {}), ...(isbn ? { isbn } : {}) }),
     /** A shared release from approved catalog facts. {status: created | existing | similar | unavailable, release, similar}. */
     createRelease: (body) => request('POST', '/releases', body),
+    /** The title a new shared work would take: {title}, null when no work would be made. */
+    workTitle: (title, kind) => request('POST', '/releases/work-title', { title, kind }),
     /** Links a release that has no work yet. {linked, work}: a release that has one keeps it. */
     linkReleaseWork: (releaseId, ref) => request('POST', `/releases/${enc(releaseId)}/work`, { ref }),
     /** 409 if already saved (another tab, a double tap): the error body's detail.job lists what was saved. */

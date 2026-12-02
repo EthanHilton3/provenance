@@ -333,6 +333,9 @@ state, deleting the demo's intake jobs in the wipe, and the storage sweep of the
   the migrations are pushed, which needs Ethan's explicit yes, `--remote`, and a dry run first. Then `--dry-run` against
   the cloud, the seed with the real UPCitemdb (about 12 of the day's 90 lookups, once) and real embeddings, and the
   smoke test. Confirm before any cloud write; the script prints the target host and asks.
+- **Before the cloud import (D2, added with F2):** count the cloud's shared works, read-only
+  (`select count(*) from public.works;` in the SQL editor). Anything there was shared before F1 and F2: look at it
+  before importing, since there is no merge tool.
 
 ### Cost
 

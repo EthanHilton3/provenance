@@ -50,12 +50,17 @@ export function isbnOf(...values) {
   return null
 }
 
+/** Whether the owner changed the name the AI gave. */
+const renamed = (card, draft) => Boolean(card?.name) && String(draft.name ?? '').trim() !== card.name.trim()
+
 /**
  * What to search for. The AI's card has a clean search title (`catalog_query`, sometimes with the year in brackets,
  * which is split off as a hint); without one, the item's name. An ISBN comes from the item's ISBN field or a barcode.
+ * A game has no search box, so a name the owner corrected replaces the AI's search text.
  */
 export function catalogQuery({ card = null, draft = {}, kind = null, barcode = null, title = null } = {}) {
-  const raw = title ?? (card?.catalog_query && card?.catalog !== 'none' ? card.catalog_query : draft.name)
+  const useCard = card?.catalog_query && card?.catalog !== 'none' && !(kind === 'game' && renamed(card, draft))
+  const raw = title ?? (useCard ? card.catalog_query : draft.name)
   const { title: clean, year } = splitYear(raw)
   return { title: clean, kind, year, isbn: kind === 'book' ? isbnOf(draft.attributes?.isbn, barcode) : null }
 }
@@ -66,6 +71,9 @@ export function workKind(kind) {
 }
 
 const blank = (v) => v === undefined || v === null || String(v).trim() === ''
+
+/** The title a new work is asked for; the server cleans it before sharing (POST /api/releases/work-title shows how). */
+export const newWorkTitle = (query, name) => String(query?.title || name || '').trim()
 
 /**
  * POST /api/releases: the release from the approved draft, and its work: the catalog entry the owner picked, or
@@ -81,7 +89,7 @@ export function releaseBody(draft, { choice = null, query = {}, kind = null, bar
     .filter((v, i, all) => v && all.findIndex((w) => w?.toLowerCase() === v.toLowerCase()) === i).join(', ') || null
   const work = choice && choice !== 'none'
     ? { ref: choice }
-    : { new: { title: (query.title || draft.name || '').trim(), year: query.year || null, kind: workKind(kind) } }
+    : { new: { title: newWorkTitle(query, draft.name), year: query.year || null, kind: workKind(kind) } }
   return {
     title: draft.name.trim(),
     format: format === null ? null : String(format),
@@ -96,6 +104,12 @@ export function releaseBody(draft, { choice = null, query = {}, kind = null, bar
 export function needsChoice({ share, kind, choice, result }) {
   if (!share || !searchable(kind) || choice) return false
   return result?.status === 'ok' && (result.candidates?.length ?? 0) > 0
+}
+
+/** Whether saving now would share a new work rather than a catalog entry (as releaseBody and needsChoice decide). */
+export function makesNewWork({ kind, choice, result, loading = false }) {
+  if (choice === 'none' || !searchable(kind)) return true
+  return !choice && !loading && !needsChoice({ share: true, kind, choice, result })
 }
 
 /**

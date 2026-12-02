@@ -49,7 +49,7 @@ About five minutes: a batch of single photos, one shelf photo, the follow-up que
 3. Backend: `cd backend && ../.venv/Scripts/python -m uvicorn app.main:app --port 8001`.
 4. Worker, fake model: `cd backend && ../.venv/Scripts/python -m app.worker --fake`. It refuses to start unless Supabase is local. For the real model, leave out `--fake` (it needs `OPENAI_API_KEY`; about $0.0003 a single photo with Luna, about $0.03 a shelf with Sol).
 5. Frontend: `cd frontend && npm run dev`, open http://localhost:5174.
-6. Photos. The fake model answers by the photo's main colour: **red** = a Switch game (sure), **green** = a film on disc (unsure, asks "4K UHD or Blu-ray?"), **blue** = a mug (low confidence), **nearly black** = the AI fails (3 tries, about 90 seconds). In "Many items" mode any photo gives the same six-item shelf. Any plain coloured JPEG, PNG or HEIC works.
+6. Photos. The fake model answers by the photo's main colour: **red** = a Switch game (sure), **green** = a film on disc (unsure, asks "4K UHD or Blu-ray?"), **blue** = a mug (low confidence), **nearly black** = the AI fails (3 tries, about 90 seconds). In "Many items" mode any photo gives the same seven-item shelf. Any plain coloured JPEG, PNG or HEIC works.
 
 ## Steps
 
@@ -59,7 +59,7 @@ About five minutes: a batch of single photos, one shelf photo, the follow-up que
 4. **Two tabs.** Open the same mug card in a second tab, Save there, then Save in the first: "Already saved" with a link to the one item. Nothing is duplicated.
 5. **Follow-ups and leaving.** On the film, the AI asks "4K UHD or Blu-ray?" and under it are one-tap Sealed and Format answers. Tap Opened and Blu-ray, go back to Photos, open the card again: the answers are still there (kept on this device until you save or discard). Save.
 6. **Failed photo.** The black photo ends "Gave up after 3 tries" with Try again, Add by hand and Discard. Add by hand opens a blank card with the photo; name it, pick a category, Save.
-7. **Shelf.** Switch to "Many items", upload one photo, Review. Six rows, each with a category from what kind of thing it is (manga → Books › Manga, game → Video Games › Games…), "Check volumes", "Check edition" and "Check title" marks, and one-tap Sealed answers. "The AI also saw 2 things it couldn't identify".
+7. **Shelf.** Switch to "Many items", upload one photo, Review. Seven rows, each with a category from what kind of thing it is (manga → Books › Manga, game → Video Games › Games…), "Check volumes", "Check edition" and "Check title" marks, and one-tap Sealed answers. "The AI also saw 2 things it couldn't identify".
    - The box set row says "Pick a category" and is left out until you choose one: tap it, search `video game`, pick Games.
    - Untick the amiibo. Open Trigun: Volumes says "vols 1 and 2"; correct it. Add an item the AI missed: a cologne bottle in Other.
    - Save the selected items. Each item gets its own copy of the shelf photo.
@@ -79,6 +79,9 @@ About five minutes: a batch of single photos, one shelf photo, the follow-up que
 | toy or building set | Toys (general) |
 | wall art or decor | Home Decor (general) |
 | electronics or accessory | Electronics (general) |
+| kitchen appliance | Kitchen › Appliances |
+| kitchenware | Kitchen (general) |
+| furniture | Furniture (general) |
 | box set or slipcase set | none: you choose |
 | other | Other |
 
@@ -184,3 +187,35 @@ About five minutes: a photo card that finds its film, saving it to the shared ca
 - **User-made works are merged only by exact title, kind and year.**
 - **TMDB's terms need a separate agreement for commercial use**, which the Pro plan would be.
 - **Not covered by the S12 walk:** a real phone and the phone-width layout, the real vision model, the real TMDB, Open Library and OpenAI in the browser (each was called directly from the backend code in a smoke test instead: Princess Mononoke strong, the two Avatars weak, The Hobbit by ISBN, one real embedding through PostgREST into pgvector), light mode, and the cloud project (the migration is applied locally only).
+
+# Pick-list values demo (F1)
+
+About two minutes, on top of the S12 setup (local Supabase, fake model and catalogs, no cost).
+
+## Steps
+
+1. **Wordy platform.** A red photo: the fake model writes "Nintendo Switch game card", and Platform reads Switch.
+2. **Words that fit no choice.** A green photo: Format is empty and marked with the model's words ("4K UHD or Blu-ray; not visible"), Packaging is Steelbook, and the words are under Other details. Tap Blu-ray and save: the shared release is Blu-ray, Steelbook, and the words are not kept on the item.
+3. **Kitchen things on a shelf.** Any photo with "Many items": the toaster row is under Kitchen › Appliances.
+
+## Known rough edges
+
+- **A disc with two formats can't be marked as both** (4K with Blu-ray, Blu-ray with DVD).
+- **A building set's number has no fake card**; it is covered by unit tests.
+- **Not covered:** the real model with the new prompt (F3), a real phone, light mode, the cloud.
+
+# Cleaned shared titles demo (F2)
+
+About two minutes, on top of the S12 setup (local Supabase, fake model and catalogs, no cost).
+
+## Steps
+
+1. **A game.** A red photo: the fake model's search text ends in "Nintendo Switch". Under the share box the card says "Shared as a new title: The Legend of Zelda: Tears of the Kingdom". *Point out: change the name and the line follows.*
+2. **None of these.** A green photo: with the film preselected there is no such line. Pick None of these: it appears. Type "Spirited Away 2-Movie Collection Blu-ray GKIDS" in "Search for", Search, None of these: still "Spirited Away".
+
+## Known rough edges
+
+- **Only the work's title is cleaned;** the release keeps the item's name.
+- **Left on a game title on purpose:** bare "Wii", "Wii U", "Switch", "Genesis", "Saturn", "PC", because game names end in them.
+- **Words the lists don't have stay;** the line shows the title before you save.
+- **Not covered:** the real model's search text, real catalogs, a real phone, light mode, the cloud.
