@@ -76,4 +76,4 @@ The fixes were not reviewed a second time.
 3. Before F3: the eval harness refuses a local shared catalog holding other releases (there are some from earlier
    sessions); `npx supabase db reset` clears it and wipes local data.
 
-**Model:** Sonnet. **Hours:** pending. **OpenAI spend:** $0.
+**Model:** Sonnet. **Hours:** 0.75 (session timestamps, no pauses over 15 minutes). **OpenAI spend:** $0.
