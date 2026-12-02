@@ -35,8 +35,27 @@ TIMEOUT_SECONDS = 10
 CACHE_TTL = timedelta(days=180)
 TEXT_VERSION = 'v1'                 # bump if canonical_text() changes: cached vectors and stored ones go stale
 
-# Our spelling of formats and platforms (the category templates'), plus the book words the barcode table lacks.
-_SPELLINGS = FORMATS + [('hardback', 'Hardcover'), ('softcover', 'Paperback'), ('mass market', 'Paperback')] + PLATFORMS
+def _words(text: str) -> str:
+    """"Blu-ray Disc" -> " blu ray disc ", so a spelling is found only as whole words."""
+    return f' {" ".join(re.findall(r"[a-z0-9]+", text.lower()))} '
+
+
+# Our spelling of formats and platforms (the category templates'): the barcode table's, plus every listed option it
+# lacks and other ways of writing one. Earlier entries win when two are found ("4K UHD + Blu-ray").
+_SPELLINGS = [(_words(key), ours) for key, ours in FORMATS[:3] + [
+    ('hd dvd', 'HD DVD'), ('blu ray', 'Blu-ray'), ('bluray', 'Blu-ray'), ('mass market', 'Mass market'),
+] + FORMATS[3:] + [
+    ('hardback', 'Hardcover'), ('softcover', 'Paperback'), ('sega cd', 'Sega CD'),
+] + PLATFORMS + [
+    ('game boy color', 'Game Boy Color'), ('gameboy color', 'Game Boy Color'), ('super nintendo', 'Super Nintendo'),
+    ('snes', 'Super Nintendo'), ('super nes', 'Super Nintendo'), ('nes', 'NES'), ('psp', 'PSP'),
+    ('playstation portable', 'PSP'), ('ps vita', 'PS Vita'), ('playstation vita', 'PS Vita'),
+    ('playstation 1', 'PlayStation'), ('ps1', 'PlayStation'), ('master system', 'Master System'),
+    ('game gear', 'Game Gear'), ('atari 2600', 'Atari 2600'), ('atari 7800', 'Atari 7800'),
+    ('atari jaguar', 'Atari Jaguar'), ('neo geo', 'Neo Geo'), ('turbografx 16', 'TurboGrafx-16'), ('pc', 'PC'),
+    ('4kuhd', '4K UHD'), ('switch2', 'Switch 2'),
+]]
+COUNTED_RE = re.compile(r'\b(?:\d+x?)?(dvd|cd|lp)s?\b', re.I)   # "DVDs", "2LP", "2xCD"
 
 
 class EmbeddingError(Exception):
@@ -48,12 +67,16 @@ class EmbeddingError(Exception):
 
 
 def norm_format(value: str | None) -> str:
-    """"4K Ultra HD" -> "4K UHD", "Nintendo Switch" -> "Switch", "hardback" -> "Hardcover"; unknown words as typed."""
+    """"4K Ultra HD" -> "4K UHD", "Nintendo Switch" -> "Switch", "hardback" -> "Hardcover"; unknown words as typed.
+    Spellings are matched as whole words, and one inside a longer one doesn't count: "HD DVD" is not "DVD"."""
     text = ' '.join((value or '').split())
     if not text:
         return ''
-    low = text.lower()
-    return next((ours for key, ours in _SPELLINGS if key in low), text)
+    words = _words(COUNTED_RE.sub(r'\1', text))
+    found = [(m.start(), m.start() + len(key), ours) for key, ours in _SPELLINGS
+             for m in re.finditer(f'(?={key})', words)]
+    return next((ours for start, end, ours in found
+                 if not any(s <= start and e >= end and e - s > end - start for s, e, _ in found)), text)
 
 
 def norm_edition(value: str | None) -> str:

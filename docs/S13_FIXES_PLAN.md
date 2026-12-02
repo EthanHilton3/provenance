@@ -116,6 +116,10 @@ Work:
 Game Boy, Sega CD as CD, Mass market as Paperback (older than F1; found 2026-12-02). A listed option must come out
 unchanged, with a test over every platform and format option. Protect titles where "Collection" is part of a game's name.*
 
+*2026-12-02: F2 built ([record](../progress/f2-work-titles.md)). The shared title uses its own cleaner (`work_title()`),
+which peels words off the end only: `loosen()` removes them anywhere and would have shared "Mario Kart 8" for "Mario Kart
+8 Deluxe". The card's line comes from a dry call (`POST /api/releases/work-title`).*
+
 ### F6: two formats on one disc, about 2 h, Opus (after F2, before F3 and D1)
 
 *Added 2026-12-02: Ethan wants a disc markable as both 4K UHD and Blu-ray, or Blu-ray and DVD.*
