@@ -16,3 +16,6 @@ photos/
 
 # Data exports (real data; never commit)
 exports/
+
+# Sister-app review screenshots (real data; repo is public)
+docs/sister-app/screens/
