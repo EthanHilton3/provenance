@@ -17,7 +17,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 
 | Day | Work |
 |---|---|
-| Dec 2–3 | ~~W3 (S13 fix list into parts)~~ done, D1 coverage list (Ethan starts photographing) |
+| Dec 2–3 | ~~W3 (S13 fix list into parts)~~ done, ~~D1 coverage list~~ done (Ethan starts photographing) |
 | Dec 3 | V1: concept mockups artifact; Ethan comments |
 | Dec 4 | V2, V3: lock the direction and themes; T1, T2 (Tailwind, colours, fonts, buttons, cards, fields) |
 | Dec 4–5 | F1, F2, F3: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
@@ -35,6 +35,8 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- D1: photograph from the [coverage list](docs/sister-app/05-coverage-list.md), section 1 first
+  ([record](progress/d1-coverage-list.md)).
 - Phone camera button and HEIC from the phone, not retested ([S8 log row](PROJECT_LOG.md),
   [DEMO S8](docs/DEMO.md#known-rough-edges)).
 - S10 intake: real phone, camera button, real iPhone HEIC, light mode, the real model in this flow
