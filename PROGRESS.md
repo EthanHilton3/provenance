@@ -9,8 +9,8 @@ Current state only. Session records are in [progress/](progress/), linked from [
 - **Cloud database:** all 8 migrations applied, through `20261126100000_catalog_works.sql`
   (`npx supabase migration list --remote`, 2026-12-02). The app is not deployed (S16).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
-- **Built, not merged:** F1 (S13 fixes 1, 7, 4) on `f1-picklists` ([record](progress/f1-picklists.md)). Intake prompt is
-  v2, not yet measured (F3).
+- **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
+  [record](progress/f1-picklists.md)). Intake prompt is v2, not yet measured (F3). Next: F2.
 
 ## Next, in order (to the Dec 10 deadline)
 
@@ -55,13 +55,13 @@ catch-up, S9 to S12).
 S13 ([fix list](docs/EVALUATION.md#bugs-and-fix-list-by-payoff), by its numbers; planned as F1 to F5 in
 [S13_FIXES_PLAN.md](docs/S13_FIXES_PLAN.md)):
 
-1. ~~The model's free text is saved in pick-list fields, and shared.~~ Fixed in F1 (not merged).
+1. ~~The model's free text is saved in pick-list fields, and shared.~~ Fixed in F1.
 2. With no catalog result, the AI's search text becomes a shared work.
 3. Multi-film sets find nothing.
 4. ~~Shelf photos file kitchen appliances under Electronics.~~ Fixed in F1; the real model is not measured.
 5. Follow-up questions miss editions.
 6. Disc format misread at 768 px.
-7. ~~A building set's number is saved as its edition.~~ Fixed in F1 (not merged).
+7. ~~A building set's number is saved as its edition.~~ Fixed in F1.
 
 Known rough edges:
 
