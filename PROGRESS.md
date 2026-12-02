@@ -4,12 +4,11 @@ Current state only. Session records are in [progress/](progress/), linked from [
 
 ## Where things are (2026-12-02)
 
-- **main:** S13 and the sister-app plan merged (PRs [#7](https://github.com/EthanHilton3/provenance/pull/7),
-  [#8](https://github.com/EthanHilton3/provenance/pull/8)). Open PRs: none.
-- **Branch `workflow-docs`:** W1 and W2 (this page, CLAUDE.md, progress/, docs tidy), not yet merged.
+- **main:** S13, the sister-app plan and the workflow docs (W1, W2) merged (PRs
+  [#7](https://github.com/EthanHilton3/provenance/pull/7) to [#9](https://github.com/EthanHilton3/provenance/pull/9)).
 - **Cloud database:** all 8 migrations applied, through `20261126100000_catalog_works.sql`
   (`npx supabase migration list --remote`, 2026-12-02). The app is not deployed (S16).
-- **Done:** S1 to S13 and the category redesign. Records: PRs #1 to #7, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
+- **Done:** S1 to S13, the category redesign, W1 and W2. Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 
 ## Next, in order (to the Dec 10 deadline)
 
@@ -18,7 +17,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 
 | Day | Work |
 |---|---|
-| Dec 2–3 | W1 + W2 (this branch), W3 (S13 fix list into parts), D1 coverage list (Ethan starts photographing) |
+| Dec 2–3 | W3 (S13 fix list into parts), D1 coverage list (Ethan starts photographing) |
 | Dec 3 | V1: concept mockups artifact; Ethan comments |
 | Dec 4 | V2, V3: lock the direction and themes; T1, T2 (Tailwind, colours, fonts, buttons, cards, fields) |
 | Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import |
