@@ -31,4 +31,4 @@ Branch `d1-coverage-list`, from main at fffb820, in a separate worktree. Builds 
 1. Read the list on the phone: anything you don't own can be skipped.
 2. Photograph section 1 first, and keep the files outside the repo.
 
-**Model:** Claude Sonnet 5.5. **Hours:** pending, Ethan to give. **OpenAI spend:** $0.
+**Model:** Claude Sonnet 5.5. **Hours:** 0.25 (given by Ethan). **OpenAI spend:** $0.
