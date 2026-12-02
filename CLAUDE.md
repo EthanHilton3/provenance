@@ -100,7 +100,9 @@ and RLS, hard bugs, code review, or any bug that survives two Sonnet attempts.
 3. Review: `/code-review high` when the session touches migrations, locks, RLS or intake (including confirm and the
    shared catalog); a lighter level elsewhere; never max or ultra unless Ethan asks. Fix real findings, each with a test.
 4. Write the session record in `progress/`. Update PROGRESS.md in a few lines. Tick the item in DESIGN.md's build
-   plan. Add a DEMO.md section if the work can be demoed.
+   plan. Add a DEMO.md section if the work can be demoed. **Always update PROGRESS.md before finishing a session**
+   (every type that changes something), written as it will read after the merge, and commit and push it as part of
+   that session's PR, before the PR merges. If the session ran on after the hours were logged, re-measure them.
 5. PROJECT_LOG.md: a row with the **actual** hours (session timestamps, pauses over 15 minutes removed, rounded up to
    the next quarter hour) and a link to the record. **If you can't measure them, ask Ethan. Never use or copy the plan's
    estimate.** Recompute the Total row.
@@ -126,6 +128,9 @@ Items 5 to 7 apply to every session type that logs or commits.
 - Plain words in docs and in the app; no emojis in the app.
 
 ## J. Session prompts Claude writes
+
+**Before every prompt, tell Ethan the model and the reasoning effort to run it at**, on one line above the code block
+(`Model: Sonnet. Reasoning: high.`). The model follows F; recommend the effort.
 
 3 to 6 lines in a code block. The first line names the session by its plan ID and a short blurb (`W3: S13 fix list into
 plan parts`; two sessions: `W1 + W2: workflow docs and docs tidy`). Then: job and type, branch, model, doc sections to read (by heading), scope and stopping point.

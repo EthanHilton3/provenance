@@ -1,7 +1,8 @@
-## F1: pick-list values, set numbers and shelf kinds (built, waits for Ethan's check)
+## F1: pick-list values, set numbers and shelf kinds (merged, waits for Ethan's check)
 
 Branch `f1-picklists`, from main at fffb820. Builds [S13_FIXES_PLAN](../docs/S13_FIXES_PLAN.md) F1 (EVALUATION fixes 1, 7, 4).
 Migration: none. Intake prompt: unversioned (counted as v1) to v2. The eval re-run is F3.
+Commits 6566911, 4ccd232, 7f34ae2, [PR #14](https://github.com/EthanHilton3/provenance/pull/14).
 
 ### What was built
 
@@ -76,4 +77,4 @@ The fixes were not reviewed a second time.
 3. Before F3: the eval harness refuses a local shared catalog holding other releases (there are some from earlier
    sessions); `npx supabase db reset` clears it and wipes local data.
 
-**Model:** Sonnet. **Hours:** 0.75 (session timestamps, no pauses over 15 minutes). **OpenAI spend:** $0.
+**Model:** Sonnet. **Hours:** 1.25 (session timestamps, one 34-minute pause removed; includes the questions, plan notes and PR). **OpenAI spend:** $0.
