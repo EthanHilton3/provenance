@@ -1,3 +1,5 @@
+Status: Current.
+
 # Provenance — Initial Design & Build Plan
 
 Nov 16, 2026
@@ -262,7 +264,7 @@ The browser signs in with Supabase Auth and sends its token to the API, which ch
 **Intake, step by step**
 
 1. I photograph the item (front, and the barcode or back if it has one). The browser tries to read the barcode on the spot.
-2. The API keeps the photo's date taken (to suggest an occasion), strips GPS and other metadata, saves a 1,024 px copy and a thumbnail, and records an `intake_jobs` row.
+2. The API keeps the photo's date taken (to suggest an occasion), strips GPS and other metadata, saves one JPEG copy of at most 2048 px, and records an `intake_jobs` row.
 3. **Known barcode:** the release is found by index and the card appears instantly, with no AI call.
 4. **Otherwise:** a worker claims the job, sends the photos to Luna, and gets back a schema-checked card: category, name, edition, format, attributes, a clean title, year and kind, and one follow-up question.
 5. The catalog service searches with that clean title (with fallbacks), links the work, and checks pgvector for a near-identical existing release.
@@ -307,7 +309,7 @@ The main security boundary is between **private data** (my items, photos, prices
 | Item | Monthly cost |
 | --- | --- |
 | AI intake (Luna, about $0.30 to $0.50 per 1,000 photos; barcode hits skip the AI) | about $15 to $25 |
-| Photo storage (1,024 px + thumbnail, about 170 KB per photo, about 8.5 GB a month) | included in Supabase Pro at first |
+| Photo storage (one 2048 px JPEG, about 500 KB per photo, about 25 GB a month) | included in Supabase Pro at first |
 | Supabase Pro (database, auth, storage) | about $25 |
 | Backend hosting (one small container) | about $5 to $10 |
 | **For the class demo** | **free tiers + under $1 of AI** |
@@ -315,6 +317,8 @@ The main security boundary is between **private data** (my items, photos, prices
 ## Build plan and daily goals
 
 The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on the feasibility tests and this design, for roughly 40 in total. The core engine lands before Thanksgiving, and AI intake works end to end by Dec 3.
+
+**Order from here (2026-12-02)** ([sister-app plan](sister-app/00-SYNTHESIS.md#schedule-to-dec-10-visual-first); the S-dates below are the original ones): **Dec 2–3** W1 + W2 (workflow docs), W3 (S13 fix list into parts), D1 coverage list; **Dec 3** V1 (concept mockups); **Dec 4** V2, V3 (lock the look), T1, T2 (Tailwind and components); **Dec 5** T3, T4, D1 local import; **Dec 6** S14, built in the new design (D3 if time); **Dec 7** U1 (app frame), U3 (item page); **Dec 8** Already own it?, S15, S16 with D2 (cloud import); **Dec 9** S17, S18; **Dec 10** S19. **If a day slips, cut in this order:** U1, then U3, then T3 and T4 polish; never cut S14, S15, S16 or S17 to S19. **After Dec 10:** U2, U4, U5, U6, D3 and D4 if not done, W4 (review catch-up).
 
 *(The original doc has a phase timeline graphic here: 5 phases, Nov 16 to Dec 10. It doesn't export; the daily goals below carry the same plan.)*
 

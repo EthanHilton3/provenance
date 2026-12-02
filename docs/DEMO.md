@@ -1,3 +1,5 @@
+Status: Current.
+
 # Core demo script (S8 milestone)
 
 About five minutes: add, browse, edit, photos. Written from a real run of the app against local Supabase.

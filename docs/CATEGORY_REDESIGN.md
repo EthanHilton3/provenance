@@ -1,6 +1,8 @@
+Status: Settled 2026-11-24; built and pushed 2026-11-25 (PR #1). Reference.
+
 # Category redesign (proposal for review)
 
-Status: **reviewed and settled with Ethan on 2026-11-24, nothing applied yet.** When it looks right, it becomes a new migration (not an edit to `20261117000100_seed_categories.sql`, because the cloud project already ran it).
+Applied as a new migration, not an edit to `20261117000100_seed_categories.sql`, because the cloud project had already run it.
 
 Today: 14 top-level categories, 19 children, 59 field definitions.
 Proposed: 19 top-level categories, 79 children.

@@ -1,6 +1,8 @@
+Status: Done 2026-11-25. Reference.
+
 # Category redesign: implementation plan
 
-Written for Ethan. The design is settled in [CATEGORY_REDESIGN.md](CATEGORY_REDESIGN.md); this file is how to build it, in one long session. The last section is the prompt for that session. Nothing here is applied yet.
+Written for Ethan. The design is settled in [CATEGORY_REDESIGN.md](CATEGORY_REDESIGN.md); this file is how to build it, in one long session. The last section is the prompt for that session.
 
 ## What changes, in one paragraph
 

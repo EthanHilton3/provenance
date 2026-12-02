@@ -6,6 +6,8 @@ It tracks **releases, not titles**: not "I own A New Hope" but "the 4K steelbook
 
 CS 452 final project. Design, ERD, system diagram and daily goals: [docs/DESIGN.md](docs/DESIGN.md). Work log: [PROJECT_LOG.md](PROJECT_LOG.md).
 
+How we work: [CLAUDE.md](CLAUDE.md), [PROGRESS.md](PROGRESS.md).
+
 ## Stack
 
 - Frontend: Vue 3 + Vite, installable web app
@@ -15,6 +17,8 @@ CS 452 final project. Design, ERD, system diagram and daily goals: [docs/DESIGN.
 - Catalogs: UPC lookup, TMDB, Open Library, IGDB
 
 ## How to run
+
+Setup and tests are below. For daily running (one terminal each, the phone tunnel, the worker), see [RUNNING.md](RUNNING.md).
 
 ### Database (local)
 
@@ -40,7 +44,7 @@ cp .env.example .env        # fill in the Supabase keys (never commit .env)
 .venv/Scripts/python -m pip install -r backend/requirements.txt
 cd backend && ../.venv/Scripts/python -m pytest -q                       # unit tests, no network
 PROVENANCE_LIVE=1 ../.venv/Scripts/python -m pytest tests/test_live_cloud.py   # real cloud project, throwaway users
-../.venv/Scripts/python -m uvicorn app.main:app --reload                 # http://localhost:8000/docs
+../.venv/Scripts/python -m uvicorn app.main:app --reload --port 8001     # http://localhost:8001/docs
 ../.venv/Scripts/python -m app.worker                                    # intake worker (needs OPENAI_API_KEY); --once drains and exits
 ```
 
@@ -60,9 +64,9 @@ A phone-first Vue 3 + Vite app in [frontend/](frontend/): sign in or sign up, it
 cd frontend
 cp .env.example .env.local  # the Supabase URL and publishable (anon) key; never the secret key
 npm install
-npm run dev                 # http://localhost:5174; /api is forwarded to the backend on :8000
+npm run dev                 # http://localhost:5174; /api is forwarded to the backend on :8001
 npm run dev -- --host       # also reachable from a phone on the same Wi-Fi (use the Network URL it prints)
 npm test                    # the API wrapper, edit/409 rules, conditional fields and category search (Node's test runner, no browser)
 ```
 
-`API_TARGET` in `.env.local` points the `/api` forwarding at a backend on another port (for example `http://127.0.0.1:8001` when another project already uses 8000). The category fields on the item screens all come from one component, [CategoryFields.vue](frontend/src/components/CategoryFields.vue); the rules for conditional fields are in [fields.js](frontend/src/lib/fields.js), and the category picker's search is in [categorySearch.js](frontend/src/lib/categorySearch.js).
+`API_TARGET` in `.env.local` points the `/api` forwarding at a backend somewhere else; the default is `http://127.0.0.1:8001`. Ports 8000 and 5173 are left to the sister project Continuity. The category fields on the item screens all come from one component, [CategoryFields.vue](frontend/src/components/CategoryFields.vue); the rules for conditional fields are in [fields.js](frontend/src/lib/fields.js), and the category picker's search is in [categorySearch.js](frontend/src/lib/categorySearch.js).
