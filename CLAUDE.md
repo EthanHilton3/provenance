@@ -126,10 +126,12 @@ Items 5 to 7 apply to every session type that logs or commits.
 
 ## J. Session prompts Claude writes
 
-3 to 6 lines in a code block: job and type, branch, model, doc sections to read (by heading), scope and stopping point.
+3 to 6 lines in a code block. The first line names the session by its plan ID and a short blurb (`W3: S13 fix list into
+plan parts`; two sessions: `W1 + W2: workflow docs and docs tidy`). Then: job and type, branch, model, doc sections to read (by heading), scope and stopping point.
 Never "read the whole doc". Example:
 
 ```
+S14: collections, occasions and people
 Build session. Branch s14-collections from main. Sonnet.
 Build DESIGN.md "Build plan and daily goals" S14 (read that item, "Data model (ERD)" and "Security, scaling and costs").
 Read CLAUDE.md and PROGRESS.md. Stop after the Definition of done (CLAUDE.md G); propose the commits and wait.
