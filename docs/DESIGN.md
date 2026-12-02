@@ -188,6 +188,7 @@ Key queries:
 
 - **Barcode scan:** `select * from releases where barcode = $1` on a unique index, so a known release costs no AI call.
 - **What am I missing:** set members whose work has no item of mine (through `release_works`), one anti-join.
+- **Do I already own it:** my items with the same release or barcode, or the same work through `release_works`, or a close name in the same category (`pg_trgm`), before a new item is saved.
 - **Everything under Video Games:** a recursive CTE over `categories`, then items in those categories.
 - **Thank-yous left:** items in an occasion that have a giver and `thank_you_sent = false`, grouped by person.
 
@@ -267,6 +268,14 @@ The browser signs in with Supabase Auth and sends its token to the API, which ch
 5. The catalog service searches with that clean title (with fallbacks), links the work, and checks pgvector for a near-identical existing release.
 6. I answer the follow-up question, fix anything, and confirm. That saves my item and, if no release existed, a new unverified shared release.
 
+**Already own it? (before saving):** the card checks my own items before it saves, so I don't catalog the same thing twice by mistake. It is a question, never a block: a second copy or an upgrade is a real item.
+
+- **What counts as a match, strongest first:** the same release (`release_id`), the same barcode on an item saved without a release, the same work in another release ("you have Spirited Away on DVD; this is the Blu-ray"), and for things with no release, a close name in the same category (`pg_trgm` on `items.name`, threshold picked from my own items the way S12 picked the release threshold).
+- **Where:** the photo card and the barcode card (right after the scan, so it helps in a store too), each row of the group grid (a "You have this" mark; the row stays selected), and add by hand.
+- **The choice:** "Save another copy" or "Open the one I have"; on an intake card, "Discard this photo" too. Nothing is merged or skipped for me.
+- **Privacy:** only my own items, through RLS; other people's items are never compared or shown.
+- **Two tabs at once:** the check is advisory, so two saves of the same thing in two tabs still make two items (each tab warns if the other saved first).
+
 **Group photo (a shelf or display):** the same pipeline with one change at step 4. One job holds the whole photo at about 2048 px, and a single Sol call returns a list of every distinct item, each with a name, what the model read on it, its position in the photo and a confidence. The photo is not tiled or cropped. Each listed item becomes a card on one confirmation grid, so I confirm a shelf in one pass; steps 5 and 6 then run per card, with the follow-up question for sealed vs opened and the exact edition. Items the model says it can see but cannot identify show as "unidentified" so I can add them by hand.
 
 ## Security, scaling and costs
@@ -332,8 +341,9 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
 - [x] **S10: Mon Nov 30** (2.5 h): confirmation card UI with the one-tap follow-up question and an occasion picker; batch intake ("these are all from Christmas 2025"); group-photo mode: one whole photo to Sol, a list of items back, one confirmation grid, no tiling (see Group photos in the feasibility evidence)
 - [x] **S11: Tue Dec 1** (2.5 h): barcode scan in the browser; release lookup by barcode; UPC API with `catalog_cache`
 - [x] **S12: Wed Dec 2** (2.5 h): catalog service (TMDB, Open Library) with fallbacks; user-created releases; pgvector duplicate check
-- [ ] **S13: Thu Dec 3** (1.5 h): **milestone: intake end to end** on my 26 items; log accuracy against the feasibility test
+- [x] **S13: Thu Dec 3** (1.5 h): **milestone: intake end to end** on my 26 items; log accuracy against the feasibility test
 - [ ] **S14: Fri Dec 4** (2.5 h): collections, occasions and people views ("everything from our wedding"); sharing by link
+- [ ] **Already own it?, before S15** (1.5 h): before saving, check my own items for the same release, barcode or work, or a close name in the same category, and ask "another copy, or the one you have?" on the photo card, the barcode card (on scan), the group grid and add by hand; never block or merge. DB function under RLS plus an `(owner_id, release_id)` index; name threshold from a labelled set of my own items; DB tests (never sees another user's items), backend and frontend tests, browser walk. S15's "what am I missing?" reuses its "works I own" query (see "Already own it?" under Intake)
 - [ ] **S15: Sat Dec 5** (2.5 h): sets and "what am I missing?"; thank-you tracker for gift occasions; load test the job queue with 2 workers and 100 photos
 
 **Week 4: ship and report**

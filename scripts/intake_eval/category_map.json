@@ -1,0 +1,26 @@
+{
+  "_about": "How each category written in the feasibility answer key is read on the redesigned tree. 'translate' follows the redesign migration and keeps each answer's meaning. 'redesign_rules' adds, per photo, the category the redesign's own rules now send that kind of thing to; it is reported as a second line. A path accepts itself and everything under it. The answers themselves are not changed.",
+  "approved": true,
+  "translate": {
+    "Video Games": ["Video Games"],
+    "Fall Home Decor": ["Home Decor > Seasonal"],
+    "Movies and TV": ["Movies & TV > Discs"],
+    "Movie or Cinema Memoribilia": ["Memorabilia & Keepsakes"],
+    "Kitchen > Drinkware & Dishes": ["Kitchen > Drinkware"],
+    "Music > Instruments": ["Music > Instruments"],
+    "Home Decor > Wall art & Frames": ["Home Decor > Wall art & Posters"],
+    "Kitchen > Appliances": ["Kitchen > Appliances"],
+    "Home Decor > Seasonal": ["Home Decor > Seasonal"],
+    "Board Games & Puzzles": ["Games & Puzzles"],
+    "Toys & Building Sets": ["Toys"],
+    "Bags & Cases": ["Bags & Cases"],
+    "Clothing & Textiles": ["Clothing & Linens"],
+    "Home Decor > Candles & Fragrance": ["Home Decor > Candles & Fragrance"]
+  },
+  "redesign_rules": {
+    "IMG_9273": ["Kitchen > Popcorn & snack ware"],
+    "IMG_9274": ["Kitchen > Drinkware"],
+    "IMG_9285": ["Video Games > Accessories"],
+    "IMG_9287": ["Video Games > Accessories"]
+  }
+}
