@@ -83,3 +83,11 @@ test('Board games: expansion_for only for an expansion', () => {
   assert.deepEqual(cleanForSave(board, { base_or_expansion: 'Expansion', expansion_for: 'Catan' }),
     { base_or_expansion: 'Expansion', expansion_for: 'Catan' })
 })
+
+test('what the AI wrote for a pick-list is dropped once it has a value, and kept while it is empty', () => {
+  const fields = [{ key: 'format', type: 'choice', options: ['Blu-ray'] }, { key: 'volume', type: 'number' }]
+  const notes = { format_as_written: 'a disc', volume_as_written: 'vols 1-3', volume: 1 }
+  assert.deepEqual(cleanForSave(fields, { ...notes, format: 'Blu-ray' }), { format: 'Blu-ray', volume: 1, volume_as_written: 'vols 1-3' })
+  assert.deepEqual(cleanForSave(fields, { ...notes, format: '' }), { format: '', ...notes })
+  assert.deepEqual(cleanForSave(fields, notes), notes)
+})

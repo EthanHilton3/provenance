@@ -11,7 +11,7 @@
  * question with the listing's edition words as answers.
  */
 import { emptyDraft } from './item.js'
-import { fitValue } from './intake.js'
+import { fitValue, spelled } from './intake.js'
 
 function mod10(body) {
   let total = 0
@@ -120,6 +120,10 @@ export function categoryForKind(kind, rows = []) {
 
 export const LISTING_CHECK = 'From the store listing, check it'
 
+// A catalog's value is a fact: an option's spelling when it is that option, never an option found inside it.
+const asItIs = (field, value) => (field.type === 'choice' ? spelled(field.options, value) ?? String(value).trim()
+  : fitValue(field, value))
+
 /**
  * A found lookup -> {draft, flags}. `fields` are the draft category's fields (with inherited ones). The draft keeps
  * `release_id`, so saving links my item to the shared release, and the barcode.
@@ -136,13 +140,13 @@ export function lookupToDraft(lookup, fields = [], { categoryId = '', occasionId
     if (!value) continue
     const field = fields.find((f) => f.key === key)
     // Only into the category's own field, in its spelling; a format the field doesn't list is left to the owner.
-    if (!field || (field.type === 'choice' && !(field.options || []).includes(fitValue(field, value)))) continue
-    attrs[key] = fitValue(field, value)
+    if (!field || (field.type === 'choice' && spelled(field.options, value) === null)) continue
+    attrs[key] = asItIs(field, value)
     flags[`attributes.${key}`] = LISTING_CHECK
   }
   // A release's own edition or format (set by hand later, S12) is a fact, not a guess, and wins.
   if (r.format && fields.some((f) => f.key === 'format')) {
-    attrs.format = fitValue(fields.find((f) => f.key === 'format'), r.format)
+    attrs.format = asItIs(fields.find((f) => f.key === 'format'), r.format)
     delete flags['attributes.format']
   }
   if (r.edition && fields.some((f) => f.key === 'edition')) attrs.edition = r.edition

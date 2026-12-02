@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
   KIND_CATEGORY, answer, cardToDraft, categoryIdForKind, clearFlags, confirmItem, fitValue, followUps, foundToDraft,
-  hasPending, itemErrors, jobsKey, keyFrom, nextDelay, readyRows, statusText,
+  hasPending, itemErrors, jobsKey, keyFrom, nextDelay, noteFor, optionFor, readyRows, statusText,
 } from './intake.js'
+import { releaseBody } from './catalog.js'
 
 // category_fields() for Video Games › Games and Movies & TV › Discs, Books › Manga (inherited fields included).
 const GAMES = [
@@ -125,7 +127,7 @@ test('kind to category: built-in only, box sets need a choice, unknown kinds are
   assert.equal(categoryIdForKind('box set or slipcase set', ROWS), '')
   assert.equal(categoryIdForKind('something new', ROWS), 'o')
   assert.equal(categoryIdForKind('movie or TV disc set', ROWS), '') // not in these rows
-  assert.equal(Object.keys(KIND_CATEGORY).length, 13) // every kind in backend/app/ai.py KINDS
+  assert.equal(Object.keys(KIND_CATEGORY).length, 16) // every kind in backend/app/ai.py KINDS
 })
 
 test('editing a flagged value clears its flag, and only that one', () => {
@@ -193,4 +195,203 @@ test('itemErrors splits a confirm 422 by item', () => {
     1: { name: 'String should have at least 1 character', 'attributes.volume': 'too long' },
   })
   assert.deepEqual(itemErrors({ detail: 'nope' }), {})
+})
+
+// --- pick-list values, set numbers and shelf kinds (S13 fixes 1, 7, 4) ---------------------------------------
+
+// The real platform list (supabase/category_tree.json), where one option's words can sit inside another's.
+const PLATFORMS = JSON.parse(readFileSync(new URL('../../../supabase/category_tree.json', import.meta.url), 'utf8'))
+  .fields.platform.options
+const REAL_GAMES = [{ key: 'platform', label: 'Platform', type: 'choice', options: PLATFORMS },
+  { key: 'edition', label: 'Edition', type: 'text' }]
+const bare = (over) => ({ ...CARD, edition_or_model: null, platform_or_format: null, attributes: [],
+  bundle_contents: [], confidence: 'high', ...over })
+
+test('optionFor: equal, else the only option held as whole words', () => {
+  const of = (v) => optionFor(PLATFORMS, v)
+  assert.equal(of('Nintendo GameCube game disc'), 'GameCube')
+  assert.equal(of('Nintendo Switch'), 'Switch')
+  assert.equal(of('Nintendo Switch 2 game'), 'Switch 2')
+  assert.equal(of('Game Boy Color cartridge'), 'Game Boy Color')
+  assert.equal(of('Original Game Boy'), 'Game Boy')
+  assert.equal(of('Microsoft Xbox One'), 'Xbox One')
+  assert.equal(of('Original Xbox disc'), 'Xbox')
+  assert.equal(of('Nintendo Wii U'), 'Wii U')
+  // Written out, these hold a shorter option that is a different machine.
+  assert.equal(of('Sony PlayStation 2'), 'PS2')
+  assert.equal(of('PlayStation Vita'), 'PS Vita')
+  assert.equal(of('Xbox Series X'), 'Xbox Series X|S')
+  assert.equal(of('Super NES'), 'Super Nintendo')
+  // Several, none, part of a word, or ruled out: nothing is chosen.
+  assert.equal(of('PS4 / PS5'), null)
+  assert.equal(of('Xbox 360 and Xbox One'), null)
+  assert.equal(of('Switchblade'), null)
+  assert.equal(of('not a PC game'), null)
+  assert.equal(of(''), null)
+
+  const discs = (v) => optionFor(DISCS[1].options, v)
+  assert.equal(discs('4K Ultra HD Blu-ray'), '4K UHD')
+  assert.equal(discs('4K'), '4K UHD')
+  assert.equal(discs('HD DVD disc'), 'HD DVD')
+  assert.equal(discs('Blu-ray + DVD'), null)
+  assert.equal(discs('4K or Blu-ray'), null)
+  assert.equal(discs('other'), 'Other')
+  assert.equal(discs('some other thing'), null) // "Other" is never found inside a sentence
+})
+
+test('S13: a wordy platform becomes the option, and nothing free is shared', () => {
+  const { draft, flags } = cardToDraft(bare({ platform_or_format: 'Nintendo GameCube game disc', name: 'Wave Race' }), REAL_GAMES)
+  assert.deepEqual(draft.attributes, { platform: 'GameCube' })
+  assert.deepEqual(flags, {})
+  assert.equal(releaseBody(draft, { kind: 'game' }).format, 'GameCube')
+})
+
+test('S13: "Steelbook; disc format not visible" is Packaging, and Format is left to ask', () => {
+  const { draft } = cardToDraft(bare({ platform_or_format: 'Steelbook; disc format not visible' }), DISCS)
+  assert.deepEqual(draft.attributes, { packaging: 'Steelbook', format_as_written: 'Steelbook; disc format not visible' })
+  assert.ok(followUps(draft, DISCS).some((q) => q.key === 'attributes.format'))
+})
+
+test('words that fit no option are kept beside the empty field, which is marked', () => {
+  const { draft, flags } = cardToDraft(bare({ platform_or_format: 'Blu-ray or DVD, not visible',
+    attributes: [{ key: 'packaging', value: 'collector tin' }] }), DISCS)
+  assert.deepEqual(draft.attributes, { format_as_written: 'Blu-ray or DVD, not visible', packaging_as_written: 'collector tin' })
+  assert.match(flags['attributes.format'], /not one of the choices/)
+  assert.match(flags['attributes.packaging'], /collector tin/)
+  const shared = releaseBody({ ...draft, name: 'A film' }, { kind: 'movie' })
+  assert.equal(shared.format, null)
+  assert.equal(shared.edition, null)
+  // A later value that does fit fills the field, and the mark is not shown.
+  const filled = cardToDraft(bare({ platform_or_format: 'a disc', attributes: [{ key: 'Format', value: 'DVD video' }] }), DISCS)
+  assert.deepEqual(filled.draft.attributes, { format_as_written: 'a disc', format: 'DVD' })
+  assert.equal(filled.flags['attributes.format'], undefined)
+})
+
+test('a value naming two fields\' options fills both', () => {
+  const { draft, flags } = cardToDraft(bare({ platform_or_format: 'Blu-ray steelbook', confidence: 'medium' }), DISCS)
+  assert.deepEqual(draft.attributes, { format: 'Blu-ray', packaging: 'Steelbook' })
+  assert.ok(flags['attributes.format'] && flags['attributes.packaging'])
+})
+
+test('a "format" attribute on a game follows the platform rule', () => {
+  const free = cardToDraft(bare({ attributes: [{ key: 'format', value: 'physical cartridge' }] }), REAL_GAMES)
+  assert.deepEqual(free.draft.attributes, { format_as_written: 'physical cartridge' })
+  const named = cardToDraft(bare({ attributes: [{ key: 'Format', value: 'Switch cartridge' }] }), REAL_GAMES)
+  assert.deepEqual(named.draft.attributes, { platform: 'Switch' })
+})
+
+test('a shelf row: an edition that names a format keeps its words too', () => {
+  const found = { ...FOUND, volumes_or_count: null, creator_or_maker: null, edition_or_format: 'Deluxe hardcover' }
+  assert.deepEqual(foundToDraft(found, 'c-manga', MANGA).draft.attributes, { format: 'Hardcover', edition: 'Deluxe hardcover' })
+  const only = foundToDraft({ ...found, edition_or_format: 'hardcover' }, 'c-manga', MANGA)
+  assert.deepEqual(only.draft.attributes, { format: 'Hardcover' })
+})
+
+// category_fields() for Toys › Building sets.
+const SETS = [
+  { key: 'set_number', label: 'Set number', type: 'text' },
+  { key: 'piece_count', label: 'Pieces', type: 'number' },
+  { key: 'completeness', label: 'Completeness', type: 'choice', options: ['Complete in box', 'Complete no box', 'Incomplete', 'Loose item'] },
+]
+
+test('S13: a building set\'s number goes in Set number', () => {
+  const fromEdition = cardToDraft(bare({ edition_or_model: '10307' }), SETS)
+  assert.deepEqual(fromEdition.draft.attributes, { set_number: '10307' })
+  assert.ok(fromEdition.flags['attributes.set_number'])
+  assert.deepEqual(cardToDraft(bare({ edition_or_model: 'Set #75192-1' }), SETS).draft.attributes, { set_number: '75192-1' })
+  assert.deepEqual(cardToDraft(bare({ attributes: [{ key: 'Model number', value: '10307' }, { key: 'piece count', value: '10001' }] }), SETS)
+    .draft.attributes, { set_number: '10307', piece_count: 10001 })
+  // The same number twice is one value; a different one in the edition is not lost.
+  const twice = bare({ edition_or_model: '10307', attributes: [{ key: 'set number', value: '10307' }] })
+  assert.deepEqual(cardToDraft(twice, SETS).draft.attributes, { set_number: '10307' })
+  const two = bare({ edition_or_model: '2024', attributes: [{ key: 'set number', value: '10307' }] })
+  assert.deepEqual(cardToDraft(two, SETS).draft.attributes, { set_number: '10307', edition: '2024' })
+  // Words are an edition, a piece count is not a set number, and other categories are untouched.
+  assert.deepEqual(cardToDraft(bare({ edition_or_model: 'Ultimate Collector Series' }), SETS).draft.attributes,
+    { edition: 'Ultimate Collector Series' })
+  assert.deepEqual(cardToDraft(bare({ edition_or_model: '2001' }), DISCS).draft.attributes, { edition: '2001' })
+})
+
+test('the shelf kinds for kitchen things and furniture', () => {
+  const rows = [
+    { id: 'k', name: 'Kitchen', parent_id: null, owner_id: null },
+    { id: 'a', name: 'Appliances', parent_id: 'k', owner_id: null },
+    { id: 'f', name: 'Furniture', parent_id: null, owner_id: null },
+  ]
+  assert.equal(categoryIdForKind('kitchen appliance', rows), 'a')
+  assert.equal(categoryIdForKind('kitchenware', rows), 'k')
+  assert.equal(categoryIdForKind('furniture', rows), 'f')
+})
+
+// --- found in the F1 review ----------------------------------------------------------------------------------
+
+test('a value that rules an option out does not become it', () => {
+  const discs = (v) => optionFor(DISCS[1].options, v)
+  const packaging = (v) => optionFor(DISCS[3].options, v)
+  assert.equal(discs('not 4K UHD'), null)
+  assert.equal(discs('not HD DVD'), null)
+  assert.equal(packaging('no steelbook or slipcover'), null)
+  assert.equal(packaging('no visible slipcover'), null)
+  assert.equal(packaging('Steelbook, no slipcover'), 'Steelbook')
+  assert.equal(discs('Blu-ray (not 4K)'), 'Blu-ray')
+})
+
+test('joined formats and unlisted machines are not chosen', () => {
+  const discs = (v) => optionFor(DISCS[1].options, v)
+  const platform = (v) => optionFor(PLATFORMS, v)
+  for (const v of ['4K UHD / Blu-ray', 'UHD/Blu-ray', '4K UHD + Blu-ray', 'Blu-ray and digital']) assert.equal(discs(v), null, v)
+  assert.equal(discs('4K Ultra HD Blu-ray'), '4K UHD')
+  for (const v of ['PlayStation 4/5', 'PlayStation VR', 'PlayStation Classic', 'Xbox Series']) assert.equal(platform(v), null, v)
+  assert.equal(platform('Xbox Series X/S'), 'Xbox Series X|S')
+  assert.equal(platform('Xbox Series X|S game'), 'Xbox Series X|S')
+  assert.equal(platform('PlayStation game disc'), 'PlayStation')
+  assert.equal(platform('Sony PlayStation'), 'PlayStation')
+})
+
+test('a number or word in an edition fills no record size, speed or kind', () => {
+  const ALBUMS = [
+    { key: 'format', label: 'Format', type: 'choice', options: ['Vinyl', 'CD', 'Cassette', 'Other'] },
+    { key: 'record_size', label: 'Record size', type: 'choice', options: ['12"', '10"', '7"'] },
+    { key: 'edition', label: 'Edition', type: 'text' },
+  ]
+  const found = { ...FOUND, creator_or_maker: null, volumes_or_count: null }
+  for (const text of ['10 year anniversary CD', 'CD Volume 7']) {
+    assert.deepEqual(foundToDraft({ ...found, edition_or_format: text }, 'c', ALBUMS).draft.attributes,
+      { format: 'CD', edition: text })
+  }
+  assert.deepEqual(cardToDraft(bare({ attributes: [{ key: 'record size', value: '12"' }] }), ALBUMS).draft.attributes,
+    { record_size: '12"' })
+})
+
+test('words that go to another field, or to none, are still kept', () => {
+  const CARDS = [
+    { key: 'product_type', label: 'Product type', type: 'choice', options: ['Booster pack', 'Booster box', 'Other'] },
+    { key: 'edition', label: 'Edition', type: 'text' },
+  ]
+  const found = { ...FOUND, creator_or_maker: null, volumes_or_count: null, edition_or_format: '1st Edition booster box' }
+  assert.deepEqual(foundToDraft(found, 'c', CARDS).draft.attributes,
+    { product_type: 'Booster box', edition: '1st Edition booster box' })
+  const VHS = [{ key: 'kind', label: 'Movie or TV', type: 'choice', options: ['Movie', 'TV', 'Other'] },
+    { key: 'edition', label: 'Edition', type: 'text' }]
+  assert.deepEqual(cardToDraft(bare({ platform_or_format: 'VHS movie' }), VHS).draft.attributes, { format: 'VHS movie' })
+  const { draft } = cardToDraft(bare({ platform_or_format: 'UMD slipcover' }), DISCS)
+  assert.deepEqual(draft.attributes, { packaging: 'Slipcover', format_as_written: 'UMD slipcover' })
+})
+
+test('set numbers: the real one wins, and a year is not one', () => {
+  const sets = (over) => cardToDraft(bare(over), SETS).draft.attributes
+  assert.deepEqual(sets({ attributes: [{ key: 'item number', value: '6379521' }, { key: 'set number', value: '10307' }] }),
+    { set_number: '10307', item_number: '6379521' })
+  assert.deepEqual(sets({ edition_or_model: '2024' }), { edition: '2024' })
+  assert.deepEqual(sets({ edition_or_model: '2022', attributes: [{ key: 'set number', value: '10307 (Eiffel Tower)' }] }),
+    { set_number: '10307 (Eiffel Tower)', edition: '2022' })
+  assert.deepEqual(sets({ edition_or_model: 'Set 2024' }), { set_number: '2024' })
+  assert.deepEqual(sets({ attributes: [{ key: 'set number', value: '10307' }, { key: 'Set number', value: '10308' }] }),
+    { set_number: '10307', set_number_as_written: '10308' })
+})
+
+test('a shelf row mark names the field it is about', () => {
+  assert.deepEqual(['name', 'sealed', 'attributes.volumes', 'attributes.edition', 'attributes.platform',
+    'attributes.format_as_written'].map(noteFor),
+  ['Check title', 'Sealed is a guess', 'Check volumes', 'Check edition', 'Check platform', 'Check format'])
 })

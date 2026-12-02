@@ -80,6 +80,10 @@ Work:
   field plus an other detail, in unit tests; a building-set card fills Set number; a fake shelf photo with a toaster
   files it under Kitchen › Appliances; the single prompt names the options; backend and frontend suites pass.
 
+*2026-12-02: F1 built ([record](../progress/f1-picklists.md)). Beyond the above: alternate spellings (4K Ultra HD,
+PlayStation 2), and joined values ("4K UHD / Blu-ray") choose nothing; "longest wins" applies only to a match inside
+another.*
+
 ### F2: shared works from cleaned titles (fix 2), about 1 h, Sonnet
 
 Causes found:

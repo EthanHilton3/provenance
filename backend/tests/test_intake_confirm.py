@@ -243,6 +243,6 @@ def test_fake_model_answers_by_colour_with_valid_cards(colour, name):
 
 def test_fake_model_group_and_failure():
     scene, _ = asyncio.run(FakeAIClient().parse(MODES['group'], '', image_content((120, 120, 120)), Scene))
-    assert len(scene.items) == 6 and scene.visible_but_unidentifiable == 2
+    assert len(scene.items) == 7 and scene.visible_but_unidentifiable == 2
     with pytest.raises(AIError):
         asyncio.run(FakeAIClient().parse(MODES['single'], '', image_content((0, 0, 0)), CATEGORIES.card))
