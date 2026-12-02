@@ -1,3 +1,5 @@
+Status: Reference.
+
 # Duplicate release threshold (S12)
 
 Measured with `scripts/duplicate_threshold.py`: 18 pairs that are one release written two ways, 24 pairs of different releases (most of them the same work in another format or edition). 62 texts, 1484 tokens, $0.000030, model text-embedding-3-small at 512 dimensions. Each release is embedded as `canonical_text()` (backend/app/embeddings.py).

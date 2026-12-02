@@ -1,3 +1,5 @@
+Status: Current.
+
 # Intake evaluation: the app against the feasibility test
 
 S13, Nov 26, 2026. The 26 photos from the [feasibility test](https://github.com/EthanHilton3/CS-452-Database/blob/main/26-11-16%20collection%20intake%20feasibility/README.md), sent through the app's real intake path and graded by the same judge.
@@ -185,7 +187,7 @@ No bug blocked the run, so **no app code was changed**. All of these are open.
 | 5 | Follow-up questions miss editions | Needed but not asked on 6 cards | Ask for edition and format first; fill "Movie or TV" from the card so it stops taking a one-tap slot | Small |
 | 6 | Disc format misread at 768 px | 1 of 6 discs, in both tests | Try 1,024 px on these 26 (about 1 cent) before changing it | Small |
 | 7 | A building set's number is saved as its edition | The set number field is empty | Put a set number in that field for building sets | Small |
-| 8 | The design doc says uploads keep a 1,024 px copy and a thumbnail | The app keeps one 2048 px copy | Correct the doc | Trivial |
+| 8 | The design doc says uploads keep a 1,024 px copy and a thumbnail | The app keeps one 2048 px copy | Correct the doc (done 2026-12-02) | Trivial |
 
 ## Not tested
 

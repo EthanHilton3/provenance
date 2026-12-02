@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     # a real database would make the check meaningless for everyone.
     embeddings_fake: bool = False
 
-    cors_origins: str = 'http://localhost:5173'
+    cors_origins: str = 'http://localhost:5174'
 
     @property
     def supabase_is_local(self) -> bool:

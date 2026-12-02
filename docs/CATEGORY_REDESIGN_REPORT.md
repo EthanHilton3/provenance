@@ -1,3 +1,5 @@
+Status: Done 2026-11-25. Reference.
+
 # Category redesign: overnight run report
 
 Run: Nov 24 to 25, 2026, unattended. Branch `category-redesign`, made from `main` at `a4aa37b`. Nothing was pushed, and the cloud project was only read from. (The migration was pushed afterwards with Ethan's approval; see the end of this file.)

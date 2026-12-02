@@ -1,0 +1,99 @@
+# Provenance: Progress
+
+Current state only. Session records are in [progress/](progress/), linked from [PROJECT_LOG.md](PROJECT_LOG.md).
+
+## Where things are (2026-12-02)
+
+- **main:** S13 and the sister-app plan merged (PRs [#7](https://github.com/EthanHilton3/provenance/pull/7),
+  [#8](https://github.com/EthanHilton3/provenance/pull/8)). Open PRs: none.
+- **Branch `workflow-docs`:** W1 and W2 (this page, CLAUDE.md, progress/, docs tidy), not yet merged.
+- **Cloud database:** all 8 migrations applied, through `20261126100000_catalog_works.sql`
+  (`npx supabase migration list --remote`, 2026-12-02). The app is not deployed (S16).
+- **Done:** S1 to S13 and the category redesign. Records: PRs #1 to #7, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
+
+## Next, in order (to the Dec 10 deadline)
+
+From DESIGN.md "Order from here (2026-12-02)"; detail in the
+[sister-app plan](docs/sister-app/00-SYNTHESIS.md#schedule-to-dec-10-visual-first).
+
+| Day | Work |
+|---|---|
+| Dec 2–3 | W1 + W2 (this branch), W3 (S13 fix list into parts), D1 coverage list (Ethan starts photographing) |
+| Dec 3 | V1: concept mockups artifact; Ethan comments |
+| Dec 4 | V2, V3: lock the direction and themes; T1, T2 (Tailwind, colours, fonts, buttons, cards, fields) |
+| Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import |
+| Dec 6 | S14: collections, occasions, people, share link, built in the new design; D3 if time |
+| Dec 7 | U1 (app frame), U3 (item page) |
+| Dec 8 | Already own it?; S15 (sets, thank-yous, load test); S16 deploy with D2 (cloud import) |
+| Dec 9 | S17 report, S18 video |
+| Dec 10 | S19 buffer, submit |
+
+**If a day slips, cut in this order:** U1, then U3, then T3 and T4 polish. Never cut S14, S15, S16 or S17 to S19.
+**After Dec 10:** U2, U4, U5, U6, D3 and D4 if not done, W4 (review catch-up, S9 to S12).
+
+## Waiting for Ethan's check (by hand)
+
+- Phone camera button and HEIC from the phone, not retested ([S8 log row](PROJECT_LOG.md),
+  [DEMO S8](docs/DEMO.md#known-rough-edges)).
+- S10 intake: real phone, camera button, real iPhone HEIC, light mode, the real model in this flow
+  ([PR #4](https://github.com/EthanHilton3/provenance/pull/4)).
+- S11 barcode: real phone camera and iPhone Safari, the tunnel, phone-width layout, real barcode-test photos
+  ([PR #5](https://github.com/EthanHilton3/provenance/pull/5)).
+- Live UPCitemdb in the browser; one lookup from the backend passed
+  ([PR #5](https://github.com/EthanHilton3/provenance/pull/5), [DEMO S11](docs/DEMO.md#known-rough-edges-1)).
+- S12: real phone, real vision model, real catalogs in the browser, the cloud project
+  ([PR #6](https://github.com/EthanHilton3/provenance/pull/6)); light mode ([DEMO S12](docs/DEMO.md#known-rough-edges-2)).
+- S13: judge's grades not reviewed; group photos not measured; browser file picker; bulk uploads
+  ([record](progress/s13-intake-eval.md#for-ethan-to-check)).
+
+## Open bugs
+
+S13 ([fix list](docs/EVALUATION.md#bugs-and-fix-list-by-payoff), by its numbers):
+
+1. The model's free text is saved in pick-list fields, and shared.
+2. With no catalog result, the AI's search text becomes a shared work.
+3. Multi-film sets find nothing.
+4. Shelf photos file kitchen appliances under Electronics.
+5. Follow-up questions miss editions.
+6. Disc format misread at 768 px.
+7. A building set's number is saved as its edition.
+
+Known rough edges:
+
+- Whole-number fields accept decimals ([DEMO S8](docs/DEMO.md#known-rough-edges), DESIGN.md "Backlog, before S16").
+- No search or filter on My things ([DEMO S8](docs/DEMO.md#known-rough-edges)); planned as U4.
+- A job request that fails can leave a stored photo with no item or job; after a tap the next question moves under the
+  finger; a batch's waiting list has no fixed order ([DEMO S10](docs/DEMO.md#known-rough-edges-s10)).
+- Group grid rows don't match catalogs or share; single photos can't go to a general category
+  ([DEMO S10](docs/DEMO.md#known-rough-edges-s10), [DEMO S12](docs/DEMO.md#known-rough-edges-2)).
+- No release view on the item page; two simultaneous scans of a new code can spend two lookups
+  ([DEMO S11](docs/DEMO.md#known-rough-edges-1)).
+- Some duplicate releases are missed and there is no merge tool; UPCitemdb releases have no embedding
+  ([DEMO S12](docs/DEMO.md#known-rough-edges-2)).
+
+## Still for Ethan to decide
+
+From the [sister-app plan](docs/sister-app/00-SYNTHESIS.md#decisions-still-open) (its default in brackets):
+
+- Themes (lean: both), by Dec 4, blocks T1. Tag for invented details (a "demo detail" note), blocks D1.
+- Home tab (revisit after V1), tab names (as listed), wordmark and favicon (yes), blocks U1.
+- Edit as a sheet or page (sheet), blocks U3. After saving a review card (stop on "Saved"), blocks U5.
+- Not in the Dec 10 schedule: when the S13 fixes get built, and the whole-number backlog item.
+
+## Later
+
+- Mascot, more themes, 30-day trash ([plan](docs/sister-app/00-SYNTHESIS.md#decisions-still-open)); date, unit and
+  required field types (DESIGN.md "Backlog, before S16").
+- TMDB needs a separate agreement before commercial use ([DEMO S12](docs/DEMO.md#known-rough-edges-2)).
+
+## Decisions still in force
+
+- **Single photos go to Luna, group photos to one whole-photo Sol call, no tiling** (Nov 23). DESIGN.md.
+- **Duplicate threshold 0.028 plus the format rule** (S12). [Evidence](docs/DUPLICATE_THRESHOLD.md).
+- **Tailwind 3.4; mockups before any screen is rebuilt; light and dark stay** (Dec 2).
+  [Plan](docs/sister-app/00-SYNTHESIS.md#already-decided-by-ethan).
+- **The demo account is Ethan's own collection on the cloud**; the import only adds, and never changes the password
+  (Dec 2). Same section.
+- **Build plan stays in DESIGN.md; PROJECT_LOG is the index of records** (plan default, applied in W1).
+- **Cloud pushes only after a dry run and Ethan's yes for that push.** CLAUDE.md E.
+- **PROJECT_LOG hours are actual, never the estimate.** CLAUDE.md G.
