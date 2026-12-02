@@ -3,6 +3,7 @@
 Branch `f2-work-titles`, from main at d069d28. Builds [S13_FIXES_PLAN](../docs/S13_FIXES_PLAN.md) F2 and its 2026-12-02
 note (EVALUATION fix 2, and the "strip set words" half of fix 3).
 Migration: none. Intake prompt: unchanged (v2).
+Commit 6828724, [PR #16](https://github.com/EthanHilton3/provenance/pull/16).
 
 ### What was built
 
@@ -69,4 +70,4 @@ The fixes were not reviewed a second time.
 2. Before D1's local import: `npx supabase db reset` (wipes local data). The local shared catalog still holds 8 releases
    and 8 works from earlier sessions, made before F1 and F2.
 
-**Model:** Sonnet. **Hours:** pending. **OpenAI spend:** $0.
+**Model:** Sonnet. **Hours:** 0.5 (Ethan's figure; session timestamps came to 33 minutes with the commits and PR). **OpenAI spend:** $0.
