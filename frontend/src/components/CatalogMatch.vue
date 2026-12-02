@@ -4,7 +4,9 @@
   one is listed with nothing chosen, so nothing is linked unless you pick it. "None of these" is always there.
   Games have no catalog yet and other categories never get here.
 
-  With `allowShare`, a box to add the release to the shared catalog, saying what is shared and what stays private.
+  With `allowShare`, a box to add the release to the shared catalog, saying what is shared and what stays private, and
+  (when no catalog entry will be linked) the title the new shared work takes. `name` is the item's name, used when
+  there is no search title. A game's title follows the query, since it has no search box.
   v-model: {choice: a candidate's ref | 'none' | null, share, query: {title, year}, result}.
 -->
 <template>
@@ -57,20 +59,24 @@
         <span>Add this release to the shared catalog</span>
       </label>
       <p v-if="share" class="muted small">Shared with everyone: {{ SHARED_TEXT }}. {{ PRIVATE_TEXT }}</p>
+      <p v-if="sharedAs" class="small shared-as" role="status">Shared as a new title: <strong>{{ sharedAs }}</strong></p>
+      <p v-else-if="sharedAs === null" class="muted small" role="status">No title is added for it, only the release.</p>
     </template>
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api } from '../lib/backend'
-import { PRIVATE_TEXT, SHARED_TEXT, SOURCE_LABEL, candidateLine, searchable } from '../lib/catalog'
+import { PRIVATE_TEXT, SHARED_TEXT, SOURCE_LABEL, candidateLine, makesNewWork, newWorkTitle, searchable,
+  workKind } from '../lib/catalog'
 
 const props = defineProps({
   query: { type: Object, required: true },        // {title, kind, year, isbn}
   kind: { type: String, default: null },
   linkedWork: { type: Object, default: null },
   allowShare: { type: Boolean, default: false },
+  name: { type: String, default: '' },
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -107,6 +113,29 @@ onMounted(() => {
   if (!props.linkedWork && searchable(props.kind) && (props.query.title || props.query.isbn)) search(props.query.title)
 })
 
+watch(() => props.query, (q) => { if (!searchable(props.kind)) asked.value = { title: q.title, year: q.year } })
+
+// --- the new work's title, as the server will clean it ---
+
+const source = computed(() => (props.allowShare && share.value && !props.linkedWork
+  && makesNewWork({ kind: props.kind, choice: choice.value, result: result.value, loading: loading.value })
+  ? newWorkTitle(asked.value, props.name) : ''))
+const sharedAs = ref(undefined)   // undefined: nothing to say; null: no work would be made
+let timer = null
+
+watch(source, (title) => {
+  clearTimeout(timer)
+  sharedAs.value = undefined
+  if (!title) return
+  timer = setTimeout(async () => {
+    try {
+      const r = await api.workTitle(title, workKind(props.kind))
+      if (title === source.value) sharedAs.value = r.title
+    } catch { /* no line; the server cleans the title on save either way */ }
+  }, 300)
+}, { immediate: true })
+onUnmounted(() => clearTimeout(timer))
+
 watch([choice, share, result, asked], () => {
   emit('update:modelValue', { choice: choice.value, share: share.value, query: asked.value, result: result.value })
 }, { immediate: true })
@@ -127,5 +156,5 @@ watch([choice, share, result, asked], () => {
 .again { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .share { display: flex; gap: 10px; align-items: center; min-height: var(--tap); font-weight: 600; cursor: pointer; }
 .share input { width: 20px; height: 20px; margin: 0; }
-.linked { overflow-wrap: anywhere; }
+.linked, .shared-as { overflow-wrap: anywhere; }
 </style>

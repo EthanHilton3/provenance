@@ -2,8 +2,8 @@
 
 It answers with canned proposals that pass the real schemas, chosen from the photo's average colour so a walk is
 repeatable:
-* single mode: mostly red -> a Switch game (sure, its platform in too many words); mostly green -> a film on disc
-  (unsure, asks "4K or Blu-ray?", can't tell if sealed, its format not one of the choices); mostly blue or anything
+* single mode: mostly red -> a Switch game (sure, its platform in too many words and on the end of its search
+  text); mostly green -> a film on disc (unsure, asks "4K or Blu-ray?", can't tell if sealed, its format not one of the choices); mostly blue or anything
   else -> a mug (low confidence).
 * group mode: always the same shelf of seven items (one a toaster), two more of them unidentifiable.
 * a nearly black photo -> an AI error, so the retry and failed states can be seen (3 attempts, then failed).
@@ -22,7 +22,8 @@ GAME = {'item_count': 1, 'category': 'Video Games > Games', 'name': 'The Legend 
         'brand_or_maker': 'Nintendo', 'franchise_or_series': 'The Legend of Zelda', 'edition_or_model': None,
         'platform_or_format': 'Nintendo Switch game card', 'attributes': [{'key': 'Region', 'value': 'US'}],
         'condition': 'opened / used',
-        'bundle_contents': [], 'catalog': 'igdb_game', 'catalog_query': 'Tears of the Kingdom', 'confidence': 'high',
+        'bundle_contents': [], 'catalog': 'igdb_game',
+        'catalog_query': 'The Legend of Zelda: Tears of the Kingdom Nintendo Switch', 'confidence': 'high',
         'ask_user': None}
 DISC = {'item_count': 1, 'category': 'Movies & TV > Discs', 'name': 'Spirited Away', 'brand_or_maker': 'GKIDS',
         'franchise_or_series': 'Studio Ghibli', 'edition_or_model': None,

@@ -8,12 +8,13 @@ and re-check, hidden created_by, users unable to write) is proven against the re
 import json
 import logging
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import httpx
 import pytest
 
 from app import catalog as catalog_module
-from app.catalog import loosen, norm_title, split_year
+from app.catalog import loosen, norm_title, split_year, work_title
 from app.config import get_settings
 from app.embeddings import canonical_text, fake_vector, norm_format
 from app.main import app
@@ -432,3 +433,130 @@ def test_fake_vectors_put_shared_words_close():
     same = dist(canonical_text('Spirited Away', 'Blu-ray'), canonical_text('spirited away', 'Blu-ray'))
     other = dist(canonical_text('Spirited Away', 'Blu-ray'), canonical_text('Princess Mononoke', 'DVD'))
     assert same < 1e-9 and other > 0.3
+
+
+# --- the title a new shared work takes (F2) -------------------------------------------------------------------------
+
+# The shapes of S13's five search strings that became shared works, with other titles.
+@pytest.mark.parametrize('raw, kind, title', [
+    ('The Legend of Zelda: Breath of the Wild Nintendo Switch 2', 'game', 'The Legend of Zelda: Breath of the Wild'),
+    ('Metroid Prime: Remastered!! Nintendo GameCube', 'game', 'Metroid Prime: Remastered!!'),
+    ('The Hobbit film trilogy', 'movie', 'The Hobbit'),
+    ('Digimon Adventure tri 4-Movie Collection Blu-ray', 'movie', 'Digimon Adventure tri'),
+    ('Digimon Collector’s Set 4 Films DVD Miramax', 'movie', 'Digimon'),
+])
+def test_s13_shaped_search_strings_give_clean_titles(raw, kind, title):
+    assert work_title(raw, kind) == title
+
+
+@pytest.mark.parametrize('raw, kind, title', [
+    ('Pikmin 3 GameCube', 'game', 'Pikmin 3'),
+    ('Pikmin 3 - Nintendo Switch', 'game', 'Pikmin 3'),
+    ("Pikmin 3 Collector's Edition (Nintendo Switch)", 'game', 'Pikmin 3'),
+    ('Spirited Away (Blu-ray + DVD) GKIDS', 'movie', 'Spirited Away'),
+    ('Spirited Away (2001)', 'movie', 'Spirited Away'),
+    ('Avatar: The Last Airbender The Complete Series', 'tv', 'Avatar: The Last Airbender'),
+    ('The Lord of the Rings: The Motion Picture Trilogy 4K Ultra HD', 'movie', 'The Lord of the Rings'),
+    ('The Hobbit Deluxe Edition Hardcover', 'book', 'The Hobbit'),
+    ('Pikmin 3 Nintendo GameCube game disc', 'game', 'Pikmin 3'),
+    ('Pikmin 3 Nintendo Switch game card', 'game', 'Pikmin 3'),
+    ('Pikmin 3 - Switch', 'game', 'Pikmin 3'),
+    ('Pikmin 3 (Switch)', 'game', 'Pikmin 3'),
+    ('Harry Potter The Complete 8-Film Collection', 'movie', 'Harry Potter'),
+    ('Spirited Away DVD and Blu-ray', 'movie', 'Spirited Away'),
+    ('Spirited Away Blu-ray + DVD + Digital', 'movie', 'Spirited Away'),
+])
+def test_copy_words_come_off_the_end(raw, kind, title):
+    assert work_title(raw, kind) == title
+
+
+@pytest.mark.parametrize('title, kind', [
+    ('Mario Kart Wii', 'game'), ('Mario Kart 8 Deluxe', 'game'), ('Super Smash Bros. Ultimate', 'game'),
+    ('Super Smash Bros. for Nintendo 3DS', 'game'), ('Sonic CD', 'game'), ('1-2-Switch', 'game'),
+    ('Halo: The Master Chief Collection', 'game'), ('Spyro Reignited Trilogy', 'game'),
+    ('Grimm: Complete Collection', 'book'), ('The Switch', 'movie'), ('The Lego Movie', 'movie'),
+    ('Ultimate Avengers', 'movie'), ('(500) Days of Summer', 'movie'),
+    ('Birdman or (The Unexpected Virtue of Ignorance)', 'movie'), ('Blade Runner 2049', 'movie'),
+    ('Kill Switch', 'game'), ('1 2 Switch', 'game'), ('Guns and Roses', 'movie'), ('Fear and Hunger Digital', 'movie'),
+])
+def test_names_that_look_like_copy_words_stay_whole(title, kind):
+    assert work_title(title, kind) == title
+
+
+@pytest.mark.parametrize('raw, kind', [('Blu-ray', 'movie'), ('[Blu-ray] Box Set', 'movie'), ('Nintendo Switch', 'game'), ('', None)])
+def test_nothing_but_copy_words_is_no_title(raw, kind):
+    assert work_title(raw, kind) == ''
+
+
+def test_the_loose_search_drops_set_words_for_screens_only(client):
+    assert loosen('The Hobbit film trilogy', 'movie') == 'The Hobbit'
+    assert loosen('Digimon Collector’s Set 4 Films DVD Miramax', 'screen') == 'Digimon'
+    assert loosen('The Hobbit Trilogy', 'book') == 'The Hobbit Trilogy'
+    w = world(tmdb=[tmdb(), tmdb(MONONOKE)])
+    r = search(client, title='Princess Mononoke 2-Movie Collection', kind='movie')
+    assert w.asked()[1].url.params['query'] == 'Princess Mononoke' and r['step'] == 'loose'
+
+
+def test_a_new_work_takes_the_cleaned_title(client):
+    w = world(openai=[embedding_reply()])
+    r = create(client, title='Pikmin 3', format='Switch', work={'new': {'title': 'Pikmin 3 Nintendo Switch', 'kind': 'game'}})
+    assert r.status_code == 200, r.text
+    sent = w.rpc_args['create_user_release'][0]
+    assert sent['p_new_work'] == {'title': 'Pikmin 3', 'year': None, 'kind': 'game'}
+    assert sent['p_title'] == 'Pikmin 3' and sent['p_work_id'] is None
+
+
+def test_a_title_of_copy_words_makes_a_release_with_no_work(client):
+    w = world(openai=[embedding_reply()])
+    r = create(client, title='Mystery disc', work={'new': {'title': 'Blu-ray Box Set', 'year': 2001, 'kind': 'movie'}})
+    assert r.status_code == 200, r.text
+    sent = w.rpc_args['create_user_release'][0]
+    assert sent['p_new_work'] is None and sent['p_work_id'] is None
+    assert 'year: 2001' in json.loads(w.asked('api.openai.com')[0].content)['input'][0]
+
+
+def test_the_work_title_preview_matches_what_is_saved_and_touches_nothing(client):
+    w = world()
+    ask = lambda **body: client.post('/api/releases/work-title', headers=AUTH, json=body)
+    assert ask(title='Pikmin 3 Nintendo Switch', kind='game').json() == {'title': 'Pikmin 3'}
+    assert ask(title='Blu-ray', kind='movie').json() == {'title': None}
+    assert ask(title='x', kind='screen').status_code == 422
+    assert client.post('/api/releases/work-title', json={'title': 'x'}).status_code == 401
+    assert w.requests == [] and w.rpc_args == {}
+
+
+# --- format spellings (the shared release's format) -------------------------------------------------------------------
+
+def listed_options():
+    tree = json.loads((Path(__file__).parents[2] / 'supabase' / 'category_tree.json').read_text(encoding='utf-8'))
+    found = list(tree['fields']['platform']['options'])
+
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get('key') == 'format':
+                found.extend(node.get('options') or [])
+            node = list(node.values())
+        if isinstance(node, list):
+            for child in node:
+                walk(child)
+    walk(tree['categories'])
+    assert {'HD DVD', 'Mass market', 'Sega CD', 'Game Boy Color', '4K UHD'} <= set(found)
+    return found
+
+
+@pytest.mark.parametrize('option', listed_options())
+def test_a_listed_format_or_platform_comes_out_unchanged(option):
+    assert norm_format(option) == option
+    if option != 'Other':
+        assert norm_format(option.lower()) == option
+
+
+@pytest.mark.parametrize('written, ours', [
+    ('4K Ultra HD + Blu-ray', '4K UHD'), ('bluray', 'Blu-ray'), ('Blu-ray Disc', 'Blu-ray'), ('hardback', 'Hardcover'),
+    ('softcover', 'Paperback'), ('Mass market paperback', 'Mass market'), ('Nintendo Switch 2 game', 'Switch 2'),
+    ('Nintendo GameCube game disc', 'GameCube'), ('PlayStation 2', 'PS2'), ('PlayStation Vita', 'PS Vita'),
+    ('Super NES', 'Super Nintendo'), ('DVDs', 'DVD'), ('2xLP', 'Vinyl'), ('2CD', 'CD'), ('4KUHD', '4K UHD'),
+    ('Nintendo Switch2', 'Switch 2'), ('Alpine', 'Alpine'), ('Steelbook; disc format not visible', 'Steelbook; disc format not visible'),
+])
+def test_other_spellings_become_ours_by_whole_words(written, ours):
+    assert norm_format(written) == ours

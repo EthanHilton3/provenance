@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { catalogKind, catalogQuery, needsChoice, releaseBody, resolveRelease, splitYear, workKind } from './catalog.js'
+import { catalogKind, catalogQuery, makesNewWork, needsChoice, newWorkTitle, releaseBody, resolveRelease, splitYear,
+  workKind } from './catalog.js'
 
 const byId = {
   m: { id: 'm', name: 'Movies & TV', parent_id: null, owner_id: null },
@@ -83,6 +84,25 @@ test('sharing waits for a choice when the catalog offered some', () => {
   assert.equal(needsChoice({ share: false, kind: 'tv', choice: null, result }), false)
   assert.equal(needsChoice({ share: true, kind: 'game', choice: null, result: null }), false)
   assert.equal(needsChoice({ share: true, kind: 'tv', choice: null, result: { status: 'unavailable', candidates: [] } }), false)
+})
+
+test("a game's search text follows a corrected name; a film's does not (it has a search box)", () => {
+  const card = { name: 'Pikmin 3', catalog: 'igdb_game', catalog_query: 'Pikmin 3 Nintendo Switch' }
+  assert.equal(catalogQuery({ card, draft: { name: 'Pikmin 3 ' }, kind: 'game' }).title, 'Pikmin 3 Nintendo Switch')
+  assert.equal(catalogQuery({ card, draft: { name: 'Pikmin 4' }, kind: 'game' }).title, 'Pikmin 4')
+  assert.equal(catalogQuery({ card, draft: { name: 'Pikmin 4' }, kind: 'movie' }).title, 'Pikmin 3 Nintendo Switch')
+})
+
+test('a new work is announced only when saving would make one', () => {
+  const offered = { status: 'ok', candidates: [{ ref: 'tmdb_tv:246' }] }
+  assert.equal(makesNewWork({ kind: 'game', choice: null, result: null }), true)
+  assert.equal(makesNewWork({ kind: 'tv', choice: 'none', result: offered }), true)
+  assert.equal(makesNewWork({ kind: 'tv', choice: null, result: offered }), false)        // must choose first
+  assert.equal(makesNewWork({ kind: 'tv', choice: 'tmdb_tv:246', result: offered }), false)
+  assert.equal(makesNewWork({ kind: 'tv', choice: null, result: { status: 'ok', candidates: [] } }), true)
+  assert.equal(makesNewWork({ kind: 'tv', choice: null, result: { status: 'unavailable', candidates: [] } }), true)
+  assert.equal(makesNewWork({ kind: 'tv', choice: null, result: null, loading: true }), false)
+  assert.equal(newWorkTitle({ title: '' }, ' Zelda '), 'Zelda')
 })
 
 test('resolveRelease reads each answer', async () => {

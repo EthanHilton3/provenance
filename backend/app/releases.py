@@ -14,6 +14,10 @@ existing release; use it?". "No, mine is different" sends the same request again
 Nothing is ever merged automatically. If the check cannot run (OpenAI down, a cap reached), status 'unavailable': the
 card saves the item without a shared release rather than risk a duplicate.
 
+A new work ("none of these", or a game) takes the search title cleaned of console, format, edition and set words
+(catalog.work_title()), here so every client gets it; nothing left means no work. POST /api/releases/work-title says
+what that title will be, for the card to show before saving.
+
 A catalog work is never written from what the client sends: the API reads the entry's facts itself (Catalog.work()),
 so a user cannot attach a made-up title to a TMDB id. Users still cannot write works or releases; this goes through
 service-role database functions, and an existing shared release or work is never changed by another user.
@@ -27,7 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import gtin
 from .auth import AuthUser, current_user
-from .catalog import REF_RE, Catalog, Unavailable
+from .catalog import REF_RE, Catalog, Unavailable, work_title
 from .config import Settings, get_settings
 from .db import Rest, service_db
 from .embeddings import EmbeddingError, FakeEmbeddings, OpenAIEmbeddings, canonical_text, embed_release_text, norm_format
@@ -40,11 +44,20 @@ WORK_FIELDS = ('id', 'title', 'year', 'kind', 'catalog_ref')
 SIMILAR_FIELDS = ('id', 'barcode', 'title', 'edition', 'format', 'release_year', 'work_title', 'work_year')
 
 
+WorkKind = Literal['movie', 'tv', 'book', 'game', 'other']
+
+
 class NewWork(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     title: str = Field(min_length=1, max_length=300)
     year: int | None = Field(default=None, ge=1000, le=3000)
-    kind: Literal['movie', 'tv', 'book', 'game', 'other'] = 'other'
+    kind: WorkKind = 'other'
+
+
+class WorkTitle(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=300)
+    kind: WorkKind = 'other'
 
 
 class WorkPick(BaseModel):
@@ -133,8 +146,10 @@ async def create_release(body: ReleaseCreate, request: Request, user: AuthUser =
         work = await catalog_work(svc, Catalog(svc, http, settings, user.id), body.work.ref, user)
         work_id, year = work['id'], work.get('year')
     elif body.work and body.work.new:
-        new_work = body.work.new.model_dump()
-        year = new_work['year']
+        year = body.work.new.year
+        title = work_title(body.work.new.title, body.work.new.kind)
+        if title:   # nothing but copy words: the release gets no work
+            new_work = {**body.work.new.model_dump(), 'title': title}
     fmt = norm_format(body.format) or None
 
     vector = None
@@ -160,6 +175,12 @@ async def create_release(body: ReleaseCreate, request: Request, user: AuthUser =
     return {'status': out['status'], 'release': pick(out.get('release'), RELEASE_FIELDS), 'work': pick(work, WORK_FIELDS),
             'similar': [{**pick(s, SIMILAR_FIELDS), 'distance': round(s['distance'], 4)} for s in out.get('similar') or []],
             'message': None}
+
+
+@router.post('/releases/work-title')
+async def preview_work_title(body: WorkTitle, user: AuthUser = Depends(current_user)):
+    """The title a new shared work would take: {title}, null when no work would be made. Reads and writes nothing."""
+    return {'title': work_title(body.title, body.kind) or None}
 
 
 @router.post('/releases/{release_id}/work')

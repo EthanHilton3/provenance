@@ -7,7 +7,8 @@ Order, stopping at the first step that finds a plausible title:
 1. ISBN (books only), when there is one: Open Library's work for that edition.
 2. The title as given, with the year hint as a filter where the catalog takes one.
 3. The title loosened: bracketed text, format, platform and edition words and a year removed ("Princess Mononoke
-   (1997) [Blu-ray] Steelbook" -> "Princess Mononoke"), without the year filter.
+   (1997) [Blu-ray] Steelbook" -> "Princess Mononoke"), and for a film or show the set and distributor words at the
+   end, without the year filter.
 4. Nothing: the card offers "none of these", which can create a user work (create_user_release()).
 
 Ranking: title likeness first (exact, after normalizing case, punctuation and a leading "The"), then the year hint.
@@ -105,7 +106,81 @@ def split_year(title: str) -> tuple[str, int | None]:
     return (title[:m.start()] + title[m.end():]).strip(' -:'), int(m.group(1))
 
 
-def loosen(title: str) -> str:
+# What describes the copy, not the work, when it sits at the END of a search title. work_title() writes the shared
+# catalog, which has no merge tool, so it is careful: names such as "Mario Kart Wii", "Mario Kart 8 Deluxe", "Sonic
+# CD", "1-2-Switch" and "(500) Days of Summer" must stay whole.
+def _tail(words: str) -> re.Pattern:
+    """`words` as the last thing in a title, after a space or punctuation (never a hyphen: "1-2-Switch")."""
+    return re.compile(rf'(?:^|(?<=[\s,:;|/+&(\[]))(?:{words})[\s\-–—,:;|/+&.]*$', re.I)
+
+
+# An "... Edition" phrase or a word that only ever names an edition; "Deluxe" or "Ultimate" alone can be the name.
+EDITION_TAIL = _tail(
+    r"(?:(?:\d+(?:st|nd|rd|th)[ ]anniversary|collector['’]?s|limited|special|extended|deluxe|ultimate|anniversary"
+    r"|remastered|game of the year|steel ?book) )+edition|goty(?: edition)?|steel ?book|director['’]?s cut"
+    r'|(?:the )?criterion collection')
+# Not for games: their copy is named by its console, and "CD" can be a game's name.
+FORMAT_TAIL = _tail(
+    r'(?:4k(?: ultra[- ]?hd| uhd)?|ultra[- ]?hd|uhd)(?: blu[- ]?ray)?(?: disc)?|blu[- ]?ray(?: 3d)?(?: disc)?|hd[- ]dvd'
+    r'|dvd|digital (?:copy|code|hd)|(?<=[+&] )digital|combo pack|vinyl|lp|cd|cassette'
+    r'|hardcover|hardback|paperback|mass market paperback')
+# Games only ("The Switch" is a film). Not bare "Wii", "Wii U", "Genesis" or "Saturn": game names end in them. A bare
+# "Switch" only after a dash, comma or bar, or alone in brackets ("Kill Switch" is a game).
+CONSOLE_TAIL = _tail(
+    r'(?:(?:nintendo (?:switch(?: 2)?|3ds|ds|wii u|wii|64|game ?cube|game ?boy(?: color| advance)?|entertainment system)'
+    r'|super nintendo(?: entertainment system)?|(?:sony )?(?:playstation(?: ?[1-5]| vita| portable)?|ps ?[1-5]|psp|ps ?vita)'
+    r'|(?:microsoft )?xbox(?: one| 360| series [xs](?: ?[|/] ?s)?)?'
+    r'|sega (?:genesis|saturn|dreamcast|cd|master system|game gear)|atari (?:2600|7800|jaguar)'
+    r'|switch 2|(?:^|(?<=[-–—,|] ))switch|game ?cube|game ?boy(?: color| advance)?|gba|3ds|nes|snes|n64|dreamcast'
+    r'|mega drive|master system|game gear|neo ?geo|turbografx[- ]?16)'
+    r'(?: (?:video )?game)?(?: disc| card| cartridge)?|pc game)')
+# Films and shows only: a game or a book can be named "... Collection" or "... Trilogy".
+SET_TAIL = _tail(
+    r'(?:the )?complete (?:series|collection|saga|trilogy|box ?set)'
+    r'|(?:(?:the )?complete )?(?:\d+|two|three|four|five|six|seven|eight)[- ](?:film|movie)s?(?: (?:collection|set|pack))?'
+    r'|(?:the )?(?:(?:motion picture|film) )?(?:trilogy|collection)|quadrilogy|double feature|box(?:ed)? ?set'
+    r"|collector['’]?s set")
+DISTRIBUTOR_TAIL = _tail(
+    r'gkids|miramax(?: films)?|funimation|crunchyroll|lionsgate|viz media|sentai(?: filmworks)?|aniplex|shout!? factory'
+    r'|warner (?:bros\.?|home video)(?: home (?:video|entertainment))?|sony pictures(?: home entertainment)?'
+    r'|paramount pictures|universal studios|(?:walt )?disney home entertainment')
+SCREEN_KINDS = ('movie', 'tv', 'screen')
+BRACKET_RE = re.compile(r'[(\[]([^()\[\]]*)[)\]]')
+
+
+def work_title(title: str | None, kind: str | None = None) -> str:
+    """A search title without the console, format, edition, set and distributor words after the name, for the kind:
+    ("The Lord of the Rings film trilogy", 'movie') -> "The Lord of the Rings". '' when nothing else is left."""
+    def unbracket(m):   # only a year, or brackets holding nothing but the words above
+        inside = m.group(1).strip()
+        return ' ' if re.fullmatch(r'(?:1[89]|20)\d\d', inside) or not work_title(inside, kind) else m.group(0)
+
+    t = ' '.join(BRACKET_RE.sub(unbracket, title or '').split())
+    patterns = [EDITION_TAIL, CONSOLE_TAIL if kind == 'game' else FORMAT_TAIL]
+    if kind in SCREEN_KINDS:
+        patterns += [SET_TAIL, DISTRIBUTOR_TAIL]
+    cut = True
+    while cut and t:
+        cut = False
+        for pattern in patterns:
+            m = pattern.search(t)
+            if not m:
+                continue
+            rest = t[:m.start()].rstrip(' -–—,:;|/+&([')
+            if rest.lower() in ('a', 'an', 'the') or rest.lower().endswith(' for'):   # "Smash Bros. for Nintendo 3DS"
+                continue
+            if rest.lower().endswith(' and') and FORMAT_TAIL.search(rest[:-4]):       # "DVD and Blu-ray"
+                rest = rest[:-4]
+            t, cut = rest, True
+            break
+    return t
+
+
+def loosen(title: str, kind: str | None = None) -> str:
+    """The looser search title (never written anywhere): bracketed text and format, platform and edition words removed
+    wherever they are, after work_title() has taken set and distributor words off a film or show's end."""
+    if kind in SCREEN_KINDS:
+        title = work_title(title, kind)
     t = re.sub(r'[(\[][^()\[\]]*[)\]]', ' ', title or '')
     for pattern in (FORMAT_RE, PLATFORM_RE, EDITION_RE, EXTRA_WORDS_RE):
         t = pattern.sub(' ', t)
@@ -337,7 +412,7 @@ class Catalog:
             return result('unavailable' if unavailable else 'ok', 'none', [], None)
 
         steps = [('exact', title, year)]
-        loose = loosen(title)
+        loose = loosen(title, kind)
         if loose and norm_title(loose) != norm_title(title):
             steps.append(('loose', loose, None))
         elif year:

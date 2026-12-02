@@ -203,3 +203,19 @@ About two minutes, on top of the S12 setup (local Supabase, fake model and catal
 - **A disc with two formats can't be marked as both** (4K with Blu-ray, Blu-ray with DVD).
 - **A building set's number has no fake card**; it is covered by unit tests.
 - **Not covered:** the real model with the new prompt (F3), a real phone, light mode, the cloud.
+
+# Cleaned shared titles demo (F2)
+
+About two minutes, on top of the S12 setup (local Supabase, fake model and catalogs, no cost).
+
+## Steps
+
+1. **A game.** A red photo: the fake model's search text ends in "Nintendo Switch". Under the share box the card says "Shared as a new title: The Legend of Zelda: Tears of the Kingdom". *Point out: change the name and the line follows.*
+2. **None of these.** A green photo: with the film preselected there is no such line. Pick None of these: it appears. Type "Spirited Away 2-Movie Collection Blu-ray GKIDS" in "Search for", Search, None of these: still "Spirited Away".
+
+## Known rough edges
+
+- **Only the work's title is cleaned;** the release keeps the item's name.
+- **Left on a game title on purpose:** bare "Wii", "Wii U", "Switch", "Genesis", "Saturn", "PC", because game names end in them.
+- **Words the lists don't have stay;** the line shows the title before you save.
+- **Not covered:** the real model's search text, real catalogs, a real phone, light mode, the cloud.
