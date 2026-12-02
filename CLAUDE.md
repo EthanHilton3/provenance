@@ -15,6 +15,7 @@ Read every session. Keep it short; details live in the docs it links to.
 | `docs/DESIGN.md` | ERD, system design, security, scaling. "Build plan and daily goals" is the session order | Yes |
 | `docs/sister-app/00-SYNTHESIS.md` | Sister-app plan: tracks W, D, V, T, U; "Schedule to Dec 10"; `01`–`04` are the reviews | Yes |
 | `docs/EVALUATION.md` | S13 intake evaluation; "Bugs and fix list, by payoff" | Yes, fix list open |
+| `docs/S13_FIXES_PLAN.md` | The fix list as parts F1 to F5, with causes, hours and build prompts | Yes |
 | `docs/DEMO.md` | Demo scripts per milestone, with known rough edges | Yes |
 | `docs/DUPLICATE_THRESHOLD.md`, `docs/CATEGORY_*.md` | S12 threshold evidence; the category redesign | Reference |
 | `supabase/category_tree.json` | The category tree: names, descriptions, fields | Source of truth |
