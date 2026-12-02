@@ -93,7 +93,9 @@ What follows from the account decision changes report 02's design:
 | **W2** | *(folded into W1)* Docs tidy: one run guide (commit RUNNING.md), port 8001 everywhere, status lines, "Order from here" in DESIGN.md | 0.5 | W1 | [01 §6](01-workflow-and-docs.md) |
 | **W3** | S13's fix list (EVALUATION.md) as plan parts with build prompts | 0.25 | S13 | [01 §6](01-workflow-and-docs.md) |
 | W4 | *(optional)* `/code-review high` catch-up on S9 to S12: leases, the confirm lock, barcode upsert, advisory lock, grants | 1–1.5 | W1 | [01 §6](01-workflow-and-docs.md) |
-| **D1** | Coverage list first (categories and fields no photographed item uses), which Ethan shoots from; then import tooling and a **local** import into a local account with Ethan's email: manifest (gitignored), recorded cards (about $0.18 once), add-only importer through the real API, invented details tagged, the `inherited` occasion-kind fix, offline manifest test | 2 + 1 Ethan | S13 | [02 design, S13a](02-demo-account-and-data.md), with the changes above |
+| **F1–F3** | S13 fixes before the import: F1 pick-list values, set numbers, shelf kinds; F2 shared works from cleaned titles; F3 eval of the new prompt and 1,024 px (about $0.25). Added 2026-12-02 by W3 | 3 | W3 | [S13_FIXES_PLAN](../S13_FIXES_PLAN.md) |
+| F4, F5 | *(after Dec 10)* F4 the edition question first; F5 multi-film sets (a migration) | 2.75 | F1 | [S13_FIXES_PLAN](../S13_FIXES_PLAN.md) |
+| **D1** | Coverage list first (categories and fields no photographed item uses), which Ethan shoots from; then import tooling and a **local** import into a local account with Ethan's email: manifest (gitignored), recorded cards (about $0.18 once), add-only importer through the real API, invented details tagged, the `inherited` occasion-kind fix, offline manifest test | 2 + 1 Ethan | S13; **the import step (recorded cards onward) waits for F1–F3 to merge** | [02 design, S13a](02-demo-account-and-data.md), with the changes above |
 | **D2** | **Cloud:** dry run, then push migrations (Ethan's yes), then a dry run of the import against the cloud, then the import into Ethan's real account (real UPCitemdb and embeddings), then check counts on the phone | 0.75 | D1 | [02 S16a](02-demo-account-and-data.md), brought forward |
 | D3 | Import extension: people, gift history, collections, a share link | 0.5 | S14 | [02 S14a](02-demo-account-and-data.md) |
 | D4 | Import extension: a Ghibli set with gaps, thank-you states, "Already own it?" triggers; `demo_smoke.py` | 1 | S15 | [02 S15a](02-demo-account-and-data.md) |
@@ -112,7 +114,7 @@ What follows from the account decision changes report 02's design:
 | U7 | **Collections and sets as showcases:** the collection page, set completion ("7 of 9", what's missing), the rewarding moments chosen in V (a completed set, a new item landing). **Built inside S14 and S15**, not as its own session | 4 | V3, T4 | V3's spec |
 | U6 | Front door, sign-in, motion, Home Screen install; **delete the legacy CSS**; full check pass (runs last) | 3.5 | U1–U5, U7 | [04 S25](04-ux-navigation.md) + 03 S26 |
 
-New work in total: W about 1.5 h (plus 1–1.5 optional), D about 5 h, V about 3 h, T 8.5 h, U 26 h, so **about 44 plan
+New work in total: W about 1.5 h (plus 1–1.5 optional), F about 5.75 h (3 before Dec 10), D about 5 h, V about 3 h, T 8.5 h, U 26 h, so **about 44 plan
 hours, probably 20 to 24 actual.** The remaining class plan (S14 to S19, "Already own it?", the backlog) is about 12.5
 plan hours.
 
@@ -154,24 +156,24 @@ that.
 
 Ethan wants the visual changes to be the main work before the deadline. Everything below is in **real hours**,
 estimated at about 45% of plan hours for build sessions. The report and video (S17, S18) don't compress that way.
-That makes about 21 real hours over 9 days, with the only slack on Dec 10.
+That makes about 21 real hours over 9 days, with the only slack on Dec 10; F1 to F3 (added 2026-12-02) add about 1.5.
 
 | Day | Work | Real h |
 |---|---|---|
 | Dec 2–3 | **W1** (with W2 folded in), **W3**, the **D1 coverage list** (Ethan starts photographing) | ~1 |
 | Dec 3 | **V1**: the concept artifact; Ethan reviews and comments | ~1.5 |
-| Dec 4 | **V2 → V3**: pick and lock the direction and the themes; **T1 + T2** (Tailwind, colours, fonts, buttons, cards, fields) | ~2.5 |
-| Dec 5 | **T3 + T4** (messages, skeletons, sheets, menus, rows, thumbs); **D1** import on local | ~3 |
+| Dec 4 | **V2 → V3**: pick and lock the direction and the themes; **T1 + T2** (Tailwind, colours, fonts, buttons, cards, fields); **F1, F2** (S13 fixes) | ~3.5 |
+| Dec 5 | **F3** (eval, before D1 records cards), then **T3 + T4** (messages, skeletons, sheets, menus, rows, thumbs); **D1** import on local, only after F1–F3 merge | ~3.5 |
 | Dec 6 | **S14: collections, occasions and people, built in the new design**, the collection page as a showcase (U7's first half); D3 if time | ~2.5 |
 | Dec 7 | **U1** (the frame: tabs, rail, Account sheet) and **U3** (the item page as a showpiece) | ~3 |
 | Dec 8 | **Already own it?** and **S15: sets in the new design** (U7's second half); **S16 deploy** with **D2** (migrations and the cloud import) | ~3.5 |
 | Dec 9 | **S17** report, **S18** video (re-run the import's report first) | ~3.5 |
 | Dec 10 | **S19**: buffer, submit | ~1 |
 
-**If a day slips, cut in this order:** U1 (the frame), then U3 (the item page), then T3 and T4 polish. Never cut S14,
-S15, S16 or S17 to S19. T1 and T2 alone still give every screen the family look.
+**If a day slips, cut in this order:** U1 (the frame), then U3 (the item page), then T3 and T4 polish, then F3's 1,024 px run. Never cut
+S14, S15, S16 or S17 to S19, or F1 and F2 before D1's import. T1 and T2 alone still give every screen the family look.
 
-**After Dec 10:** U2 (Add tab and the waiting tray), U4 (search and filters on My things), U5 (the confirmation card),
+**After Dec 10:** F4 and F5 (S13 fixes), U2 (Add tab and the waiting tray), U4 (search and filters on My things), U5 (the confirmation card),
 U6 (front door, polish, deleting the legacy CSS), D3 and D4 if not done, then W4 (the review catch-up). These screens
 already use the new components by then; only their layout waits.
 

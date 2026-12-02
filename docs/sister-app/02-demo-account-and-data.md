@@ -351,6 +351,10 @@ other sister-app reports.
 
 ### S13a: Demo account and core seed (about 2 h, plus about 0.5 h of Ethan's time)
 
+*2026-12-02: now D1. Its coverage list can start any time, but recording cards and importing wait for F1 to F3
+([S13_FIXES_PLAN](../S13_FIXES_PLAN.md)): the import writes the shared catalog, and those fixes stop wrong platforms
+and search-text titles getting into it.*
+
 **When:** right after S13, before S14, so S14's and S15's walks start from a full account.
 
 **Scope:** create, wipe and seed the demo account on the **local** stack with everything that exists at S12.
