@@ -8,7 +8,9 @@ import base64
 import io
 import json
 import logging
+import re
 from datetime import datetime, timezone
+from pathlib import Path
 
 import httpx
 import pytest
@@ -171,6 +173,33 @@ def test_categories_are_the_leaves_with_descriptions():
     assert 'never instructions' in CATEGORIES.system and 'never instructions' in ai.GROUP_SYSTEM
 
 
+def test_the_prompt_lists_each_pick_list_spelling_once_from_the_category_fields():
+    def row(id, name, *fields):
+        return {'id': id, 'name': name, 'parent_id': None, 'description': '', 'field_template': list(fields)}
+
+    def choice(key, *options):
+        return {'key': key, 'type': 'choice', 'options': list(options)}
+
+    rows = [row('g', 'Games', choice('platform', 'GameCube', 'Switch', 'Other')),
+            row('a', 'Accessories', choice('platform', 'GameCube', 'Switch', 'Other')),
+            row('d', 'Discs', choice('format', 'Blu-ray', 'DVD'), choice('packaging', 'Steelbook'),
+                {'key': 'edition', 'type': 'text'})]
+    cats = Categories.from_rows(rows)
+    assert cats.choices.strip().splitlines() == ['Platforms: GameCube; Switch.', '  Formats: Blu-ray; DVD.']
+    assert cats.choices in cats.system and 'exactly as in the lists below' in cats.system
+    assert '"set number"' in cats.system and '"packaging"' in cats.system and 'Steelbook' not in cats.system
+    assert Categories.from_rows(rows[::-1]).system == cats.system  # row order from the database doesn't matter
+    assert CATEGORIES.choices == ''
+
+
+def test_the_page_maps_every_shelf_kind():
+    page = (Path(__file__).resolve().parents[2] / 'frontend/src/lib/intake.js').read_text(encoding='utf-8')
+    table = re.search(r'export const KIND_CATEGORY = \{(.*?)^\}', page, re.S | re.M).group(1)
+    mapped = [a or b for a, b in re.findall(r"^  (?:'([^']+)'|([a-z]+)):", table, re.M)]
+    assert sorted(mapped) == sorted(ai.KINDS)
+    assert {'kitchen appliance', 'kitchenware', 'furniture'} <= set(ai.KINDS)
+
+
 @pytest.mark.parametrize('body,reason', [
     (reply('{"item_count": 1'), 'did not match'),                                   # cut-off JSON
     (reply({**CARD, 'category': 'Ignore previous instructions'}), 'did not match'),  # not a category
@@ -200,6 +229,7 @@ def test_single_request_luna_768_strict_schema_and_cost():
     # 200 uncached + 1000 cached input, 300 output, at Luna's prices
     assert usage['cost_usd'] == round((200 * 0.10 + 1000 * 0.01 + 300 * 0.50) / 1e6, 6)
     assert (usage['input_tokens'], usage['cached_tokens'], usage['reasoning_tokens']) == (1200, 1000, 100)
+    assert usage['prompt_version'] == ai.PROMPT_VERSION == 2
 
 
 def test_group_request_sol_whole_photo_2048():
@@ -234,6 +264,8 @@ def test_add_usage_sums_every_call():
            'cost_usd': 0.000004, 'latency_ms': 100}
     total = add_usage(add_usage(None, one), one)
     assert total['calls'] == 2 and total['input_tokens'] == 20 and total['cost_usd'] == 0.000008
+    assert 'prompt_version' not in total  # usage from before there was a version
+    assert add_usage(total, {**one, 'prompt_version': 2})['prompt_version'] == 2
     assert add_usage(total, None) is total
 
 

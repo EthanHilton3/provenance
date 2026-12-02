@@ -69,6 +69,25 @@ What follows from the account decision changes report 02's design:
 5. **The test account** for walks that create and delete things is optional. Fake-model walks on local Supabase
    already cover most of that.
 
+## Decided 2026-12-02, after F1
+
+These supersede anything above or in the reports.
+
+- **Tabs: Add · Items · Collections** (Ethan likes it; V1 mocks it, final after the mockups). Replaces Add · My things ·
+  Sets · Who & When.
+  - **Items:** everything owned, grouped by category, occasion or person. An occasion's or person's page holds its
+    items, rename, merge, delete and the thank-yous still to send. No Who & When tab; S14 builds these groupings and
+    pages instead.
+  - **Collections:** two views, yours (hand-picked) and Sets (checklists with progress and gaps). S15 adds the Sets view.
+- **No invented demo details.** Only real details are imported, so no "demo detail" tag; D1's coverage list may leave
+  fields empty.
+- **After saving a review card:** stop on "Saved · Next photo" (U5).
+- **Edit as a sheet or page:** decided after the mockups (U3).
+- **If Dec 4–6 runs short:** T3 and T4 polish gives way first, before U1.
+- **Whole-number fields** accepting decimals: after Dec 10.
+- **S13 fixes:** F2 uses a cleaned title for new shared works. Two formats on one disc (F6) comes before D1: F2, F6, F3,
+  then D1 ([plan](../S13_FIXES_PLAN.md)).
+
 ## How the four reports were merged
 
 - **The design and UX reports overlapped on the screens.** 03's S24 to S26 (the shell, then restyling each view)

@@ -30,7 +30,8 @@ async def main() -> None:
     async with httpx.AsyncClient(timeout=30) as http:
         full = await load_categories(service_db(http))
         listing = '\n'.join(f'- {p}' for p in sorted(full.ids))
-        bare = dataclasses.replace(full, system=SINGLE_SYSTEM.format(rule=INJECTION_RULE, categories=listing))
+        bare = dataclasses.replace(full, system=SINGLE_SYSTEM.format(rule=INJECTION_RULE, categories=listing,
+                                                                choices=full.choices))
         ai = worker_cached.CachingClient(http, get_settings().openai_api_key.get_secret_value(),
                                          common.OUT / 'ablation_events.jsonl')
         rows = common.read_json(out, {})

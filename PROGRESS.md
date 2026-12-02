@@ -9,6 +9,8 @@ Current state only. Session records are in [progress/](progress/), linked from [
 - **Cloud database:** all 8 migrations applied, through `20261126100000_catalog_works.sql`
   (`npx supabase migration list --remote`, 2026-12-02). The app is not deployed (S16).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
+- **Built, not merged:** F1 (S13 fixes 1, 7, 4) on `f1-picklists` ([record](progress/f1-picklists.md)). Intake prompt is
+  v2, not yet measured (F3).
 
 ## Next, in order (to the Dec 10 deadline)
 
@@ -20,7 +22,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 2–3 | ~~W3 (S13 fix list into parts)~~ done, D1 coverage list (Ethan starts photographing) |
 | Dec 3 | V1: concept mockups artifact; Ethan comments |
 | Dec 4 | V2, V3: lock the direction and themes; T1, T2 (Tailwind, colours, fonts, buttons, cards, fields) |
-| Dec 4–5 | F1, F2, F3: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
+| Dec 4–5 | ~~F1~~ built, then F2, F6 (two disc formats), F3: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
 | Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import |
 | Dec 6 | S14: collections, occasions, people, share link, built in the new design; D3 if time |
 | Dec 7 | U1 (app frame), U3 (item page) |
@@ -28,7 +30,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 9 | S17 report, S18 video |
 | Dec 10 | S19 buffer, submit |
 
-**If a day slips, cut in this order:** U1, then U3, then T3 and T4 polish, then F3's 1,024 px run. Never cut S14, S15,
+**If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3, then F3's 1,024 px run. Never cut S14, S15,
 S16 or S17 to S19, or F1 and F2 before D1's import.
 **After Dec 10:** F4 (edition question), F5 (multi-film sets), U2, U4, U5, U6, D3 and D4 if not done, W4 (review
 catch-up, S9 to S12).
@@ -53,13 +55,13 @@ catch-up, S9 to S12).
 S13 ([fix list](docs/EVALUATION.md#bugs-and-fix-list-by-payoff), by its numbers; planned as F1 to F5 in
 [S13_FIXES_PLAN.md](docs/S13_FIXES_PLAN.md)):
 
-1. The model's free text is saved in pick-list fields, and shared.
+1. ~~The model's free text is saved in pick-list fields, and shared.~~ Fixed in F1 (not merged).
 2. With no catalog result, the AI's search text becomes a shared work.
 3. Multi-film sets find nothing.
-4. Shelf photos file kitchen appliances under Electronics.
+4. ~~Shelf photos file kitchen appliances under Electronics.~~ Fixed in F1; the real model is not measured.
 5. Follow-up questions miss editions.
 6. Disc format misread at 768 px.
-7. A building set's number is saved as its edition.
+7. ~~A building set's number is saved as its edition.~~ Fixed in F1 (not merged).
 
 Known rough edges:
 
@@ -76,14 +78,12 @@ Known rough edges:
 
 ## Still for Ethan to decide
 
-From the [sister-app plan](docs/sister-app/00-SYNTHESIS.md#decisions-still-open) (its default in brackets):
+- Themes (lean: both): by looking at V1, blocks T1.
+- Home tab (revisit after V1). Edit as a sheet or a page (after the mockups), blocks U3.
+- Wordmark and favicon (default yes), blocks U1.
 
-- Themes (lean: both), by Dec 4, blocks T1. Tag for invented details (a "demo detail" note), blocks D1.
-- Home tab (revisit after V1), tab names (as listed), wordmark and favicon (yes), blocks U1.
-- Edit as a sheet or page (sheet), blocks U3. After saving a review card (stop on "Saved"), blocks U5.
-- S13 fixes ([plan](docs/S13_FIXES_PLAN.md) section 1): F1 to F3 before D1's import (default); a new shared work takes a
-  cleaned title, or no work unless a catalog entry is picked (default: cleaned title).
-- Not in the Dec 10 schedule: the whole-number backlog item.
+Decided 2026-12-02 ([list](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-02-after-f1)): tabs Add · Items ·
+Collections (final after V1), no invented demo details, stop on "Saved" after a review card, cleaned work titles.
 
 ## Later
 
