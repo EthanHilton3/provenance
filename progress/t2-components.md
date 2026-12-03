@@ -62,7 +62,7 @@ Commit: see the branch. PR: none yet.
 
 ### Checks
 
-- Backend 529 passed, 15 skipped (no network); frontend `npm test` 144 passed (139 + 5 new); `npm run build` passes
+- Backend 529 passed, 15 skipped (no network); frontend `npm test` 151 passed (139 + 5 new + 7 in the review fix); `npm run build` passes
   (check_colors ok: 2 schemes, 52 source files). DB tests not run: no database or Python change.
 - **Browser walk** (local Supabase, the existing fake-worker data, nothing paid; Chrome at 1568 px, 390 px and 1280 px as
   same-origin iframes, light by turning off the dark media rule, dark by the device): `/kit` top to bottom in both schemes;
@@ -74,7 +74,33 @@ Commit: see the branch. PR: none yet.
 
 ### Review
 
-Pending (fresh reviewer).
+Fresh Opus reviewer, medium effort (`/kit` confirmed dev-only): 10 findings, 9 fixed (each with a test or a browser check), 1
+accepted.
+
+1. **Important:** `.form-row > span:not(.muted)` (0,2,1) beat `.field-error` and `.flag-note`, so errors and flag notes rendered
+   as labels. The label rule is now `.form-row > span:first-child`. Test: `components.test.js` (the selector, and that every
+   form-row in ItemForm and CategoryFields starts with its name span).
+2. **Important:** `.btn` had lost the legacy `min-width: var(--tap)`, so the Remove "✕" was about 42 px wide. `.btn` has
+   `min-w-11`; the three "✕" buttons (IntakeGrid, IntakeStacks, UploadList) are `<Icon name="close">` with their aria-labels.
+   Test: the `.btn` rule has the min width; no template has "✕".
+3. **Important:** `page-col-wide` is only 672 px below 1024, but the review screens went two columns from 900. Both
+   (`IntakeCard`, `IntakeGrid`) now switch at 1024. Test: no 900 px query in either. Browser: at 1000 px the card is one 624 px
+   column, at 1100 px two of 476 px, at 390 px one of 343 px.
+4. (Nit) The IntakeGrid save bar used `50vw - 504px`; it uses `var(--pv-col-edge)` (66 px at 1100 wide, on the column).
+   Test: the rule and no 504. Browser: the variable's value on `.app.wide` was measured, but no group job existed to show the
+   bar itself.
+5. (Nit) `/kit` was a second `<main>` inside the app's main; it is a `div`. Test.
+6. (Nit) `.btn` lost the pointer cursor (a `label.btn` showed an I-beam); `cursor-pointer` added. Test.
+7. (Nit) The flagged field rules named only `.input`; they now also name `.field`, with the focus ring. Test.
+8. (Nit) `Button` with `to` ignored `disabled` and `busy`; it now sets `aria-disabled`, leaves the tab order and takes
+   `pointer-events-none opacity-40`. Test (source check).
+9. (Nit) `.lift:hover` replaced the whole shadow, so a ringed card lost its ring; `.lit-accent.lift:hover` and
+   `.lit-warn.lift:hover` keep it. Test.
+10. (Nit, pre-existing) `--pv-col-edge` uses `50vw`, which includes the scrollbar, so on Windows the top bar sits about 8 px
+    off the column. Accepted; under Later.
+
+Also seen, not in the review: the stack tile's Remove button (`IntakeStacks .remove`) sets `min-height: 32px` in its own
+scoped style, over the photo; it predates T2 and is left.
 
 ### Not checked, and not done
 
@@ -98,6 +124,8 @@ Pending (fresh reviewer).
 
 ### Later
 
+- The top bar and the floating button are about 8 px off the column on a device with a classic scrollbar (`--pv-col-edge`
+  uses `50vw`); U1's frame replaces both.
 - T3: Message, Chip, Segmented and the rest (they replace `.notice`, `.chip`, `.seg`). U1: the frame, the floating +, the
   tab bar (it will use `TabIcon`).
 

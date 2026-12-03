@@ -12,12 +12,13 @@
         <p class="status small" :class="{ err: e.status === 'error' }" aria-live="polite">{{ statusText(e) }}</p>
       </div>
       <button v-if="e.status === 'waiting' || e.status === 'error'" type="button" class="btn btn-quiet btn-sm"
-        :aria-label="`Remove ${e.name}`" @click="$emit('remove', e)">✕</button>
+        :aria-label="`Remove ${e.name}`" @click="$emit('remove', e)"><Icon name="close" :size="18" /></button>
     </li>
   </ul>
 </template>
 
 <script setup>
+import Icon from './ui/Icon.vue'
 const props = defineProps({ list: { type: Array, required: true }, waitingText: { type: String, default: 'Uploads after you save' } })
 defineEmits(['remove'])
 

@@ -63,7 +63,7 @@
           </div>
           <div class="side">
             <button v-if="!r.open" type="button" class="btn btn-quiet btn-sm" :aria-label="`Edit ${r.draft.name || 'this item'}`" @click="r.open = true">Edit</button>
-            <button type="button" class="btn btn-quiet btn-sm" :aria-label="`Remove ${r.draft.name || 'this item'}`" :disabled="busy" @click="remove(r)">✕</button>
+            <button type="button" class="btn btn-quiet btn-sm" :aria-label="`Remove ${r.draft.name || 'this item'}`" :disabled="busy" @click="remove(r)"><Icon name="close" :size="18" /></button>
           </div>
         </li>
       </ul>
@@ -96,6 +96,7 @@
 </template>
 
 <script setup>
+import Icon from './ui/Icon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import ConfirmSheet from './ConfirmSheet.vue'
 import IntakePhoto from './IntakePhoto.vue'
@@ -254,12 +255,12 @@ async function discard() {
 .save-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   display: grid; grid-template-columns: 1fr 2fr; gap: 8px;
-  padding: 10px max(16px, calc(50vw - 504px)) calc(env(safe-area-inset-bottom) + 10px);
+  padding: 10px var(--pv-col-edge) calc(env(safe-area-inset-bottom) + 10px);
   background: rgb(var(--ground) / 0.92); backdrop-filter: blur(10px); border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a));
 }
 .save-bar .hint { grid-column: 1 / -1; color: rgb(var(--muted)); }
 .save-bar .next { grid-column: 1 / -1; }
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .grid-review { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
   .photo { position: sticky; top: 72px; }
 }

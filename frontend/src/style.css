@@ -30,7 +30,7 @@
 @layer components {
   /* Buttons. The Button component (components/ui/Button.vue) uses these same classes. */
   .btn {
-    @apply inline-flex min-h-[46px] select-none items-center justify-center gap-2 rounded-xl px-[18px] font-ui text-[15px] font-semibold no-underline
+    @apply inline-flex min-h-[46px] min-w-11 cursor-pointer select-none items-center justify-center gap-2 rounded-xl px-[18px] font-ui text-[15px] font-semibold no-underline
       transition-[background-color,color,opacity,transform] duration-100 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
     -webkit-tap-highlight-color: transparent;
   }
@@ -57,6 +57,9 @@
   .lift { transition: transform 0.15s ease-out, box-shadow 0.15s ease-out; }
   @media (hover: hover) and (pointer: fine) {
     .lift:hover { transform: translateY(-2px); box-shadow: var(--pv-shadow-lift); }
+    /* A ringed card keeps its ring when it lifts. */
+    .lit-accent.lift:hover { box-shadow: var(--pv-shadow-lift), 0 0 0 1px rgb(var(--accent) / 0.45); }
+    .lit-warn.lift:hover { box-shadow: var(--pv-shadow-lift), 0 0 0 1px rgb(var(--warn) / 0.5); }
   }
 
   /* The page column: one centred column on a phone and an iPad; on a laptop 920 px for reading pages and 1040 px for
@@ -77,8 +80,8 @@
   textarea.field, textarea.input { @apply min-h-[88px] resize-y; }
   /* A label above a field: the label is the first span. */
   .form-row { @apply grid gap-2; }
-  /* A hint under a field is a span too (class muted); it stays a plain muted line, not a label. */
-  .form-row > span:not(.muted), .label { @apply text-sm font-semibold text-text/85; }
+  /* The label is the first span; a hint (muted), an error (field-error) or a flag note after the field is a span too and keeps its own look. */
+  .form-row > span:first-child, .label { @apply text-sm font-semibold text-text/85; }
 }
 
 /* iPhone Safari draws date inputs with its own look and a minimum width, which ignores w-full. Without that look a date
@@ -160,8 +163,8 @@ a { color: rgb(var(--accent)); text-decoration: underline; }
 }
 
 /* AI intake (S10): a value the AI proposed but may have wrong. The note says why; editing the value clears it. */
-.flagged .input, .input.flagged { border: 1px dashed rgb(var(--flag-line)); background: rgb(var(--flag)); box-shadow: none; }
-.flagged .input:focus, .input.flagged:focus { box-shadow: 0 0 0 2px rgb(var(--accent)); border-color: transparent; }
+.flagged .input, .flagged .field, .input.flagged, .field.flagged { border: 1px dashed rgb(var(--flag-line)); background: rgb(var(--flag)); box-shadow: none; }
+.flagged .input:focus, .flagged .field:focus, .input.flagged:focus, .field.flagged:focus { box-shadow: 0 0 0 2px rgb(var(--accent)); border-color: transparent; }
 .flag-note {
   display: inline-flex; align-items: baseline; gap: 6px; width: fit-content; padding: 2px 8px; border-radius: 6px;
   font-size: 0.8rem; font-weight: 500; color: rgb(var(--text)); background: rgb(var(--flag)); border: 1px solid rgb(var(--flag-line));

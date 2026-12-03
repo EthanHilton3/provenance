@@ -338,7 +338,7 @@ fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow
 .thumb.add.busy { cursor: progress; opacity: 0.7; }
 .strip-acts { flex-wrap: wrap; }
 /* Side by side when there is room: the photo stays in view while you scroll the form. */
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .review { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .photo { position: sticky; top: 72px; }
 }

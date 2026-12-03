@@ -2,7 +2,7 @@
   <!-- A development page, not part of the app: every shared component in its states. It is only added to the router when
        running `npm run dev` (router.js), so it is not in the built app. Open /kit; the colours follow the device's scheme
        (light paper or dark ledger). -->
-  <main class="page-col">
+  <div>
     <header class="space-y-3">
       <p class="eyebrow">Development only</p>
       <h1 class="page-title">Shared components</h1>
@@ -71,7 +71,7 @@
         <p class="text-xs text-faint">tag and gift are not drawn in the visual direction yet: placeholders.</p>
       </section>
     </div>
-  </main>
+  </div>
 </template>
 
 <script setup>

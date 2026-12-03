@@ -18,12 +18,13 @@
       </button>
       <p class="status small" :class="{ bad: hasError(g) }" aria-live="polite">{{ statusOf(g) }}</p>
       <button v-if="removable(g)" type="button" class="btn btn-quiet btn-sm remove" :disabled="disabled"
-        :aria-label="g.length === 1 ? `Remove ${g[0].name}` : hasError(g) && !g.every((e) => e.status === 'error' || e.status === 'waiting') ? 'Remove the photos that failed' : 'Remove these photos'" @click="$emit('remove', g[0].stack)">✕</button>
+        :aria-label="g.length === 1 ? `Remove ${g[0].name}` : hasError(g) && !g.every((e) => e.status === 'error' || e.status === 'waiting') ? 'Remove the photos that failed' : 'Remove these photos'" @click="$emit('remove', g[0].stack)"><Icon name="close" :size="18" /></button>
     </li>
   </ul>
 </template>
 
 <script setup>
+import Icon from './ui/Icon.vue'
 import { computed } from 'vue'
 import { canRemove as removable, stacksOf } from '../lib/stacks'
 

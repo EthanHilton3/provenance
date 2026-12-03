@@ -50,3 +50,51 @@ test('the kit page is added to the router only in development', () => {
   const router = readFileSync(join(src, 'router.js'), 'utf8')
   assert.match(router, /import\.meta\.env\.DEV\s*\?\s*\[[^\]]*\/kit/s)
 })
+
+// ---- T2 review fixes ----
+const read = (...p) => readFileSync(join(src, ...p), 'utf8')
+
+test('the label rule is the first span, so an error or a flag note after a field is not turned into a label', () => {
+  assert.match(css, /\.form-row > span:first-child, \.label \{/)
+  assert.doesNotMatch(css, /\.form-row > span:not\(/)
+  // The templates that put an error or a flag note in a form-row put it after the label span.
+  for (const f of ['components/ItemForm.vue', 'components/CategoryFields.vue']) {
+    for (const m of read(f).matchAll(/<label class="form-row[^>]*>\s*<(\w+)/g)) assert.equal(m[1], 'span', `${f}: the label's first child is its name`)
+  }
+})
+
+test('a button is at least 44 px wide and shows a pointer, as a label that looks like a button does too', () => {
+  assert.match(css, /\.btn \{[^}]*min-w-11/)
+  assert.match(css, /\.btn \{[^}]*cursor-pointer/)
+  for (const f of vues) assert.doesNotMatch(template(f), /✕/, `${f}: use <Icon name="close">`)
+})
+
+test('the review screens go two columns from 1024 px, where the wide column is wide enough, and the save bar follows the column', () => {
+  for (const f of ['components/IntakeCard.vue', 'components/IntakeGrid.vue']) {
+    assert.doesNotMatch(read(f), /min-width:\s*900px/, f)
+    assert.match(read(f), /min-width:\s*1024px/, f)
+  }
+  assert.match(read('components/IntakeGrid.vue'), /padding: 10px var\(--pv-col-edge\)/)
+  assert.doesNotMatch(read('components/IntakeGrid.vue'), /50vw - 504px/)
+})
+
+test('the kit page is not a second main inside the app\'s main', () => {
+  assert.doesNotMatch(template(join(src, 'views', 'KitView.vue')), /<main/)
+})
+
+test('a flagged field is drawn for .field as well as .input, with its focus ring', () => {
+  assert.match(css, /\.flagged \.field, /)
+  assert.match(css, /\.field\.flagged:focus/)
+})
+
+test('a link-button that is busy or disabled says so and ignores taps', () => {
+  const b = read('components', 'ui', 'Button.vue')
+  assert.match(b, /'aria-disabled': off \|\| undefined/)
+  assert.match(b, /tabindex: off \? -1/)
+  assert.match(b, /pointer-events-none/)
+})
+
+test('a lifted card keeps its accent or warn ring on hover', () => {
+  assert.match(css, /\.lit-accent\.lift:hover \{[^}]*--accent/)
+  assert.match(css, /\.lit-warn\.lift:hover \{[^}]*--warn/)
+})
