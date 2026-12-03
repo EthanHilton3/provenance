@@ -2,7 +2,7 @@
 
 Current state only. Session records are in [progress/](progress/), linked from [PROJECT_LOG.md](PROJECT_LOG.md).
 
-## Where things are (2026-12-02)
+## Where things are (2026-12-03)
 
 - **main:** S13, the sister-app plan and the workflow docs (W1, W2) merged (PRs
   [#7](https://github.com/EthanHilton3/provenance/pull/7) to [#9](https://github.com/EthanHilton3/provenance/pull/9)).
@@ -27,8 +27,8 @@ Current state only. Session records are in [progress/](progress/), linked from [
   [format](scripts/demo/README.md), [DEMO](docs/DEMO.md#demo-account-d1)). Adds through the real API in-process, never wipes
   or touches a password, skips what is there (a rerun adds nothing), checks every catalog id's title and year, local-only
   unless `--allow-remote`. The `inherited` occasion kind is fixed. Tried on local Supabase with fakes and a throwaway user,
-  run twice. Real manifest, photos and cards are gitignored and do not exist yet. Next: Ethan's photos and manifest,
-  recording the cards (about $0.18), the local import (`npx supabase db reset` first), then D2 on the cloud.
+  run twice. Real manifest, photos and cards are gitignored and do not exist yet. Next: P1 (stacked photos, so the
+  manifest's jobs can list several), Ethan's photos and manifest, recording the cards (about $0.18), the local import (`npx supabase db reset` first), then D2 on the cloud.
 - **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
   Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
   item. Ethan picked D, with item frame 3b, and a logo shortlist: the bell jar with a gem or with a sparkle (Dec 3). Then V2.
@@ -43,7 +43,8 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 2–3 | ~~W3 (S13 fix list into parts)~~ done, ~~D1 coverage list~~ done (Ethan starts photographing) |
 | Dec 3 | ~~V1: concept mockups artifact~~ built; Ethan comments |
 | Dec 4 | V2, V3: lock the direction and themes; T1, T2 (Tailwind, colours, fonts, buttons, cards, fields) |
-| Dec 4–5 | ~~F1, F2, F6~~ built, then F3: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
+| Dec 4–5 | ~~F1, F2, F6, F3~~ built: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
+| Dec 4 | **P1: several photos of one item** (stack the front and back for one AI call; "Add photo" on the card), after the batch branches merge and **before D1's import** ([plan](docs/MULTI_PHOTO_PLAN.md)) |
 | Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import (tooling built; needs Ethan's photos and manifest) |
 | Dec 6 | S14: collections, occasions, people, share link, built in the new design; D3 if time |
 | Dec 7 | U1 (app frame), U3 (item page) |
@@ -51,9 +52,10 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 9 | S17 report, S18 video |
 | Dec 10 | S19 buffer, submit |
 
-**If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3, then F3's 1,024 px run. Never cut S14, S15,
-S16 or S17 to S19, or F1 and F2 before D1's import.
-**After Dec 10:** F4 (edition question), F5 (multi-film sets), U2, U4, U5, U6, D3 and D4 if not done, W4 (review
+**If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3. Never cut S14, S15, S16 or S17 to S19, or
+F1, F2 and P1 before D1's import.
+**After Dec 10:** F4 (edition question), F5 (multi-film sets), U2 and U5 (they restyle P1's stack and photo-strip
+controls), U4, U6, D3 and D4 if not done, W4 (review
 catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)

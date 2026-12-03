@@ -114,7 +114,8 @@ These supersede anything above or in the reports.
 | W4 | *(optional)* `/code-review high` catch-up on S9 to S12: leases, the confirm lock, barcode upsert, advisory lock, grants | 1–1.5 | W1 | [01 §6](01-workflow-and-docs.md) |
 | **F1–F3** | S13 fixes before the import: F1 pick-list values, set numbers, shelf kinds; F2 shared works from cleaned titles; F3 eval of the new prompt and 1,024 px (about $0.25). Added 2026-12-02 by W3 | 3 | W3 | [S13_FIXES_PLAN](../S13_FIXES_PLAN.md) |
 | F4, F5 | *(after Dec 10)* F4 the edition question first; F5 multi-film sets (a migration) | 2.75 | F1 | [S13_FIXES_PLAN](../S13_FIXES_PLAN.md) |
-| **D1** | Coverage list first (categories and fields no photographed item uses), which Ethan shoots from; then import tooling and a **local** import into a local account with Ethan's email: manifest (gitignored), recorded cards (about $0.18 once), add-only importer through the real API, invented details tagged, the `inherited` occasion-kind fix, offline manifest test | 2 + 1 Ethan | S13; **the import step (recorded cards onward) waits for F1–F3 to merge** | [02 design, S13a](02-demo-account-and-data.md), with the changes above |
+| **P1** | Several photos of one item: stack 2 to 4 photos for one AI call (A), and "Add photo" on the card (B); plain controls on today's screens, restyled in U2 and U5. Added 2026-12-03 | 3 | F6, F3, D1 tooling merged; **before D1's import** | [MULTI_PHOTO_PLAN](../MULTI_PHOTO_PLAN.md) |
+| **D1** | Coverage list first (categories and fields no photographed item uses), which Ethan shoots from; then import tooling and a **local** import into a local account with Ethan's email: manifest (gitignored), recorded cards (about $0.18 once), add-only importer through the real API, invented details tagged, the `inherited` occasion-kind fix, offline manifest test | 2 + 1 Ethan | S13; **the import step (recorded cards onward) waits for F1–F3, F6 and P1 to merge** | [02 design, S13a](02-demo-account-and-data.md), with the changes above |
 | **D2** | **Cloud:** dry run, then push migrations (Ethan's yes), then a dry run of the import against the cloud, then the import into Ethan's real account (real UPCitemdb and embeddings), then check counts on the phone | 0.75 | D1 | [02 S16a](02-demo-account-and-data.md), brought forward |
 | D3 | Import extension: people, gift history, collections, a share link | 0.5 | S14 | [02 S14a](02-demo-account-and-data.md) |
 | D4 | Import extension: a Ghibli set with gaps, thank-you states, "Already own it?" triggers; `demo_smoke.py` | 1 | S15 | [02 S15a](02-demo-account-and-data.md) |
@@ -182,6 +183,7 @@ That makes about 21 real hours over 9 days, with the only slack on Dec 10; F1 to
 | Dec 2–3 | **W1** (with W2 folded in), **W3**, the **D1 coverage list** (Ethan starts photographing) | ~1 |
 | Dec 3 | **V1**: the concept artifact; Ethan reviews and comments | ~1.5 |
 | Dec 4 | **V2 → V3**: pick and lock the direction and the themes; **T1 + T2** (Tailwind, colours, fonts, buttons, cards, fields); **F1, F2** (S13 fixes) | ~3.5 |
+| Dec 4–5 | **P1** (several photos of one item, [plan](../MULTI_PHOTO_PLAN.md); added 2026-12-03), before D1 records cards | ~1.5 |
 | Dec 5 | **F3** (eval, before D1 records cards), then **T3 + T4** (messages, skeletons, sheets, menus, rows, thumbs); **D1** import on local, only after F1–F3 merge | ~3.5 |
 | Dec 6 | **S14: collections, occasions and people, built in the new design**, the collection page as a showcase (U7's first half); D3 if time | ~2.5 |
 | Dec 7 | **U1** (the frame: tabs, rail, Account sheet) and **U3** (the item page as a showpiece) | ~3 |
@@ -192,7 +194,7 @@ That makes about 21 real hours over 9 days, with the only slack on Dec 10; F1 to
 **If a day slips, cut in this order:** U1 (the frame), then U3 (the item page), then T3 and T4 polish, then F3's 1,024 px run. Never cut
 S14, S15, S16 or S17 to S19, or F1 and F2 before D1's import. T1 and T2 alone still give every screen the family look.
 
-**After Dec 10:** F4 and F5 (S13 fixes), U2 (Add tab and the waiting tray), U4 (search and filters on My things), U5 (the confirmation card),
+**After Dec 10:** F4 and F5 (S13 fixes), U2 (Add tab and the waiting tray, with P1's stacking), U4 (search and filters on My things), U5 (the confirmation card, with P1's photo strip and "Add photo"),
 U6 (front door, polish, deleting the legacy CSS), D3 and D4 if not done, then W4 (the review catch-up). These screens
 already use the new components by then; only their layout waits.
 
