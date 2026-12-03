@@ -1,5 +1,10 @@
 # 04: UX, navigation and flows (Continuity → Provenance)
 
+> **Superseded in part (2026-12-03):** the look is now [VISUAL_DIRECTION.md](../VISUAL_DIRECTION.md), which wins where
+> this report differs. Its tabs (Add · My things · Sets · Who & When), the Add tab as home, the waiting tray and
+> the "‹ My things" back links are replaced: tabs Collections · Items · Sets, no Add tab, a Review line on Items, and a
+> back row. Its flows, states and copy notes still apply where the spec is silent.
+
 *Analyst 4 of 4, written 2026-12-02. Topic: the app as a user experiences it: navigation, page structure, layout,
 button placement, feel, states, phone against laptop, and the main flows. Design tokens and the component library are a
 separate report. This one assumes Ethan's decision that Provenance adopts Tailwind and Continuity-style components

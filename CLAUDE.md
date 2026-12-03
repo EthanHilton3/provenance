@@ -12,6 +12,7 @@ Read every session. Keep it short; details live in the docs it links to.
 | `PROGRESS.md` | Status: branches and PRs, cloud, next in order, Ethan's checks, open bugs, decisions | Yes, the status page |
 | `progress/` | Each session's full record (template: `progress/_TEMPLATE.md`) | History |
 | `PROJECT_LOG.md` | Class-required log: date, what, **actual** hours | Yes (format fixed by the class) |
+| `docs/VISUAL_DIRECTION.md` | **The locked look:** tokens, logo, icons, the frame, every screen as a spec (see D) | Yes; wins over `03`, `04` and anything older |
 | `docs/DESIGN.md` | ERD, system design, security, scaling. "Build plan and daily goals" is the session order | Yes |
 | `docs/sister-app/00-SYNTHESIS.md` | Sister-app plan: tracks W, D, V, T, U; "Schedule to Dec 10"; `01`–`04` are the reviews | Yes |
 | `docs/EVALUATION.md` | S13 intake evaluation; "Bugs and fix list, by payoff" | Yes, fix list open |
@@ -25,6 +26,8 @@ Read every session. Keep it short; details live in the docs it links to.
 
 - One branch per build session, from an up-to-date `main`: `s14-collections`. Never commit to `main`.
 - Never switch branches unless the session prompt says to.
+- **A branch made before main moved on** (a batch's stack, say) is merged with main before its PR, keeping both sides of
+  each conflict (log rows, schedule lines). Where they disagree on the look, `VISUAL_DIRECTION.md` wins.
 - **Ethan merges PRs.** Merge only when Ethan asks in so many words for that PR.
 - Ports: Provenance uses **8001** (backend) and **5174** (frontend), so it can run beside Continuity (8000, 5173).
   Every default (code, examples, docs) uses Provenance's ports, never Continuity's.
@@ -61,8 +64,14 @@ code), **Questions** (no edits), **Cloud/ops** (migration pushes and deploys, E 
 At the start of every session, state its job in one line. If Ethan asks for something outside it, say so briefly and
 offer to note it in PROGRESS.md "Later" or write a paste-ready prompt for a new session (J). Small questions that change
 no files are fine inline. Test each step by trying it, not just reading the code. If a session runs 50% over its planned
-hours, stop and ask what to cut. Warn Ethan when one gets long (more than one compaction). **UI redesign:** concept
-mockups first (several directions as artifacts); build only after Ethan picks.
+hours, stop and ask what to cut. Warn Ethan when one gets long (more than one compaction).
+
+**UI work follows `docs/VISUAL_DIRECTION.md`** (locked 2026-12-03). Any session that adds or changes a screen, a
+component or a control (T, U, S14, S15, plain controls on today's screens too) reads the spec's sections for what it
+touches first, and builds to them. **The spec wins** over any plan, record, report (`03`, `04`) or branch written before
+it: no Add tab, no waiting tray, no "My things" or "Who & When", no other tabs, themes or logo. When a session finds
+text that disagrees, it builds to the spec, fixes that text in the same branch and notes it in the record. Changing the
+look is Ethan's decision: mockups first (as artifacts), then a dated change in the spec.
 
 ## E. Data, cloud and safety
 
@@ -96,9 +105,10 @@ and RLS, hard bugs, code review, or any bug that survives two Sonnet attempts.
 1. DB tests (after `npx supabase db reset` if a migration changed), backend tests, and frontend `npm test` and
    `npm run build` all pass. Give the counts.
 2. Walk the changed flow in the browser (fakes are fine), and say what the walk did not cover (real phone, real model,
-   real catalogs, cloud).
+   real catalogs, cloud). For UI work, check the screens against `VISUAL_DIRECTION.md` at phone and laptop widths.
 3. Review: `/code-review high` when the session touches migrations, locks, RLS or intake (including confirm and the
    shared catalog); a lighter level elsewhere; never max or ultra unless Ethan asks. Fix real findings, each with a test.
+   For UI work, a difference from `VISUAL_DIRECTION.md` is a real finding.
 4. Write the session record in `progress/`. Update PROGRESS.md in a few lines. Tick the item in DESIGN.md's build
    plan. Add a DEMO.md section if the work can be demoed. **Always update PROGRESS.md before finishing a session**
    (every type that changes something), written as it will read after the merge, and commit and push it as part of
@@ -135,7 +145,7 @@ Items 5 to 7 apply to every session type that logs or commits.
 
 3 to 6 lines in a code block. The first line names the session by its plan ID and a short blurb (`W3: S13 fix list into
 plan parts`; two sessions: `W1 + W2: workflow docs and docs tidy`). Then: job and type, branch, model, doc sections to read (by heading), scope and stopping point.
-Never "read the whole doc". Example:
+Never "read the whole doc". **A prompt for UI work names the `VISUAL_DIRECTION.md` sections to build to.** Example:
 
 ```
 S14: collections, occasions and people
@@ -151,7 +161,7 @@ A session whose prompt says "batch run", lists its parts and names its branches.
 - Several jobs, one part at a time (they share the local database and ports); each part meets G 1 to 4 before the
   next starts. Branches stack in order, so Ethan merges them in order.
 - A subagent builds each part (model per F); a fresh subagent reviews it; real findings are fixed, each with a test,
-  before the next part.
+  before the next part. For a part with UI, both subagents' prompts name the `VISUAL_DIRECTION.md` sections (D).
 - Local commits on the named branches need no yes. Pushes, PRs, merges, cloud pushes and spending past the prompt's
   cap still do. Never commit to `main`.
 - Stop and report if tests stay broken after two fix attempts, the cap is reached, or a choice is Ethan's. Other

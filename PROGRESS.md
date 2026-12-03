@@ -114,7 +114,8 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 
 - **Single photos go to Luna, group photos to one whole-photo Sol call, no tiling** (Nov 23). DESIGN.md.
 - **Duplicate threshold 0.028 plus the format rule** (S12). [Evidence](docs/DUPLICATE_THRESHOLD.md).
-- **The look is [VISUAL_DIRECTION.md](docs/VISUAL_DIRECTION.md)** (Dec 3); a change to it is a new decision.
+- **The look is [VISUAL_DIRECTION.md](docs/VISUAL_DIRECTION.md)** (Dec 3); a change to it is a new decision. Every
+  UI session builds to it and fixes older text that disagrees (CLAUDE.md D).
 - **Tailwind 3.4; mockups before any screen is rebuilt; light and dark stay** (Dec 2).
   [Plan](docs/sister-app/00-SYNTHESIS.md#already-decided-by-ethan).
 - **The demo account is Ethan's own collection on the cloud**; the import only adds, and never changes the password
