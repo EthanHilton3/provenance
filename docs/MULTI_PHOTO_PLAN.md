@@ -75,7 +75,7 @@ and extra photos can only be added by hand after saving, so the AI never sees th
 | Part | What | Plan h | Model | When |
 |---|---|---|---|---|
 | P1 | The migration, API, worker and prompt v4, the importer's `photos[]`, the plain controls on today's Add screen and card, the eval re-run | 3 | Opus | Dec 4, after the F6, F3 and D1-tooling branches merge; **before D1's import** |
-| (U2) | Stacking in the new Add tab and waiting tray | +1 | Sonnet | After Dec 10, inside U2 |
+| (U2) | Stacking in the new add-items sheet and Review (V3 replaced the Add tab with a floating +) | +1 | Sonnet | After Dec 10, inside U2 |
 | (U5) | The photo strip and "Add photo" in the new card | +0.5 | Sonnet | After Dec 10, inside U5 |
 
 To make room on Dec 4–5, T3 and T4 polish gives way first (the cut order already starts there).
