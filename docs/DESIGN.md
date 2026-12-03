@@ -318,7 +318,7 @@ The main security boundary is between **private data** (my items, photos, prices
 
 The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on the feasibility tests and this design, for roughly 40 in total. The core engine lands before Thanksgiving, and AI intake works end to end by Dec 3.
 
-**Order from here (2026-12-02)** ([sister-app plan](sister-app/00-SYNTHESIS.md#schedule-to-dec-10-visual-first); the S-dates below are the original ones): **Dec 2–3** W1 + W2 (workflow docs), W3 (S13 fix list into parts), D1 coverage list; **Dec 3** V1 (concept mockups); **Dec 4** V2, V3 (lock the look), T1, T2 (Tailwind and components); **Dec 4–5** F1 to F3 (S13 fixes, [plan](S13_FIXES_PLAN.md)), before D1's import; **Dec 5** T3, T4, D1 local import; **Dec 6** S14, built in the new design (D3 if time); **Dec 7** U1 (app frame), U3 (item page); **Dec 8** Already own it?, S15, S16 with D2 (cloud import); **Dec 9** S17, S18; **Dec 10** S19. **If a day slips, cut in this order:** U1, then U3, then T3 and T4 polish; never cut S14, S15, S16 or S17 to S19. **After Dec 10:** F4, F5, U2, U4, U5, U6, D3 and D4 if not done, W4 (review catch-up).
+**Order from here (2026-12-02)** ([sister-app plan](sister-app/00-SYNTHESIS.md#schedule-to-dec-10-visual-first); the S-dates below are the original ones): **Dec 2–3** W1 + W2 (workflow docs), W3 (S13 fix list into parts), D1 coverage list; **Dec 3** V1 (concept mockups), V2 and V3 (the look locked: [VISUAL_DIRECTION](VISUAL_DIRECTION.md)); **Dec 4** T1, T2 (Tailwind and components); **Dec 4–5** F1 to F3 (S13 fixes, [plan](S13_FIXES_PLAN.md)), before D1's import; **Dec 5** T3, T4, D1 local import; **Dec 6** S14, built in the new design (D3 if time); **Dec 7** U1 (app frame), U3 (item page); **Dec 8** Already own it?, S15, S16 with D2 (cloud import); **Dec 9** S17, S18; **Dec 10** S19. **If a day slips, cut in this order:** U1, then U3, then T3 and T4 polish; never cut S14, S15, S16 or S17 to S19. **After Dec 10:** F4, F5, U2, U4, U5, U6, D3 and D4 if not done, W4 (review catch-up).
 
 *(The original doc has a phase timeline graphic here: 5 phases, Nov 16 to Dec 10. It doesn't export; the daily goals below carry the same plan.)*
 
@@ -347,9 +347,26 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
 - [x] **S12: Wed Dec 2** (2.5 h): catalog service (TMDB, Open Library) with fallbacks; user-created releases; pgvector duplicate check
 - [x] **S13: Thu Dec 3** (1.5 h): **milestone: intake end to end** on my 26 items; log accuracy against the feasibility test
 - [ ] **S13 fixes F1 to F3, before D1's import** (3 h, [plan](S13_FIXES_PLAN.md)): F1 pick-list values, set numbers and shelf kinds (fixes 1, 7, 4; built 2026-12-02); F2 shared works from cleaned titles (fix 2; built 2026-12-02); F3 eval of the new prompt and 1,024 px (fix 6)
-- [ ] **S14: Fri Dec 4** (2.5 h): collections, occasions and people views ("everything from our wedding"); sharing by link
+- [ ] **S14: Fri Dec 4** (4 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §6 and §7.
+  - **The Collections tab** (home once U1 lands): collections nested **at most two deep** (a new migration: `parent_id`
+    on `collections`, a trigger that refuses a third level and a loop, DB tests); a collection's counts
+    (Subcollections · Things · Sets, every level below) from one query; its things shown loose; its + menu (add things,
+    new collection inside, only the first at depth two); New collection (name, Inside, a tick list); Add things (a
+    searchable tick list). The shared **list top** (search, filter button, quiet line) and the **tile** are built here
+    as components, for Items and Sets to reuse.
+  - **Occasions and people as Items groupings** (Category · Occasion · Person, groups that fold), and an occasion's or
+    person's page ("everything from our wedding"): items, rename, merge, delete.
+  - **Sharing by link** (`share_token`, already in the schema): a read-only collection page for anyone with the link.
 - [ ] **Already own it?, before S15** (1.5 h): before saving, check my own items for the same release, barcode or work, or a close name in the same category, and ask "another copy, or the one you have?" on the photo card, the barcode card (on scan), the group grid and add by hand; never block or merge. DB function under RLS plus an `(owner_id, release_id)` index; name threshold from a labelled set of my own items; DB tests (never sees another user's items), backend and frontend tests, browser walk. S15's "what am I missing?" reuses its "works I own" query (see "Already own it?" under Intake)
-- [ ] **S15: Sat Dec 5** (2.5 h): sets and "what am I missing?"; thank-you tracker for gift occasions; load test the job queue with 2 workers and 100 photos
+- [ ] **S15: Sat Dec 5** (4.5 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §7.
+  - **The Sets tab:** set tiles with progress; Filter and sort (Show, a Done range, Have at least, Still need at most,
+    Sort by). **New set:** find a checklist in the shared catalog, or make your own (a name, pieces in order).
+    **First decide:** is a set someone makes shared like other catalog facts, or private? `set_members.work_id` is
+    required, so a made set's pieces are works either way.
+  - **A set's page and "what am I missing?":** Have · Still need · Done, tiles in number order with the missing pieces
+    in their place (reusing Already own it?'s "works I own" query).
+  - **The item page's In sets and In collections** sections (U3 builds the page; whichever lands second fills them).
+  - Thank-you tracker for gift occasions; load test the job queue with 2 workers and 100 photos.
 
 **Week 4: ship and report**
 

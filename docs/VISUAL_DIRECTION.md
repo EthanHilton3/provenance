@@ -1,0 +1,302 @@
+# Provenance: visual direction (V3)
+
+Status: **locked 2026-12-03** after V1 and six V2 rounds. The T and U sessions, S14 and S15 build exactly this. A
+change to anything here is a new decision for Ethan, recorded in this file.
+
+The mockups are on a private design canvas owned by Ethan (link in [the V2 record](../progress/v2-direction.md)). The
+canonical boards are on its first page, "V2: one system": the **phone board** (14 screens), the **laptop board** (4 pages)
+and the **icons board**. Older pages are history. Where this file and the canvas disagree, this file wins.
+
+Read with:
+- [03-design-system.md](sister-app/03-design-system.md): Continuity's design system (§1) and the Ledger palette (§5.3).
+  Everything not named here follows Continuity (sizes, radii, shadows, motion, components).
+- [04-ux-navigation.md](sister-app/04-ux-navigation.md): the screen-by-screen UX (its tab names are superseded below).
+
+## 1. What was decided
+
+| Question | Decision | When |
+|---|---|---|
+| Direction | **D, Showcase:** photo-first, dark by default, the photo fills each tile with the name on it | V1 round 2 |
+| Item photo frame | **3b:** the photo's own colours, blurred far behind it (Continuity's ArtTint recipe) | V1 round 5 |
+| Theme | **Ledger only for now**, in light and dark (following the device, as today). Continuity's six themes are Later | V2 round 2 |
+| Logo | **The bell jar with a gem inside** | V2 round 2 |
+| Tabs | **Collections · Items · Sets**, home is Collections. No Add tab | V2 rounds 4, 6 |
+| Tab icons | **Curio cabinet** (Collections), **keepsake box** (Items), **checklist** (Sets), drawn in Continuity's TabIcon recipe | V2 round 6 |
+| Adding | A floating **+** on each main phone page; a labelled button beside the title on a laptop | V2 round 6 |
+| Edit an item | A **pull-up sheet** over the item page (a panel on the right on a laptop) | V2 round 2 |
+| Lists | **The same top on every list** (title, search, filter button, one quiet line) and **one tile everywhere** | V2 round 4 |
+| Collections | Your own groups only, **nested at most two deep**; counts include every level below; things shown loose | V2 rounds 3 to 5 |
+| Sets | **Their own page and tab.** Missing pieces show only on the Sets pages, never inside a collection | V2 rounds 4, 5 |
+| Occasions and people | Stay on **Items**, as its grouping switch (decided Dec 2) | V2 round 3 |
+| Review (photos waiting) | A line at the top of **Items**; the laptop rail keeps a notice | V2 round 6 |
+
+## 2. Tokens
+
+### 2.1 Colour: Ledger
+
+The values are [03 §5.3](sister-app/03-design-system.md#53-the-proposed-provenance-palette-ledger) exactly, both
+schemes; T1 puts them in `frontend/src/theme/schemes.css` (draft in 03 §6.1). Every pair there passes 4.5:1 and the
+colour check runs in the build. Roles used by the screens below: `ground`, `side` (the laptop rail), `card`, `field`,
+`chip`, `raised`, `text`, `muted`, `faint`, `line` (hairlines), `accent`, `accent-deep`, `on-accent`, `good`, `warn`,
+and `flag` / `flag-line` (a field the AI isn't sure of, on review cards).
+
+Photo overlays are not themed: white text on `rgba(0,0,0,.78)` fading to transparent, and the small tags on photos are
+white on `rgba(0,0,0,.55)`. They sit on photos in both schemes.
+
+### 2.2 Type
+
+Continuity's ([03 §1.3](sister-app/03-design-system.md#13-typography)): **Fraunces** for page titles, sheet titles,
+the wordmark, big numbers and empty-slot numbers; **Inter** for everything you tap or read in rows. Page title 34 px
+(38 from 1024), lede 15 px `muted`, row text 15 px, captions 13, tab labels 12, eyebrows 11 uppercase. Numbers that
+count use `tabular-nums`. No third font (IBM Plex Mono was only in direction E).
+
+### 2.3 Shape and space
+
+Continuity's radii and spacing ([03 §1.4, §1.5](sister-app/03-design-system.md#14-spacing-layout-and-breakpoints)),
+plus Provenance's own:
+
+| Thing | Value |
+|---|---|
+| Tile | radius 16, aspect **4:5** everywhere |
+| Item photo frame | radius 22 |
+| Thumbnails | 58 px, radius 10 |
+| Search field and filter button | 44 px high, radius 14 |
+| Floating + | 56 px, radius 18 |
+| Grid gaps | 10 px on a phone (2 columns), 16 px on a laptop (5 columns) |
+
+## 3. The logo
+
+The bell jar with a gem, on a 64 grid, three tones, the lit part in the accent. One SVG, colours from the theme:
+
+```html
+<svg viewBox="0 0 64 64" aria-hidden="true">
+  <circle cx="32" cy="7" r="4" fill="none" stroke="var(--accent)" stroke-width="3"/>        <!-- knob -->
+  <path d="M13 52 V31 a19 19 0 0 1 38 0 V52 Z" fill="var(--raised)"/>                        <!-- glass -->
+  <path d="M18 50 V31.5 a14 14 0 0 1 28 0 V50 Z" fill="var(--accent)"/>                      <!-- lit inside -->
+  <rect x="21.5" y="26" width="3.5" height="11" rx="1.75" fill="#FFFFFF" opacity=".45"/>     <!-- glint: 48 px and up only -->
+  <path d="M25 37 H39 L42 41 L32 48.5 L22 41 Z" fill="var(--on-accent)" opacity=".85"/>     <!-- the gem -->
+  <rect x="9" y="52" width="46" height="7" rx="3.5" fill="var(--accent-deep)"/>              <!-- base -->
+</svg>
+```
+
+- **Small version** (32 px and under, the favicon): the same without the glint.
+- **Wordmark:** the jar beside "Provenance" in Fraunces 600, -0.01em: 19 px in the phone bar, 21 px in the rail
+  (Continuity's sizes).
+- **Favicon and app icon:** the small version on `side`. The glass is drawn in `raised`, which is faint on light
+  grounds; T1 checks the mark on both Ledger schemes and gives the glass a 1 px `line` edge where it disappears.
+- The sparkle was rejected: a four-point sparkle reads as an AI-help button.
+
+## 4. Icons
+
+**Tab icons follow Continuity's `TabIcon.vue` recipe:** one real object each, 24 grid, stroke 1.8, round caps and
+joins, `fill="none"`. Resting: lines in `muted`. Active: lines in `accent` plus a 30% fill (`fill="currentColor"
+fill-opacity=".3"`) on the shapes marked *fill* below, inside a pill (56 × 30, `accent` at 15%). The word always sits
+under the icon.
+
+```html
+<!-- Collections: curio cabinet (arched) -->
+<path d="M5 21V9a7 7 0 0 1 14 0v12z" FILL/><path d="M5 14h14"/>
+<path d="M10.4 9.6h3.2l.8 1.6-2.4 2.3-2.4-2.3z"/><rect x="7.6" y="16.4" width="2.6" height="4.6" rx=".5"/>
+<circle cx="15" cy="18.6" r="1.9"/><path d="M4 21h16"/>
+
+<!-- Items: keepsake box -->
+<rect x="3" y="5" width="18" height="4.5" rx="1.2" FILL/>
+<path d="M4.5 9.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V9.5" FILL/>
+<rect x="9" y="12.5" width="6" height="3.5" rx=".8"/>
+
+<!-- Sets: checklist -->
+<rect x="4.5" y="3.5" width="15" height="18.5" rx="2" FILL/><rect x="9" y="2" width="6" height="3.2" rx="1"/>
+<path d="M7.5 9.5l1.3 1.3 2.4-2.4M13.2 9.8h3.8M7.5 14l1.3 1.3 2.4-2.4M13.2 14.3h3.8M13.2 18.7h3.8"/>
+<rect x="7.6" y="17.2" width="3" height="3" rx=".6"/>
+```
+
+`FILL` is the active fill attribute pair, absent when resting.
+
+**Badged icons** (in the collection's + menu): the box and the cabinet with a plus badge at the top right: a circle at
+(19, 5), r 4.6, filled with the button's own background so the icon's lines stop at its edge, and a plus
+`M19 2.9v4.2M16.9 5h4.2` at stroke 2. "Add things to this collection" uses the badged box; "New collection inside"
+the badged cabinet.
+
+**The floating +** is a plain plus (`M12 6v12M6 12h12`, stroke 2.2, 28 px) in `on-accent` on the accent rounded square.
+
+Other icons (search, filter, back, more, camera, photos, barcode, pencil) are plain 24-grid line icons at 1.8, as
+Continuity's `Icon.vue`.
+
+## 5. The frame
+
+### 5.1 Phone (under 1024 px)
+
+- **App bar**, on every signed-in page, as Continuity's `AppHeader.vue`: 52 px plus the top safe area, fixed, `ground`
+  at 90% with a blur, a `line` hairline under it. Left: the wordmark (a tap goes to Collections). Right: the account
+  initial (opens the Account sheet). Middle: the page's name, which **fades in (150 ms) once the page's big title has
+  scrolled under the bar**; `aria-hidden`, since the page heading already names it.
+- **Tab bar**, as Continuity's `BottomNav.vue`: three equal tabs, Collections · Items · Sets, 56 px plus the bottom
+  safe area, the 150 ms bounce on tap.
+- **Back row**, on pages opened from a list (a collection, a set, an item): 44 px under the bar. Left: "‹ Parent name"
+  (back to where you came from). Right: the page's buttons (Edit on an item, then More ⋯).
+- **Floating +**, on Collections, Items, Sets and inside a collection; never on a set's page or an item page. Bottom
+  right, 18 px in, 16 px above the tab bar; accent, a soft shadow (`0 10px 24px rgb(0 0 0 / .35)`). It **slides away
+  (200 ms) while you scroll down and comes back when you scroll up or stop**. Under reduced motion it stays put. Its
+  `aria-label` names what it does ("New collection", "Add items", "New set", "Add to this collection").
+- **Sheets** follow Continuity's `Sheet.vue` (pull-up, grab handle, Cancel left, title centred, the action at the
+  bottom).
+
+### 5.2 Laptop (1024 px and up)
+
+- **Rail** (Continuity's `SideRail.vue`, 248 px, `side`): the wordmark, the three pages with the same icons, then the
+  **review notice** when photos are waiting ("2 photos waiting for you", a dot, "Review them"; opens Review), and the
+  account at the foot. No sets or other lists in the rail.
+- **No floating +.** A labelled primary button beside each page's title: **New collection** (Collections), **Add** with a
+  chevron that opens the same menu (inside a collection), **Add items** (Items), **New set** (Sets).
+- Back is a "‹ Parent name" link above the title.
+- Sheets become centred dialogs (Continuity's rule), except **Edit**, which opens as a panel on the right beside the
+  photo, and **Filter**, which opens as a panel under its button.
+
+## 6. Shared components
+
+### 6.1 The list top
+
+Every list page (Collections, a collection, Items, Sets, a set) starts the same way:
+
+1. The page title (Fraunces) and a lede (15 px, `muted`). A collection or a set has a **stat row** instead of a lede.
+2. **Search and filter:** the search field ("Search collections", "Search Anime and manga", "Search your things",
+   "Search sets", "Search this set") and a square filter button beside it. When filters are on, the button carries a
+   small accent badge with how many.
+3. **One quiet line** (13 px, `muted`, the current choice in `text` 600): "Sorted by recently changed", "Sorted by newest
+   first · Fold all", "In progress · sorted by closest to done", "In number order".
+
+Items adds its **Category · Occasion · Person** switch (Segmented) between 2 and 3.
+
+The filter button opens a **Filter and sort** sheet (Reset left, "Show N …" at the bottom). Its contents per page are
+in §7.
+
+### 6.2 The tile
+
+One tile for everything that can be opened from a list. 4:5, radius 16, the photo filling it (`object-fit: cover`) over
+the item's tint at 35% on `field` while it loads. At the bottom, an overlay (transparent to `rgba(0,0,0,.78)`, padding
+34 / 12 / 11) with the name (15 px, 600, white) and one meta line (12 px, white at 82%). An optional tag top left
+("Limited"), white on `rgba(0,0,0,.55)`, 24 px, 11 px 600.
+
+Variants, same frame:
+- **Collection or set tile:** a mosaic of three of its things inside (a 1.4fr | 1fr grid, two rows, 3 px gaps, the first
+  spanning both rows). The meta line: "2 inside · 9 things" for a collection, "8 of 13 · 62%" for a set, which also gets
+  a 5 px progress bar (accent on white at 30%) under the meta line.
+- **Missing piece** (a set's page only): no photo; a 1.5 px dashed border (`faint` at 70%), the piece's number in
+  Fraunces 36 `faint` and its name in 12 px `muted`, centred.
+- **No photo yet:** the tint block with the name, as today's placeholder.
+
+Grids: 2 columns on a phone (gap 10), 5 on a laptop (gap 16).
+
+### 6.3 Foldable groups
+
+When a list is grouped (Items by category, occasion or person), each group heading is a button (48 px): a chevron that
+turns 90° when open (150 ms), the name (17 px 600) and the count (13 px `muted`). A folded group shows three small photos
+(30 px, overlapping) at the right of its heading. "Fold all" / "Open all" sits in the quiet line. The folded set is kept
+per grouping on the device.
+
+## 7. Screens
+
+Built from the parts above; the phone board's numbers in brackets.
+
+### Collections, the home tab [1, 2, 6]
+
+- Title "Collections", lede "N collections" (top level only). List top; sort: recently changed (default), name, most
+  things.
+- Tiles: the top-level collections (mosaic tiles).
+- **+ → New collection** sheet: **Name**; **Inside** (Nothing, top level, or a collection that is not already two deep);
+  **Pick things**, the tick list (§7.8). "Make it · N things".
+
+### A collection [3, 4, 5]
+
+- Back row "‹ Collections" (or "‹ parent name") and More (rename, change the cover photos, move, delete).
+- Title; **stat row: Subcollections · Things · Sets**, each **counting every level below** (Anime and manga: 2, 9, 2).
+  "Sets" counts the sets that any of those things belongs to.
+- List top ("Search Anime and manga", "Sorted by newest first").
+- **Collections inside:** tiles of the collections directly inside it.
+- **Things:** the things in this collection itself, as plain tiles. **No grouping by set, and no missing pieces.**
+- **+ → a menu sheet:** "Add things to this collection" (badged box) and "New collection inside" (badged cabinet).
+  **Nesting stops at two deep** (Anime and manga › Manga › Trigun): inside a collection two deep, the second choice is
+  gone and the + goes straight to adding things.
+
+### Items [7, 8]
+
+- Title "Items", lede "N things · M limited editions".
+- The **Review line** when photos are waiting: a 44 px row on `accent` at 16% over `card`, a dot, "2 photos waiting for
+  you", "Review" (underlined). It opens Review (today's intake page).
+- List top with the Category · Occasion · Person switch and foldable groups (§6.3). An occasion's or a person's page is
+  as decided on Dec 2 (its items, rename, merge, delete, thank-yous to send).
+- **+ → Add items** sheet: **Take a photo** (primary, large), then **Choose photos** (from the library, several at once),
+  **Scan a barcode** (looks the product up), **Type it in** (the add-an-item form). One line under them: "Photos are read
+  for you and come back as cards to check, under Review."
+
+### Sets [10, 11, 12, 13]
+
+- Title "Sets", lede "N sets" (no pieces total). List top; tiles are set tiles (mosaic, "8 of 13 · 62%", the bar).
+- **Filter and sort:** **Show** (All, In progress, Complete, Not started); **Done**, a range from 0% to 100% with two
+  handles; **Have at least** and **Still need at most** (steppers, starting at Any); **Sort by** (Closest to done,
+  Fewest to go, Most to go, Name, Newest). Default: In progress, closest to done.
+- **+ → New set:** first **find** a ready-made checklist in the shared catalog (search; each result shows its name and
+  how many pieces); under the results, "Not here?" and **Make your own**: a name, then the pieces in order (number and
+  name), "Add a piece", and you can tick things you own to fill pieces in. "Make the set".
+- Whether a set someone makes is shared like other catalog facts or private is **S15's question** (open, §9).
+
+### A set [14]
+
+- Back row "‹ Sets" and More. Title; **stat row: Have · Still need · Done** (3, 2, 60%). A line "In your collections:
+  Trigun" when its pieces are in any.
+- List top ("Search this set", "In number order").
+- Tiles in number order: owned pieces as item tiles, **missing pieces as missing tiles in their place**. This page and
+  the Sets list are the only places gaps appear. No +.
+
+### The item page [9], one for every list
+
+The same page whichever list it was opened from:
+
+1. **The photo frame (3b):** radius 22, `card`, a `line` hairline, shadow `0 10px 28px rgb(0 0 0 / .18)`; the photo area
+   280 px high on a phone, 470 on a laptop, `isolation: isolate`. Inside: a copy of the main photo, `inset: -20%`,
+   `filter: blur(48px) saturate(1.3)`, opacity .55; over it a gradient from `field` at 10% to `field` at 55%; then the
+   photo itself, `object-fit: contain`, at most 84% wide and 88% high, `drop-shadow(0 10px 14px rgb(0 0 0 / .35))`. A
+   tag top left: "Main photo · 1 of 2" (or the selected photo's name).
+2. **Thumbnails:** every photo (58 px), the shown one ringed in accent, then an add-photo slot (dashed). Selecting
+   another shows **Make main**.
+3. **Title** (Fraunces 24 on a phone, 36 on a laptop) and a subline (category · format).
+4. **Details:** every recorded field, two columns (label 12 px `muted`, value 15 px 600). Box sets also list what is in
+   the box.
+5. **In sets:** each set it belongs to: name, "8 of 13", a 13-cell strip (this item's pieces solid accent, other owned
+   pieces accent at 45%, gaps dashed), "This box is #4 to #7 · still need #1, #2, #3, #8 and #9", and "Add to a set".
+6. **In collections:** a chip per collection, its full path when nested (Anime and manga › Manga › **Trigun**), and
+   "Add to a collection".
+
+Back row: "‹ where you came from", **Edit** and More (Delete lives there). **Edit** opens the pull-up sheet with the same
+fields as the add form (photos with Main, title, category, the category's fields, condition as chips, where it came
+from); swiping down with changes asks first. On a laptop the page is two columns (the frame and thumbnails 420 px on
+the left, parts 3 to 6 on the right) and Edit is a panel on the right.
+
+### Saved, after a review card
+
+As D's board: "Saved" with a check fades in; the item's frame (3b) is **dealt in** (from 60 px below, scaled .82,
+turned -9°, overshooting slightly, 900 ms); a line rises under it ("First thing in Toys and building sets", "2 photos
+still waiting for you"); **Next photo** (primary) and **View item**.
+
+## 8. Motion
+
+Continuity's rules and table ([03 §1.7](sister-app/03-design-system.md#17-motion)) apply as they are: motion only marks a
+change, 100 to 250 ms except one celebration, plain CSS, and **everything stops under `prefers-reduced-motion`**
+(information never depends on it). Provenance adds:
+
+| Motion | Spec |
+|---|---|
+| Bar title | fades in 150 ms once the big title scrolls under the bar |
+| Tab tap | Continuity's bounce (1 → .86 → 1.08 → 1, 150 ms) |
+| Floating + | slides out of view on scroll down, back on scroll up or stop, 200 ms ease-out; stays put under reduced motion |
+| Group fold | chevron 90°, 150 ms; the group's tiles appear without animating height |
+| Saved | the deal-in above (900 ms, the one long motion); "Saved" fades 1.1 s; the line rises 600 ms after a 900 ms delay |
+| Set progress | Continuity's ProgressBar fill (600 ms from 0 on mount) |
+
+## 9. Open, and later
+
+- **S15:** are sets made by users shared (catalog facts only, like releases) or private?
+- **Later:** Continuity's six themes in an Appearance picker (light versions of them were only derived for the canvas);
+  catalog cover art as an optional extra picture; a mascot.
+- **Rejected along the way:** tile shapes that follow the object (one tile wins); a Show-missing switch inside
+  collections; sets in the laptop rail; the sparkle logo; an Add tab.

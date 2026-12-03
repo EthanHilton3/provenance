@@ -88,6 +88,30 @@ These supersede anything above or in the reports.
 - **S13 fixes:** F2 uses a cleaned title for new shared works. Two formats on one disc (F6) comes before D1: F2, F6, F3,
   then D1 ([plan](../S13_FIXES_PLAN.md)).
 
+## Decided 2026-12-03, in V2
+
+These supersede the Dec 2 tabs and anything above or in the reports. The full spec is
+[VISUAL_DIRECTION.md](../VISUAL_DIRECTION.md).
+
+- **Direction D, Showcase**, Ledger palette only (light and dark follow the device). Continuity's six themes are Later.
+- **Logo:** the bell jar with a gem inside. The sparkle was dropped (it reads as an AI-help button).
+- **Tabs: Collections · Items · Sets**, home is Collections. **No Add tab:** a floating + on each main phone page (a
+  labelled button beside the title on a laptop). On Items it opens the add-items sheet: take a photo, choose photos,
+  scan a barcode, type it in.
+- **A top bar on every phone page** like Continuity's (the wordmark, the page name fading in on scroll, Account). Pages
+  opened from a list get a back row under it.
+- **Review:** a "2 photos waiting for you · Review" line at the top of Items (the rail keeps a notice on a laptop).
+  The waiting tray docked above the tabs is dropped.
+- **Every list has the same top** (title, search, filter button, one quiet line) and **one 4:5 tile** for everything.
+- **Collections** are your own groups, nested at most two deep; their counts include every level; they show their things
+  loose, never grouped by set and never with missing pieces.
+- **Sets** are their own tab: filter by completion, find a ready-made checklist or make your own, and a set's page shows
+  the gaps in number order.
+- **One item page** from every list: photos (frame 3b), every detail, In sets, In collections. **Edit is a pull-up
+  sheet** (a panel on the right on a laptop).
+- **Occasions and people** stay on Items as its grouping switch, with groups that fold.
+- **Still open:** whether a set someone makes is shared or private (S15).
+
 ## How the four reports were merged
 
 - **The design and UX reports overlapped on the screens.** 03's S24 to S26 (the shell, then restyling each view)
@@ -119,21 +143,21 @@ These supersede anything above or in the reports.
 | D3 | Import extension: people, gift history, collections, a share link | 0.5 | S14 | [02 S14a](02-demo-account-and-data.md) |
 | D4 | Import extension: a Ghibli set with gaps, thank-you states, "Already own it?" triggers; `demo_smoke.py` | 1 | S15 | [02 S15a](02-demo-account-and-data.md) |
 | **V1** | **Concept round:** a Claude artifact with 3 directions (below), each on the same screens with Ethan's real items. Light and dark, phone and laptop, real motion. Each shown in a Provenance palette of its own and in Continuity's six themes | 1.5 | none (code untouched) | this file, "Track V" |
-| **V2** | **Nitpick rounds:** narrow to one direction, iterate on Ethan's comments in the artifact; repeat until it's right | 0.5 per round | V1 | |
-| **V3** | **Lock it in:** `docs/VISUAL_DIRECTION.md` (tokens, themes decision, motion, the showcase screens as specs), and rewrite U3, U4 and the S14/S15 tab shapes to match | 0.75 | V2 | |
+| **V2** | **Nitpick rounds:** narrow to one direction, iterate on Ethan's comments in the artifact; repeat until it's right. *Done 2026-12-03, six rounds* | 0.5 per round | V1 | [record](../../progress/v2-direction.md) |
+| **V3** | **Lock it in:** `docs/VISUAL_DIRECTION.md` (tokens, themes decision, motion, the showcase screens as specs), and rewrite U3, U4 and the S14/S15 tab shapes to match. *Done 2026-12-03* | 0.75 | V2 | [VISUAL_DIRECTION](../VISUAL_DIRECTION.md) |
 | **T1** | Tailwind 3.4 in; `schemes.css` (light and dark); sweep of about 170 variables; class collisions renamed; fonts; colour and contrast check in the build | 2 | none | [03 S20](03-design-system.md) |
 | **T2** | Continuity's component layer (all buttons, cards and fields restyle), Icon, Button, Card, page-col, `/kit` | 2 | T1 | [03 S21](03-design-system.md) |
 | T3 | Feedback primitives: Message (replaces 37 `.notice`), StatusChip, Chip, Skeleton, ProgressBar, Segmented, Switch | 2 | T2 | [03 S22](03-design-system.md) |
 | T4 | Sheet, ConfirmSheet, Menu, ListRow, DetailList, Thumb | 2.5 | T3 | [03 S23](03-design-system.md) |
-| U1 | **The frame:** header with wordmark and Account, bottom tabs and side rail, Account sheet (About and Sign out move in), page titles, history-aware Back | 3.5 | T4 | [04 S20](04-ux-navigation.md) + 03 S24 |
-| U2 | **Add tab and waiting tray** (the photo queue docked above the tabs) | 3.5 | U1 | [04 S21](04-ux-navigation.md) |
-| U3 | **Item page** on Continuity's entry layout; Edit in a sheet; Delete via ⋯ | 3.5 | U1 | [04 S22](04-ux-navigation.md) + 03 S25 |
-| U4 | **My things:** search (`pg_trgm`), Filter, chips, List/Grid, filters kept in the address | 4 | U1 | [04 S23](04-ux-navigation.md) + 03 S25 |
+| U1 | **The frame:** the top bar on every phone page (wordmark, the page name fading in, Account), three tabs Collections · Items · Sets and the side rail with its review notice, the back row, the floating + (hides on scroll) and the laptop's title buttons, Account sheet (About and Sign out move in), page titles, history-aware Back | 3.5 | T4 | [VISUAL_DIRECTION §5](../VISUAL_DIRECTION.md#5-the-frame) + [04 S20](04-ux-navigation.md) |
+| U2 | **Adding and Review:** the add-items sheet behind Items' + (take a photo, choose photos, scan a barcode, type it in), the Review line on Items and the Review page (today's intake, restyled). No Add tab and no waiting tray | 3 | U1 | [VISUAL_DIRECTION §7 Items](../VISUAL_DIRECTION.md#items-7-8) + [04 S21](04-ux-navigation.md) |
+| U3 | **The one item page:** frame 3b with thumbnails and Make main, every detail, In sets, In collections; Edit as a pull-up sheet (a panel on a laptop); Delete via ⋯ | 3.5 | U1 | [VISUAL_DIRECTION §7 item page](../VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list) + [04 S22](04-ux-navigation.md) |
+| U4 | **Items and the shared list top:** search (`pg_trgm`) and the filter sheet with its badge, the quiet line, the Category · Occasion · Person switch, groups that fold, the one tile; filters kept in the address. The list top is a component that S14 and S15 reuse | 4 | U1 | [VISUAL_DIRECTION §6](../VISUAL_DIRECTION.md#6-shared-components) + [04 S23](04-ux-navigation.md) |
 | U5 | **Confirmation card** and group grid in the family style; sticky Save bar | 4 | U2 | [04 S24](04-ux-navigation.md) + 03 S26 |
-| U7 | **Collections and sets as showcases:** the collection page, set completion ("7 of 9", what's missing), the rewarding moments chosen in V (a completed set, a new item landing). **Built inside S14 and S15**, not as its own session | 4 | V3, T4 | V3's spec |
+| U7 | **Collections and Sets tabs as showcases:** Collections (home), a collection (nested two deep, counts, its + menu, the tick-list picker), the Sets tab and its filter, a set's page with gaps, the Saved moment. **Built inside S14 and S15**, not as its own session | 4 | V3, T4 | [VISUAL_DIRECTION §7](../VISUAL_DIRECTION.md#7-screens) |
 | U6 | Front door, sign-in, motion, Home Screen install; **delete the legacy CSS**; full check pass (runs last) | 3.5 | U1–U5, U7 | [04 S25](04-ux-navigation.md) + 03 S26 |
 
-New work in total: W about 1.5 h (plus 1–1.5 optional), F about 5.75 h (3 before Dec 10), D about 5 h, V about 3 h, T 8.5 h, U 26 h, so **about 44 plan
+New work in total: W about 1.5 h (plus 1–1.5 optional), F about 5.75 h (3 before Dec 10), D about 5 h, V about 3 h, T 8.5 h, U 25.5 h (U2 down 0.5 in V3; S14 and S15 up 3.5, counted in the class plan below), so **about 44 plan
 hours, probably 20 to 24 actual.** The remaining class plan (S14 to S19, "Already own it?", the backlog) is about 12.5
 plan hours.
 
@@ -181,18 +205,18 @@ That makes about 21 real hours over 9 days, with the only slack on Dec 10; F1 to
 |---|---|---|
 | Dec 2–3 | **W1** (with W2 folded in), **W3**, the **D1 coverage list** (Ethan starts photographing) | ~1 |
 | Dec 3 | **V1**: the concept artifact; Ethan reviews and comments | ~1.5 |
-| Dec 4 | **V2 → V3**: pick and lock the direction and the themes; **T1 + T2** (Tailwind, colours, fonts, buttons, cards, fields); **F1, F2** (S13 fixes) | ~3.5 |
+| Dec 3–4 | **V2 → V3** (done Dec 3): the direction, theme, tabs and logo locked; **T1 + T2** (Tailwind, colours, fonts, buttons, cards, fields); **F1, F2** (S13 fixes) | ~3.5 |
 | Dec 5 | **F3** (eval, before D1 records cards), then **T3 + T4** (messages, skeletons, sheets, menus, rows, thumbs); **D1** import on local, only after F1–F3 merge | ~3.5 |
-| Dec 6 | **S14: collections, occasions and people, built in the new design**, the collection page as a showcase (U7's first half); D3 if time | ~2.5 |
-| Dec 7 | **U1** (the frame: tabs, rail, Account sheet) and **U3** (the item page as a showpiece) | ~3 |
-| Dec 8 | **Already own it?** and **S15: sets in the new design** (U7's second half); **S16 deploy** with **D2** (migrations and the cloud import) | ~3.5 |
+| Dec 6 | **S14: the Collections tab (nested collections), occasions and people as Items groupings, share links, built in the new design** (U7's first half); D3 if time | ~2.5 |
+| Dec 7 | **U1** (the frame: top bar, three tabs, rail, floating +, Account sheet) and **U3** (the one item page) | ~3 |
+| Dec 8 | **Already own it?** and **S15: the Sets tab and a set's page in the new design** (U7's second half); **S16 deploy** with **D2** (migrations and the cloud import) | ~3.5 |
 | Dec 9 | **S17** report, **S18** video (re-run the import's report first) | ~3.5 |
 | Dec 10 | **S19**: buffer, submit | ~1 |
 
 **If a day slips, cut in this order:** U1 (the frame), then U3 (the item page), then T3 and T4 polish, then F3's 1,024 px run. Never cut
 S14, S15, S16 or S17 to S19, or F1 and F2 before D1's import. T1 and T2 alone still give every screen the family look.
 
-**After Dec 10:** F4 and F5 (S13 fixes), U2 (Add tab and the waiting tray), U4 (search and filters on My things), U5 (the confirmation card),
+**Until U1 lands**, the tabs are today's; S14 and S15 add Collections and Sets to the current nav. **After Dec 10:** F4 and F5 (S13 fixes), U2 (the add-items sheet and Review), U4 (search and filters on Items), U5 (the confirmation card),
 U6 (front door, polish, deleting the legacy CSS), D3 and D4 if not done, then W4 (the review catch-up). These screens
 already use the new components by then; only their layout waits.
 
@@ -202,12 +226,13 @@ Each has the reports' recommendation as the default. **Bold** ones block a sessi
 
 | # | Question | Default | Blocks |
 |---|---|---|---|
-| 1 | **Themes:** Provenance's own palette, Continuity's six, or both (Continuity's six in the picker, Provenance's own as the default)? Decided by looking at V1, by Dec 4 | Lean: both | T1 |
+| 1 | ~~Themes~~ **Decided Dec 3 (V2):** Ledger only, light and dark; Continuity's six Later | | |
 | 2 | **Tag for invented details** | A note "demo detail" on each | D1 |
-| 3 | Home tab: **Add** (like Lorekeeper, scan-first in a store) or **My things** (the collection as the first thing you see, which suits a showcase app)? Revisit after V1 | Revisit after V1 | U1 |
-| 4 | Tab names: Add · My things · Sets · Who & When | As listed | U1 |
-| 5 | Edit as a full-height sheet or a page? | Sheet | U3 |
-| 6 | Wordmark: the archive-tag mark (draft in [03 §6.4](03-design-system.md))? Change the favicon too? | Yes to both | U1 |
+| 3 | ~~Home tab~~ **Decided Dec 3 (V2):** Collections | | |
+| 4 | ~~Tab names~~ **Decided Dec 3 (V2):** Collections · Items · Sets, no Add tab | | |
+| 5 | ~~Edit as a sheet or a page~~ **Decided Dec 3 (V2):** a pull-up sheet; a panel on a laptop | | |
+| 6 | ~~Wordmark~~ **Decided Dec 3 (V2):** the bell jar with a gem, and the favicon too | | |
+| 13 | Sets someone makes: shared like other catalog facts, or private? | Decide in S15 | S15 |
 | 7 | Build plan stays in DESIGN.md; PROJECT_LOG acts as the progress index (no INDEX.md) | Yes | W1 |
 | 8 | Cloud pushes: keep "Claude runs it after your yes for that push", or Continuity's "Ethan runs every live step"? | Keep Provenance's | W1 |
 | 9 | Review level: `/code-review high` on sessions touching migrations, locks, RLS or intake; lighter elsewhere | Yes | W1 |
