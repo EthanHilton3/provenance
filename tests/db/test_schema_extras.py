@@ -1,5 +1,5 @@
 """Beyond the three required tests: optimistic locking and the built-in category tree."""
-from conftest import MIGRATION, as_role, build_sql, connect, load_tree
+from conftest import TREE_MIGRATION, as_role, build_sql, connect, load_tree
 
 
 def test_stale_version_update_is_rejected(make_user, category_id):
@@ -37,8 +37,10 @@ def test_category_tree_matches_tree_file(admin):
 
 
 def test_migration_is_generated_from_tree_file():
-    """The committed SQL is what the generator makes from the tree file (nobody edited one without the other)."""
-    assert MIGRATION.read_text(encoding='utf-8') == build_sql(load_tree())
+    """The newest tree migration is what the generator makes from the tree file (nobody edited one without the
+    other). After editing the tree: scripts/build_category_migration.py --new."""
+    assert TREE_MIGRATION is not None
+    assert TREE_MIGRATION.read_text(encoding='utf-8') == build_sql(load_tree())
 
 
 def test_children_inherit_fields(admin, category_id):

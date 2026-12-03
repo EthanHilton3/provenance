@@ -192,6 +192,25 @@ def test_the_prompt_lists_each_pick_list_spelling_once_from_the_category_fields(
     assert CATEGORIES.choices == ''
 
 
+def test_the_prompt_offers_the_combo_formats_from_the_real_tree():
+    """F6: the built-in tree's Discs formats reach the prompt, combos included, with the rule for writing one."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        'build_category_migration', Path(__file__).parents[2] / 'scripts' / 'build_category_migration.py')
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    rows = []
+    for t in builder.load_tree()['top']:
+        rows.append({'id': t['name'], 'name': t['name'], 'parent_id': None, 'description': t['description'],
+                     'field_template': t['fields']})
+        rows += [{'id': f'{t["name"]}/{c["name"]}', 'name': c['name'], 'parent_id': t['name'],
+                  'description': c['description'], 'field_template': c['fields']} for c in t['children']]
+    cats = Categories.from_rows(rows)
+    formats = next(line for line in cats.choices.splitlines() if 'Formats:' in line)
+    assert '4K UHD; 4K UHD + Blu-ray; Blu-ray; Blu-ray + DVD; DVD; HD DVD;' in formats
+    assert 'combo pack' in cats.system and 'never join formats you are unsure of' in cats.system
+
+
 def test_the_page_maps_every_shelf_kind():
     page = (Path(__file__).resolve().parents[2] / 'frontend/src/lib/intake.js').read_text(encoding='utf-8')
     table = re.search(r'export const KIND_CATEGORY = \{(.*?)^\}', page, re.S | re.M).group(1)
@@ -229,7 +248,7 @@ def test_single_request_luna_768_strict_schema_and_cost():
     # 200 uncached + 1000 cached input, 300 output, at Luna's prices
     assert usage['cost_usd'] == round((200 * 0.10 + 1000 * 0.01 + 300 * 0.50) / 1e6, 6)
     assert (usage['input_tokens'], usage['cached_tokens'], usage['reasoning_tokens']) == (1200, 1000, 100)
-    assert usage['prompt_version'] == ai.PROMPT_VERSION == 2
+    assert usage['prompt_version'] == ai.PROMPT_VERSION == 3
 
 
 def test_group_request_sol_whole_photo_2048():

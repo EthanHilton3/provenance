@@ -12,7 +12,8 @@ Order, stopping at the first step that finds a plausible title:
 4. Nothing: the card offers "none of these", which can create a user work (create_user_release()).
 
 Ranking: title likeness first (exact, after normalizing case, punctuation and a leading "The"), then the year hint.
-`strength` is 'strong' only for an exact title that the year confirms, or the only exact title when there is no year.
+`strength` is 'strong' only for an exact title that the year confirms, or the only exact title when there is no year,
+and never when step 3 took set words off (a set's leftover name is often one film's title too, names_a_set()).
 Everything else is 'weak', and the card then preselects nothing: a weak match is never linked silently (two shows are
 both called "Avatar: The Last Airbender").
 
@@ -148,17 +149,18 @@ SCREEN_KINDS = ('movie', 'tv', 'screen')
 BRACKET_RE = re.compile(r'[(\[]([^()\[\]]*)[)\]]')
 
 
-def work_title(title: str | None, kind: str | None = None) -> str:
+def work_title(title: str | None, kind: str | None = None, *, sets: bool = True) -> str:
     """A search title without the console, format, edition, set and distributor words after the name, for the kind:
-    ("The Lord of the Rings film trilogy", 'movie') -> "The Lord of the Rings". '' when nothing else is left."""
+    ("The Lord of the Rings film trilogy", 'movie') -> "The Lord of the Rings". '' when nothing else is left.
+    sets=False keeps the set words (names_a_set() compares the two)."""
     def unbracket(m):   # only a year, or brackets holding nothing but the words above
         inside = m.group(1).strip()
-        return ' ' if re.fullmatch(r'(?:1[89]|20)\d\d', inside) or not work_title(inside, kind) else m.group(0)
+        return ' ' if re.fullmatch(r'(?:1[89]|20)\d\d', inside) or not work_title(inside, kind, sets=sets) else m.group(0)
 
     t = ' '.join(BRACKET_RE.sub(unbracket, title or '').split())
     patterns = [EDITION_TAIL, CONSOLE_TAIL if kind == 'game' else FORMAT_TAIL]
     if kind in SCREEN_KINDS:
-        patterns += [SET_TAIL, DISTRIBUTOR_TAIL]
+        patterns += [SET_TAIL, DISTRIBUTOR_TAIL] if sets else [DISTRIBUTOR_TAIL]
     cut = True
     while cut and t:
         cut = False
@@ -174,6 +176,15 @@ def work_title(title: str | None, kind: str | None = None) -> str:
             t, cut = rest, True
             break
     return t
+
+
+def names_a_set(title: str | None, kind: str | None = None) -> bool:
+    """True when a film or show title ends in set words ("The Lord of the Rings film trilogy", "... 4-Movie Collection").
+    What is left once they go is often a franchise name that is also one film's title (the 1978 "The Lord of the Rings"),
+    so a match on it is never strong (F3 review, EVALUATION fix 9)."""
+    if kind not in SCREEN_KINDS:
+        return False
+    return norm_title(work_title(title, kind)) != norm_title(work_title(title, kind, sets=False))
 
 
 def loosen(title: str, kind: str | None = None) -> str:
@@ -423,7 +434,9 @@ class Catalog:
             unavailable += failed
             cands = rank(cands, query, year)
             if plausible(cands):
-                return result('ok', step, cands, strength(cands, year))
+                # A set's loosened title is the franchise name: an exact match on it is one film, not the set.
+                strong = 'weak' if step == 'loose' and names_a_set(title, kind) else strength(cands, year)
+                return result('ok', step, cands, strong)
             seen = seen or (cands and (step, cands))
             if failed == len(kinds):   # nobody answered: a looser query won't help
                 break

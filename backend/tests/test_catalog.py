@@ -18,6 +18,7 @@ from app.catalog import loosen, norm_title, split_year, work_title
 from app.config import get_settings
 from app.embeddings import canonical_text, fake_vector, norm_format
 from app.main import app
+from app.upc import COMBOS
 from test_api import AUTH, USER_A, client  # noqa: F401 (client is a fixture)
 
 TMDB_KEY = 'tmdbtestkey0000000000000000000000'
@@ -424,7 +425,10 @@ def test_link_with_the_catalog_down_is_503(client):
 def test_canonical_text():
     assert canonical_text('Dune', 'paperback', None, 1990) == canonical_text('Dune', 'Paperback', 'standard', 1990)
     assert canonical_text('Zelda', 'Nintendo Switch', '', None) == 'title: Zelda | format: Switch | edition: Standard | year: unknown'
-    assert norm_format('4K Ultra HD + Blu-ray') == '4K UHD' and norm_format('hardback') == 'Hardcover'
+    assert norm_format('4K Ultra HD + Blu-ray') == '4K UHD + Blu-ray' and norm_format('hardback') == 'Hardcover'
+    # F6: a combo pack is its own release, so its text differs from the plain disc's (the format rule keeps them apart).
+    assert canonical_text('Dune', 'Blu-ray + DVD') == 'title: Dune | format: Blu-ray + DVD | edition: Standard | year: unknown'
+    assert canonical_text('Dune', 'Blu-ray + DVD') != canonical_text('Dune', 'Blu-ray')
 
 
 def test_fake_vectors_put_shared_words_close():
@@ -497,6 +501,46 @@ def test_the_loose_search_drops_set_words_for_screens_only(client):
     assert w.asked()[1].url.params['query'] == 'Princess Mononoke' and r['step'] == 'loose'
 
 
+LOTR_1978 = {'id': 123, 'title': 'The Lord of the Rings', 'original_title': 'The Lord of the Rings', 'release_date': '1978-11-15',
+             'popularity': 9.0}
+LOTR_FILMS = [{'id': i, 'title': f'The Lord of the Rings: {name}', 'original_title': '', 'release_date': f'{y}-12-19',
+               'popularity': 80.0} for i, name, y in ((120, 'The Fellowship of the Ring', 2001), (121, 'The Two Towers', 2002),
+                                                        (122, 'The Return of the King', 2003))]
+
+
+@pytest.mark.parametrize('title', ['The Lord of the Rings film trilogy',
+                                   'The Lord of the Rings: The Motion Picture Trilogy 4K Ultra HD'])
+def test_a_set_matching_one_film_by_its_franchise_name_is_weak(client, title):
+    """EVALUATION fix 9 (F3): both search texts the model wrote for the trilogy loosened to "The Lord of the Rings",
+    which is exactly the 1978 film's title. That film is shown, but never preselected for the set."""
+    w = world(tmdb=[tmdb(), tmdb(LOTR_1978, *LOTR_FILMS)])
+    r = search(client, title=title, kind='movie')
+    assert w.asked()[1].url.params['query'] == 'The Lord of the Rings'
+    assert r['step'] == 'loose' and r['candidates'][0]['ref'] == 'tmdb_movie:123' and r['candidates'][0]['exact']
+    assert r['strength'] == 'weak'
+
+
+def test_packaging_words_alone_still_allow_a_strong_loose_match(client):
+    w = world(tmdb=[tmdb(), tmdb(MONONOKE)])
+    r = search(client, title='Princess Mononoke Steelbook', kind='movie')
+    assert w.asked()[1].url.params['query'] == 'Princess Mononoke'
+    assert r['step'] == 'loose' and r['strength'] == 'strong'
+
+
+@pytest.mark.parametrize('title, kind, a_set', [
+    ('The Lord of the Rings film trilogy', 'movie', True),
+    ('Pokémon Diamond and Pearl 4-Movie Collection Blu-ray', 'movie', True),
+    ('Pokémon Collector’s Set 4 Films DVD Miramax', 'screen', True),
+    ('Toy Story (3-Movie Collection) [Blu-ray]', 'movie', True),
+    ('Princess Mononoke [Blu-ray] Steelbook', 'movie', False),
+    ('Spirited Away (Limited Edition) DVD GKIDS', 'movie', False),
+    ('Dragon Ball Z', 'tv', False),
+    ('The Hobbit Trilogy', 'book', False),
+])
+def test_names_a_set(title, kind, a_set):
+    assert catalog_module.names_a_set(title, kind) is a_set
+
+
 def test_a_new_work_takes_the_cleaned_title(client):
     w = world(openai=[embedding_reply()])
     r = create(client, title='Pikmin 3', format='Switch', work={'new': {'title': 'Pikmin 3 Nintendo Switch', 'kind': 'game'}})
@@ -552,7 +596,7 @@ def test_a_listed_format_or_platform_comes_out_unchanged(option):
 
 
 @pytest.mark.parametrize('written, ours', [
-    ('4K Ultra HD + Blu-ray', '4K UHD'), ('bluray', 'Blu-ray'), ('Blu-ray Disc', 'Blu-ray'), ('hardback', 'Hardcover'),
+    ('4K Ultra HD Blu-ray', '4K UHD'), ('bluray', 'Blu-ray'), ('Blu-ray Disc', 'Blu-ray'), ('hardback', 'Hardcover'),
     ('softcover', 'Paperback'), ('Mass market paperback', 'Mass market'), ('Nintendo Switch 2 game', 'Switch 2'),
     ('Nintendo GameCube game disc', 'GameCube'), ('PlayStation 2', 'PS2'), ('PlayStation Vita', 'PS Vita'),
     ('Super NES', 'Super Nintendo'), ('DVDs', 'DVD'), ('2xLP', 'Vinyl'), ('2CD', 'CD'), ('4KUHD', '4K UHD'),
@@ -560,3 +604,31 @@ def test_a_listed_format_or_platform_comes_out_unchanged(option):
 ])
 def test_other_spellings_become_ours_by_whole_words(written, ours):
     assert norm_format(written) == ours
+
+
+# --- two formats on one disc (F6) ------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize('written, ours', [
+    ('4K UHD + Blu-ray', '4K UHD + Blu-ray'), ('4K Ultra HD + Blu-ray', '4K UHD + Blu-ray'),
+    ('Blu-ray & 4K UHD', '4K UHD + Blu-ray'), ('blu-ray + dvd', 'Blu-ray + DVD'), ('Blu-ray/DVD', 'Blu-ray + DVD'),
+    ('Blu-ray + DVD + Digital', 'Blu-ray + DVD'), ('Blu-ray with DVD', 'Blu-ray + DVD'), ('DVDs + Blu-ray', 'Blu-ray + DVD'),
+    ('4K UHD + Blu-ray + DVD', '4K UHD + Blu-ray'),        # no option for three: the first combo that fits
+    # One name, one format; formats that are no combo option; a guess between two is not both.
+    ('4K Ultra HD Blu-ray', '4K UHD'), ('UHD Blu-ray', '4K UHD'), ('Blu-ray + Digital', 'Blu-ray'),
+    ('4K UHD + DVD', '4K UHD'), ('HD DVD + DVD', 'HD DVD'), ('4K UHD or Blu-ray', '4K UHD'),
+    # Joins elsewhere are left alone.
+    ('PlayStation 4/5', 'PS4'), ('Xbox Series X/S', 'Xbox Series X|S'), ('Vinyl + CD', 'Vinyl'),
+])
+def test_two_formats_joined_are_the_combo(written, ours):
+    assert norm_format(written) == ours
+
+
+def test_the_combos_are_the_discs_options():
+    """The server's combos are exactly the tree's joined options, and each one's parts are options too."""
+    tree = json.loads((Path(__file__).parents[2] / 'supabase' / 'category_tree.json').read_text(encoding='utf-8'))
+    discs = next(c for t in tree['categories'] for c in t.get('children', []) if c['name'] == 'Discs')
+    options = next(f['options'] for f in discs['fields'] if isinstance(f, dict) and f['key'] == 'format')
+    joined = {o for o in options if '+' in o}
+    assert joined == set(COMBOS.values()) == {'4K UHD + Blu-ray', 'Blu-ray + DVD'}
+    for parts, combo in COMBOS.items():
+        assert parts <= set(options) and combo == ' + '.join(sorted(parts, key=options.index))

@@ -24,7 +24,7 @@ Setup and tests are below. For daily running (one terminal each, the phone tunne
 
 The schema lives in [supabase/migrations/](supabase/migrations/): 15 tables with row-level security, the built-in category tree, and the `claim_intake_job()` queue function. Needs Docker Desktop running.
 
-The category tree (names, descriptions, fields) is edited in [supabase/category_tree.json](supabase/category_tree.json), never in SQL: `.venv/Scripts/python scripts/build_category_migration.py` regenerates its migration (`--check` says whether it is up to date), and a DB test fails if the two disagree.
+The category tree (names, descriptions, fields) is edited in [supabase/category_tree.json](supabase/category_tree.json), never in SQL: `.venv/Scripts/python scripts/build_category_migration.py --new` writes a new migration for the change (the cloud runs each migration once, so a committed one is never rewritten; without `--new` the script rewrites only a newest one git does not track yet), `--check` says whether the newest is up to date, and a DB test fails if the two disagree.
 
 ```sh
 npx supabase start          # first run pulls images; applies the migrations

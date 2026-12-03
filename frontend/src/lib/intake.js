@@ -83,22 +83,41 @@ const ALSO_WRITTEN = {
 const IN_A_SENTENCE = new Set(['format', 'platform', 'packaging', 'product_type'])
 const CLAUSE = /[;,.()]+/
 const JOINED = /\/|\+|&|\bor\b|\band\b/i
+const GUESS = /\/|\bor\b/i // "4K UHD / Blu-ray", "4K or Blu-ray": the model can't tell which, so the owner is asked
 const NOT = /\b(no|not|non|without)\b/i
 // Names that start other products' names: "PlayStation VR" and "Xbox Series" are not the first PlayStation or Xbox.
 const FAMILY = new Set(['playstation', 'xbox'])
 const AFTER_FAMILY = new Set(['game', 'disc', 'console', 'controller', 'cartridge'])
 
-/** The option the value is, in its spelling, or null. */
+// An option that joins two others ("4K UHD + Blu-ray", F6) is a combo pack: one case with discs of both formats.
+const isCombo = (o) => o.includes('+')
+// norm() keeping the "+", so "4K UHD Blu-ray" (one name: the 4K disc) is not the combo "4K UHD + Blu-ray".
+const normJoined = (s) => String(s ?? '').split('+').map(norm).join(' + ')
+
+/** The option the value is, in its spelling, or null. A "+" counts only against a combo option ("PS4+" is PS4). */
 export function spelled(options = [], value) {
   const text = norm(value)
-  return (text && options.find((o) => norm(o) === text)) || null
+  return (text && options.find((o) => (isCombo(o) ? normJoined(o) === normJoined(value) : norm(o) === text))) || null
 }
 
-/** The options whose words appear in `part`. A match inside a longer one doesn't count. */
+/**
+ * The first combo option, in the field's order, whose parts are all held: {4K UHD, Blu-ray} is "4K UHD + Blu-ray",
+ * and three formats give the first that fits, as the server's combo_of() does (there is no option for three).
+ */
+function comboOf(options, held) {
+  return options.find((o) => isCombo(o)
+    && o.split('+').every((part) => held.some((h) => norm(h) === norm(part)))) || null
+}
+
+// A bracket that holds none of the options says nothing about which: "Blu-ray (2 discs) + DVD" is "Blu-ray + DVD".
+const dropEmptyBrackets = (options, value) =>
+  value.replace(/\(([^()]*)\)/g, (whole, inner) => (heldBy(options, inner).length ? whole : ' '))
+
+/** The options whose words appear in `part`. A match inside a longer one doesn't count. Combos are found by joins. */
 function heldBy(options, part) {
   const words = norm(part).split(' ')
   const hits = []
-  for (const o of options.filter((x) => norm(x) !== 'other')) {
+  for (const o of options.filter((x) => norm(x) !== 'other' && !isCombo(x))) {
     for (const phrase of [norm(o), ...(ALSO_WRITTEN[norm(o)] || [])]) {
       const p = phrase.split(' ')
       for (let start = 0; start + p.length <= words.length; start++) {
@@ -116,18 +135,29 @@ function heldBy(options, part) {
 /**
  * The option a value means: the one it is, else the only one it holds as whole words ("Nintendo GameCube game disc"
  * is GameCube; "Switch 2" is not also "Switch"). null when it holds none or several, or joins one to something else
- * ("4K UHD / Blu-ray", "PlayStation 4/5"): nothing is chosen for the owner. A part that says "no" or "not" is left
- * out ("Steelbook; disc format not visible"). "Other" must be the whole value.
+ * ("4K UHD / Blu-ray", "PlayStation 4/5"): nothing is chosen for the owner. Two or more options joined by "+", "&"
+ * or "and" are the combo option they make ("4K Ultra HD + Blu-ray + Digital" is "4K UHD + Blu-ray"; three formats give
+ * the first combo that fits, as on the server), when the field has one; joined words that hold no option are left
+ * out. "or" and "/" are a guess between them, so they still ask. A part that says "no"
+ * or "not" is left out ("Steelbook; disc format not visible"). "Other" must be the whole value.
  */
 export function optionFor(options = [], value) {
   const equal = spelled(options, value)
   if (equal !== null) return equal
   const found = new Set()
-  for (const clause of String(value ?? '').replace(/\bx\s*\/\s*s\b/gi, 'x s').split(CLAUSE)) {
+  const text = dropEmptyBrackets(options, String(value ?? '').replace(/\bx\s*\/\s*s\b/gi, 'x s'))
+  for (const clause of text.split(CLAUSE)) {
     if (!norm(clause) || NOT.test(clause)) continue
     const parts = clause.split(JOINED).filter((p) => norm(p)).map((p) => heldBy(options, p))
     const held = [...new Set(parts.flat())]
-    if (held.length && parts.length > 1 && !parts.every((p) => p.length === 1 && p[0] === held[0])) return null
+    if (held.length && parts.length > 1 && !parts.every((p) => p.length === 1 && p[0] === held[0])) {
+      // Joined words that hold no option ("+ Digital") are left out, when at least two options make a combo.
+      const combo = !GUESS.test(clause) && held.length >= 2 && parts.every((p) => p.length <= 1)
+        && comboOf(options, held)
+      if (!combo) return null
+      found.add(combo)
+      continue
+    }
     for (const o of held) found.add(o)
   }
   return found.size === 1 ? [...found][0] : null
@@ -348,7 +378,8 @@ export function clearFlags(before, after, flags) {
 
 // --- one-tap follow-up questions -----------------------------------------------------------------------------
 
-const MAX_CHOICES = 6
+// Discs' format has 7 options with its two combos (F6), and "Blu-ray or DVD?" is the question that matters most.
+const MAX_CHOICES = 7
 // The edition-level details the feasibility tests found the models miss most ("Blu-ray or DVD?") are asked first;
 // other short choice fields follow in template order.
 const FIRST = ['format', 'platform', 'packaging', 'product_type', 'base_or_expansion']

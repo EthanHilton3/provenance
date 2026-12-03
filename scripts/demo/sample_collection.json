@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "expected_email": "sample-importer@example.invalid",
+  "photos_dir": "sample/images",
+  "people": [
+    {
+      "key": "aunt",
+      "name": "Sample Aunt",
+      "relationship": "aunt"
+    }
+  ],
+  "occasions": [
+    {
+      "key": "winter-gifts",
+      "name": "Winter gifts",
+      "kind": "holiday",
+      "occurred_on": "2024-12-25"
+    },
+    {
+      "key": "thrift-trip",
+      "name": "Thrift store trip",
+      "kind": "sale",
+      "occurred_on": "2025-03-08",
+      "date_is_approximate": true
+    },
+    {
+      "key": "old-house",
+      "name": "Clearing the old house",
+      "kind": "inherited",
+      "occurred_on": "2023-06-01",
+      "date_is_approximate": true
+    }
+  ],
+  "items": [
+    {
+      "key": "tin",
+      "name": "Hand-painted tin",
+      "category": "Home Decor > Decorative objects",
+      "source": "Craft fair",
+      "acquired_on": "2025-03-08",
+      "condition_grade": "good",
+      "occasion": "thrift-trip",
+      "attributes": {
+        "material": "tin"
+      },
+      "photos": [
+        {
+          "file": "sample-tin.jpg",
+          "sha256": "80cfea521a4fe661125c79f98d4a55eea576ce73f0f38bda05ac71344c6d7e99"
+        }
+      ]
+    },
+    {
+      "key": "trilogy",
+      "name": "Motion picture trilogy (4K)",
+      "category": "Movies & TV > Discs",
+      "occasion": "winter-gifts",
+      "giver": "aunt",
+      "sealed": true,
+      "attributes": {
+        "kind": "Movie",
+        "format": "4K UHD",
+        "disc_count": 6
+      },
+      "photos": [
+        {
+          "file": "sample-disc.jpg",
+          "sha256": "5e1cbbd4fc92221276ce02d629a9d36374b15e65dea18164d916a42272c9fa13"
+        }
+      ],
+      "release": {
+        "barcode": {
+          "code": "883929704736",
+          "title": "Lord of the Rings: Motion Picture Trilogy"
+        }
+      }
+    },
+    {
+      "key": "ghibli-disc",
+      "name": "Spirited Away",
+      "category": "Movies & TV > Discs",
+      "acquired_on": "2024-12-25",
+      "attributes": {
+        "kind": "Movie",
+        "format": "Blu-ray"
+      },
+      "release": {
+        "work": {
+          "ref": "tmdb_movie:129",
+          "title": "Spirited Away",
+          "year": 2001
+        },
+        "format": "Blu-ray"
+      }
+    },
+    {
+      "key": "hobbit",
+      "name": "The Hobbit",
+      "category": "Books > Children's books",
+      "occasion": "old-house",
+      "giver": "aunt",
+      "notes": "From the bookshelf upstairs.",
+      "attributes": {
+        "format": "Paperback",
+        "author": "J.R.R. Tolkien"
+      },
+      "photos": [
+        {
+          "file": "sample-book.jpg",
+          "sha256": "8ee02e4b7e26be33b36e74f52f2e582cc445c4bb8a580fccc9c68d92d7b8a7ba"
+        }
+      ],
+      "release": {
+        "work": {
+          "ref": "ol_work:OL27482W",
+          "title": "The Hobbit",
+          "year": 1937
+        },
+        "format": "Paperback"
+      }
+    },
+    {
+      "key": "plain-keepsake",
+      "name": "Brass bell",
+      "category": "Memorabilia & Keepsakes > Props & replicas",
+      "occasion": "old-house",
+      "giver": "aunt"
+    }
+  ],
+  "jobs": [
+    {
+      "key": "job-game",
+      "mode": "single",
+      "state": "done",
+      "photo": {
+        "file": "sample-game.jpg",
+        "sha256": "e9d6da44464d973256ba4c7be6696dd123f7881b0ae5f7507168af23aa18eea9"
+      },
+      "occasion": "winter-gifts",
+      "prompt_version": 3,
+      "card": {
+        "item_count": 1,
+        "brand_or_maker": "Example Co.",
+        "franchise_or_series": null,
+        "edition_or_model": null,
+        "platform_or_format": "Switch",
+        "attributes": [
+          {
+            "key": "region",
+            "value": "US"
+          }
+        ],
+        "condition": "opened / used",
+        "bundle_contents": [],
+        "catalog": "none",
+        "confidence": "high",
+        "ask_user": null,
+        "category": "Video Games > Games",
+        "name": "Sample Platformer",
+        "catalog_query": "Sample Platformer Switch"
+      },
+      "items": [
+        {
+          "key": "game",
+          "name": "Sample Platformer",
+          "category": "Video Games > Games",
+          "brand": "Example Co.",
+          "occasion": "winter-gifts",
+          "condition_grade": "good",
+          "sealed": false,
+          "attributes": {
+            "platform": "Switch",
+            "region": "US",
+            "completeness": "Complete in box"
+          }
+        }
+      ]
+    },
+    {
+      "key": "job-mug",
+      "mode": "single",
+      "state": "needs_review",
+      "photo": {
+        "file": "sample-mug.jpg",
+        "sha256": "093037deaa46be19a76ee5d43b622d8fb2a9a3cd250129f9708bc0b05ae670e0"
+      },
+      "prompt_version": 3,
+      "card": {
+        "item_count": 1,
+        "brand_or_maker": null,
+        "franchise_or_series": null,
+        "edition_or_model": null,
+        "platform_or_format": null,
+        "attributes": [
+          {
+            "key": "material",
+            "value": "ceramic"
+          }
+        ],
+        "condition": "opened / used",
+        "bundle_contents": [],
+        "catalog": "none",
+        "confidence": "low",
+        "ask_user": "What brand is printed on the bottom?",
+        "category": "Kitchen > Drinkware",
+        "name": "Blue diner mug",
+        "catalog_query": "blue diner mug"
+      }
+    },
+    {
+      "key": "job-broken",
+      "mode": "single",
+      "state": "failed",
+      "photo": {
+        "file": "sample-broken.jpg",
+        "sha256": "e6b506d8f076328415c0360f3adbd7cfb370033194b142d7f155888fad2cd411"
+      },
+      "error": "The AI service had an error (HTTP 500). Gave up after 3 tries."
+    },
+    {
+      "key": "job-shelf",
+      "mode": "group",
+      "state": "done",
+      "photo": {
+        "file": "sample-shelf.jpg",
+        "sha256": "d6363bb1022a97aceb8a511ca12cff5cb764b3f00b2944dc4b9443e18d9f2612"
+      },
+      "occasion": "thrift-trip",
+      "prompt_version": 3,
+      "card": {
+        "items": [
+          {
+            "name": "Sample Manga",
+            "creator_or_maker": null,
+            "kind": "manga or comic volume",
+            "series_or_franchise": "Sample Series",
+            "volumes_or_count": "vols 1-2",
+            "edition_or_format": null,
+            "text_read_on_item": "SAMPLE MANGA",
+            "confidence": "medium",
+            "position": "shelf",
+            "sealed": null
+          },
+          {
+            "name": "Garden Puzzle",
+            "creator_or_maker": null,
+            "kind": "board game or puzzle",
+            "series_or_franchise": null,
+            "volumes_or_count": null,
+            "edition_or_format": null,
+            "text_read_on_item": "GARDEN PUZZLE",
+            "confidence": "medium",
+            "position": "shelf",
+            "sealed": null
+          }
+        ],
+        "visible_but_unidentifiable": 1,
+        "notes": null
+      },
+      "items": [
+        {
+          "key": "shelf-manga",
+          "name": "Sample Manga, vols 1-2",
+          "category": "Books > Manga",
+          "acquired_on": "2025-03-08",
+          "occasion": "thrift-trip",
+          "franchise": "Sample Series",
+          "attributes": {
+            "format": "Paperback"
+          }
+        },
+        {
+          "key": "shelf-puzzle",
+          "name": "Garden Puzzle",
+          "category": "Games & Puzzles > Puzzles",
+          "acquired_on": "2025-03-08",
+          "occasion": "thrift-trip",
+          "attributes": {
+            "piece_count": 500
+          }
+        }
+      ]
+    }
+  ]
+}

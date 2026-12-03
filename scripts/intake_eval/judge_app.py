@@ -2,6 +2,7 @@
 input shape, imported from the test folder rather than copied. Run with the Python that ran that test:
 
     py -3.13 scripts/intake_eval/judge_app.py                       # the app's cards from the real run
+    py -3.13 scripts/intake_eval/judge_app.py --tag edge1024        # cards from another run folder
     py -3.13 scripts/intake_eval/judge_app.py --rejudge-baseline    # and the old Luna cards again, to see judge drift
 
 Judgments are cached in exports/s13/, so a re-run only judges new cards. One attempt per card; run it again to judge
@@ -31,6 +32,11 @@ def load_original(test_dir: Path):
     import llm  # noqa: PLC0415
     import score  # noqa: PLC0415
     return score, llm
+
+
+def run_name(tag: str) -> str:
+    """The run's name in the judgments cache and the report: 'app' for the S13 folder, 'app <tag>' for the others."""
+    return 'app' if tag == 'real' else f'app {tag}'
 
 
 def app_row(res: dict) -> dict:
@@ -73,6 +79,7 @@ def judge(score, llm, rows: list[tuple[str, dict]], answers: dict, cache_path: P
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--test-dir', type=Path, default=common.DEFAULT_TEST_DIR)
+    ap.add_argument('--tag', default='real', help='results folder under exports/s13/ (run.py --tag, or edge<N> with --edge)')
     ap.add_argument('--rejudge-baseline', action='store_true')
     args = ap.parse_args()
     if not common.read_json(common.HERE / 'category_map.json')['approved']:
@@ -83,8 +90,8 @@ def main() -> None:
                 os.environ['OPENAI_API_KEY'] = line.split('=', 1)[1].strip().strip('"')
     score, llm = load_original(args.test_dir)
     answers = score.load_answers()
-    results = common.read_json(common.OUT / 'real' / 'results.json')
-    rows = [('app', app_row(r)) for r in results['photos'] if r.get('card')]
+    results = common.read_json(common.OUT / args.tag / 'results.json')
+    rows = [(run_name(args.tag), app_row(r)) for r in results['photos'] if r.get('card')]
     judge(score, llm, rows, answers, common.OUT / 'judgments.jsonl')
     if args.rejudge_baseline:
         runs = score.load_runs()

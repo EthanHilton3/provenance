@@ -19,3 +19,15 @@ exports/
 
 # Sister-app review screenshots (real data; repo is public)
 docs/sister-app/screens/
+
+# Demo import (D1): Ethan's real manifest, photos, recorded cards and credential files. The repo is public, so this is
+# an allowlist: everything in scripts/demo is ignored except the scripts, the README, the sample manifest and its
+# sample photos. (A folder named photos/ is ignored above, which is why the sample photos are in sample/images/.)
+scripts/demo/*
+!scripts/demo/*.py
+!scripts/demo/README.md
+!scripts/demo/sample_collection.json
+!scripts/demo/sample/
+demo-photos/
+demo-data/
+.demo-user*.json

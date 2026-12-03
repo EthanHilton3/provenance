@@ -14,7 +14,7 @@ from .db import Rest
 router = APIRouter()
 
 COLUMNS = 'id,name,kind,occurred_on,date_is_approximate,created_at'
-Kind = Literal['holiday', 'birthday', 'wedding', 'sale', 'trip', 'purchase', 'other']
+Kind = Literal['holiday', 'birthday', 'wedding', 'sale', 'trip', 'purchase', 'inherited', 'other']
 
 
 class OccasionCreate(BaseModel):

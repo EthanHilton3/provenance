@@ -68,9 +68,9 @@
       "fields": [{"key": "kind", "label": "Movie or TV", "type": "choice", "options": ["Movie", "TV", "Other"], "scope": "product"}],
       "children": [
         {"name": "Discs", "renamed_from": "Physical media",
-         "description": "Movies and TV on disc: 4K UHD, Blu-ray, DVD and HD DVD, steelbooks and box sets included (Spirited Away Blu-ray, The Office complete series). Not tapes (VHS & tapes) or video game discs (Video Games › Games).",
+         "description": "Movies and TV on disc: 4K UHD, Blu-ray, DVD and HD DVD, steelbooks, combo packs and box sets included (Spirited Away Blu-ray, The Office complete series). Not tapes (VHS & tapes) or video game discs (Video Games › Games).",
          "fields": [
-           {"key": "format", "options": ["4K UHD", "Blu-ray", "DVD", "HD DVD", "Other"]},
+           {"key": "format", "options": ["4K UHD", "4K UHD + Blu-ray", "Blu-ray", "Blu-ray + DVD", "DVD", "HD DVD", "Other"]},
            "edition",
            {"key": "packaging", "label": "Packaging", "type": "choice", "scope": "product",
             "options": ["Standard case", "Steelbook", "Slipcover", "Box set", "Other"]},
