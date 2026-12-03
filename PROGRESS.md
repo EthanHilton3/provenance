@@ -6,13 +6,17 @@ Current state only. Session records are in [progress/](progress/), linked from [
 
 - **main:** S13, the sister-app plan and the workflow docs (W1, W2) merged (PRs
   [#7](https://github.com/EthanHilton3/provenance/pull/7) to [#9](https://github.com/EthanHilton3/provenance/pull/9)).
-- **Cloud database:** all 8 migrations applied, through `20261126100000_catalog_works.sql`
-  (`npx supabase migration list --remote`, 2026-12-02). The app is not deployed (S16).
+- **Cloud database:** 8 migrations applied, through `20261126100000_catalog_works.sql`
+  (`npx supabase migration list --remote`, 2026-12-02). F6's `20261203081434_category_tree.sql` is not pushed yet: a
+  Cloud/ops step or D2, after a dry run and Ethan's yes. The app is not deployed (S16).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt is v2, not yet measured (F3).
 - **F2 merged** (S13 fix 2: new shared works take a cleaned title, and the format rewrite;
-  [record](progress/f2-work-titles.md)). No migration. Next: F6 (two disc formats), then F3.
+  [record](progress/f2-work-titles.md)). No migration.
+- **F6 merged** (two formats on one disc: 4K UHD + Blu-ray, Blu-ray + DVD; [record](progress/f6-combo-formats.md)).
+  Migration `20261203081434_category_tree.sql`, local only. Intake prompt v3. Tree changes now go in a new generated
+  migration (`scripts/build_category_migration.py --new`). Next: F3.
 - **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
   Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
   item. Ethan picked D, with item frame 3b, and a logo shortlist: the bell jar with a gem or with a sparkle (Dec 3). Then V2.
@@ -27,7 +31,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 2–3 | ~~W3 (S13 fix list into parts)~~ done, ~~D1 coverage list~~ done (Ethan starts photographing) |
 | Dec 3 | ~~V1: concept mockups artifact~~ built; Ethan comments |
 | Dec 4 | V2, V3: lock the direction and themes; T1, T2 (Tailwind, colours, fonts, buttons, cards, fields) |
-| Dec 4–5 | ~~F1, F2~~ built, then F6 (two disc formats), F3: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
+| Dec 4–5 | ~~F1, F2, F6~~ built, then F3: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
 | Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import |
 | Dec 6 | S14: collections, occasions, people, share link, built in the new design; D3 if time |
 | Dec 7 | U1 (app frame), U3 (item page) |
@@ -58,6 +62,8 @@ catch-up, S9 to S12).
 - S13: judge's grades not reviewed; group photos not measured; browser file picker; bulk uploads
   ([record](progress/s13-intake-eval.md#for-ethan-to-check)).
 - F2: the "Shared as a new title" line on a real card ([record](progress/f2-work-titles.md#for-ethan-to-check)).
+- F6: the Format question's 7 chips at phone width; CLAUDE.md E's generator line needs `--new`
+  ([record](progress/f6-combo-formats.md#for-ethan-to-check)).
 
 ## Open bugs
 

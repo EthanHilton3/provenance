@@ -16,7 +16,7 @@ const GAMES = [
 ]
 const DISCS = [
   { key: 'kind', label: 'Kind', type: 'choice', options: ['Movie', 'TV', 'Other'] },
-  { key: 'format', label: 'Format', type: 'choice', options: ['4K UHD', 'Blu-ray', 'DVD', 'HD DVD', 'Other'] },
+  { key: 'format', label: 'Format', type: 'choice', options: ['4K UHD', '4K UHD + Blu-ray', 'Blu-ray', 'Blu-ray + DVD', 'DVD', 'HD DVD', 'Other'] },
   { key: 'edition', label: 'Edition', type: 'text' },
   { key: 'packaging', label: 'Packaging', type: 'choice', options: ['Standard case', 'Steelbook', 'Slipcover', 'Box set', 'Other'] },
   { key: 'disc_count', label: 'Discs', type: 'number' },
@@ -142,7 +142,7 @@ test('follow-ups: sealed when unknown, then the format before other short choice
   const draft = { sealed: null, attributes: {} }
   const qs = followUps(draft, DISCS)
   assert.deepEqual(qs.map((q) => q.key), ['sealed', 'attributes.format'])
-  assert.deepEqual(qs[1].options.map((o) => o.value), ['4K UHD', 'Blu-ray', 'DVD', 'HD DVD', 'Other'])
+  assert.deepEqual(qs[1].options.map((o) => o.value), ['4K UHD', '4K UHD + Blu-ray', 'Blu-ray', 'Blu-ray + DVD', 'DVD', 'HD DVD', 'Other'])
   // Answered: the next questions move up (packaging is also a "first" field; kind follows in template order).
   const next = followUps(answer(answer(draft, 'sealed', false), 'attributes.format', 'DVD'), DISCS)
   assert.deepEqual(next.map((q) => q.key), ['attributes.packaging', 'attributes.kind'])
@@ -233,7 +233,7 @@ test('optionFor: equal, else the only option held as whole words', () => {
   assert.equal(discs('4K Ultra HD Blu-ray'), '4K UHD')
   assert.equal(discs('4K'), '4K UHD')
   assert.equal(discs('HD DVD disc'), 'HD DVD')
-  assert.equal(discs('Blu-ray + DVD'), null)
+  assert.equal(discs('Blu-ray + DVD'), 'Blu-ray + DVD') // F6: a combo pack is an option of its own
   assert.equal(discs('4K or Blu-ray'), null)
   assert.equal(discs('other'), 'Other')
   assert.equal(discs('some other thing'), null) // "Other" is never found inside a sentence
@@ -339,7 +339,7 @@ test('a value that rules an option out does not become it', () => {
 test('joined formats and unlisted machines are not chosen', () => {
   const discs = (v) => optionFor(DISCS[1].options, v)
   const platform = (v) => optionFor(PLATFORMS, v)
-  for (const v of ['4K UHD / Blu-ray', 'UHD/Blu-ray', '4K UHD + Blu-ray', 'Blu-ray and digital']) assert.equal(discs(v), null, v)
+  for (const v of ['4K UHD / Blu-ray', 'UHD/Blu-ray', '4K UHD or Blu-ray', 'Blu-ray and digital']) assert.equal(discs(v), null, v)
   assert.equal(discs('4K Ultra HD Blu-ray'), '4K UHD')
   for (const v of ['PlayStation 4/5', 'PlayStation VR', 'PlayStation Classic', 'Xbox Series']) assert.equal(platform(v), null, v)
   assert.equal(platform('Xbox Series X/S'), 'Xbox Series X|S')
@@ -394,4 +394,53 @@ test('a shelf row mark names the field it is about', () => {
   assert.deepEqual(['name', 'sealed', 'attributes.volumes', 'attributes.edition', 'attributes.platform',
     'attributes.format_as_written'].map(noteFor),
   ['Check title', 'Sealed is a guess', 'Check volumes', 'Check edition', 'Check platform', 'Check format'])
+})
+
+// --- two formats on one disc (F6) ----------------------------------------------------------------------------
+
+const TREE = JSON.parse(readFileSync(new URL('../../../supabase/category_tree.json', import.meta.url), 'utf8'))
+const REAL_DISC_FORMATS = TREE.categories.find((c) => c.name === 'Movies & TV').children
+  .find((c) => c.name === 'Discs').fields.find((f) => f.key === 'format').options
+
+test('the Discs fixture has the real format options', () => {
+  assert.deepEqual(DISCS[1].options, REAL_DISC_FORMATS)
+})
+
+test('formats joined by + & or and are the combo; or and / still ask', () => {
+  const discs = (v) => optionFor(REAL_DISC_FORMATS, v)
+  for (const [v, combo] of [
+    ['4K UHD + Blu-ray', '4K UHD + Blu-ray'], ['4k uhd + blu-ray', '4K UHD + Blu-ray'],
+    ['4K Ultra HD + Blu-ray', '4K UHD + Blu-ray'], ['Blu-ray + 4K UHD', '4K UHD + Blu-ray'],
+    ['Blu-ray & DVD', 'Blu-ray + DVD'], ['Blu-ray and DVD', 'Blu-ray + DVD'], ['DVD + Blu-ray', 'Blu-ray + DVD'],
+    ['4K UHD + Blu-ray (2 discs); steelbook', '4K UHD + Blu-ray'],
+  ]) assert.equal(discs(v), combo, v)
+  // A guess between two, a third thing joined on, three formats, or two that are no combo: the owner is asked.
+  for (const v of ['4K UHD / Blu-ray', '4K UHD or Blu-ray', 'Blu-ray/DVD', 'Blu-ray or DVD', 'Blu-ray + DVD + Digital',
+    '4K UHD + Blu-ray + DVD', '4K UHD + DVD', 'HD DVD + DVD']) assert.equal(discs(v), null, v)
+  // One name is one format: "4K UHD Blu-ray" is the 4K disc, not the combo, though its words are the same.
+  assert.equal(discs('4K UHD Blu-ray'), '4K UHD')
+  assert.equal(discs('4K Ultra HD Blu-ray'), '4K UHD')
+})
+
+test('a field without combo options still asks for joined formats', () => {
+  const old = ['4K UHD', 'Blu-ray', 'DVD', 'HD DVD', 'Other']
+  for (const v of ['4K UHD + Blu-ray', 'Blu-ray + DVD', 'Blu-ray and DVD']) assert.equal(optionFor(old, v), null, v)
+})
+
+test('a combo on the card fills the format and is shared as written', () => {
+  const { draft, flags } = cardToDraft(bare({ platform_or_format: '4K Ultra HD + Blu-ray' }), DISCS)
+  assert.equal(draft.attributes.format, '4K UHD + Blu-ray')
+  assert.ok(!('format_as_written' in draft.attributes) && !flags['attributes.format'])
+  const guess = cardToDraft(bare({ platform_or_format: '4K UHD / Blu-ray' }), DISCS)
+  assert.equal(guess.draft.attributes.format, undefined)
+  assert.equal(guess.draft.attributes.format_as_written, '4K UHD / Blu-ray')
+})
+
+test('the Format question still comes with all 7 formats; long lists still do not', () => {
+  const qs = followUps({ sealed: false, attributes: {} }, DISCS)
+  assert.equal(qs[0].key, 'attributes.format')
+  assert.deepEqual(qs[0].options.map((o) => o.value), REAL_DISC_FORMATS)
+  assert.equal(REAL_DISC_FORMATS.length, 7)
+  assert.ok(!followUps({ sealed: false, attributes: {} }, REAL_GAMES).some((q) => q.key === 'attributes.platform'))
+  assert.equal(fitValue(DISCS[1], 'Blu-ray + DVD'), 'Blu-ray + DVD')
 })

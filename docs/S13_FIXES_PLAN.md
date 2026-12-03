@@ -133,6 +133,9 @@ which peels words off the end only: `loosen()` removes them anywhere and would h
 - Prompt: the new spellings, `PROMPT_VERSION` 3. F3 runs after this.
 - Cloud push: a later Cloud/ops step or D2, after a dry run and Ethan's yes.
 
+*2026-12-03: F6 built ([record](../progress/f6-combo-formats.md)). Migration `20261203081434_category_tree.sql`, local
+only. The generator now writes a new migration per tree change (`--new`); the Nov 25 one is history. Prompt v3.*
+
 ### F3: eval, the new prompt and 1,024 px (fixes 1 and 7 checked, fix 6 tried), about 0.5 h, Sonnet
 
 - Run the S13 harness on the 26 with the F1 prompt (version 2), as CLAUDE.md E requires: about $0.21 uncached.

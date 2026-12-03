@@ -200,7 +200,7 @@ About two minutes, on top of the S12 setup (local Supabase, fake model and catal
 
 ## Known rough edges
 
-- **A disc with two formats can't be marked as both** (4K with Blu-ray, Blu-ray with DVD).
+- ~~**A disc with two formats can't be marked as both**~~ (fixed in F6, below).
 - **A building set's number has no fake card**; it is covered by unit tests.
 - **Not covered:** the real model with the new prompt (F3), a real phone, light mode, the cloud.
 
@@ -219,3 +219,24 @@ About two minutes, on top of the S12 setup (local Supabase, fake model and catal
 - **Left on a game title on purpose:** bare "Wii", "Wii U", "Switch", "Genesis", "Saturn", "PC", because game names end in them.
 - **Words the lists don't have stay;** the line shows the title before you save.
 - **Not covered:** the real model's search text, real catalogs, a real phone, light mode, the cloud.
+
+# Two formats on one disc demo (F6)
+
+About a minute, on top of the S12 setup (local Supabase, fake model and catalogs, no cost). Needs
+`npx supabase db reset` (or the F6 migration) on the local database.
+
+## Steps
+
+1. **The question.** A green photo: Format is empty (the fake model can't tell 4K from Blu-ray), and "Format?" offers
+   seven: 4K UHD, **4K UHD + Blu-ray**, Blu-ray, **Blu-ray + DVD**, DVD, HD DVD, Other.
+2. **Save a combo.** Tap 4K UHD + Blu-ray, Opened, and save with the shared-catalog box ticked: the shared release's
+   format is 4K UHD + Blu-ray.
+3. **Not the plain disc.** Another green photo, Blu-ray, Steelbook: no "already in the shared catalog" question; a combo
+   pack and the plain Blu-ray are different releases.
+
+## Known rough edges
+
+- **The model is asked for a combo only when the case shows both** (prompt v3, not yet measured: F3). "4K UHD / Blu-ray"
+  or "4K or Blu-ray" from the model still asks.
+- **No option for three formats in one case;** a listing that names three offers 4K UHD + Blu-ray.
+- **Not covered:** a browser walk at phone width, a real barcode listing, the real model, the cloud (migration not pushed).

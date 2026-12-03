@@ -197,6 +197,8 @@ def test_declined_suggestions_are_not_offered_again(make_user, made):
     (0.020, None, 'similar'),          # format unknown on one side: still offered
     (0.035, 'Blu-ray', 'created'),     # over the threshold
     (0.005, 'DVD', 'created'),         # another format is never a duplicate, however close
+    (0.005, '4K UHD + Blu-ray', 'created'),   # F6: a combo pack is another release than the plain Blu-ray
+    (0.005, 'Blu-ray + DVD', 'created'),
 ])
 def test_threshold_and_format_rule(make_user, made, distance, fmt_b, status):
     u = make_user('u')
@@ -204,6 +206,16 @@ def test_threshold_and_format_rule(make_user, made, distance, fmt_b, status):
     with connect() as conn, as_role(conn, 'service_role'):
         create(conn, made, 'Nausicaa', base, fmt='Blu-ray', user=u)
         assert create(conn, made, 'Nausicaa', at_distance(base, distance), fmt=fmt_b, user=u)['status'] == status
+
+
+@pytest.mark.parametrize('fmt_b, status', [('Blu-ray + DVD', 'similar'), ('blu-ray + dvd', 'similar'),
+                                            ('4K UHD + Blu-ray', 'created')])
+def test_a_combo_is_a_duplicate_only_of_the_same_combo(make_user, made, fmt_b, status):
+    u = make_user('u')
+    base = direction()
+    with connect() as conn, as_role(conn, 'service_role'):
+        create(conn, made, 'Nausicaa', base, fmt='Blu-ray + DVD', user=u)
+        assert create(conn, made, 'Nausicaa', at_distance(base, 0.01), fmt=fmt_b, user=u)['status'] == status
 
 
 def test_two_people_creating_one_release_at_once(make_user, made, admin):

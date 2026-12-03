@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 OPENAI_URL = 'https://api.openai.com/v1/responses'
 # Bump when a prompt or a schema changes, and re-run the S13 eval. Stored in each job's usage; S13's cards were 1.
-PROMPT_VERSION = 2
+PROMPT_VERSION = 3   # 3: two disc formats in one case (F6)
 TIMEOUT_SECONDS = 120  # well inside the worker's 5-minute lease, so a live worker never loses its job mid-call
 
 # USD per 1M tokens, from the feasibility harness's llm.py.
@@ -128,7 +128,8 @@ Propose the card that gets saved for it. The owner confirms or edits it, so be a
   number is not an edition: give it as the "set number" attribute.
 - platform_or_format: the console or media format, written exactly as in the lists below, with no other words. If it
   has one that is not listed, only its short name. null when not applicable or you cannot tell which. A steelbook or
-  slipcover is not a format: give it as the "packaging" attribute.{choices}
+  slipcover is not a format: give it as the "packaging" attribute. A case with discs of two formats (a combo pack) is
+  the listed pair, such as "4K UHD + Blu-ray", only when the case shows both; never join formats you are unsure of.{choices}
 - attributes: the few extra fields worth keeping for this kind of thing (color, size, material, scent, "set number"
   for building sets, disc count, player count...). Only what you can see or are confident about.
 - condition: sealed / new in box only if packaging is visibly unopened (shrink wrap, seals); otherwise opened or

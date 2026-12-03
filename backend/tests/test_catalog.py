@@ -18,6 +18,7 @@ from app.catalog import loosen, norm_title, split_year, work_title
 from app.config import get_settings
 from app.embeddings import canonical_text, fake_vector, norm_format
 from app.main import app
+from app.upc import COMBOS
 from test_api import AUTH, USER_A, client  # noqa: F401 (client is a fixture)
 
 TMDB_KEY = 'tmdbtestkey0000000000000000000000'
@@ -424,7 +425,10 @@ def test_link_with_the_catalog_down_is_503(client):
 def test_canonical_text():
     assert canonical_text('Dune', 'paperback', None, 1990) == canonical_text('Dune', 'Paperback', 'standard', 1990)
     assert canonical_text('Zelda', 'Nintendo Switch', '', None) == 'title: Zelda | format: Switch | edition: Standard | year: unknown'
-    assert norm_format('4K Ultra HD + Blu-ray') == '4K UHD' and norm_format('hardback') == 'Hardcover'
+    assert norm_format('4K Ultra HD + Blu-ray') == '4K UHD + Blu-ray' and norm_format('hardback') == 'Hardcover'
+    # F6: a combo pack is its own release, so its text differs from the plain disc's (the format rule keeps them apart).
+    assert canonical_text('Dune', 'Blu-ray + DVD') == 'title: Dune | format: Blu-ray + DVD | edition: Standard | year: unknown'
+    assert canonical_text('Dune', 'Blu-ray + DVD') != canonical_text('Dune', 'Blu-ray')
 
 
 def test_fake_vectors_put_shared_words_close():
@@ -552,7 +556,7 @@ def test_a_listed_format_or_platform_comes_out_unchanged(option):
 
 
 @pytest.mark.parametrize('written, ours', [
-    ('4K Ultra HD + Blu-ray', '4K UHD'), ('bluray', 'Blu-ray'), ('Blu-ray Disc', 'Blu-ray'), ('hardback', 'Hardcover'),
+    ('4K Ultra HD Blu-ray', '4K UHD'), ('bluray', 'Blu-ray'), ('Blu-ray Disc', 'Blu-ray'), ('hardback', 'Hardcover'),
     ('softcover', 'Paperback'), ('Mass market paperback', 'Mass market'), ('Nintendo Switch 2 game', 'Switch 2'),
     ('Nintendo GameCube game disc', 'GameCube'), ('PlayStation 2', 'PS2'), ('PlayStation Vita', 'PS Vita'),
     ('Super NES', 'Super Nintendo'), ('DVDs', 'DVD'), ('2xLP', 'Vinyl'), ('2CD', 'CD'), ('4KUHD', '4K UHD'),
@@ -560,3 +564,31 @@ def test_a_listed_format_or_platform_comes_out_unchanged(option):
 ])
 def test_other_spellings_become_ours_by_whole_words(written, ours):
     assert norm_format(written) == ours
+
+
+# --- two formats on one disc (F6) ------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize('written, ours', [
+    ('4K UHD + Blu-ray', '4K UHD + Blu-ray'), ('4K Ultra HD + Blu-ray', '4K UHD + Blu-ray'),
+    ('Blu-ray & 4K UHD', '4K UHD + Blu-ray'), ('blu-ray + dvd', 'Blu-ray + DVD'), ('Blu-ray/DVD', 'Blu-ray + DVD'),
+    ('Blu-ray + DVD + Digital', 'Blu-ray + DVD'), ('Blu-ray with DVD', 'Blu-ray + DVD'), ('DVDs + Blu-ray', 'Blu-ray + DVD'),
+    ('4K UHD + Blu-ray + DVD', '4K UHD + Blu-ray'),        # no option for three: the first combo that fits
+    # One name, one format; formats that are no combo option; a guess between two is not both.
+    ('4K Ultra HD Blu-ray', '4K UHD'), ('UHD Blu-ray', '4K UHD'), ('Blu-ray + Digital', 'Blu-ray'),
+    ('4K UHD + DVD', '4K UHD'), ('HD DVD + DVD', 'HD DVD'), ('4K UHD or Blu-ray', '4K UHD'),
+    # Joins elsewhere are left alone.
+    ('PlayStation 4/5', 'PS4'), ('Xbox Series X/S', 'Xbox Series X|S'), ('Vinyl + CD', 'Vinyl'),
+])
+def test_two_formats_joined_are_the_combo(written, ours):
+    assert norm_format(written) == ours
+
+
+def test_the_combos_are_the_discs_options():
+    """The server's combos are exactly the tree's joined options, and each one's parts are options too."""
+    tree = json.loads((Path(__file__).parents[2] / 'supabase' / 'category_tree.json').read_text(encoding='utf-8'))
+    discs = next(c for t in tree['categories'] for c in t.get('children', []) if c['name'] == 'Discs')
+    options = next(f['options'] for f in discs['fields'] if isinstance(f, dict) and f['key'] == 'format')
+    joined = {o for o in options if '+' in o}
+    assert joined == set(COMBOS.values()) == {'4K UHD + Blu-ray', 'Blu-ray + DVD'}
+    for parts, combo in COMBOS.items():
+        assert parts <= set(options) and combo == ' + '.join(sorted(parts, key=options.index))
