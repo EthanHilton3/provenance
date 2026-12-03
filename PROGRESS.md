@@ -116,3 +116,6 @@ Collections (final after V1), no invented demo details, stop on "Saved" after a 
 - **Build plan stays in DESIGN.md; PROJECT_LOG is the index of records** (plan default, applied in W1).
 - **Cloud pushes only after a dry run and Ethan's yes for that push.** CLAUDE.md E.
 - **PROJECT_LOG hours are actual, never the estimate.** CLAUDE.md G.
+- **Batch runs** (Dec 3): one unattended session can run several parts in a row, with subagents building and
+  reviewing. Local commits need no yes, but pushes, PRs and merges still do. Agent time counts as actual hours.
+  CLAUDE.md K. Planned groups: A (F6, F3, D1's tooling), B (T1 to T4, after V2 and V3), C (S14, Already own it?, S15).

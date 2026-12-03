@@ -54,7 +54,7 @@ When Ethan needs to test, Claude starts what's needed in the background, gives t
 
 ## D. One job per session
 
-Session types: **Build** (one plan item, own branch, then a PR), **Test/fix** (bugs from Ethan's check, a review or the
+Except a batch run (K). Session types: **Build** (one plan item, own branch, then a PR), **Test/fix** (bugs from Ethan's check, a review or the
 EVALUATION fix list), **Eval** (measure against a labelled set; results in a `docs/` evidence file), **Plan** (no app
 code), **Questions** (no edits), **Cloud/ops** (migration pushes and deploys, E below).
 
@@ -105,9 +105,10 @@ and RLS, hard bugs, code review, or any bug that survives two Sonnet attempts.
    that session's PR, before the PR merges. If the session ran on after the hours were logged, re-measure them.
 5. PROJECT_LOG.md: a row with the **actual** hours (session timestamps, pauses over 15 minutes removed, rounded up to
    the next quarter hour) and a link to the record. **If you can't measure them, ask Ethan. Never use or copy the plan's
-   estimate.** Recompute the Total row.
+   estimate.** Recompute the Total row. A batch run's unattended agent time counts as actual hours (K).
 6. **Never commit or push without Ethan's explicit yes for that specific commit or push.** Show the files and the
-   message, then wait. A yes for one never carries over to the next. Opening a PR needs a yes too.
+   message, then wait. A yes for one never carries over to the next. Opening a PR needs a yes too. (A batch run's
+   local commits: see K.)
 7. **No AI attribution** in commit messages or PR descriptions (no `Co-Authored-By`, no "Generated with").
 8. Say what Ethan should check by hand.
 
@@ -142,3 +143,20 @@ Build session. Branch s14-collections from main. Sonnet.
 Build DESIGN.md "Build plan and daily goals" S14 (read that item, "Data model (ERD)" and "Security, scaling and costs").
 Read CLAUDE.md and PROGRESS.md. Stop after the Definition of done (CLAUDE.md G); propose the commits and wait.
 ```
+
+## K. Batch runs (unattended)
+
+A session whose prompt says "batch run", lists its parts and names its branches.
+
+- Several jobs, one part at a time (they share the local database and ports); each part meets G 1 to 4 before the
+  next starts. Branches stack in order, so Ethan merges them in order.
+- A subagent builds each part (model per F); a fresh subagent reviews it; real findings are fixed, each with a test,
+  before the next part.
+- Local commits on the named branches need no yes. Pushes, PRs, merges, cloud pushes and spending past the prompt's
+  cap still do. Never commit to `main`.
+- Stop and report if tests stay broken after two fix attempts, the cap is reached, or a choice is Ethan's. Other
+  choices go in the record under "Decided here".
+- **Hours:** unattended agent time counts toward PROJECT_LOG's actual hours (Ethan, 2026-12-03). Timestamp each part's
+  start and end; each part gets its own row, measured as in G5, and Ethan's review time at the end is added to the
+  last part.
+- End with one report: branches and commits, test counts, cost, hours per part, what Ethan checks by hand.
