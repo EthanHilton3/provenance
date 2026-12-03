@@ -4,15 +4,32 @@ Current state only. Session records are in [progress/](progress/), linked from [
 
 ## Where things are (2026-12-03)
 
-- **main:** S13, the sister-app plan and the workflow docs (W1, W2) merged (PRs
-  [#7](https://github.com/EthanHilton3/provenance/pull/7) to [#9](https://github.com/EthanHilton3/provenance/pull/9)).
-- **Cloud database:** all 8 migrations applied, through `20261126100000_catalog_works.sql`
-  (`npx supabase migration list --remote`, 2026-12-02). The app is not deployed (S16).
+- **main:** everything through batch run A merged on 2026-12-03: F6, F3, D1's tooling and the P1 plan (branches
+  `f6-combo-formats`, `f3-eval`, `d1-import-tool`, `plan-multi-photo`), after V2 and V3, S13, the sister-app plan and the
+  workflow docs.
+- **Cloud database:** all 9 migrations applied, through F6's `20261203081434_category_tree.sql` (pushed 2026-12-03
+  after a dry run and Ethan's yes; `npx supabase migration list --remote`). A worker started after the push has the
+  combo formats. D2 still looks for releases shared before F6 from combo text, which a combo save now twins. The app
+  is not deployed (S16).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
-  [record](progress/f1-picklists.md)). Intake prompt is v2, not yet measured (F3).
+  [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
 - **F2 merged** (S13 fix 2: new shared works take a cleaned title, and the format rewrite;
-  [record](progress/f2-work-titles.md)). No migration. Next: F6 (two disc formats), then F3.
+  [record](progress/f2-work-titles.md)). No migration.
+- **F6 merged** (two formats on one disc: 4K UHD + Blu-ray, Blu-ray + DVD; [record](progress/f6-combo-formats.md)).
+  Migration `20261203081434_category_tree.sql`, local only. Intake prompt v3. Tree changes now go in a new generated
+  migration (`scripts/build_category_migration.py --new`).
+- **F3 done** (eval of prompt v3 and 1,024 px; [record](progress/f3-eval.md), [EVALUATION](docs/EVALUATION.md#re-run-on-prompt-v3-and-1024-px-2026-12-03-f3)).
+  $0.15 of OpenAI. Fixes 1 and 7 confirmed with the real model; scores are the same as S13 within noise (exact item 9
+  of 26 against 11; as is or 1 edit 18 of 26 in all three). 1,024 px reads the discs the same, so **the edge stays 768 px**.
+  The harness has `--edge` and `--tag`. F3's review fixed a wrong strong match on a film set (fix 9: a match found
+  only after set words were stripped is now always weak).
+- **D1 tooling done** (the add-only demo importer, its manifest format and an offline test; [record](progress/d1-import-tool.md),
+  [format](scripts/demo/README.md), [DEMO](docs/DEMO.md#demo-account-d1)). Adds through the real API in-process, never wipes
+  or touches a password, skips what is there (a rerun adds nothing), checks every catalog id's title and year, local-only
+  unless `--allow-remote`. The `inherited` occasion kind is fixed. Tried on local Supabase with fakes and a throwaway user,
+  run twice. Real manifest, photos and cards are gitignored and do not exist yet. Next: P1 (stacked photos, so the
+  manifest's jobs can list several), Ethan's photos and manifest, recording the cards (about $0.18), the local import (`npx supabase db reset` first), then D2 on the cloud.
 - **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
   Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
   item. Ethan picked D, with item frame 3b.
@@ -31,18 +48,19 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 2–3 | ~~W3 (S13 fix list into parts)~~ done, ~~D1 coverage list~~ done (Ethan starts photographing) |
 | Dec 3 | ~~V1: concept mockups~~, ~~V2, V3: the look locked~~ done ([VISUAL_DIRECTION](docs/VISUAL_DIRECTION.md)) |
 | Dec 4 | T1, T2 (Tailwind, the Ledger colours, fonts, buttons, cards, fields) |
-| Dec 4–5 | ~~F1, F2~~ built, then F6 (two disc formats), F3: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
-| Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import |
+| Dec 4–5 | ~~F1, F2, F6, F3~~ built: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
+| Dec 4–5 | **P1: several photos of one item** (stack the front and back for one AI call; "Add photo" on the card), after the batch branches merge, then **F5: multi-film sets** (a box set links all its films; moved up), both **before D1's import** ([P1 plan](docs/MULTI_PHOTO_PLAN.md), [F5](docs/S13_FIXES_PLAN.md)) |
+| Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import (tooling built; needs Ethan's photos and manifest) |
 | Dec 6 | S14: the Collections tab (nested two deep, a migration), occasions and people as Items groupings, share link; D3 if time |
 | Dec 7 | U1 (top bar, three tabs, rail, floating +), U3 (the one item page) |
 | Dec 8 | Already own it?; S15 (the Sets tab and a set's page, thank-yous, load test); S16 deploy with D2 (cloud import) |
 | Dec 9 | S17 report, S18 video |
 | Dec 10 | S19 buffer, submit |
 
-**If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3, then F3's 1,024 px run. Never cut S14, S15,
-S16 or S17 to S19, or F1 and F2 before D1's import.
+**If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3. Never cut S14, S15, S16 or S17 to S19, or
+F1, F2, P1 and F5 before D1's import.
 S14 and S15 grew in V3 (2.5 to 4 and 4.5 plan hours); Ethan keeps all of both before Dec 10 (Dec 3).
-**After Dec 10:** F4 (edition question), F5 (multi-film sets), U2 (add-items sheet and Review), U4 (Items search and filter), U5, U6, D3 and D4 if not done, W4 (review
+**After Dec 10:** F4 (edition question), U2 (add-items sheet and Review, with P1's stacking), U4 (Items search and filter), U5 (with P1's photo strip and "Add photo"), U6, D3 and D4 if not done, W4 (review
 catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
@@ -51,19 +69,22 @@ catch-up, S9 to S12).
   and S15 scopes in DESIGN.md ([record](progress/v2-direction.md#for-ethan-to-check)).
 - D1: photograph from the [coverage list](docs/sister-app/05-coverage-list.md), section 1 first
   ([record](progress/d1-coverage-list.md)).
-- Phone camera button and HEIC from the phone, not retested ([S8 log row](PROJECT_LOG.md),
-  [DEMO S8](docs/DEMO.md#known-rough-edges)).
-- S10 intake: real phone, camera button, real iPhone HEIC, light mode, the real model in this flow
-  ([PR #4](https://github.com/EthanHilton3/provenance/pull/4)).
+- D1 tooling: the dry run on the sample, the manifest format in [scripts/demo/README.md](scripts/demo/README.md), and the
+  skip rule (name and category) ([record](progress/d1-import-tool.md#for-ethan-to-check)).
+- ~~Phone camera button, HEIC from the phone, the real model and real catalogs on the cloud~~: checked 2026-12-03 on
+  Ethan's phone through the tunnel (with F6's combo disc and F3's film-set card). Still open: light mode
+  ([PR #4](https://github.com/EthanHilton3/provenance/pull/4), [DEMO S12](docs/DEMO.md#known-rough-edges-2)).
 - S11 barcode: real phone camera and iPhone Safari, the tunnel, phone-width layout, real barcode-test photos
   ([PR #5](https://github.com/EthanHilton3/provenance/pull/5)).
 - Live UPCitemdb in the browser; one lookup from the backend passed
   ([PR #5](https://github.com/EthanHilton3/provenance/pull/5), [DEMO S11](docs/DEMO.md#known-rough-edges-1)).
-- S12: real phone, real vision model, real catalogs in the browser, the cloud project
-  ([PR #6](https://github.com/EthanHilton3/provenance/pull/6)); light mode ([DEMO S12](docs/DEMO.md#known-rough-edges-2)).
 - S13: judge's grades not reviewed; group photos not measured; browser file picker; bulk uploads
   ([record](progress/s13-intake-eval.md#for-ethan-to-check)).
 - F2: the "Shared as a new title" line on a real card ([record](progress/f2-work-titles.md#for-ethan-to-check)).
+- F3: the judge's grades are model grades, not reviewed; run `review.py` if you want corrected scores
+  ([record](progress/f3-eval.md#for-ethan-to-check)).
+- ~~F6: a real combo disc and the Format choices on the phone; CLAUDE.md E's `--new` line~~: done 2026-12-03.
+- ~~F3: a film set shows its films with nothing chosen~~: checked 2026-12-03 on the real app.
 
 ## Open bugs
 
@@ -72,17 +93,24 @@ S13 ([fix list](docs/EVALUATION.md#bugs-and-fix-list-by-payoff), by its numbers;
 
 1. ~~The model's free text is saved in pick-list fields, and shared.~~ Fixed in F1.
 2. ~~With no catalog result, the AI's search text becomes a shared work.~~ Fixed in F2.
-3. Multi-film sets find nothing.
+3. Multi-film sets find nothing, and a set can link only one film. F5, moved up before D1's import; until then save a
+   set with "None of these" and the shared-catalog box unticked.
 4. ~~Shelf photos file kitchen appliances under Electronics.~~ Fixed in F1; the real model is not measured.
 5. Follow-up questions miss editions.
-6. Disc format misread at 768 px.
-7. ~~A building set's number is saved as its edition.~~ Fixed in F1.
+6. Disc format misread at 768 px. Tried at 1,024 px in F3: no better (a Blu-ray box set is still read as DVD, a
+   steelbook's format is not read), so the edge stays 768; what helps is a question (F4), not a pixel size.
+7. ~~A building set's number is saved as its edition.~~ Fixed in F1, confirmed in F3.
+8. ~~Design doc photo sizes.~~ Done.
+9. ~~A strong catalog match can be wrong: the Lord of the Rings trilogy photo preselected the 1978 animated film.~~
+   Found in F3, fixed in F3's review (F2's set-word stripping; such a match is now weak). Finding every film of a set
+   is still F5.
 
 Known rough edges:
 
 - Only the work's title is cleaned, not the release's; some console names are left on a game title on purpose
   ([DEMO F2](docs/DEMO.md#known-rough-edges-4)).
-- The local shared catalog still holds rows made before F1 and F2: `npx supabase db reset` before D1's local import.
+- The local shared catalog holds the F3 eval's rows (and the harness's test users), including a release wrongly
+  linked to the 1978 Lord of the Rings film (local only): `npx supabase db reset` before D1's local import.
 - Whole-number fields accept decimals ([DEMO S8](docs/DEMO.md#known-rough-edges), DESIGN.md "Backlog, before S16").
 - No search or filter on Items ([DEMO S8](docs/DEMO.md#known-rough-edges)); planned as U4.
 - A job request that fails can leave a stored photo with no item or job; after a tap the next question moves under the

@@ -76,8 +76,8 @@ look is Ethan's decision: mockups first (as artifacts), then a dated change in t
 ## E. Data, cloud and safety
 
 - **Never edit an existing migration.** Add a new timestamped file in `supabase/migrations/`.
-- **The category tree is edited in `supabase/category_tree.json`, never in SQL.** Regenerate with
-  `.venv\Scripts\python scripts\build_category_migration.py` (`--check` says whether it's up to date).
+- **The category tree is edited in `supabase/category_tree.json`, never in SQL.** Each change gets a new
+  migration: `.venv\Scripts\python scripts\build_category_migration.py --new` (`--check` says whether the newest is up to date).
 - **Cloud pushes need a dry run and Ethan's yes.** This CLI targets the **local** stack unless `--remote` is given.
   1. `npx supabase db push --remote --dry-run`, and show the output.
   2. Only after Ethan's explicit yes for that push: `npx supabase db push --remote --yes` (without `--yes` the CLI

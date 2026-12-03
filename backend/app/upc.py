@@ -145,12 +145,37 @@ PLATFORMS = [('switch 2', 'Switch 2'), ('switch', 'Switch'), ('gamecube', 'GameC
              ('playstation 3', 'PS3'), ('ps3', 'PS3'), ('playstation 2', 'PS2'), ('ps2', 'PS2'), ('playstation', 'PlayStation'),
              ('xbox series', 'Xbox Series X|S'), ('xbox one', 'Xbox One'), ('xbox 360', 'Xbox 360'), ('xbox', 'Xbox'),
              ('genesis', 'Genesis'), ('mega drive', 'Genesis'), ('saturn', 'Saturn'), ('dreamcast', 'Dreamcast'), ('pc game', 'PC')]
-FORMAT_RANK = {'4K UHD': 0, 'Blu-ray': 1, 'DVD': 2}   # "4K UHD + Blu-ray" is a 4K release
+FORMAT_RANK = {'4K UHD': 0, 'Blu-ray': 1, 'DVD': 2}
+# Two formats in one case (F6): Movies & TV › Discs lists these as options of their own.
+COMBOS = {frozenset({'4K UHD', 'Blu-ray'}): '4K UHD + Blu-ray', frozenset({'Blu-ray', 'DVD'}): 'Blu-ray + DVD'}
+DISC_FORMATS = {'4K UHD', 'Blu-ray', 'DVD', *COMBOS.values()}
+
+
+def combo_of(formats: set[str]) -> str | None:
+    """The combo option for formats named separately. With three ("4K UHD + Blu-ray + DVD"), the first combo that
+    fits: there is no option for three, and the owner can change it."""
+    return next((combo for parts, combo in COMBOS.items() if parts <= formats), None)
 
 
 def _spelling(found: str, table: list[tuple[str, str]]) -> str:
     low = found.lower()
     return next((ours for key, ours in table if key in low), found)
+
+
+def combo_in(title: str) -> str | None:
+    """The combo a listing's title names: two formats named apart ("4K Ultra HD + Blu-ray", "(Blu-ray/DVD)") are a
+    combo pack. Words side by side are one name: "4K Ultra HD Blu-ray" is the 4K disc, "4K/UHD" is still only 4K."""
+    names: list[set[str]] = []
+    end = None
+    for m in FORMAT_RE.finditer(title):
+        fmt = _spelling(m.group(0), FORMATS)
+        if names and re.fullmatch(r'[\s-]*', title[end:m.start()]):
+            names[-1].add(fmt)
+        else:
+            names.append({fmt})
+        end = m.end()
+    named = {min(n, key=lambda f: FORMAT_RANK.get(f, 9)) for n in names}
+    return combo_of(named)
 
 
 def hints(product: dict | None, barcode_kind: str = '') -> dict:
@@ -160,7 +185,8 @@ def hints(product: dict | None, barcode_kind: str = '') -> dict:
     text = ' '.join(filter(None, (title, p.get('brand'), p.get('category'), p.get('model'))))
     formats = sorted({_spelling(m.group(0), FORMATS) for m in FORMAT_RE.finditer(text)},
                      key=lambda f: FORMAT_RANK.get(f, 9))
-    fmt = formats[0] if formats else None
+    # Only the title can name a combo: a category like "DVD & Blu-ray Players" says nothing about the disc.
+    fmt = combo_in(title) or (formats[0] if formats else None)
     plat = PLATFORM_RE.search(text)
     platform = _spelling(plat.group(0), PLATFORMS) if plat else None
 
@@ -177,7 +203,7 @@ def hints(product: dict | None, barcode_kind: str = '') -> dict:
                 editions.append(word)
 
     cat = (p.get('category') or '').lower()
-    if fmt in ('4K UHD', 'Blu-ray', 'DVD') or 'dvds & videos' in cat:
+    if fmt in DISC_FORMATS or 'dvds & videos' in cat:
         kind = 'movie'
     elif platform or 'video game' in cat:
         kind = 'game'

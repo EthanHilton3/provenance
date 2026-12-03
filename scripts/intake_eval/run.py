@@ -13,7 +13,7 @@ The only choices the harness makes are the ones the UI forces on you, and each i
 * "this looks like an existing release": no two of the 26 are the same release, so "No, mine is different".
 Nothing on a card is edited.
 
-Needs `npx supabase start`. Refuses anything but a local Supabase. Writes exports/s13/{real,dry}/results.json.
+Needs `npx supabase start`. Refuses anything but a local Supabase. Writes exports/s13/{real,dry}/results.json (or <tag>/ with --tag or --edge).
 """
 import argparse
 import io
@@ -107,6 +107,11 @@ def other_workers() -> list[str]:
            'ForEach-Object { $_.ProcessId }')
     out = subprocess.run(['powershell', '-NoProfile', '-Command', cmd], capture_output=True, text=True).stdout
     return out.split()
+
+
+def embedding_cost(log_text: str) -> float:
+    """The embedding cost the API logged in this text."""
+    return sum(float(m) for m in re.findall(r'embedding: \d+ tokens, \$([0-9.]+)', log_text))
 
 
 def clean_own(db: Local, api: httpx.Client, uid: str) -> None:
@@ -281,9 +286,13 @@ def main() -> None:
     ap.add_argument('--api-port', type=int, default=8011)
     ap.add_argument('--catalog-port', type=int, default=8013)
     ap.add_argument('--retry-failed', action='store_true', help='pay again for photos that failed in an earlier run')
+    ap.add_argument('--edge', type=int, help="long edge in px sent to the model, instead of MODES['single'].edge "
+                    '(768 at the time of writing); results go to their own folder, exports/s13/edge<N>/')
+    ap.add_argument('--tag', help='results folder name under exports/s13/ (default: real, dry, or edge<N> with --edge)')
     ap.add_argument('--allow-dirty', action='store_true', help='run although others left rows in the shared catalog')
     args = ap.parse_args()
-    run_dir = common.OUT / ('dry' if args.fake else 'real')
+    tag = args.tag or (f'edge{args.edge}' if args.edge else 'real')
+    run_dir = common.OUT / (f'dry-{tag}' if args.fake and tag != 'real' else 'dry' if args.fake else tag)
     run_dir.mkdir(parents=True, exist_ok=True)
 
     originals = sorted((args.test_dir / 'photos' / 'originals').glob('*.HEIC'))
@@ -323,6 +332,7 @@ def main() -> None:
 
     previous = {r['photo']: r for r in (common.read_json(run_dir / 'results.json') or {}).get('photos', [])}
     started = datetime.now(timezone.utc).isoformat()
+    api_log_start = (run_dir / 'api.log').stat().st_size if (run_dir / 'api.log').exists() else 0   # this run's lines follow
     logs = {n: (run_dir / f'{n}.log').open('a', encoding='utf-8') for n in ('api', 'worker', 'catalog')}
     procs: list[subprocess.Popen] = []
 
@@ -355,7 +365,7 @@ def main() -> None:
         clean_own(db, api, uid)
         categories = api.get('/categories').raise_for_status().json()
         worker = start('worker', [PY, str(HERE / 'worker_cached.py'), '--run-dir', str(run_dir)]
-                       + (['--fake'] if args.fake else []), HERE)
+                       + (['--fake'] if args.fake else []) + (['--edge', str(args.edge)] if args.edge else []), HERE)
 
         for p in originals:
             before = previous.get(p.stem)
@@ -401,12 +411,14 @@ def main() -> None:
         if args.fake:
             for prefix in OWN_CACHE:
                 db.delete('catalog_cache', key=f'like.{prefix}*', fetched_at=f'gte.{started}')
-        if not args.fake:   # embedding costs are logged by the API
-            text = (run_dir / 'api.log').read_text(encoding='utf-8', errors='replace')
-            total = sum(float(m) for m in re.findall(r'embedding: \d+ tokens, \$([0-9.]+)', text))
-            logged = sum(r['cost_usd'] for r in common.lines(common.LEDGER) if r['kind'] == 'embeddings')
-            if total > logged:
-                common.record('embeddings', round(total - logged, 8))
+        if not args.fake:   # embedding costs are logged by the API: this run's lines only (F3 review: comparing the
+            # whole log with the ledger's total, across every run folder, dropped the costs of a new folder's run)
+            with (run_dir / 'api.log').open('rb') as f:
+                f.seek(api_log_start)
+                text = f.read().decode('utf-8', errors='replace')
+            total = embedding_cost(text)
+            if total > 0:
+                common.record('embeddings', round(total, 8), run=run_dir.name)
 
     rows = [results[p.stem] for p in originals if p.stem in results]
     ok = [r for r in rows if r.get('item_id') and all(r.get('checks', {}).values())]

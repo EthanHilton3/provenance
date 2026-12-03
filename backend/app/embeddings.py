@@ -23,7 +23,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from .db import DbError, Rest
-from .upc import FORMATS, PLATFORMS
+from .upc import FORMATS, PLATFORMS, combo_of
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +41,7 @@ def _words(text: str) -> str:
 
 
 # Our spelling of formats and platforms (the category templates'): the barcode table's, plus every listed option it
-# lacks and other ways of writing one. Earlier entries win when two are found ("4K UHD + Blu-ray").
+# lacks and other ways of writing one. Earlier entries win when one name holds two ("4K Ultra HD Blu-ray").
 _SPELLINGS = [(_words(key), ours) for key, ours in FORMATS[:3] + [
     ('hd dvd', 'HD DVD'), ('blu ray', 'Blu-ray'), ('bluray', 'Blu-ray'), ('mass market', 'Mass market'),
 ] + FORMATS[3:] + [
@@ -56,6 +56,7 @@ _SPELLINGS = [(_words(key), ours) for key, ours in FORMATS[:3] + [
     ('4kuhd', '4K UHD'), ('switch2', 'Switch 2'),
 ]]
 COUNTED_RE = re.compile(r'\b(?:\d+x?)?(dvd|cd|lp)s?\b', re.I)   # "DVDs", "2LP", "2xCD"
+JOINED_RE = re.compile(r'\+|&|/|\band\b|\bwith\b', re.I)        # "4K UHD + Blu-ray", "Blu-ray/DVD"
 
 
 class EmbeddingError(Exception):
@@ -66,17 +67,28 @@ class EmbeddingError(Exception):
         self.reason = reason
 
 
-def norm_format(value: str | None) -> str:
-    """"4K Ultra HD" -> "4K UHD", "Nintendo Switch" -> "Switch", "hardback" -> "Hardcover"; unknown words as typed.
-    Spellings are matched as whole words, and one inside a longer one doesn't count: "HD DVD" is not "DVD"."""
-    text = ' '.join((value or '').split())
-    if not text:
-        return ''
+def _one_format(text: str) -> str | None:
     words = _words(COUNTED_RE.sub(r'\1', text))
     found = [(m.start(), m.start() + len(key), ours) for key, ours in _SPELLINGS
              for m in re.finditer(f'(?={key})', words)]
     return next((ours for start, end, ours in found
-                 if not any(s <= start and e >= end and e - s > end - start for s, e, _ in found)), text)
+                 if not any(s <= start and e >= end and e - s > end - start for s, e, _ in found)), None)
+
+
+def norm_format(value: str | None) -> str:
+    """"4K Ultra HD" -> "4K UHD", "Nintendo Switch" -> "Switch", "hardback" -> "Hardcover"; unknown words as typed.
+    Spellings are matched as whole words, and one inside a longer one doesn't count: "HD DVD" is not "DVD".
+    Two formats joined ("4K Ultra HD + Blu-ray", "Blu-ray/DVD + Digital") are a combo pack, a release of its own
+    (F6), when they are the parts of a combo option; one name ("4K Ultra HD Blu-ray") is the one format."""
+    text = ' '.join((value or '').split())
+    if not text:
+        return ''
+    parts = [p for p in JOINED_RE.split(text) if p.strip()]
+    if len(parts) > 1:
+        combo = combo_of({f for f in map(_one_format, parts) if f})
+        if combo:
+            return combo
+    return _one_format(text) or text
 
 
 def norm_edition(value: str | None) -> str:

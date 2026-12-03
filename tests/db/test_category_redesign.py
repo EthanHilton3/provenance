@@ -4,6 +4,7 @@
 get their old names back, then the seed migration re-creates the rows the redesign deleted), adds items the way the
 old forms stored them, runs the redesign migration again and checks where everything landed. The transaction is
 rolled back, so the database is left as it was. This also proves the migration is safe to run twice.
+The redesign migration is history (the cloud ran it); later tree changes are tested in test_category_tree_migration.py.
 """
 import json
 import uuid
@@ -11,7 +12,7 @@ import uuid
 import psycopg
 import pytest
 
-from conftest import MIGRATION, SEED_MIGRATION, connect, load_tree
+from conftest import REDESIGN_MIGRATION as MIGRATION, SEED_MIGRATION, connect, load_tree
 
 PATH_OF = """
     select coalesce(p.name || ' › ', '') || c.name

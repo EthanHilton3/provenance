@@ -9,7 +9,7 @@ import { confirmItem } from './intake.js'
 
 const DISCS = [
   { key: 'kind', label: 'Movie or TV', type: 'choice', options: ['Movie', 'TV', 'Other'] },
-  { key: 'format', label: 'Format', type: 'choice', options: ['4K UHD', 'Blu-ray', 'DVD', 'HD DVD', 'Other'] },
+  { key: 'format', label: 'Format', type: 'choice', options: ['4K UHD', '4K UHD + Blu-ray', 'Blu-ray', 'Blu-ray + DVD', 'DVD', 'HD DVD', 'Other'] },
   { key: 'edition', label: 'Edition', type: 'text' },
   { key: 'packaging', label: 'Packaging', type: 'choice', options: ['Standard case', 'Steelbook', 'Slipcover', 'Box set', 'Other'] },
 ]
@@ -100,6 +100,16 @@ test('a release format that only holds an option is not cut down to it', () => {
     const { draft } = lookupToDraft({ ...LOTR, release: { ...LOTR.release, format } }, DISCS)
     assert.equal(draft.attributes.format, format)
   }
+})
+
+test('a listing that names a combo fills the combo option (F6)', () => {
+  const combo = { ...LOTR, hints: { ...LOTR.hints, format: '4K UHD + Blu-ray' } }
+  const { draft, flags } = lookupToDraft(combo, DISCS)
+  assert.equal(draft.attributes.format, '4K UHD + Blu-ray')
+  assert.equal(flags['attributes.format'], LISTING_CHECK)
+  // One name with the same words is the 4K disc, never the combo.
+  const one = lookupToDraft({ ...LOTR, release: { ...LOTR.release, format: '4K UHD Blu-ray' } }, DISCS)
+  assert.equal(one.draft.attributes.format, '4K UHD Blu-ray')
 })
 
 test('a release that states its own edition and format is used as is', () => {

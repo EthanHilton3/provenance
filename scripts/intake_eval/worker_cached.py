@@ -5,6 +5,7 @@ Only successful answers are cached: a failed call is retried exactly as the app 
 """
 import argparse
 import asyncio
+import dataclasses
 import logging
 import os
 from pathlib import Path
@@ -16,6 +17,7 @@ sys.path.insert(0, str(common.ROOT / 'backend'))
 
 import httpx  # noqa: E402
 
+from app import ai as app_ai
 from app.ai import AIError, OpenAIClient, strict_schema  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.db import service_db  # noqa: E402
@@ -26,13 +28,23 @@ CACHE = common.OUT / 'cache' / 'intake'
 MAX_CALL_USD = 0.01   # far above a Luna card; what the budget stop reserves before each call
 
 
+def cache_key(cfg, system, content, schema) -> str:
+    """The edge is in the key on its own (the resized image is in `content` too), so 768 and 1,024 px cards never mix."""
+    return common.call_key(cfg.model, cfg.effort, cfg.edge, cfg.max_output_tokens, system, content, strict_schema(schema))
+
+
+def set_edge(edge: int) -> None:
+    """Overrides MODES['single'].edge for this process only (the app's own value is untouched)."""
+    app_ai.MODES['single'] = dataclasses.replace(app_ai.MODES['single'], edge=edge)
+
+
 class CachingClient(OpenAIClient):
     def __init__(self, http, api_key: str, events: Path):
         super().__init__(http, api_key)
         self.events = events
 
     async def parse(self, cfg, system, content, schema):
-        key = common.call_key(cfg.model, cfg.effort, cfg.max_output_tokens, system, content, strict_schema(schema))
+        key = cache_key(cfg, system, content, schema)
         path = CACHE / f'{key}.json'
         saved = common.read_json(path)
         if saved:
@@ -56,7 +68,10 @@ async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--run-dir', required=True)
     ap.add_argument('--fake', action='store_true')
+    ap.add_argument('--edge', type=int, help="long edge in px sent to the model, instead of MODES['single'].edge")
     args = ap.parse_args()
+    if args.edge:
+        set_edge(args.edge)
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s: %(message)s')
     logging.getLogger('httpx').setLevel(logging.WARNING)
     settings = get_settings()

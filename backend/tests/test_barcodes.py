@@ -283,7 +283,7 @@ def test_clean_text():
     (ITEM, {'kind': 'movie', 'format': '4K UHD', 'platform': None, 'editions': ['Extended & Theatrical']}),
     ({'title': 'Nausicaa Of The Valley Of The Wind (Limited Edition Steelbook) (Blu-ray + DVD)', 'brand': 'SDS',
       'category': 'Media > DVDs & Videos'},
-     {'kind': 'movie', 'format': 'Blu-ray', 'platform': None, 'editions': ['Limited Edition Steelbook']}),
+     {'kind': 'movie', 'format': 'Blu-ray + DVD', 'platform': None, 'editions': ['Limited Edition Steelbook']}),
     ({'title': 'Dragon Ball Z: Seasons 1-9 Collection (Amazon Exclusive) [Blu-ray] (B075KZBHD6)', 'brand': 'Funimation',
       'category': 'Electronics > Video > Video Players & Recorders > DVD & Blu-ray Players'},
      {'kind': 'movie', 'format': 'Blu-ray', 'platform': None, 'editions': []}),
@@ -297,6 +297,25 @@ def test_clean_text():
 ])
 def test_hints(product, expected):
     assert hints(product) == expected
+
+
+@pytest.mark.parametrize('title, fmt', [
+    ('Dune: Part Two (4K Ultra HD + Blu-ray + Digital)', '4K UHD + Blu-ray'),
+    ('Frozen (Blu-ray/DVD Combo Pack)', 'Blu-ray + DVD'),
+    ('Dune 4K UHD + Blu-ray + DVD', '4K UHD + Blu-ray'),   # no option for three: the first combo that fits
+    # One name is one format, and a repeat is not a second one.
+    ('Dune [4K Ultra HD Blu-ray]', '4K UHD'), ('Dune (UHD Blu-ray)', '4K UHD'), ('LOTR (4K/UHD)', '4K UHD'),
+    ('Star Trek (Blu-ray + Digital Copy) [Blu-ray]', 'Blu-ray'),
+])
+def test_a_listing_naming_two_formats_offers_the_combo(title, fmt):
+    h = hints({'title': title})
+    assert (h['format'], h['kind']) == (fmt, 'movie')
+
+
+def test_only_the_title_names_a_combo():
+    """A store category like "DVD & Blu-ray Players" says nothing about which discs are in the case."""
+    h = hints({'title': 'Dune (4K UHD)', 'category': 'Electronics > DVD & Blu-ray Players'})
+    assert h['format'] == '4K UHD'
 
 
 def test_retry_seconds():

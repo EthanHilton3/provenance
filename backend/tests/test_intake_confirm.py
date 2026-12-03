@@ -217,6 +217,23 @@ def test_occasions(client):
         assert client.post('/api/occasions', headers=AUTH, json=bad).status_code == 422
 
 
+def test_every_kind_the_database_allows_is_accepted(client):
+    """D1: the database allows 'inherited' (20261125000000_category_redesign.sql) and the API once did not."""
+    import re
+    from pathlib import Path
+    from typing import get_args
+
+    from app.occasions import Kind
+
+    sql = (Path(__file__).resolve().parents[2] / 'supabase' / 'migrations' / '20261125000000_category_redesign.sql').read_text(encoding='utf8')
+    allowed = re.search(r"occasions_kind_check\s+check \(kind in \(([^)]*)\)", sql, re.S)
+    db_kinds = set(re.findall(r"'([a-z]+)'", allowed.group(1)))
+    assert 'inherited' in db_kinds and set(get_args(Kind)) == db_kinds
+    use(client, FakeSupabase([(201, [{'id': OCC, 'name': 'Old house'}])]))
+    r = client.post('/api/occasions', headers=AUTH, json={'name': 'Old house', 'kind': 'inherited'})
+    assert r.status_code == 201
+
+
 def test_sealed_can_be_not_recorded(client):
     fake = use(client, FakeSupabase([(201, [{'id': 'i1'}]), (200, [{'id': 'i1', 'version': 2}])]))
     assert client.post('/api/items', headers=AUTH, json={'name': 'x', 'category_id': CAT}).status_code == 201

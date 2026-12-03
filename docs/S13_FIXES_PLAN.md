@@ -34,7 +34,7 @@ Multi-film sets get a TMDB collection search later.
 | 5 | **Shelf photos get new kinds** ("kitchen appliance", "kitchenware", "furniture") mapped in `KIND_CATEGORY`, not the full category list | One short schema change; the full list adds about 4,300 prompt tokens to every Sol call (S9) | Let Sol choose from the category list, as single photos do: better categories, higher cost per shelf photo |
 | 6 | **Image size changes only if 1,024 px reads the disc formats right and loses nothing else on the 26** | One wrong card in 26 doesn't justify a cost change on its own | Leave 768 px and rely on F4's format question |
 | 7 | **The intake prompt gets a version** (`PROMPT_VERSION` in `backend/app/ai.py`, stored in each job's usage record), starting at 2 with F1 | CLAUDE.md E says to bump it, and there is none yet; S13's cards count as version 1 | Rely on the eval cache key (it hashes the prompt) and keep no version |
-| 8 | **Fixes 5 and 3 wait until after Dec 10** | The schedule has no slack before Dec 10; F4 is polish on a screen U5 redesigns, and F5 needs a migration | Fit F4 in on Dec 10 (S19 buffer) |
+| 8 | **Fixes 5 and 3 wait until after Dec 10** (*2026-12-03: Ethan moved F5 up, before D1's import; F4 still waits*) | The schedule has no slack before Dec 10; F4 is polish on a screen U5 redesigns, and F5 needs a migration | Fit F4 in on Dec 10 (S19 buffer) |
 
 - **Still needs Ethan:** defaults 1 and 4 change what the shared catalog holds and when; say if either goes the other way.
 
@@ -133,7 +133,12 @@ which peels words off the end only: `loosen()` removes them anywhere and would h
 - Prompt: the new spellings, `PROMPT_VERSION` 3. F3 runs after this.
 - Cloud push: a later Cloud/ops step or D2, after a dry run and Ethan's yes.
 
+*2026-12-03: F6 built ([record](../progress/f6-combo-formats.md)). Migration `20261203081434_category_tree.sql`, local
+only. The generator now writes a new migration per tree change (`--new`); the Nov 25 one is history. Prompt v3.*
+
 ### F3: eval, the new prompt and 1,024 px (fixes 1 and 7 checked, fix 6 tried), about 0.5 h, Sonnet
+
+*2026-12-03: done on prompt v3 (after F6); both runs cost $0.15 in all. Fixes 1 and 7 confirmed; 1,024 px did not fix the disc misreads, so the edge stays 768. See [EVALUATION.md](EVALUATION.md#re-run-on-prompt-v3-and-1024-px-2026-12-03-f3).*
 
 - Run the S13 harness on the 26 with the F1 prompt (version 2), as CLAUDE.md E requires: about $0.21 uncached.
 - Add an `--edge` option to `scripts/intake_eval/run.py` and `worker_cached.py`, and run the 26 at 1,024 px (the
@@ -157,7 +162,12 @@ flagged as a guess. `followUps()` puts the edition first when the category has a
 Done when: unit tests for the order and for `kind`; the 6 S13 cards that needed an edition get the edition question
 (checked against the recorded cards locally, not committed).
 
-### F5: multi-film sets (fix 3), about 2 h, Opus (after Dec 10)
+### F5: multi-film sets (fix 3), about 2 h, Opus (moved up: after P1, before D1's import)
+
+*2026-12-03: moved up by Ethan ("very important"). On the real app, a 4K trilogy box set offered its films one at a
+time and could link only one; his collection has several sets, and D1's import should link them right the first time.
+The card must let him pick the whole set (all its films) as one choice, and never choose it for him. Until F5, save a
+set with "None of these" and the shared-catalog box unticked, so no set-word title is shared.*
 
 Causes found: `Tmdb.search()` in `backend/app/catalog.py` searches `/search/movie` and `/search/tv` only; a set's title
 matches no single film. `REF_RE` has no `tmdb_collection`, though the card schema lists that catalog. A release has one
@@ -186,7 +196,7 @@ Done when: the 3 S13 sets find their collection; a set's release links its films
 | F2 | Shared works from cleaned titles (2) | 1 | Sonnet | Dec 4 or 5, before D1's import |
 | F3 | Eval: new prompt and 1,024 px (6) | 0.5 | Sonnet | Right after F1 and F2, before D1 records cards |
 | F4 | Edition question first (5) | 0.75 | Sonnet | After Dec 10 (or the Dec 10 buffer) |
-| F5 | Multi-film sets (3) | 2 | Opus | After Dec 10 |
+| F5 | Multi-film sets (3) | 2 | Opus | Dec 4–5, after P1, before D1's import (moved up 2026-12-03) |
 
 F1 to F3 are 3 plan hours, about 1.5 real hours at the schedule's 45%. They go in on Dec 4–5; to make room, T3 and T4
 polish (already third in the cut order) gives way first. **Cut order within these parts:** F3's 1,024 px run, then F2's
@@ -257,7 +267,7 @@ Stop after the Definition of done in CLAUDE.md G (/code-review medium); propose 
 F5:
 ```
 F5: multi-film sets on TMDB collections (S13 fix 3)
-Build session. Branch f5-film-sets from main. Opus.
+Build session. Branch f5-film-sets from main (after P1 merges). Opus.
 Build docs/S13_FIXES_PLAN.md F5 (read sections 1, 3 "F5" and 4 only), with CLAUDE.md, PROGRESS.md and DESIGN.md "Data model (ERD)".
 New migration (never edit one); local only, cloud push is D2's or a Cloud/ops session's, after a dry run and Ethan's yes.
 Stop after the Definition of done in CLAUDE.md G (/code-review high); propose the commits and wait.
