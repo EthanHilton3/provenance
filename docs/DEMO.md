@@ -326,3 +326,32 @@ not what the real model gets from a back photo.
 - **HEIC added on a card shows a blank thumbnail** in Chrome until saved (the server converts it).
 - **"Make main" is on the review card only;** the item page's own (VISUAL_DIRECTION §7) comes with U3.
 - **Not covered:** a real phone camera, the real model on a stack, the cloud (migration not pushed).
+
+# Box sets demo (F5)
+
+About three minutes: a box set found as its TMDB collection, saved as one release with all its films. Local Supabase,
+the fake worker, the fake TMDB (`app/fake_catalog.py`, which has the collections) and `EMBEDDINGS_FAKE=true`, as in the
+S12 demo: no cost. Photos: **yellow** = a 4K Lord of the Rings trilogy box set (the fake model's card says
+`tmdb_collection`), **green** = Spirited Away.
+
+## Steps
+
+1. **The set, not chosen.** Add from photos, a yellow photo, Review. "Which film is this?" starts with **The Lord of
+   the Rings Collection · Whole set · 3 films, 2001 to 2003**, then the single films and None of these. Nothing is
+   chosen. *Point out: the 2027 film is a single choice but not in the set: only films already out are in a box.*
+2. **Pick it.** Its three films appear, all ticked; untick any not in your box (Untick all, then Save, says "Tick the
+   films in your box"). Save.
+3. **What it made.** Open the item (My things): "In this box · 3 films" and the three titles in order. One shared
+   release, three works.
+4. **Use it?** A second yellow photo, pick the set, Save: "This looks like a release that's already in the shared
+   catalog" with "3 films: ..." under it. Use this one.
+5. **A single film still works.** A green photo: Spirited Away is preselected as Best match; Save. Its item page says
+   "Film · Spirited Away (2001)".
+
+## Known rough edges
+
+- **Checked against TMDB-shaped replies, not live TMDB.** Whether real TMDB finds each of Ethan's sets is his check.
+- **TMDB has one collection per franchise** (every Pokémon film), so a 4-film box means unticking the rest.
+- **"None of these" on a set** still shares the cleaned franchise title ("The Lord of the Rings") as a new work (F2).
+- **Not covered:** linking a set to a barcode release on the scan page (unit tests only), a real phone, the cloud
+  (migration not pushed).

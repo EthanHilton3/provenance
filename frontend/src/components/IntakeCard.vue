@@ -99,7 +99,7 @@ import IntakePhoto from './IntakePhoto.vue'
 import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'
 import { api } from '../lib/backend'
-import { catalogKind, catalogQuery, needsChoice, releaseBody, resolveRelease, shareable } from '../lib/catalog'
+import { catalogKind, catalogQuery, isSet, needsChoice, releaseBody, resolveRelease, shareable } from '../lib/catalog'
 import { categories, categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, cardToDraft, clearFlags, confirmItem, followUps, itemErrors } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
@@ -237,8 +237,9 @@ async function save() {
   if (!canSave.value || locked.value) return
   const c = catalog.value
   const sharing = shareable(kind.value) && c?.share
-  if (sharing && needsChoice({ share: true, kind: kind.value, choice: c.choice, result: c.result })) {
-    error.value = 'Pick the matching title, or None of these, so the shared catalog gets the right one.'
+  if (sharing && needsChoice({ share: true, kind: kind.value, choice: c.choice, result: c.result, parts: c.parts })) {
+    error.value = isSet(c.choice) ? 'Tick the films in your box, or pick another choice.'
+      : 'Pick the matching title, or None of these, so the shared catalog gets the right one.'
     return
   }
   if (!sharing) return saveItem(null)
@@ -246,7 +247,7 @@ async function save() {
   error.value = ''
   unshared.value = ''
   try {
-    const body = releaseBody(draft.value, { choice: c.choice, query: c.query, kind: kind.value, barcode: props.job.barcode,
+    const body = releaseBody(draft.value, { choice: c.choice, parts: c.parts, query: c.query, kind: kind.value, barcode: props.job.barcode,
       declined: declined.value })
     const r = await resolveRelease(api, body)
     if (r.similar) similar.value = r.similar

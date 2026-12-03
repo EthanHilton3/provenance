@@ -44,8 +44,11 @@ category's fields, inherited ones included; a pick-list value is one of its opti
 - `work`: `{ref, title, year}` with `ref` as `tmdb_movie:129`, `tmdb_tv:246` or `ol_work:OL27482W`. The catalog must
   answer with this title and year, or the run stops. The manifest names the work; nothing is picked from a "strong"
   match.
+- `works`: a box set's films instead of `work` (F5): `[{ref, title, year}, ...]`, 2 to 50, in the box's order, each
+  checked like `work` (list the films, never a `tmdb_collection:` ref). A barcode release with no works yet gets them;
+  one with other works stops the run.
 - `title`, `format`, `edition`: for a release without a barcode (the title defaults to the item's name). An existing
-  release of the same work and the same title, format and edition (no barcode, one work only) is reused, so a rerun
+  release of the same work (or the same set's works, in order) and the same title, format and edition (no barcode) is reused, so a rerun
   makes none twice; anything else near it goes to the duplicate check and stops the run as a question.
 - `if_similar`: `stop` (default) or `decline`. A near-identical shared release is a question for Ethan, so the run
   stops; `decline` is the answer "mine is different", given in advance.

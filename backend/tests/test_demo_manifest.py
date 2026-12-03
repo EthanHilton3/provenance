@@ -17,6 +17,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts' / 'demo'))
@@ -424,14 +425,18 @@ def test_a_barcode_release_with_another_work_is_not_relinked(raw, monkeypatch):
     assert ('POST', '/api/releases/rel-1/work', {'ref': 'tmdb_movie:129'}) in free.requests
 
 
-def links_to(*releases, others=None):
-    """release_works as the database answers it: one query for the work's releases, one counting each release's links."""
+def links_to(*releases, others=None, refs=('tmdb_movie:129',)):
+    """release_works as the database answers it: one query for the first work's releases, one listing each release's
+    works in order (`refs` on each release, then `others`: {release id: how many more works it has})."""
     others = others or {}
 
     def answer(params):
         if 'work_id' in params:
             return [{'release_id': r['id'], 'releases': r} for r in releases]
-        return [{'release_id': r['id']} for r in releases] + [{'release_id': rid} for rid, n in others.items() for _ in range(n)]
+        rows = [{'release_id': r['id'], 'position': n, 'works': {'catalog_ref': ref}}
+                for r in releases for n, ref in enumerate(refs, 1)]
+        return rows + [{'release_id': rid, 'position': 90 + k, 'works': {'catalog_ref': f'tmdb_movie:{9000 + k}'}}
+                       for rid, n in others.items() for k in range(n)]
     return answer
 
 
@@ -497,6 +502,70 @@ def test_a_similar_release_is_a_question_unless_declined_in_the_manifest(raw, mo
     s3 = StubImporter(raw, {('POST', '/api/releases'): unavailable})
     with pytest.raises(imp.StopRun, match='could not run'):
         run(s3._work_release(ref, 'Spirited Away'))
+
+
+# --- F5: a box set lists its films ---------------------------------------------------------------------------------
+
+LOTR_FILMS = [{'ref': f'tmdb_movie:{i}', 'title': f'The Lord of the Rings: {t}', 'year': y}
+              for i, t, y in ((120, 'The Fellowship of the Ring', 2001), (121, 'The Two Towers', 2002),
+                              (122, 'The Return of the King', 2003))]
+LOTR_REFS = [f['ref'] for f in LOTR_FILMS]
+
+
+def stub_films(monkeypatch):
+    stub_catalog(monkeypatch, {f['ref']: {**f, 'kind': 'movie'} for f in LOTR_FILMS})
+
+
+def test_a_set_lists_several_works_each_checked(raw):
+    raw['items'][1]['release']['works'] = LOTR_FILMS
+    assert problems(raw) == []
+    assert release_ref(raw).all_works()[2].title.endswith('Return of the King')
+    p = pl.plan(build(raw), pl.Existing())
+    assert set(LOTR_REFS) <= set(p.work_refs)
+    bad = json.loads(json.dumps(raw))
+    bad['items'][1]['release']['works'][1]['ref'] = 'tmdb_collection:119'      # the films, never the collection
+    assert any('tmdb_collection:119' in e for e in problems(bad))
+    for broken in ([LOTR_FILMS[0]], [LOTR_FILMS[0], LOTR_FILMS[0]]):          # one film is `work`; twice is a mistake
+        raw['items'][1]['release']['works'] = broken
+        with pytest.raises(ValidationError):
+            build(raw)
+    raw['items'][1]['release']['works'] = LOTR_FILMS
+    raw['items'][1]['release']['work'] = LOTR_FILMS[0]
+    with pytest.raises(ValidationError, match='not both'):
+        build(raw)
+
+
+def test_a_barcode_set_is_linked_to_all_its_films_once(raw, monkeypatch):
+    stub_films(monkeypatch)
+    raw['items'][1]['release']['works'] = LOTR_FILMS
+    ref = release_ref(raw)
+    free = StubImporter(raw, {('POST', '/api/barcodes/lookup'): found(), ('POST', '/api/releases/rel-1/work'): {'linked': True}})
+    assert run(free._barcode_release(ref)) == 'rel-1'
+    assert ('POST', '/api/releases/rel-1/work', {'refs': LOTR_REFS}) in free.requests
+    linked = found()
+    linked['release']['works'] = [{'title': f['title'], 'catalog_ref': f['ref']} for f in LOTR_FILMS]
+    again = StubImporter(raw, {('POST', '/api/barcodes/lookup'): linked})
+    assert run(again._barcode_release(ref)) == 'rel-1' and again.requests[-1][1] == '/api/barcodes/lookup'
+    other = found()
+    other['release']['works'] = [{'title': 'Fellowship', 'catalog_ref': 'tmdb_movie:120'}]
+    with pytest.raises(imp.StopRun, match='already linked'):
+        run(StubImporter(raw, {('POST', '/api/barcodes/lookup'): other})._barcode_release(ref))
+
+
+def test_a_set_without_a_barcode_is_made_once_and_found_on_a_rerun(raw, monkeypatch):
+    stub_films(monkeypatch)
+    raw['items'][2]['release'] = {'works': LOTR_FILMS, 'title': 'LOTR trilogy', 'format': '4K UHD'}
+    ref = release_ref(raw, 'ghibli-disc')
+    s = StubImporter(raw, {('POST', '/api/releases'): CREATED}, Rows())
+    assert run(s._work_release(ref, 'LOTR trilogy')) == 'new'
+    assert s.requests == [('POST', '/api/releases', {'title': 'LOTR trilogy', 'format': '4K UHD', 'work': {'refs': LOTR_REFS}})]
+    mine_set = mine(title='LOTR trilogy', format='4K UHD')
+    rerun = StubImporter(raw, {}, Rows(works=[{'id': 'w1'}], release_works=links_to(mine_set, refs=LOTR_REFS)))
+    assert run(rerun._work_release(ref, 'LOTR trilogy')) == 'mine' and rerun.requests == []
+    for refs in (LOTR_REFS[:2], LOTR_REFS[::-1]):                         # fewer films, or another order: not this set
+        other = StubImporter(raw, {('POST', '/api/releases'): CREATED}, Rows(works=[{'id': 'w1'}],
+                                                                             release_works=links_to(mine_set, refs=refs)))
+        assert run(other._work_release(ref, 'LOTR trilogy')) == 'new'
 
 
 def test_nothing_shared_is_made_from_an_item_without_a_catalog_fact(raw):

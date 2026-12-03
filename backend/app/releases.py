@@ -18,6 +18,10 @@ A new work ("none of these", or a game) takes the search title cleaned of consol
 (catalog.work_title()), here so every client gets it; nothing left means no work. POST /api/releases/work-title says
 what that title will be, for the card to show before saving.
 
+A box set (F5) is one release with several works, in order (release_works): the work is a TMDB collection's ref
+(all its films that are out) or `refs`, the films the owner kept ticked on the card. Each film is made a shared work
+from the catalog's facts, then the release and all its links are made in one transaction under the S12 lock.
+
 A catalog work is never written from what the client sends: the API reads the entry's facts itself (Catalog.work()),
 so a user cannot attach a made-up title to a TMDB id. Users still cannot write works or releases; this goes through
 service-role database functions, and an existing shared release or work is never changed by another user.
@@ -30,8 +34,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import gtin
-from .auth import AuthUser, current_user
-from .catalog import REF_RE, Catalog, Unavailable, work_title
+from .auth import AuthUser, current_user, db_for
+from .catalog import FILM_REF_RE, REF_RE, Catalog, Unavailable, work_title
 from .config import Settings, get_settings
 from .db import Rest, service_db
 from .embeddings import EmbeddingError, FakeEmbeddings, OpenAIEmbeddings, canonical_text, embed_release_text, norm_format
@@ -41,7 +45,7 @@ router = APIRouter()
 
 RELEASE_FIELDS = ('id', 'barcode', 'title', 'edition', 'format', 'publisher', 'release_year', 'verified')
 WORK_FIELDS = ('id', 'title', 'year', 'kind', 'catalog_ref')
-SIMILAR_FIELDS = ('id', 'barcode', 'title', 'edition', 'format', 'release_year', 'work_title', 'work_year')
+SIMILAR_FIELDS = ('id', 'barcode', 'title', 'edition', 'format', 'release_year', 'work_title', 'work_year', 'work_titles')
 
 
 WorkKind = Literal['movie', 'tv', 'book', 'game', 'other']
@@ -60,18 +64,32 @@ class WorkTitle(BaseModel):
     kind: WorkKind = 'other'
 
 
+MAX_SET = 50   # works on one release (the database's limit too)
+
+
+def check_refs(ref: str | None, refs: list[str] | None) -> None:
+    if ref is not None and not REF_RE.match(ref):
+        raise ValueError('Not a catalog reference')
+    if refs is not None:
+        if any(not FILM_REF_RE.match(r) for r in refs):
+            raise ValueError('A set lists films, shows or books by their catalog references')
+        if len(set(refs)) != len(refs):
+            raise ValueError('A set lists each work once')
+
+
 class WorkPick(BaseModel):
-    """A catalog candidate's ref, or a new work ("none of these")."""
+    """A catalog candidate's ref (a TMDB collection's means all its films), the films of a set (`refs`, in order),
+    or a new work ("none of these")."""
     model_config = ConfigDict(extra='forbid')
     ref: str | None = Field(default=None, max_length=60)
+    refs: list[str] | None = Field(default=None, min_length=2, max_length=MAX_SET)
     new: NewWork | None = None
 
     @model_validator(mode='after')
     def _one(self):
-        if (self.ref is None) == (self.new is None):
-            raise ValueError('Send a catalog ref or a new work')
-        if self.ref is not None and not REF_RE.match(self.ref):
-            raise ValueError('Not a catalog reference')
+        if sum(x is not None for x in (self.ref, self.refs, self.new)) != 1:
+            raise ValueError('Send a catalog ref, the refs of a set, or a new work')
+        check_refs(self.ref, self.refs)
         return self
 
 
@@ -97,8 +115,17 @@ class ReleaseCreate(BaseModel):
 
 
 class WorkLink(BaseModel):
+    """One catalog ref (a collection's means all its films), or the films of a set."""
     model_config = ConfigDict(extra='forbid')
-    ref: str = Field(max_length=60, pattern=REF_RE.pattern)
+    ref: str | None = Field(default=None, max_length=60)
+    refs: list[str] | None = Field(default=None, min_length=2, max_length=MAX_SET)
+
+    @model_validator(mode='after')
+    def _one(self):
+        if (self.ref is None) == (self.refs is None):
+            raise ValueError('Send a catalog ref or the refs of a set')
+        check_refs(self.ref, self.refs)
+        return self
 
 
 def pick(row: dict | None, fields) -> dict | None:
@@ -118,20 +145,50 @@ def embeddings_client(settings: Settings, http):
     return OpenAIEmbeddings(http, key) if key else None
 
 
-async def catalog_work(svc: Rest, catalog: Catalog, ref: str, user: AuthUser) -> dict:
-    """The shared work for a catalog ref, made from the catalog's own facts. HTTPException if it can't be had."""
+async def catalog_fact(catalog: Catalog, ref: str) -> dict:
+    """The catalog's facts for a ref. HTTPException if they can't be had."""
     try:
-        fact = await catalog.work(ref)
+        return await catalog.work(ref)
     except Unavailable as e:
         raise HTTPException(503, detail={'message': f'{e}; try again, or save without linking'}) from None
     except LookupError as e:
         raise HTTPException(422, detail={'message': str(e)}) from None
-    source = ref.split(':', 1)[0]
-    ident = ref.split(':', 1)[1]
+
+
+async def work_of_fact(svc: Rest, fact: dict, user: AuthUser) -> dict:
+    source, ident = fact['ref'].split(':', 1)
     return await svc.rpc('work_from_catalog', {
-        'p_ref': ref, 'p_title': fact['title'], 'p_year': fact.get('year'), 'p_kind': fact['kind'],
+        'p_ref': fact['ref'], 'p_title': fact['title'], 'p_year': fact.get('year'), 'p_kind': fact['kind'],
         'p_external_ids': {source: int(ident) if ident.isdigit() else ident}, 'p_created_by': user.id,
     })
+
+
+async def catalog_work(svc: Rest, catalog: Catalog, ref: str, user: AuthUser) -> dict:
+    """The shared work for a catalog ref, made from the catalog's own facts. HTTPException if it can't be had."""
+    return await work_of_fact(svc, await catalog_fact(catalog, ref), user)
+
+
+async def catalog_works(svc: Rest, catalog: Catalog, refs: list[str], user: AuthUser) -> list[dict]:
+    """The shared works for catalog refs, in order; a collection's ref gives each of its films. Every fact comes from
+    the catalog (a collection's search stored its films' facts), never from the client."""
+    facts = []
+    for ref in refs:
+        fact = await catalog_fact(catalog, ref)
+        if fact.get('kind') == 'collection':
+            if not fact.get('parts'):
+                raise HTTPException(422, detail={'message': 'That set has no films in the catalog yet'})
+            facts += fact['parts']
+        else:
+            facts.append(fact)
+    seen, out = set(), []
+    for fact in facts:
+        if fact['ref'] in seen:
+            continue
+        seen.add(fact['ref'])
+        out.append(await work_of_fact(svc, fact, user))
+    if len(out) > MAX_SET:
+        raise HTTPException(422, detail={'message': f'A set links at most {MAX_SET} works'})
+    return out
 
 
 @router.post('/releases')
@@ -141,10 +198,10 @@ async def create_release(body: ReleaseCreate, request: Request, user: AuthUser =
     save the item without a shared release)."""
     http, settings = request.app.state.http, get_settings()
     svc = service_db(http)
-    work, work_id, new_work, year = None, None, None, None
-    if body.work and body.work.ref:
-        work = await catalog_work(svc, Catalog(svc, http, settings, user.id), body.work.ref, user)
-        work_id, year = work['id'], work.get('year')
+    works, new_work, year = [], None, None
+    if body.work and (body.work.ref or body.work.refs):
+        works = await catalog_works(svc, Catalog(svc, http, settings, user.id), body.work.refs or [body.work.ref], user)
+        year = works[0].get('year') if len(works) == 1 else None   # a set has no one year
     elif body.work and body.work.new:
         year = body.work.new.year
         title = work_title(body.work.new.title, body.work.new.kind)
@@ -163,18 +220,25 @@ async def create_release(body: ReleaseCreate, request: Request, user: AuthUser =
     except EmbeddingError as e:
         if not body.barcode:   # without the check a twin could be made; with a barcode the unique index guards
             logger.warning('duplicate check unavailable: %s', e.reason)
-            return {'status': 'unavailable', 'release': None, 'similar': [], 'work': pick(work, WORK_FIELDS),
+            return {'status': 'unavailable', 'release': None, 'similar': [], **works_out(works),
                     'message': f"{e.reason}. Your item can still be saved, without a shared release."}
 
     out = await svc.rpc('create_user_release', {
         'p_title': body.title, 'p_format': fmt, 'p_edition': body.edition, 'p_barcode': body.barcode,
-        'p_embedding': vector_text(vector) if vector else None, 'p_work_id': work_id, 'p_new_work': new_work,
+        'p_embedding': vector_text(vector) if vector else None,
+        'p_work_id': works[0]['id'] if len(works) == 1 else None, 'p_new_work': new_work,
         'p_created_by': user.id, 'p_max_distance': settings.duplicate_max_distance,
         'p_declined': [str(d) for d in body.declined],
+        'p_work_ids': [w['id'] for w in works] if len(works) > 1 else None,
     })
-    return {'status': out['status'], 'release': pick(out.get('release'), RELEASE_FIELDS), 'work': pick(work, WORK_FIELDS),
+    return {'status': out['status'], 'release': pick(out.get('release'), RELEASE_FIELDS), **works_out(works),
             'similar': [{**pick(s, SIMILAR_FIELDS), 'distance': round(s['distance'], 4)} for s in out.get('similar') or []],
             'message': None}
+
+
+def works_out(works: list[dict]) -> dict:
+    """`work`: the first (or only) work, as before F5; `works`: all of them, in order (a box set's films)."""
+    return {'work': pick(works[0], WORK_FIELDS) if works else None, 'works': [pick(w, WORK_FIELDS) for w in works]}
 
 
 @router.post('/releases/work-title')
@@ -183,15 +247,36 @@ async def preview_work_title(body: WorkTitle, user: AuthUser = Depends(current_u
     return {'title': work_title(body.title, body.kind) or None}
 
 
+@router.get('/releases/{release_id}')
+async def get_release(release_id: UUID, db: Rest = Depends(db_for)):
+    """A shared release and its works in order (a box set lists every film), read as the user: catalog columns only."""
+    rows = await db.select('releases', {'select': f'{",".join(RELEASE_FIELDS)},release_works(position,works({",".join(WORK_FIELDS)}))',
+                                        'id': f'eq.{release_id}'})
+    if not rows:
+        raise HTTPException(404, 'No such release')
+    rel = rows[0]
+    return {**pick(rel, RELEASE_FIELDS), 'works': ordered_works(rel.get('release_works'))}
+
+
+def ordered_works(links: list[dict] | None) -> list[dict]:
+    """release_works rows (with their works embedded) -> the works in the release's order."""
+    links = sorted(links or [], key=lambda rw: (rw.get('position') is None, rw.get('position') or 0))
+    return [pick(rw['works'], WORK_FIELDS) for rw in links if rw.get('works')]
+
+
 @router.post('/releases/{release_id}/work')
 async def link_work(release_id: UUID, body: WorkLink, request: Request, user: AuthUser = Depends(current_user)):
-    """Gives a release that has no work yet (a barcode release) the catalog work the owner picked. A release that
-    already has a work keeps it: `linked` is false and `work` is the one it has."""
+    """Gives a release that has no work yet (a barcode release) the catalog work the owner picked, or a set's films.
+    A release that already has works keeps them: `linked` is false and `work`/`works` are the ones it has."""
     http, settings = request.app.state.http, get_settings()
     svc = service_db(http)
-    work = await catalog_work(svc, Catalog(svc, http, settings, user.id), body.ref, user)
-    out = await svc.rpc('link_release_work', {'p_release_id': str(release_id), 'p_work_id': work['id']})
-    if not out['linked']:
-        rows = await svc.select('works', {'select': ','.join(WORK_FIELDS), 'id': f'eq.{out["work_id"]}'})
-        work = rows[0] if rows else None
-    return {'linked': out['linked'], 'work': pick(work, WORK_FIELDS)}
+    works = await catalog_works(svc, Catalog(svc, http, settings, user.id), body.refs or [body.ref], user)
+    if len(works) == 1:
+        out = await svc.rpc('link_release_work', {'p_release_id': str(release_id), 'p_work_id': works[0]['id']})
+        ids = [out['work_id']]
+    else:
+        out = await svc.rpc('link_release_works', {'p_release_id': str(release_id), 'p_work_ids': [w['id'] for w in works]})
+        ids = out['work_ids']
+    if not out['linked']:   # the works it already had, in its order (rare: a few reads are fine)
+        works = [row for wid in ids for row in await svc.select('works', {'select': ','.join(WORK_FIELDS), 'id': f'eq.{wid}'})]
+    return {'linked': out['linked'], **works_out(works)}

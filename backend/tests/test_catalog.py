@@ -344,7 +344,8 @@ def test_only_catalog_facts_are_shared(client):
     assert r.status_code == 200, r.text
     sent = w.rpc_args['create_user_release'][0]
     assert set(sent) == {'p_title', 'p_format', 'p_edition', 'p_barcode', 'p_embedding', 'p_work_id', 'p_new_work',
-                         'p_created_by', 'p_max_distance', 'p_declined'}
+                         'p_created_by', 'p_max_distance', 'p_declined', 'p_work_ids'}
+    assert sent['p_work_ids'] is None
     assert sent['p_new_work'] == {'title': 'Spirited Away', 'year': 2001, 'kind': 'movie'}
     assert sent['p_created_by'] == USER_A and sent['p_max_distance'] == get_settings().duplicate_max_distance
     embedded = json.loads(w.asked('api.openai.com')[0].content)
@@ -402,8 +403,8 @@ def test_link_work_to_a_release_without_one(client):
     w = world(tmdb=[(200, MONONOKE, {})])
     w.link = {'work_id': 'work-1', 'linked': True}
     r = client.post('/api/releases/44444444-4444-4444-8444-444444444444/work', headers=AUTH, json={'ref': 'tmdb_movie:128'}).json()
-    assert r == {'linked': True, 'work': {'id': 'work-1', 'title': 'Princess Mononoke', 'year': 1997, 'kind': 'movie',
-                                          'catalog_ref': 'tmdb_movie:128'}}
+    mononoke = {'id': 'work-1', 'title': 'Princess Mononoke', 'year': 1997, 'kind': 'movie', 'catalog_ref': 'tmdb_movie:128'}
+    assert r == {'linked': True, 'work': mononoke, 'works': [mononoke]}
 
 
 def test_a_release_keeps_the_work_it_has(client):
@@ -496,9 +497,10 @@ def test_the_loose_search_drops_set_words_for_screens_only(client):
     assert loosen('The Hobbit film trilogy', 'movie') == 'The Hobbit'
     assert loosen('Digimon Collector’s Set 4 Films DVD Miramax', 'screen') == 'Digimon'
     assert loosen('The Hobbit Trilogy', 'book') == 'The Hobbit Trilogy'
-    w = world(tmdb=[tmdb(), tmdb(MONONOKE)])
+    w = world(tmdb=[tmdb(), tmdb(MONONOKE), tmdb(), tmdb()])   # then TMDB's collections (F5): none here
     r = search(client, title='Princess Mononoke 2-Movie Collection', kind='movie')
     assert w.asked()[1].url.params['query'] == 'Princess Mononoke' and r['step'] == 'loose'
+    assert [q.url.params['query'] for q in w.asked()[2:]] == ['Princess Mononoke', 'Princess']
 
 
 LOTR_1978 = {'id': 123, 'title': 'The Lord of the Rings', 'original_title': 'The Lord of the Rings', 'release_date': '1978-11-15',
@@ -513,7 +515,7 @@ LOTR_FILMS = [{'id': i, 'title': f'The Lord of the Rings: {name}', 'original_tit
 def test_a_set_matching_one_film_by_its_franchise_name_is_weak(client, title):
     """EVALUATION fix 9 (F3): both search texts the model wrote for the trilogy loosened to "The Lord of the Rings",
     which is exactly the 1978 film's title. That film is shown, but never preselected for the set."""
-    w = world(tmdb=[tmdb(), tmdb(LOTR_1978, *LOTR_FILMS)])
+    w = world(tmdb=[tmdb(), tmdb(LOTR_1978, *LOTR_FILMS), tmdb()])   # no collection found here (F5's tests have one)
     r = search(client, title=title, kind='movie')
     assert w.asked()[1].url.params['query'] == 'The Lord of the Rings'
     assert r['step'] == 'loose' and r['candidates'][0]['ref'] == 'tmdb_movie:123' and r['candidates'][0]['exact']

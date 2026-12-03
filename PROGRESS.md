@@ -9,7 +9,8 @@ Current state only. Session records are in [progress/](progress/), linked from [
   workflow docs.
 - **Cloud database:** 9 migrations applied, through F6's `20261203081434_category_tree.sql` (pushed 2026-12-03
   after a dry run and Ethan's yes; `npx supabase migration list --remote`). P1's `20261203193000_multi_photo_stacks.sql`
-  is local only: it needs a dry run and Ethan's yes before a worker on prompt v4 runs against the cloud. A worker started after the push has the
+  and F5's `20261203220000_release_sets.sql` are local only: they need a dry run and Ethan's yes before a worker on
+  prompt v4 runs against the cloud. A worker started after the push has the
   combo formats. D2 still looks for releases shared before F6 from combo text, which a combo save now twins. The app
   is not deployed (S16).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
@@ -37,7 +38,13 @@ Current state only. Session records are in [progress/](progress/), linked from [
   every photo goes on the item, the main one (changeable) first. Migration `20261203193000_multi_photo_stacks.sql`
   (local only); the daily limit now counts photos. Intake prompt v4: the S13 26 re-run scores the same as v3 within
   noise ($0.07, [EVALUATION](docs/EVALUATION.md#re-run-on-prompt-v4-2026-12-03-p1)); stacks not measured (no answer key
-  for pairs yet). The D1 manifest's jobs take `photos[]`. **Next: F5**, then D1's import.
+  for pairs yet). The D1 manifest's jobs take `photos[]`.
+- **F5 built** (a box set links all its films, in batch run B; [record](progress/f5-film-sets.md)). A film title that
+  names a set, or a card that says `tmdb_collection`, also searches TMDB's collections; the card offers the whole set
+  as one choice (never preselected), its films ticked and untickable, beside the single films and "None of these". One
+  release, all its films in order (`release_works`); the item page, the barcode lookup, "use it?" and the D1 manifest
+  (`works: [...]`) handle several. Migration `20261203220000_release_sets.sql` (local only). Prompt unchanged (v4), $0.
+  Checked against TMDB-shaped fixtures; the live TMDB check is Ethan's. **Next: D1's import.**
 - **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
   Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
   item. Ethan picked D, with item frame 3b.
@@ -57,7 +64,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 3 | ~~V1: concept mockups~~, ~~V2, V3: the look locked~~ done ([VISUAL_DIRECTION](docs/VISUAL_DIRECTION.md)) |
 | Dec 4 | T1, T2 (Tailwind, the Ledger colours, fonts, buttons, cards, fields) |
 | Dec 4–5 | ~~F1, F2, F6, F3~~ built: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
-| Dec 4–5 | ~~**P1: several photos of one item**~~ built (batch run B), then **F5: multi-film sets** (a box set links all its films; moved up), both **before D1's import** ([P1 plan](docs/MULTI_PHOTO_PLAN.md), [F5](docs/S13_FIXES_PLAN.md)) |
+| Dec 4–5 | ~~**P1: several photos of one item**~~ built (batch run B), then ~~**F5: multi-film sets**~~ built (batch run B), both **before D1's import** ([P1 plan](docs/MULTI_PHOTO_PLAN.md), [F5](docs/S13_FIXES_PLAN.md)) |
 | Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import (tooling built; needs Ethan's photos and manifest) |
 | Dec 6 | S14: the Collections tab (nested two deep, a migration), occasions and people as Items groupings, share link; D3 if time |
 | Dec 7 | U1 (top bar, three tabs, rail, floating +), U3 (the one item page) |
@@ -72,6 +79,9 @@ S14 and S15 grew in V3 (2.5 to 4 and 4.5 plan hours); Ethan keeps all of both be
 catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
+
+- F5: live TMDB for the three S13 sets (the Lord of the Rings trilogy, the two Pokémon 4-film sets: their collection
+  offered first, nothing chosen), then a set saved with a film unticked ([record](progress/f5-film-sets.md#for-ethan-to-check)).
 
 - P1: the camera's "+ Another photo of this item" on the phone, "Same item" and unstack, a real front-and-back stack
   with the real model, Add photo and Make main on a card ([record](progress/p1-multi-photo.md#for-ethan-to-check)).
@@ -105,8 +115,8 @@ S13 ([fix list](docs/EVALUATION.md#bugs-and-fix-list-by-payoff), by its numbers;
 
 1. ~~The model's free text is saved in pick-list fields, and shared.~~ Fixed in F1.
 2. ~~With no catalog result, the AI's search text becomes a shared work.~~ Fixed in F2.
-3. Multi-film sets find nothing, and a set can link only one film. F5, moved up before D1's import; until then save a
-   set with "None of these" and the shared-catalog box unticked.
+3. ~~Multi-film sets find nothing, and a set can link only one film.~~ Fixed in F5 (TMDB collections, one release with
+   all its films); the live TMDB answers for the three S13 sets are Ethan's check.
 4. ~~Shelf photos file kitchen appliances under Electronics.~~ Fixed in F1; the real model is not measured.
 5. Follow-up questions miss editions.
 6. Disc format misread at 768 px. Tried at 1,024 px in F3: no better (a Blu-ray box set is still read as DVD, a

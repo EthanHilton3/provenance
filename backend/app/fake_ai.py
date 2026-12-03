@@ -3,7 +3,8 @@
 It answers with canned proposals that pass the real schemas, chosen from the photo's average colour so a walk is
 repeatable (a stack of several photos of one item is answered by its first photo):
 * single mode: mostly red -> a Switch game (sure, its platform in too many words and on the end of its search
-  text); mostly green -> a film on disc (unsure, asks "4K or Blu-ray?", can't tell if sealed, its format not one of the choices); mostly blue or anything
+  text); mostly yellow -> a 4K film trilogy box set (F5: its search text names a set, its catalog is a TMDB
+  collection); mostly green -> a film on disc (unsure, asks "4K or Blu-ray?", can't tell if sealed, its format not one of the choices); mostly blue or anything
   else -> a mug (low confidence).
 * group mode: always the same shelf of seven items (one a toaster), two more of them unidentifiable.
 * a nearly black photo -> an AI error, so the retry and failed states can be seen (3 attempts, then failed).
@@ -31,6 +32,11 @@ DISC = {'item_count': 1, 'category': 'Movies & TV > Discs', 'name': 'Spirited Aw
         'attributes': [{'key': 'disc count', 'value': '2'}, {'key': 'packaging', 'value': 'steelbook'}],
         'condition': 'cannot tell', 'bundle_contents': [], 'catalog': 'tmdb_movie', 'catalog_query': 'Spirited Away',
         'confidence': 'medium', 'ask_user': 'Is this the 4K UHD or the Blu-ray release?'}
+BOX_SET = {'item_count': 1, 'category': 'Movies & TV > Discs', 'name': 'The Lord of the Rings: The Motion Picture Trilogy',
+           'brand_or_maker': 'Warner Bros.', 'franchise_or_series': 'The Lord of the Rings', 'edition_or_model': None,
+           'platform_or_format': '4K UHD', 'attributes': [{'key': 'disc count', 'value': '9'}],
+           'condition': 'opened / used', 'bundle_contents': [], 'catalog': 'tmdb_collection',
+           'catalog_query': 'The Lord of the Rings film trilogy', 'confidence': 'medium', 'ask_user': None}
 MUG = {'item_count': 1, 'category': 'Kitchen > Drinkware', 'name': 'Blue diner mug', 'brand_or_maker': None,
        'franchise_or_series': None, 'edition_or_model': None, 'platform_or_format': None,
        'attributes': [{'key': 'material', 'value': 'ceramic'}, {'key': 'color', 'value': 'blue'}],
@@ -86,7 +92,8 @@ class FakeAIClient:
             raise AIError('The fake AI was told to fail (an all-black photo)', usage)
         if schema is Scene:
             return Scene.model_validate(SHELF), usage
-        card = GAME if r >= max(g, b) else DISC if g >= b else MUG
+        yellow = min(r, g) > 120 and b < 0.6 * min(r, g) and abs(r - g) < 60
+        card = BOX_SET if yellow else GAME if r >= max(g, b) else DISC if g >= b else MUG
         allowed = set(schema.model_fields['category'].annotation.__args__)
         if card['category'] not in allowed:  # a category renamed since this file was written
             card = {**card, 'category': 'Other' if 'Other' in allowed else sorted(allowed)[0]}

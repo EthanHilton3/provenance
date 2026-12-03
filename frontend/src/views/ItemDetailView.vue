@@ -36,6 +36,14 @@
         <p v-if="!basics.length && !Object.keys(item.attributes || {}).length" class="muted small">
           No details yet. Tap Edit to add some.
         </p>
+        <!-- The shared release's works (F5): a box set lists every film in it, in order. -->
+        <div v-if="works.length" class="in-box">
+          <p class="label">{{ works.length > 1 ? `In this box · ${works.length} films` : workLabel }}</p>
+          <ol v-if="works.length > 1" class="films">
+            <li v-for="w in works" :key="w.id">{{ candidateLine(w) }}</li>
+          </ol>
+          <p v-else class="one">{{ candidateLine(works[0]) }}</p>
+        </div>
       </section>
 
       <section class="stack">
@@ -113,6 +121,7 @@ import PhotoPicker from '../components/PhotoPicker.vue'
 import UploadList from '../components/UploadList.vue'
 import { ConflictError } from '../lib/api'
 import { api } from '../lib/backend'
+import { candidateLine } from '../lib/catalog'
 import { categoryFields, categoryPath, cleanDraft, loadCategories } from '../lib/categories'
 import { buildPatch, display, draftFrom } from '../lib/item'
 import { forgetCover, setCover } from '../lib/photos'
@@ -136,7 +145,7 @@ async function load() {
   try {
     const [it] = await Promise.all([api.getItem(props.id), loadCategories()])
     item.value = it
-    await loadPhotos()
+    await Promise.all([loadPhotos(), loadRelease(it.release_id)])
   } catch (e) {
     if (e.status === 404) notFound.value = true
     else error.value = e.message
@@ -144,6 +153,18 @@ async function load() {
     loading.value = false
   }
 }
+// The release's works, read once with the item: one film, or a box set's films in order. Nothing shows if it fails.
+const works = ref([])
+async function loadRelease(releaseId) {
+  works.value = []
+  if (!releaseId) return
+  try {
+    works.value = (await api.getRelease(releaseId)).works || []
+  } catch { /* the item still shows; the catalog line is extra */ }
+}
+const WORK_LABEL = { movie: 'Film', tv: 'Show', book: 'Book', game: 'Game' }
+const workLabel = computed(() => WORK_LABEL[works.value[0]?.kind] || 'In the shared catalog')
+
 async function loadPhotos() {
   photoError.value = ''
   try {
@@ -304,6 +325,9 @@ dt { color: var(--muted); }
 dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .card > .rows:first-child .r:first-child { border-top: 0; }
 h2 { display: flex; gap: 8px; align-items: baseline; }
+.in-box { display: grid; gap: 4px; padding: 10px 0 0; border-top: 1px solid var(--line); }
+.films { margin: 0; padding-left: 22px; display: grid; gap: 2px; }
+.films li, .one { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 
 .photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .ph { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; }

@@ -175,8 +175,7 @@ def _note_release(out: Plan, i: ItemE) -> None:
         return
     if r.barcode:
         out.barcodes.append(r.barcode.code)
-    if r.work:
-        out.work_refs.append(r.work.ref)
+    out.work_refs += [w.ref for w in r.all_works()]
 
 
 def render(out: Plan, manifest: Manifest) -> str:
