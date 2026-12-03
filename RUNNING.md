@@ -56,6 +56,9 @@ cd backend
 Uses `OPENAI_API_KEY` and costs money per photo. Without a worker, uploaded photos stay waiting. Stop it when you're done.
 `--fake` uses no model (local Supabase only); `--once` drains the queue and exits.
 
+Adding the demo collection to an account is a separate tool, not the worker: `scripts\demo\import_demo.py --dry-run`
+([docs/DEMO.md](docs/DEMO.md#demo-account-d1)).
+
 ## First-time setup
 
 ```powershell

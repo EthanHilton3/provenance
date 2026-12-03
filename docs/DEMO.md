@@ -244,3 +244,51 @@ About a minute, on top of the S12 setup (local Supabase, fake model and catalogs
 - **A player's store listing** ("… Blu-ray Disc DVD Player") is read as Blu-ray + DVD and a film; it is only a hint.
 - **After the cloud push, restart a running worker:** it loads the categories at startup.
 - **Not covered:** a browser walk at phone width, a real barcode listing, the real model, the cloud (migration not pushed).
+
+# Demo account (D1)
+
+How Ethan's own collection gets into the app for the demo. D1 built the tool; the import comes later (D1's local
+import, then D2 on the cloud). The tool adds to an existing account through the app's own API and never wipes it. Format,
+safety checks and what it decides are in [scripts/demo/README.md](../scripts/demo/README.md).
+
+## What it never does
+
+- Never wipes or deletes anything in the account, never rotates or sets a password (it signs in with the one you type,
+  not stored), never runs against a database that is not local without `--allow-remote` and the host typed back.
+- Never queues an AI job (the recorded cards go in as `needs_review`, `done` or `failed`, so no worker picks them up),
+  never calls a model, never writes a shared row that is not a catalog fact (a barcode, a TMDB or Open Library work).
+- Never invents a detail: the manifest holds only what Ethan wrote, and fields may stay empty.
+- Never chooses for you: an id whose title or year is not the manifest's stops the run; a near-identical shared release
+  is a question, not a merge.
+- The real manifest, photos and recorded cards are gitignored (`scripts/demo/collection.json`, `demo-photos/`,
+  `demo-data/`, `.demo-user*.json`).
+
+## Steps (in this order)
+
+1. **Check, offline** (no network, no password, nothing written):
+   `Set-Location backend; ..\.venv\Scripts\python ..\scripts\demo\import_demo.py --dry-run`. It validates the
+   manifest, hashes every photo against the manifest, and prints the plan as if the account were empty.
+2. **Local first**, against local Supabase (`npx supabase db reset` first, then the environment from
+   `npx supabase status -o env` as in S10), with the fakes (no cost) or the real free catalogs:
+   `..\.venv\Scripts\python ..\scripts\demo\import_demo.py --dry-run --read-account` (signs in, reads, writes nothing),
+   then the same without `--dry-run`. `--fake-catalogs --fake-embeddings` run the fake TMDB, Open Library and
+   UPCitemdb inside the process.
+3. **Run it again**: the second run prints every line as SKIP and "Shared rows" unchanged.
+4. **The cloud (D2)**: only after the migrations are pushed (a dry run and Ethan's yes first), with `--allow-remote`,
+   the host typed back, the real UPCitemdb (about 12 of the day's lookups, paced 13 s apart) and real embeddings.
+   `--dry-run --read-account` first.
+
+The run stops, and says why, when a catalog id does not match, a catalog cannot be asked, a release looks like an
+existing one, or the account is not the manifest's `expected_email`. Whatever was written stays and running again
+continues from there.
+
+## Known rough edges
+
+- **Skipping goes by name and category** (a job, by its own key), so an item Ethan renames in the app is added again by
+  the next run. Only run it again on purpose.
+- **A barcode is checked as it is looked up,** so a wrong barcode can leave one shared release of that real code (a
+  catalog fact) before the run stops. Catalog works are checked before anything is written.
+- **People have no API yet,** so they go in through the database with the user's own token (row security applies); S14
+  moves that to its API.
+- **Not covered:** the cloud, real UPCitemdb, real embeddings, a real manifest (it does not exist yet), recorded cards.
+

@@ -22,7 +22,13 @@ Current state only. Session records are in [progress/](progress/), linked from [
   $0.15 of OpenAI. Fixes 1 and 7 confirmed with the real model; scores are the same as S13 within noise (exact item 9
   of 26 against 11; as is or 1 edit 18 of 26 in all three). 1,024 px reads the discs the same, so **the edge stays 768 px**.
   The harness has `--edge` and `--tag`. F3's review fixed a wrong strong match on a film set (fix 9: a match found
-  only after set words were stripped is now always weak). Next: D1's local import.
+  only after set words were stripped is now always weak).
+- **D1 tooling done** (the add-only demo importer, its manifest format and an offline test; [record](progress/d1-import-tool.md),
+  [format](scripts/demo/README.md), [DEMO](docs/DEMO.md#demo-account-d1)). Adds through the real API in-process, never wipes
+  or touches a password, skips what is there (a rerun adds nothing), checks every catalog id's title and year, local-only
+  unless `--allow-remote`. The `inherited` occasion kind is fixed. Tried on local Supabase with fakes and a throwaway user,
+  run twice. Real manifest, photos and cards are gitignored and do not exist yet. Next: Ethan's photos and manifest,
+  recording the cards (about $0.18), the local import (`npx supabase db reset` first), then D2 on the cloud.
 - **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
   Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
   item. Ethan picked D, with item frame 3b, and a logo shortlist: the bell jar with a gem or with a sparkle (Dec 3). Then V2.
@@ -38,7 +44,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 3 | ~~V1: concept mockups artifact~~ built; Ethan comments |
 | Dec 4 | V2, V3: lock the direction and themes; T1, T2 (Tailwind, colours, fonts, buttons, cards, fields) |
 | Dec 4–5 | ~~F1, F2, F6~~ built, then F3: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
-| Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import |
+| Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import (tooling built; needs Ethan's photos and manifest) |
 | Dec 6 | S14: collections, occasions, people, share link, built in the new design; D3 if time |
 | Dec 7 | U1 (app frame), U3 (item page) |
 | Dec 8 | Already own it?; S15 (sets, thank-yous, load test); S16 deploy with D2 (cloud import) |
@@ -55,6 +61,8 @@ catch-up, S9 to S12).
 - V1: themes, home tab and edit as a sheet or a page are still open on the canvas's "What to decide" note; settle them in V2.
 - D1: photograph from the [coverage list](docs/sister-app/05-coverage-list.md), section 1 first
   ([record](progress/d1-coverage-list.md)).
+- D1 tooling: the dry run on the sample, the manifest format in [scripts/demo/README.md](scripts/demo/README.md), and the
+  skip rule (name and category) ([record](progress/d1-import-tool.md#for-ethan-to-check)).
 - Phone camera button and HEIC from the phone, not retested ([S8 log row](PROJECT_LOG.md),
   [DEMO S8](docs/DEMO.md#known-rough-edges)).
 - S10 intake: real phone, camera button, real iPhone HEIC, light mode, the real model in this flow

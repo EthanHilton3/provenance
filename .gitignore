@@ -19,3 +19,10 @@ exports/
 
 # Sister-app review screenshots (real data; repo is public)
 docs/sister-app/screens/
+
+# Demo import (D1): Ethan's real manifest, photos, recorded cards and credential files. The repo is public.
+# Only scripts/demo/*.py, the sample manifest and its sample photos are committed.
+scripts/demo/collection.json
+demo-photos/
+demo-data/
+.demo-user*.json
