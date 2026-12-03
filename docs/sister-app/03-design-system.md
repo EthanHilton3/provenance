@@ -1,5 +1,10 @@
 # Sister apps, part 3: the design system, from the code
 
+> **Superseded in part (2026-12-03):** the look is now [VISUAL_DIRECTION.md](../VISUAL_DIRECTION.md), which wins where
+> this report differs. The Ledger palette (§5.3) and Continuity's type, radii and motion still apply; the
+> archive-tag wordmark (§6.4) is replaced by the bell jar with a gem, Ledger is the only theme for now, and the FAB
+> question is answered (a floating + on each main phone page).
+
 *Written 2026-12-02. Read-only study of `continuity-redesign/frontend` (the most mature copy of Continuity, branch `redesign`)
 and `provenance/frontend`. Another analyst covers the click-through as a user; this file covers the code-level system.
 Every Continuity path below is relative to `c:\Users\ethan\Documents\GitHub\continuity-redesign`, every Provenance path
