@@ -4,12 +4,12 @@ Current state only. Session records are in [progress/](progress/), linked from [
 
 ## Where things are (2026-12-03)
 
-- **main:** S13, the sister-app plan and the workflow docs (W1, W2) merged (PRs
-  [#7](https://github.com/EthanHilton3/provenance/pull/7) to [#9](https://github.com/EthanHilton3/provenance/pull/9)).
-- **Cloud database:** 8 migrations applied, through `20261126100000_catalog_works.sql`
-  (`npx supabase migration list --remote`, 2026-12-02). F6's `20261203081434_category_tree.sql` is not pushed yet: a
-  Cloud/ops step or D2, after a dry run and Ethan's yes, then a worker restart; D2 also looks for releases shared
-  before F6 from combo text, which a combo save now twins. The app is not deployed (S16).
+- **main:** everything through batch run A merged on 2026-12-03: F6, F3, D1's tooling and the P1 plan (branches
+  `f6-combo-formats`, `f3-eval`, `d1-import-tool`, `plan-multi-photo`), after S13, the sister-app plan and the workflow docs.
+- **Cloud database:** all 9 migrations applied, through F6's `20261203081434_category_tree.sql` (pushed 2026-12-03
+  after a dry run and Ethan's yes; `npx supabase migration list --remote`). A worker started after the push has the
+  combo formats. D2 still looks for releases shared before F6 from combo text, which a combo save now twins. The app
+  is not deployed (S16).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -44,7 +44,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 3 | ~~V1: concept mockups artifact~~ built; Ethan comments |
 | Dec 4 | V2, V3: lock the direction and themes; T1, T2 (Tailwind, colours, fonts, buttons, cards, fields) |
 | Dec 4–5 | ~~F1, F2, F6, F3~~ built: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
-| Dec 4 | **P1: several photos of one item** (stack the front and back for one AI call; "Add photo" on the card), after the batch branches merge and **before D1's import** ([plan](docs/MULTI_PHOTO_PLAN.md)) |
+| Dec 4 | **P1: several photos of one item** (stack the front and back for one AI call; "Add photo" on the card), after the batch branches merge, then **F5: multi-film sets** (a box set links all its films; moved up), both **before D1's import** ([P1 plan](docs/MULTI_PHOTO_PLAN.md), [F5](docs/S13_FIXES_PLAN.md)) |
 | Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import (tooling built; needs Ethan's photos and manifest) |
 | Dec 6 | S14: collections, occasions, people, share link, built in the new design; D3 if time |
 | Dec 7 | U1 (app frame), U3 (item page) |
@@ -53,8 +53,8 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 10 | S19 buffer, submit |
 
 **If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3. Never cut S14, S15, S16 or S17 to S19, or
-F1, F2 and P1 before D1's import.
-**After Dec 10:** F4 (edition question), F5 (multi-film sets), U2 and U5 (they restyle P1's stack and photo-strip
+F1, F2, P1 and F5 before D1's import.
+**After Dec 10:** F4 (edition question), U2 and U5 (they restyle P1's stack and photo-strip
 controls), U4, U6, D3 and D4 if not done, W4 (review
 catch-up, S9 to S12).
 
@@ -65,23 +65,20 @@ catch-up, S9 to S12).
   ([record](progress/d1-coverage-list.md)).
 - D1 tooling: the dry run on the sample, the manifest format in [scripts/demo/README.md](scripts/demo/README.md), and the
   skip rule (name and category) ([record](progress/d1-import-tool.md#for-ethan-to-check)).
-- Phone camera button and HEIC from the phone, not retested ([S8 log row](PROJECT_LOG.md),
-  [DEMO S8](docs/DEMO.md#known-rough-edges)).
-- S10 intake: real phone, camera button, real iPhone HEIC, light mode, the real model in this flow
-  ([PR #4](https://github.com/EthanHilton3/provenance/pull/4)).
+- ~~Phone camera button, HEIC from the phone, the real model and real catalogs on the cloud~~: checked 2026-12-03 on
+  Ethan's phone through the tunnel (with F6's combo disc and F3's film-set card). Still open: light mode
+  ([PR #4](https://github.com/EthanHilton3/provenance/pull/4), [DEMO S12](docs/DEMO.md#known-rough-edges-2)).
 - S11 barcode: real phone camera and iPhone Safari, the tunnel, phone-width layout, real barcode-test photos
   ([PR #5](https://github.com/EthanHilton3/provenance/pull/5)).
 - Live UPCitemdb in the browser; one lookup from the backend passed
   ([PR #5](https://github.com/EthanHilton3/provenance/pull/5), [DEMO S11](docs/DEMO.md#known-rough-edges-1)).
-- S12: real phone, real vision model, real catalogs in the browser, the cloud project
-  ([PR #6](https://github.com/EthanHilton3/provenance/pull/6)); light mode ([DEMO S12](docs/DEMO.md#known-rough-edges-2)).
 - S13: judge's grades not reviewed; group photos not measured; browser file picker; bulk uploads
   ([record](progress/s13-intake-eval.md#for-ethan-to-check)).
 - F2: the "Shared as a new title" line on a real card ([record](progress/f2-work-titles.md#for-ethan-to-check)).
 - F3: the judge's grades are model grades, not reviewed; run `review.py` if you want corrected scores
   ([record](progress/f3-eval.md#for-ethan-to-check)).
-- F6: the Format question's 7 chips at phone width; CLAUDE.md E's generator line needs `--new`
-  ([record](progress/f6-combo-formats.md#for-ethan-to-check)).
+- ~~F6: a real combo disc and the Format choices on the phone; CLAUDE.md E's `--new` line~~: done 2026-12-03.
+- ~~F3: a film set shows its films with nothing chosen~~: checked 2026-12-03 on the real app.
 
 ## Open bugs
 
@@ -90,7 +87,8 @@ S13 ([fix list](docs/EVALUATION.md#bugs-and-fix-list-by-payoff), by its numbers;
 
 1. ~~The model's free text is saved in pick-list fields, and shared.~~ Fixed in F1.
 2. ~~With no catalog result, the AI's search text becomes a shared work.~~ Fixed in F2.
-3. Multi-film sets find nothing.
+3. Multi-film sets find nothing, and a set can link only one film. F5, moved up before D1's import; until then save a
+   set with "None of these" and the shared-catalog box unticked.
 4. ~~Shelf photos file kitchen appliances under Electronics.~~ Fixed in F1; the real model is not measured.
 5. Follow-up questions miss editions.
 6. Disc format misread at 768 px. Tried at 1,024 px in F3: no better (a Blu-ray box set is still read as DVD, a
