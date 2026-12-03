@@ -132,12 +132,18 @@
       "key": "job-game",
       "mode": "single",
       "state": "done",
-      "photo": {
-        "file": "sample-game.jpg",
-        "sha256": "e9d6da44464d973256ba4c7be6696dd123f7881b0ae5f7507168af23aa18eea9"
-      },
+      "photos": [
+        {
+          "file": "sample-game.jpg",
+          "sha256": "e9d6da44464d973256ba4c7be6696dd123f7881b0ae5f7507168af23aa18eea9"
+        },
+        {
+          "file": "sample-game-back.jpg",
+          "sha256": "3bf0e3808cb16b72deae825ff298e796a640433dd6ad3ac4f1b78766f11cbe95"
+        }
+      ],
       "occasion": "winter-gifts",
-      "prompt_version": 3,
+      "prompt_version": 4,
       "card": {
         "item_count": 1,
         "brand_or_maker": "Example Co.",
@@ -184,7 +190,7 @@
         "file": "sample-mug.jpg",
         "sha256": "093037deaa46be19a76ee5d43b622d8fb2a9a3cd250129f9708bc0b05ae670e0"
       },
-      "prompt_version": 3,
+      "prompt_version": 4,
       "card": {
         "item_count": 1,
         "brand_or_maker": null,
@@ -226,7 +232,7 @@
         "sha256": "d6363bb1022a97aceb8a511ca12cff5cb764b3f00b2944dc4b9443e18d9f2612"
       },
       "occasion": "thrift-trip",
-      "prompt_version": 3,
+      "prompt_version": 4,
       "card": {
         "items": [
           {

@@ -11,9 +11,12 @@ Reads go through RLS. The worker (worker.py) fills in `card`.
 The card is the model's output and is never trusted: what gets saved is what the owner sends to confirm, validated
 here against the same ItemCreate model as a hand-made item, and checked again by the database function.
 
-One job per photo. "single": one item in the photo (Luna). "group": many items in one photo (Sol). A group photo
-yields many items; each item after the first gets its own copy of the photo file (copied inside Storage, as the
-user), so every item owns its photo exactly as a hand-made one does.
+One job per photo, or per stack (P1): 2 to 4 photos of one item (front, back, spine, a detail) that the AI reads in one
+call and that give one card. "single": one item in the photo or stack (Luna). "group": many items in one photo (Sol);
+never stacked. A group photo yields many items; each item after the first gets its own copy of the photo file (copied
+inside Storage, as the user), so every item owns its photo exactly as a hand-made one does. A single card saves every
+photo of its job onto the item, main photo first, plus any photo added on the card ("Add photo", which the AI did not
+read).
 """
 import asyncio
 import logging
@@ -33,8 +36,12 @@ from .storage import SIGNED_URL_SECONDS, Storage, StorageError
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-COLUMNS = ('id,mode,status,card,error,attempts,max_attempts,occasion_id,barcode,created_at,updated_at,'
-           'photos(id,storage_path,item_id,width,height),items!items_intake_job_fk(id,name)')
+COLUMNS = ('id,mode,status,card,error,attempts,max_attempts,occasion_id,barcode,photo_count,created_at,updated_at,'
+           'photos(id,storage_path,item_id,width,height,position,created_at),items!items_intake_job_fk(id,name)')
+# A job's photos in order: the first is the main one, the one the AI was told is photo 1.
+PHOTO_ORDER = {'photos.order': 'position.asc,created_at.asc'}
+MAX_STACK = 4      # photos of one item in one AI call; create_intake_jobs() holds the same cap
+MAX_EXTRA = 10     # photos added on a card ("Add photo"); confirm_intake_job() holds the same cap
 Status = Literal['queued', 'processing', 'needs_review', 'done', 'failed', 'discarded']
 OPEN = ('queued', 'processing', 'needs_review', 'failed')  # still needs something from the worker or the owner
 HAS_CARD = {'needs_review', 'done'}
@@ -42,12 +49,35 @@ COPY_AT_ONCE = 4
 
 
 class JobCreate(BaseModel):
+    """`photo_ids`: one job per photo. `stacks` (P1): one job per stack, each 1 to 4 photos of one item in the order
+    shot (the first is the main one); only single mode stacks. Send one or the other."""
     model_config = ConfigDict(extra='forbid')
-    photo_ids: list[UUID] = Field(min_length=1, max_length=50)
+    photo_ids: list[UUID] | None = Field(default=None, min_length=1, max_length=50)
+    stacks: list[list[UUID]] | None = Field(default=None, min_length=1, max_length=50)
     mode: Literal['single', 'group']
     occasion_id: UUID | None = None
     # A barcode the catalog did not know ("photograph the box" after a miss): kept with the one photo of one item.
     barcode: str | None = Field(default=None, max_length=40)
+
+    @model_validator(mode='after')
+    def _photos(self):
+        if (self.photo_ids is None) == (self.stacks is None):
+            raise ValueError('Send photo_ids or stacks')
+        if self.stacks is not None:
+            if any(not 1 <= len(s) <= MAX_STACK for s in self.stacks):
+                raise ValueError(f'A stack holds 1 to {MAX_STACK} photos of one item')
+            flat = [p for s in self.stacks for p in s]
+            if len(flat) > 50:
+                raise ValueError('Send between 1 and 50 photos')
+            if len(set(flat)) != len(flat):
+                raise ValueError('A photo is in more than one stack')
+            if self.mode != 'single' and any(len(s) > 1 for s in self.stacks):
+                raise ValueError('Only photos of one item can be stacked; a shelf photo goes on its own')
+        return self
+
+    @property
+    def items_count(self) -> int:
+        return len(self.stacks) if self.stacks is not None else len(self.photo_ids or [])
 
     @model_validator(mode='after')
     def _barcode(self):
@@ -56,26 +86,43 @@ class JobCreate(BaseModel):
                 self.barcode = gtin.parse(self.barcode).code
             except gtin.BadBarcode as e:
                 raise ValueError(str(e)) from None
-            if self.mode != 'single' or len(self.photo_ids) != 1:
+            if self.mode != 'single' or self.items_count != 1:
                 raise ValueError('A barcode goes with one photo of one item')
         return self
 
 
 class Confirm(BaseModel):
-    """What the owner saves: one item per card or per selected grid row, as edited. Same rules as a hand-made item."""
+    """What the owner saves: one item per card or per selected grid row, as edited. Same rules as a hand-made item.
+    A single card may also choose its main photo and add photos the AI did not read (uploaded with POST /api/photos)."""
     model_config = ConfigDict(extra='forbid')
     items: list[ItemCreate] = Field(min_length=1, max_length=100)
+    main_photo_id: UUID | None = None
+    extra_photo_ids: list[UUID] = Field(default_factory=list, max_length=MAX_EXTRA)
+
+    @model_validator(mode='after')
+    def _one_item(self):
+        if (self.main_photo_id or self.extra_photo_ids) and len(self.items) != 1:
+            raise ValueError('Added photos and a main photo go with one item')
+        if len(set(self.extra_photo_ids)) != len(self.extra_photo_ids):
+            raise ValueError('A photo is added twice')
+        return self
+
+
+def _job_photos(row: dict) -> list[dict]:
+    """The photos the AI read for this job, in order. A group photo's items each get a copy of the one photo (linked
+    to the job too); only the original is listed."""
+    photos = sorted(row.get('photos') or [], key=lambda p: (p.get('position') or 0, p.get('created_at') or ''))
+    return photos[:1] if row.get('mode') == 'group' else photos
 
 
 def _public(row: dict, urls: dict | None = None) -> dict:
     out = {k: v for k, v in row.items() if k not in ('photos', 'items')}
-    photos = row.get('photos') or []
+    photos = _job_photos(row)
     out['photo_ids'] = [p['id'] for p in photos]
-    first = next((p for p in photos if p.get('storage_path')), None)
-    out['photo'] = None
-    if first:
-        out['photo'] = {'id': first['id'], 'width': first.get('width'), 'height': first.get('height'),
-                        'url': (urls or {}).get(first['storage_path']), 'url_expires_in': SIGNED_URL_SECONDS}
+    out['photos'] = [{'id': p['id'], 'width': p.get('width'), 'height': p.get('height'),
+                      'url': (urls or {}).get(p['storage_path']) if p.get('storage_path') else None,
+                      'url_expires_in': SIGNED_URL_SECONDS} for p in photos]
+    out['photo'] = next((p for p, raw in zip(out['photos'], photos) if raw.get('storage_path')), None)  # the main one
     out['items'] = row.get('items') or []
     if out.get('status') not in HAS_CARD:
         out['card'] = None
@@ -83,8 +130,8 @@ def _public(row: dict, urls: dict | None = None) -> dict:
 
 
 async def _with_urls(rows: list[dict], storage: Storage) -> list[dict]:
-    """One signing call for the first photo of every job (a missing file just gets no URL)."""
-    paths = [p['storage_path'] for r in rows for p in (r.get('photos') or [])[:1] if p.get('storage_path')]
+    """One signing call for every photo of every job, in order (a missing file just gets no URL)."""
+    paths = [p['storage_path'] for r in rows for p in _job_photos(r) if p.get('storage_path')]
     urls = {}
     if paths:
         try:
@@ -95,7 +142,7 @@ async def _with_urls(rows: list[dict], storage: Storage) -> list[dict]:
 
 
 async def _job_row(db: Rest, job_id: UUID) -> dict:
-    rows = await db.select('intake_jobs', {'select': COLUMNS, 'id': f'eq.{job_id}'})
+    rows = await db.select('intake_jobs', {'select': COLUMNS, 'id': f'eq.{job_id}', **PHOTO_ORDER})
     if not rows:  # RLS hides other people's jobs, so theirs is a 404 too
         raise HTTPException(404, 'No such intake job')
     return rows[0]
@@ -113,15 +160,21 @@ async def _remove_files(storage: Storage, paths: list[str], why: str) -> None:
 @router.post('/intake/jobs', status_code=201)
 async def create_jobs(body: JobCreate, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
     """404 if a photo or the occasion is not yours (or does not exist), 409 if a photo is already on an item or in
-    intake, 429 over the daily limit. Nothing is created unless every photo is accepted."""
-    args = {'p_photo_ids': [str(p) for p in body.photo_ids], 'p_mode': body.mode}
+    intake, 429 over the daily limit (counted in photos: a stack of 3 is 3). Nothing is created unless every photo is
+    accepted. One job per photo, or per stack, in the order sent."""
+    args = {'p_mode': body.mode}
+    if body.stacks is not None:
+        args['p_photo_ids'] = None
+        args['p_stacks'] = [[str(p) for p in s] for s in body.stacks]
+    else:
+        args['p_photo_ids'] = [str(p) for p in body.photo_ids]
     if body.occasion_id:
         args['p_occasion_id'] = str(body.occasion_id)
     if body.barcode:
         args['p_barcode'] = body.barcode
     created = await db.rpc('create_intake_jobs', args)
     ids = [r['id'] for r in created]
-    rows = await db.select('intake_jobs', {'select': COLUMNS, 'id': f'in.({",".join(ids)})'})
+    rows = await db.select('intake_jobs', {'select': COLUMNS, 'id': f'in.({",".join(ids)})', **PHOTO_ORDER})
     order = {jid: n for n, jid in enumerate(ids)}
     return await _with_urls(sorted(rows, key=lambda r: order.get(r['id'], len(order))), storage)
 
@@ -130,10 +183,11 @@ async def create_jobs(body: JobCreate, db: Rest = Depends(db_for), storage: Stor
 async def list_jobs(status: Status | None = None, open: bool = False, limit: int = Query(50, ge=1, le=200),
                     db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
     """Newest first. `open=true`: only jobs still waiting on the worker or on you (queued, processing, needs review,
-    failed). `card` is filled in once the worker has a proposal; `photo.url` is signed for an hour."""
+    failed). `card` is filled in once the worker has a proposal. `photos` lists the job's photos in order, each URL
+    signed for an hour; `photo` is the first (main) one."""
     if status and open:
         raise HTTPException(422, 'Use status or open, not both')
-    params = {'select': COLUMNS, 'order': 'created_at.desc,id.desc', 'limit': str(limit)}
+    params = {'select': COLUMNS, 'order': 'created_at.desc,id.desc', 'limit': str(limit), **PHOTO_ORDER}
     if status:
         params['status'] = f'eq.{status}'
     elif open:
@@ -150,7 +204,9 @@ async def get_job(job_id: UUID, db: Rest = Depends(db_for), storage: Storage = D
 async def confirm_job(job_id: UUID, body: Confirm, user: AuthUser = Depends(current_user), db: Rest = Depends(db_for),
                       storage: Storage = Depends(storage_for)):
     """Saves the items and finishes the job. 409 (with the job and the items it already made) if it was confirmed
-    already or is not ready; 422 if an item's category, occasion, person or parent is not yours."""
+    already or is not ready; 422 if an item's category, occasion, person or parent is not yours. One item: every photo
+    of the job goes onto it (`main_photo_id` first, else the job's first), then `extra_photo_ids` in order; an added
+    photo that is not yours is a 404, one already on an item or in intake a 409."""
     job = await _job_row(db, job_id)
     if job['status'] == 'done':
         raise HTTPException(409, detail={'message': 'These items are already saved', 'job': _public(job)})
@@ -178,8 +234,13 @@ async def confirm_job(job_id: UUID, body: Confirm, user: AuthUser = Depends(curr
             raise HTTPException(502, detail={'message': 'Could not copy the photo for each item; nothing was saved, try again'})
 
     items = [i.model_dump(mode='json') for i in body.items]
+    args = {'p_job_id': str(job_id), 'p_items': items, 'p_copies': copies}
+    if body.main_photo_id:
+        args['p_main_photo'] = str(body.main_photo_id)
+    if body.extra_photo_ids:
+        args['p_extra_photos'] = [str(p) for p in body.extra_photo_ids]
     try:
-        created = await db.rpc('confirm_intake_job', {'p_job_id': str(job_id), 'p_items': items, 'p_copies': copies})
+        created = await db.rpc('confirm_intake_job', args)
     except DbError as e:
         await _remove_files(storage, [c['storage_path'] for c in copies], 'confirm did not commit')
         code = e.body.get('code') if isinstance(e.body, dict) else None

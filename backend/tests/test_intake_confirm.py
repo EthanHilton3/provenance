@@ -77,6 +77,38 @@ def test_confirm_single_sends_the_items_and_no_copies(client):
     assert out['job']['photo']['url'].endswith('token=t') and 'storage_path' not in json.dumps(out)
 
 
+EXTRA = '99999999-9999-4999-8999-999999999999'
+
+
+def test_confirm_sends_the_main_photo_and_the_added_ones(client):
+    fake = use(client, FakeSupabase([(200, [job_row()]), (200, [{'id': 'i1'}]), (200, [job_row('done')]), SIGNED]))
+    r = client.post(f'/api/intake/jobs/{JOB}/confirm', headers=AUTH,
+                    json={'items': [item()], 'main_photo_id': EXTRA, 'extra_photo_ids': [EXTRA]})
+    assert r.status_code == 200, r.text
+    sent = json.loads(calls_to(fake, '/rpc/confirm_intake_job')[0].content)
+    assert sent['p_main_photo'] == EXTRA and sent['p_extra_photos'] == [EXTRA] and sent['p_copies'] == []
+
+
+@pytest.mark.parametrize('body', [
+    {'items': [item('A'), item('B')], 'extra_photo_ids': [EXTRA]},     # added photos go with one item
+    {'items': [item('A'), item('B')], 'main_photo_id': EXTRA},
+    {'items': [item()], 'extra_photo_ids': [EXTRA, EXTRA]},
+    {'items': [item()], 'extra_photo_ids': [EXTRA] * 11},
+    {'items': [item()], 'extra_photo_ids': ['not-a-uuid']},
+])
+def test_confirm_checks_main_and_added_photos_first(client, body):
+    fake = use(client, FakeSupabase())
+    assert client.post(f'/api/intake/jobs/{JOB}/confirm', headers=AUTH, json=body).status_code == 422
+    assert fake.calls == []
+
+
+@pytest.mark.parametrize('code,status', [('PT404', 404), ('22023', 400)])
+def test_an_added_photo_refused_by_the_database_passes_through(client, code, status):
+    use(client, FakeSupabase([(200, [job_row()]), (status, {'code': code, 'message': 'Photo not found'})]))
+    r = client.post(f'/api/intake/jobs/{JOB}/confirm', headers=AUTH, json={'items': [item()], 'extra_photo_ids': [EXTRA]})
+    assert r.status_code == status
+
+
 def test_confirm_group_copies_the_photo_once_per_extra_item(client):
     fake = use(client, FakeSupabase([(200, [job_row(mode='group')]), (200, {}), (200, {}),
                                      (200, [{'id': 'i1'}, {'id': 'i2'}, {'id': 'i3'}]), (200, [job_row('done')]), SIGNED]))
@@ -263,3 +295,14 @@ def test_fake_model_group_and_failure():
     assert len(scene.items) == 7 and scene.visible_but_unidentifiable == 2
     with pytest.raises(AIError):
         asyncio.run(FakeAIClient().parse(MODES['single'], '', image_content((0, 0, 0)), CATEGORIES.card))
+
+
+def test_fake_model_answers_a_stack_by_its_first_photo():
+    def png(colour):
+        buf = io.BytesIO()
+        Image.new('RGB', (40, 30), colour).save(buf, 'JPEG')
+        return buf.getvalue()
+    from app.ai import propose
+    red_first = asyncio.run(propose(FakeAIClient(), 'single', [png((200, 30, 30)), png((30, 30, 200))], CATEGORIES))[0]
+    blue_first = asyncio.run(propose(FakeAIClient(), 'single', [png((30, 30, 200)), png((200, 30, 30))], CATEGORIES))[0]
+    assert 'Zelda' in red_first['name'] and 'mug' in blue_first['name']

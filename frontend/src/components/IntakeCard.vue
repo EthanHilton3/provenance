@@ -5,10 +5,41 @@
   Unsaved edits are kept on this device until you save or discard (lib/intakeDrafts.js).
   S12: films, shows and books show their catalog match (CatalogMatch) and can add the release to the shared catalog;
   if a near-identical release is already there, saving asks whether to use it (DuplicatePrompt) instead.
+  P1: a photo strip with every photo of the job (a stack of up to 4 the AI read together), the main one first and
+  changeable ("Make main"), and "Add photo" for photos the AI does not read. All of them go onto the item on save.
+  Plain controls on today's look, after VISUAL_DIRECTION §7 "The item page" (58 px thumbnails, the shown one ringed in
+  accent, a dashed add slot, Make main); U5 restyles them.
 -->
 <template>
   <div class="review">
-    <IntakePhoto class="photo" :url="job.photo?.url || ''" />
+    <div class="photo stack">
+      <IntakePhoto :key="shown?.id || 'none'" :url="shown?.url || ''" />
+      <p v-if="photos.length > 1" class="muted small shown-tag">
+        {{ shownIndex === 0 ? 'Main photo' : shown?.added ? 'Added photo' : 'Photo' }} · {{ shownIndex + 1 }} of {{ photos.length }}
+      </p>
+      <ul class="strip" aria-label="Photos of this item">
+        <li v-for="(p, i) in photos" :key="p.id">
+          <button type="button" class="thumb" :class="{ on: p.id === shown?.id }" :aria-pressed="p.id === shown?.id"
+            :aria-label="`${i === 0 ? 'Main photo' : `Photo ${i + 1}`}${p.added ? ', added' : ''}`" @click="shownId = p.id">
+            <img v-if="p.url" :src="p.url" alt="" />
+            <span v-else class="blank" aria-hidden="true">IMG</span>
+            <span v-if="i === 0 && photos.length > 1" class="main-tag" aria-hidden="true">Main</span>
+          </button>
+        </li>
+        <li>
+          <label class="thumb add" :class="{ busy: adding }">
+            <span aria-hidden="true">+</span><span class="add-text">{{ adding ? 'Adding…' : 'Add photo' }}</span>
+            <input class="sr-only" type="file" accept="image/*" :disabled="busy || adding || !!already" @change="addPhoto" />
+          </label>
+        </li>
+      </ul>
+      <div v-if="shown && shownIndex > 0 && !already" class="row strip-acts">
+        <button type="button" class="btn btn-soft btn-sm" :disabled="busy" @click="mainId = shown.id">Make main</button>
+        <button v-if="shown.added" type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="removeAdded(shown)">Remove</button>
+      </div>
+      <p v-if="added.length" class="muted small">Added photos are saved with the item. The AI doesn't read them.</p>
+      <p v-if="photoError" class="field-error" role="alert">{{ photoError }}</p>
+    </div>
 
     <div class="stack">
       <p v-if="job.status === 'failed'" class="notice notice-warn">
@@ -55,7 +86,7 @@
 
     <ConfirmSheet :open="asking" title="Discard this card?" confirm-label="Discard" :busy="busy" :error="discardError"
       @cancel="asking = false; discardError = ''" @confirm="discard">
-      The photo is deleted and nothing is saved.
+      {{ photos.length > 1 ? 'The photos are' : 'The photo is' }} deleted and nothing is saved.
     </ConfirmSheet>
   </div>
 </template>
@@ -74,6 +105,7 @@ import { catalogKind, catalogQuery, needsChoice, releaseBody, resolveRelease, sh
 import { categories, categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, cardToDraft, clearFlags, confirmItem, followUps, itemErrors } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
+import { cardPhotos, photoChoice } from '../lib/stacks'
 
 const props = defineProps({ job: { type: Object, required: true } })
 const emit = defineEmits(['finished'])
@@ -90,6 +122,10 @@ onMounted(async () => {
   const kept = loadDraft(props.job.id)
   const catId = kept?.draft?.category_id || card.value?.category_id
   fields.value = catId ? await categoryFields(catId).catch(() => []) : []
+  if (kept?.photos) {   // photos added on this card earlier (their previews are gone after a reload)
+    added.value = (kept.photos.added || []).map((p) => ({ id: p.id, url: null }))
+    mainId.value = kept.photos.mainId || null
+  }
   if (kept?.kind === 'single') {
     ({ draft: draft.value, flags: flags.value, question: question.value } = kept)
   } else {
@@ -103,8 +139,62 @@ onMounted(async () => {
   ready.value = true
 })
 
-watch([draft, flags], () => {
-  if (ready.value) saveDraft(props.job.id, { kind: 'single', draft: draft.value, flags: flags.value, question: question.value })
+// --- the card's photos (P1) ---
+
+const added = ref([])        // {id, url}: uploaded on this card, not read by the AI
+const mainId = ref(null)     // null: the job's first photo
+const shownId = ref(null)
+const adding = ref(false)
+const photoError = ref('')
+const photos = computed(() => cardPhotos(props.job.photos, added.value, mainId.value))
+const shown = computed(() => photos.value.find((p) => p.id === shownId.value) || photos.value[0] || null)
+const shownIndex = computed(() => photos.value.indexOf(shown.value))
+
+async function addPhoto(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  adding.value = true
+  photoError.value = ''
+  try {
+    const photo = await api.uploadIntakePhoto(file)
+    // Chrome and Firefox can't show HEIC; the thumbnail falls back to a blank. The server converts it anyway.
+    const url = /^image\/(jpeg|png|webp|gif)$/.test(file.type) ? URL.createObjectURL(file) : null
+    added.value = [...added.value, { id: photo.id, url }]
+    shownId.value = photo.id
+  } catch (err) {
+    photoError.value = `Could not add the photo. ${err.message}`
+  } finally {
+    adding.value = false
+  }
+}
+
+async function removeAdded(p) {
+  photoError.value = ''
+  try {
+    await api.deletePhoto(p.id)
+  } catch (err) {
+    if (err.status !== 404) {
+      photoError.value = `Could not remove the photo. ${err.message}`
+      return
+    }
+  }
+  added.value = added.value.filter((x) => x.id !== p.id)
+  if (mainId.value === p.id) mainId.value = null
+  shownId.value = null
+}
+
+/** Photos added here and never saved are deleted with the card (best effort; the job's own go with discard). */
+async function dropAdded() {
+  await Promise.all(added.value.map((p) => api.deletePhoto(p.id).catch(() => null)))
+  added.value = []
+}
+
+watch([draft, flags, added, mainId], () => {
+  if (ready.value) {
+    saveDraft(props.job.id, { kind: 'single', draft: draft.value, flags: flags.value, question: question.value,
+      photos: { mainId: mainId.value, added: added.value.map((p) => ({ id: p.id })) } })
+  }
 }, { deep: true })
 
 const sureness = computed(() => ({
@@ -183,7 +273,7 @@ async function saveItem(releaseId) {
   errors.value = {}
   try {
     const item = confirmItem(await cleanDraft({ ...draft.value, release_id: releaseId }))
-    const { items } = await api.confirmIntakeJob(props.job.id, [item])
+    const { items } = await api.confirmIntakeJob(props.job.id, [item], photoChoice(props.job.photos, added.value, mainId.value))
     forgetDraft(props.job.id)
     emit('finished', { saved: items.length, items })
   } catch (e) {
@@ -206,6 +296,7 @@ async function discard() {
   discardError.value = ''
   try {
     await api.discardIntakeJob(props.job.id)
+    await dropAdded()
     forgetDraft(props.job.id)
     asking.value = false
     emit('finished', { saved: 0 })
@@ -222,6 +313,24 @@ async function discard() {
 fieldset { border: 1px solid var(--line); margin: 0; min-width: 0; }
 .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .saved-link { display: block; margin-top: 4px; font-weight: 600; }
+.photo { gap: 8px; align-content: start; }
+.shown-tag { margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.strip { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.thumb {
+  position: relative; display: grid; place-items: center; width: 58px; height: 58px; padding: 0; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--muted); cursor: pointer;
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.thumb:focus-visible, .thumb:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.blank { font-size: 11px; color: var(--faint); }
+.main-tag {
+  position: absolute; left: 3px; bottom: 3px; padding: 0 5px; border-radius: 999px; background: rgb(0 0 0 / 0.55);
+  color: #fff; font-size: 10px; font-weight: 600; line-height: 16px;
+}
+.thumb.add { width: auto; min-width: 58px; padding: 0 10px; grid-auto-flow: column; gap: 4px; border-style: dashed; font-size: 0.85rem; }
+.thumb.add.busy { cursor: progress; opacity: 0.7; }
+.strip-acts { flex-wrap: wrap; }
 /* Side by side when there is room: the photo stays in view while you scroll the form. */
 @media (min-width: 900px) {
   .review { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }

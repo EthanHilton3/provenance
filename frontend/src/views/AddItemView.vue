@@ -17,7 +17,7 @@
         <h2>Photos</h2>
         <span class="muted small">optional</span>
       </div>
-      <PhotoPicker :disabled="uploads.busy()" @files="uploads.add" />
+      <PhotoPicker :disabled="uploads.busy()" @files="(files) => uploads.add(files)" />
       <UploadList :list="uploads.state.list" @remove="uploads.remove" />
     </section>
 
