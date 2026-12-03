@@ -155,4 +155,4 @@ The reviewer's re-check confirmed all seven fixed (each test fails with its fix 
 - A draft-manifest helper from the recorded cards, once the photos exist. A `--wipe` for a throwaway account only if one
   is wanted. People through S14's API.
 
-**Model:** Sonnet (unattended batch run). **Hours:** pending: about 0.25 h of agent time measured (02:10 to 02:30, 2026-12-03); Ethan's review time to be added. **OpenAI spend:** $0.
+**Model:** Sonnet (unattended batch run). **Hours:** 0.75 (agent time, 02:10 to 02:45 on 2026-12-03, rounded up); Ethan's review time of the batch run is added to this row. **OpenAI spend:** $0.
