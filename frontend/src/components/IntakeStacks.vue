@@ -2,7 +2,7 @@
   The Add screen's photos before upload, one tile per item (P1). A photo is its own item; tap photos to select them,
   then "Same item" (in the parent) stacks them. A stack shows as one tile with a count badge; tap it to unstack.
   Plain controls on today's look (U2 restyles them): tiles 4:5, radius 16; the badge is a photo tag (white on
-  rgba(0,0,0,.55)), as in VISUAL_DIRECTION §2.
+  black at 55%), as in VISUAL_DIRECTION §2.
 -->
 <template>
   <ul v-if="list.length" class="tiles">
@@ -54,21 +54,21 @@ function statusOf(g) {
 .tile { position: relative; display: grid; gap: 4px; min-width: 0; }
 .face {
   position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; padding: 0; overflow: hidden; cursor: pointer;
-  border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); color: inherit;
+  border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-radius: 16px; background: rgb(var(--chip)); color: inherit;
 }
 .face:disabled { cursor: default; }
-.face:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.face:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 .face img { width: 100%; height: 100%; object-fit: cover; }
-.blank { display: grid; place-items: center; height: 100%; font-size: 11px; color: var(--faint); }
-.picked .face { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.err .face { border-color: var(--danger); }
+.blank { display: grid; place-items: center; height: 100%; font-size: 11px; color: rgb(var(--faint)); }
+.picked .face { border-color: rgb(var(--accent)); box-shadow: 0 0 0 2px rgb(var(--accent)); }
+.err .face { border-color: rgb(var(--warn)); }
 .badge, .check {
-  position: absolute; padding: 2px 8px; border-radius: 999px; background: rgb(0 0 0 / 0.55); color: #fff;
+  position: absolute; padding: 2px 8px; border-radius: 999px; background: rgb(var(--pv-photo-scrim) / 0.55); color: rgb(var(--pv-photo-ink));
   font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 .badge { left: 6px; bottom: 6px; }
-.check { right: 6px; top: 6px; background: var(--accent); color: var(--on-accent); }
-.status { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.status.bad { color: var(--danger); white-space: normal; }
-.remove { position: absolute; top: 2px; left: 2px; min-height: 32px; padding: 0 8px; background: rgb(0 0 0 / 0.55); color: #fff; }
+.check { right: 6px; top: 6px; background: rgb(var(--accent)); color: rgb(var(--on-accent)); }
+.status { color: rgb(var(--muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status.bad { color: rgb(var(--warn-text)); white-space: normal; }
+.remove { position: absolute; top: 2px; left: 2px; min-height: 32px; padding: 0 8px; background: rgb(var(--pv-photo-scrim) / 0.55); color: rgb(var(--pv-photo-ink)); }
 </style>

@@ -136,15 +136,15 @@ defineExpose({ start, stop })
 
 <style scoped>
 .scanner { display: grid; gap: 10px; }
-.viewport { position: relative; overflow: hidden; border-radius: 12px; background: #000; aspect-ratio: 4 / 3; }
+.viewport { position: relative; overflow: hidden; border-radius: 12px; background: rgb(var(--pv-photo-scrim)); aspect-ratio: 4 / 3; }
 video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .aim {
   position: absolute; left: 10%; right: 10%; top: 32%; bottom: 32%;
-  border: 2px solid rgba(255, 255, 255, 0.9); border-radius: 10px;
-  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35);
+  border: 2px solid rgb(var(--pv-photo-ink) / 0.9); border-radius: 10px;
+  box-shadow: 0 0 0 100vmax rgb(var(--pv-photo-scrim) / 0.35);
 }
 .hint {
   position: absolute; left: 0; right: 0; bottom: 10px; margin: 0; text-align: center;
-  color: #fff; font-size: 0.9rem; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  color: rgb(var(--pv-photo-ink)); font-size: 0.9rem; text-shadow: 0 1px 3px rgb(var(--pv-photo-scrim) / 0.8);
 }
 </style>

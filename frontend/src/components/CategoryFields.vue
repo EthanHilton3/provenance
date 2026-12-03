@@ -24,9 +24,9 @@
         <label v-if="f.type === 'boolean'" class="check" :class="{ flagged: flags['attributes.' + f.key] }">
           <input type="checkbox" :checked="modelValue[f.key] === true" @change="set(f.key, $event.target.checked)" />
           <span>{{ f.label }}</span>
-          <span v-if="errors['attributes.' + f.key]" class="field-error" role="alert">{{ errors['attributes.' + f.key] }}</span>
+          <span v-if="errors['attributes.' + f.key]" class="form-row-error" role="alert">{{ errors['attributes.' + f.key] }}</span>
         </label>
-        <label v-else class="field" :class="{ flagged: flags['attributes.' + f.key] }">
+        <label v-else class="form-row" :class="{ flagged: flags['attributes.' + f.key] }">
           <span>{{ f.label }}</span>
           <select v-if="f.type === 'choice'" class="input" :value="modelValue[f.key] ?? ''" @change="set(f.key, $event.target.value)">
             <option value="">—</option>
@@ -36,7 +36,7 @@
             :value="modelValue[f.key] ?? ''" @input="setNumber(f.key, $event.target.value)" />
           <input v-else class="input" type="text" :value="modelValue[f.key] ?? ''" @input="set(f.key, $event.target.value)" />
           <span v-if="flags['attributes.' + f.key]" class="flag-note">{{ flags['attributes.' + f.key] }}</span>
-          <span v-if="errors['attributes.' + f.key]" class="field-error" role="alert">{{ errors['attributes.' + f.key] }}</span>
+          <span v-if="errors['attributes.' + f.key]" class="form-row-error" role="alert">{{ errors['attributes.' + f.key] }}</span>
         </label>
       </template>
       <div v-if="extras.length" class="extras">
@@ -46,13 +46,13 @@
             <input type="checkbox" :checked="v" @change="set(k, $event.target.checked)" />
             <span>{{ labelOf(k) }}</span>
           </label>
-          <label v-else class="field" :class="{ flagged: flags['attributes.' + k] }">
+          <label v-else class="form-row" :class="{ flagged: flags['attributes.' + k] }">
             <span>{{ labelOf(k) }}</span>
             <input v-if="typeof v === 'number'" class="input" type="number" inputmode="decimal" step="any" :value="v"
               @input="setNumber(k, $event.target.value)" />
             <input v-else class="input" type="text" :value="v" @input="set(k, $event.target.value)" />
             <span v-if="flags['attributes.' + k]" class="flag-note">{{ flags['attributes.' + k] }}</span>
-            <span v-if="errors['attributes.' + k]" class="field-error" role="alert">{{ errors['attributes.' + k] }}</span>
+            <span v-if="errors['attributes.' + k]" class="form-row-error" role="alert">{{ errors['attributes.' + k] }}</span>
           </label>
         </template>
       </div>
@@ -143,11 +143,11 @@ const readRows = computed(() => {
 <style scoped>
 .cf { display: grid; gap: 16px; }
 .cf:empty { display: none; }
-.extras { display: grid; gap: 12px; padding-top: 4px; border-top: 1px dashed var(--line); }
+.extras { display: grid; gap: 12px; padding-top: 4px; border-top: 1px dashed rgb(var(--line) / var(--pv-hairline-a)); }
 .extras .label { padding-top: 12px; }
 .rows { margin: 0; display: grid; }
-.r { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.r { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
 .r:first-child { border-top: 0; }
-dt { color: var(--muted); }
+dt { color: rgb(var(--muted)); }
 dd { margin: 0; overflow-wrap: anywhere; }
 </style>

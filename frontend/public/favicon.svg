@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2f6b57"/><path d="M11 24V8h6.5a5 5 0 0 1 0 10H11" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The bell jar with a gem, small version (no glint), on the rail colour. VISUAL_DIRECTION section 3.
+       Colours are the Ledger values (03-design-system.md 5.3); the dark set follows the device. -->
+  <style>
+    .bg { fill: #EEEBE4 } .knob { stroke: #2F6B57 } .glass { fill: #E3DFD6; stroke: rgb(29 33 31 / .3) }
+    .lit { fill: #2F6B57 } .gem { fill: #FFFFFF } .base { fill: #1F4A3B }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0F1210 } .knob { stroke: #7CC4A4 } .glass { fill: #29302A; stroke: none }
+      .lit { fill: #7CC4A4 } .gem { fill: #06201A } .base { fill: #3E8F6E }
+    }
+  </style>
+  <rect class="bg" width="64" height="64" rx="14"/>
+  <g transform="translate(6.4 6.4) scale(.8)">
+    <circle class="knob" cx="32" cy="7" r="4" fill="none" stroke-width="3"/>
+    <path class="glass" d="M13 52 V31 a19 19 0 0 1 38 0 V52 Z" stroke-width="1"/>
+    <path class="lit" d="M18 50 V31.5 a14 14 0 0 1 28 0 V50 Z"/>
+    <path class="gem" d="M25 37 H39 L42 41 L32 48.5 L22 41 Z" opacity=".85"/>
+    <rect class="base" x="9" y="52" width="46" height="7" rx="3.5"/>
+  </g>
+</svg>

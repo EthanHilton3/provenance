@@ -45,6 +45,11 @@ Current state only. Session records are in [progress/](progress/), linked from [
   release, all its films in order (`release_works`); the item page, the barcode lookup, "use it?" and the D1 manifest
   (`works: [...]`) handle several. Migration `20261203220000_release_sets.sql` (local only). Prompt unchanged (v4), $0.
   Checked against TMDB-shaped fixtures; the live TMDB check is Ethan's. **Next: D1's import.**
+- **T1 built** (Tailwind and the base of the Ledger look, in batch run C; [record](progress/t1-tailwind.md)). Tailwind 3.4
+  with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
+  CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in
+  both schemes, no hex, palette class or `dark:`); `.field` is now `.form-row`; the bell jar is in the top bar and is the
+  favicon. Looks as before apart from fonts, palette and logo. No migration. **Next: T2** (Continuity's buttons, cards, fields).
 - **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
   Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
   item. Ethan picked D, with item frame 3b.
@@ -62,7 +67,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 |---|---|
 | Dec 2–3 | ~~W3 (S13 fix list into parts)~~ done, ~~D1 coverage list~~ done (Ethan starts photographing) |
 | Dec 3 | ~~V1: concept mockups~~, ~~V2, V3: the look locked~~ done ([VISUAL_DIRECTION](docs/VISUAL_DIRECTION.md)) |
-| Dec 4 | T1, T2 (Tailwind, the Ledger colours, fonts, buttons, cards, fields) |
+| Dec 4 | ~~T1~~ built (Tailwind, the Ledger colours, fonts, the check, the bell jar); T2 (buttons, cards, fields, `/kit`) |
 | Dec 4–5 | ~~F1, F2, F6, F3~~ built: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
 | Dec 4–5 | ~~**P1: several photos of one item**~~ built (batch run B), then ~~**F5: multi-film sets**~~ built (batch run B), both **before D1's import** ([P1 plan](docs/MULTI_PHOTO_PLAN.md), [F5](docs/S13_FIXES_PLAN.md)) |
 | Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import (tooling built; needs Ethan's photos and manifest) |
@@ -79,6 +84,10 @@ S14 and S15 grew in V3 (2.5 to 4 and 4.5 plan hours); Ethan keeps all of both be
 catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
+
+- T1: the app in light and dark against the old look (fonts, palette and the bell jar should be the only changes), the
+  jar's glass edge on paper, the top bar at 320 px, and no box that lost its tint
+  ([record](progress/t1-tailwind.md#for-ethan-to-check)).
 
 - F5: live TMDB for the three S13 sets (the Lord of the Rings trilogy, the two Pokémon 4-film sets: their collection
   offered first, nothing chosen), then a set saved with a film unticked ([record](progress/f5-film-sets.md#for-ethan-to-check)).

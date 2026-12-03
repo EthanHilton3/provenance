@@ -27,7 +27,7 @@
       <BarcodeScanner :disabled="phase === 'looking'" @code="lookup" />
 
       <form class="typed" @submit.prevent="lookup(typed)">
-        <label class="field">
+        <label class="form-row">
           <span>Or type the number under the barcode</span>
           <input v-model="typed" class="input" inputmode="numeric" autocomplete="off" enterkeyhint="search"
             maxlength="20" placeholder="e.g. 883929704736" :disabled="phase === 'looking'" aria-describedby="code-error" />
@@ -232,10 +232,10 @@ function reset({ keepSaved = false } = {}) {
 
 <style scoped>
 .back { margin-left: -12px; }
-fieldset { border: 1px solid var(--line); margin: 0; min-width: 0; }
+fieldset { border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); margin: 0; min-width: 0; }
 .typed { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .photo { position: relative; }
-.photo:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.photo:focus-within { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .release { display: grid; gap: 4px; }
 .release .title { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }

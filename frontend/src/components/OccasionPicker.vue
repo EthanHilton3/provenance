@@ -3,7 +3,7 @@
   none). The list is loaded once per session and shared by every picker on the page.
 -->
 <template>
-  <div class="field">
+  <div class="form-row">
     <label :for="`${uid}-sel`" class="label">{{ label }}</label>
     <select v-if="!adding" :id="`${uid}-sel`" class="input" :value="modelValue || ''" :disabled="disabled" @change="pick($event.target.value)">
       <option value="">{{ noneLabel }}</option>
@@ -11,15 +11,15 @@
       <option value="__new">+ New occasion…</option>
     </select>
     <div v-else class="new card-pad">
-      <label class="field">
+      <label class="form-row">
         <span>Name</span>
         <input ref="nameInput" v-model="name" class="input" maxlength="120" placeholder="e.g. Christmas 2025, Yard sale" @keydown.enter.prevent="add" />
       </label>
-      <label class="field">
+      <label class="form-row">
         <span>Date <span class="muted">optional</span></span>
         <input v-model="date" class="input" type="date" />
       </label>
-      <p v-if="error" class="field-error" role="alert">{{ error }}</p>
+      <p v-if="error" class="form-row-error" role="alert">{{ error }}</p>
       <div class="actions">
         <button type="button" class="btn btn-soft" :disabled="busy" @click="cancel">Cancel</button>
         <button type="button" class="btn btn-primary" :disabled="busy || !name.trim()" @click="add">{{ busy ? 'Adding…' : 'Add occasion' }}</button>
@@ -93,6 +93,6 @@ async function add() {
 </script>
 
 <style scoped>
-.new { display: grid; gap: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.new { display: grid; gap: 12px; border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-radius: 12px; background: rgb(var(--chip)); }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>

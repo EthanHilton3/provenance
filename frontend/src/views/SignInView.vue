@@ -16,11 +16,11 @@
       </p>
       <p v-else-if="route.query.expired" class="notice notice-info">Your session ended. Sign in again to carry on.</p>
 
-      <label class="field">
+      <label class="form-row">
         <span>Email</span>
         <input v-model.trim="email" class="input" type="email" autocomplete="email" inputmode="email" required />
       </label>
-      <label class="field">
+      <label class="form-row">
         <span>Password</span>
         <input v-model="password" class="input" type="password" :autocomplete="mode === 'up' ? 'new-password' : 'current-password'"
           :minlength="mode === 'up' ? 8 : undefined" required />
@@ -86,10 +86,10 @@ async function submit() {
 .signin { display: grid; gap: 24px; padding-top: 12vh; max-width: 420px; margin: 0 auto; }
 .intro { display: grid; gap: 6px; }
 .intro h1 { font-size: 2.1rem; }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); border-radius: 12px; padding: 4px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; background: rgb(var(--chip)); border-radius: 12px; padding: 4px; }
 .tabs button {
-  min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted);
-  font: 600 15px var(--font-ui); cursor: pointer;
+  min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: rgb(var(--muted));
+  font: 600 15px var(--pv-font-ui); cursor: pointer;
 }
-.tabs button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.tabs button.on { background: rgb(var(--card)); color: rgb(var(--text)); box-shadow: var(--pv-shadow-lit); }
 </style>

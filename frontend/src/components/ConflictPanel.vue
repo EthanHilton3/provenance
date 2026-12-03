@@ -52,13 +52,13 @@ const show = (key, v) => display(key, v, { categoryName: categoryPath })
 </script>
 
 <style scoped>
-.conflict { display: grid; gap: 12px; padding: 16px; border-radius: var(--radius); }
+.conflict { display: grid; gap: 12px; padding: 16px; border-radius: 16px; }
 .changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.changes li { display: grid; gap: 2px; padding: 8px 10px; background: var(--surface); border-radius: 8px; }
+.changes li { display: grid; gap: 2px; padding: 8px 10px; background: rgb(var(--card)); border-radius: 8px; }
 .what { font-weight: 600; font-size: 0.9rem; }
-.clash { font-style: normal; font-weight: 500; color: var(--danger); }
+.clash { font-style: normal; font-weight: 500; color: rgb(var(--warn-text)); }
 .vals { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; overflow-wrap: anywhere; }
-.vals s { color: var(--muted); }
+.vals s { color: rgb(var(--muted)); }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media (max-width: 380px) { .actions { grid-template-columns: 1fr; } }
 </style>

@@ -1,71 +1,47 @@
-/* Colors are roles, not palette names (the approach from Continuity's themes.css): components say var(--surface)
-   or var(--muted) and the theme fills them in. Light and dark follow the system setting. */
+/* The CSS entry (docs/sister-app/03-design-system.md section 4.4).
+   Colours are roles in theme/schemes.css, held as R G B (Tailwind reads them as rgb(var(--role) / <alpha-value>)); light
+   and dark follow the system. Only non-colour tokens live here. */
 :root {
-  --bg: #f5f3ee;
-  --surface: #fffdf9;
-  --surface-2: #edeae3;
-  --field: #ffffff;
-  --text: #1d211f;
-  --muted: #5d645f;
-  --faint: #8a908b;
-  --line: rgb(29 33 31 / 0.12);
-  --accent: #2f6b57;
-  --accent-hi: #275a49;
-  --accent-soft: rgb(47 107 87 / 0.1);
-  --on-accent: #ffffff;
-  --danger: #a93a28;
-  --danger-soft: rgb(169 58 40 / 0.09);
-  --warn-soft: #fbf1dc;
-  --warn-line: #e3c98d;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 16px rgb(0 0 0 / 0.05);
-
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-title: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --radius: 14px;
-  --tap: 44px;
-  color-scheme: light dark;
+  --pv-font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --pv-font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --pv-head-h: calc(52px + env(safe-area-inset-top, 0px));
+  --pv-nav-h: 0px;   /* calc(3.5rem + env(safe-area-inset-bottom, 0px)) once tabs exist */
+  --pv-rail-w: 0px;  /* 248px from 1024 once the rail exists */
+  --tap: 44px;       /* legacy; kept until the last scoped style using it is gone */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #131614;
-    --surface: #1b1f1c;
-    --surface-2: #252a26;
-    --field: #202521;
-    --text: #e8eae5;
-    --muted: #a3aaa4;
-    --faint: #7b827c;
-    --line: rgb(255 255 255 / 0.1);
-    --accent: #7dbea3;
-    --accent-hi: #96cdb6;
-    --accent-soft: rgb(125 190 163 / 0.14);
-    --on-accent: #0f1a15;
-    --danger: #ef8b75;
-    --danger-soft: rgb(239 139 117 / 0.12);
-    --warn-soft: #2c2516;
-    --warn-line: #6b5523;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-  }
+@tailwind base;
+@tailwind components;   /* Continuity's @layer components block arrives with T2 (.btn*, .lit*, .field, .eyebrow, .page-*) */
+
+@layer base {
+  /* Preflight's placeholder colour came from the removed palette (a raw grey); use the role. */
+  ::placeholder { color: rgb(var(--faint)); }
 }
+
+/* ---- Legacy Provenance rules, unlayered and deliberately here: ----
+   after base, so legacy h1/body/button rules beat preflight;
+   before utilities, so a utility on the same element always wins.
+   Each session moves rules out of here; the last one (T4) deletes what is left. */
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 16px/1.45 var(--font-ui);
+  background: rgb(var(--ground));
+  color: rgb(var(--text));
+  font: 16px/1.45 var(--pv-font-ui);
   -webkit-font-smoothing: antialiased;
 }
 img { display: block; max-width: 100%; }
 h1, h2, h3 { margin: 0; font-weight: 600; }
-h1 { font-family: var(--font-title); font-size: 1.6rem; line-height: 1.2; letter-spacing: -0.01em; }
+h1 { font-family: var(--pv-font-display); font-size: 1.6rem; line-height: 1.2; letter-spacing: -0.01em; }
 h2 { font-size: 1rem; }
 p { margin: 0; }
-a { color: var(--accent); }
+/* Preflight makes links inherit colour and drop the underline; today's links keep both. */
+a { color: rgb(var(--accent)); text-decoration: underline; }
 
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid rgb(var(--accent));
   outline-offset: 2px;
 }
 
@@ -75,12 +51,13 @@ a { color: var(--accent); }
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(env(safe-area-inset-top) + 6px) max(16px, calc(50vw - 304px)) 6px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  background: rgb(var(--ground) / 0.88);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid rgb(var(--line) / var(--pv-hairline-a));
 }
-.brand { display: inline-flex; align-items: center; min-height: var(--tap); font-family: var(--font-title); font-size: 1.15rem; font-weight: 600; color: var(--text); text-decoration: none; }
-.nav { display: flex; align-items: center; gap: 4px; }
+.brand { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); font-family: var(--pv-font-display); font-size: 19px; letter-spacing: -0.01em; font-weight: 600; color: rgb(var(--text)); text-decoration: none; }
+.nav { display: flex; align-items: center; gap: 0; }
+.nav .btn { white-space: nowrap; }
 .page {
   max-width: 640px; margin: 0 auto;
   padding: 16px 16px calc(env(safe-area-inset-bottom) + 96px);
@@ -90,7 +67,7 @@ a { color: var(--accent); }
 .stack { display: grid; gap: 16px; }
 .row { display: flex; align-items: center; gap: 8px; }
 .spacer { flex: 1; }
-.muted { color: var(--muted); }
+.muted { color: rgb(var(--muted)); }
 .small { font-size: 0.875rem; }
 
 /* Buttons: every one is at least 44 px tall. */
@@ -98,39 +75,39 @@ a { color: var(--accent); }
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: var(--tap); min-width: var(--tap); padding: 0 18px;
   border: 1px solid transparent; border-radius: 12px;
-  font: 600 15px/1 var(--font-ui); text-decoration: none; cursor: pointer;
+  font: 600 15px/1 var(--pv-font-ui); text-decoration: none; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.12s, transform 0.08s;
 }
 .btn:active { transform: scale(0.98); }
 .btn:disabled { opacity: 0.45; pointer-events: none; }
-.btn-primary { background: var(--accent); color: var(--on-accent); }
-.btn-primary:hover { background: var(--accent-hi); }
-.btn-soft { background: var(--surface-2); color: var(--text); }
-.btn-soft:hover { background: color-mix(in srgb, var(--surface-2) 80%, var(--text) 8%); }
-.btn-quiet { background: transparent; color: var(--muted); }
-.btn-quiet:hover { color: var(--text); background: var(--surface-2); }
-.btn-danger { background: var(--danger); color: var(--surface); }
-.btn-danger-quiet { background: transparent; color: var(--danger); }
-.btn-danger-quiet:hover { background: var(--danger-soft); }
+.btn-primary { background: rgb(var(--accent)); color: rgb(var(--on-accent)); }
+.btn-primary:hover { background: rgb(var(--accent-hi)); }
+.btn-soft { background: rgb(var(--chip)); color: rgb(var(--text)); }
+.btn-soft:hover { background: rgb(var(--raised)); }
+.btn-quiet { background: transparent; color: rgb(var(--muted)); }
+.btn-quiet:hover { color: rgb(var(--text)); background: rgb(var(--raised)); }
+.btn-danger { background: rgb(var(--warn)); color: rgb(var(--on-warn)); }
+.btn-danger-quiet { background: transparent; color: rgb(var(--warn-text)); }
+.btn-danger-quiet:hover { background: rgb(var(--warn) / 0.1); }
 .btn-sm { padding: 0 12px; font-size: 14px; }
 .btn-block { width: 100%; }
 
 /* Surfaces */
 .card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  background: rgb(var(--card)); border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-radius: 16px;
+  box-shadow: var(--pv-shadow-lit);
 }
 .card-pad { padding: 16px; }
 
-/* Forms */
-.field { display: grid; gap: 6px; }
-.field > span, .label { font-size: 0.875rem; font-weight: 600; color: var(--muted); }
+/* Forms. The label wrapper was ".field"; that name now belongs to Continuity's input class (T2). */
+.form-row { display: grid; gap: 6px; }
+.form-row > span, .label { font-size: 0.875rem; font-weight: 600; color: rgb(var(--muted)); }
 .input, select.input, textarea.input {
   width: 100%; min-height: var(--tap); padding: 10px 12px;
-  background: var(--field); color: var(--text);
-  border: 1px solid var(--line); border-radius: 10px;
-  font: 16px/1.3 var(--font-ui); /* 16px stops iOS zooming into the field */
+  background: rgb(var(--field)); color: rgb(var(--text));
+  border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-radius: 10px;
+  font: 16px/1.3 var(--pv-font-ui); /* 16px stops iOS zooming into the field */
 }
 /* One height for every single-line field. iOS draws date and select inputs natively and ignores padding,
    so they get a fixed height and no native styling (the picker still opens on tap). */
@@ -138,52 +115,54 @@ input.input, select.input { height: var(--tap); min-width: 0; }
 input.input[type='date'] { -webkit-appearance: none; appearance: none; display: block; text-align: left; }
 input.input[type='date']::-webkit-date-and-time-value { text-align: left; }
 textarea.input { min-height: 88px; resize: vertical; }
-.input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.input:focus { outline: 2px solid rgb(var(--accent)); outline-offset: -1px; border-color: transparent; }
 .check {
   display: flex; align-items: center; gap: 12px; min-height: var(--tap); cursor: pointer;
 }
-.check input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
+.check input { width: 22px; height: 22px; accent-color: rgb(var(--accent)); margin: 0; }
 
 /* Messages */
 .notice { padding: 12px 14px; border-radius: 10px; font-size: 0.95rem; }
-.field-error { color: var(--danger); font-size: 0.875rem; font-weight: 500; }
-.notice-error { background: var(--danger-soft); color: var(--danger); }
-.notice-warn { background: var(--warn-soft); border: 1px solid var(--warn-line); }
-.notice-info { background: var(--accent-soft); }
+.field-error { color: rgb(var(--warn-text)); font-size: 0.875rem; font-weight: 500; }
+.notice-error { background: rgb(var(--warn) / 0.1); color: rgb(var(--warn-text)); }
+.notice-warn { background: rgb(var(--flag)); border: 1px solid rgb(var(--flag-line)); }
+.notice-info { background: rgb(var(--accent) / 0.12); }
 
 /* Floating add button, above the iPhone home indicator. */
 .fab {
   position: fixed; right: max(16px, calc(50vw - 304px)); bottom: calc(env(safe-area-inset-bottom) + 20px);
-  min-height: 52px; padding: 0 22px; border-radius: 999px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+  min-height: 52px; padding: 0 22px; border-radius: 999px; box-shadow: 0 6px 20px rgb(var(--pv-photo-scrim) / 0.18);
 }
 
 /* AI intake (S10): a value the AI proposed but may have wrong. The note says why; editing the value clears it. */
-.flagged .input, .input.flagged { border: 1px dashed var(--warn-line); background: color-mix(in srgb, var(--field) 70%, var(--warn-soft)); }
+.flagged .input, .input.flagged { border: 1px dashed rgb(var(--flag-line)); background: rgb(var(--flag)); }
 .flag-note {
   display: inline-flex; align-items: baseline; gap: 6px; width: fit-content; padding: 2px 8px; border-radius: 6px;
-  font-size: 0.8rem; font-weight: 500; color: var(--text); background: var(--warn-soft); border: 1px solid var(--warn-line);
+  font-size: 0.8rem; font-weight: 500; color: rgb(var(--text)); background: rgb(var(--flag)); border: 1px solid rgb(var(--flag-line));
 }
 .flag-note::before { content: '?'; font-weight: 700; }
 
 /* A segmented choice: radio buttons drawn as one control, each at least 44 px tall. */
-.seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--field); }
-.seg.flagged { border: 1px dashed var(--warn-line); }
+.seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: fit-content; max-width: 100%; border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-radius: 10px; overflow: hidden; background: rgb(var(--field)); }
+.seg.flagged { border: 1px dashed rgb(var(--flag-line)); }
 .seg label { position: relative; display: grid; place-items: center; min-height: var(--tap); padding: 0 12px; cursor: pointer; font-size: 0.95rem; white-space: nowrap; }
-.seg label + label { border-left: 1px solid var(--line); }
+.seg label + label { border-left: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
-.seg label:has(input:checked) { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.seg label:has(input:checked) { background: rgb(var(--accent) / 0.12); color: rgb(var(--accent)); font-weight: 600; }
+.seg label:has(input:focus-visible) { outline: 2px solid rgb(var(--accent)); outline-offset: -2px; }
 
 /* One-tap answers. */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
-  min-height: var(--tap); padding: 0 16px; border-radius: 999px; border: 1px solid var(--line);
-  background: var(--surface); color: var(--text); font: 500 15px var(--font-ui); cursor: pointer;
+  min-height: var(--tap); padding: 0 16px; border-radius: 999px; border: 1px solid rgb(var(--line) / var(--pv-hairline-a));
+  background: rgb(var(--card)); color: rgb(var(--text)); font: 500 15px var(--pv-font-ui); cursor: pointer;
 }
-.chip:hover { background: var(--surface-2); }
+.chip:hover { background: rgb(var(--raised)); }
 .chip:active { transform: scale(0.98); }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@tailwind utilities;
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }

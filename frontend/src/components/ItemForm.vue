@@ -1,12 +1,12 @@
 <!-- The fields you fill in by hand, shared by Add and Edit. The category's own fields come from CategoryFields. -->
 <template>
   <div class="stack">
-    <label class="field" :class="{ flagged: flags.name }">
+    <label class="form-row" :class="{ flagged: flags.name }">
       <span>Name</span>
       <input class="input" :value="draft.name" required maxlength="300" placeholder="e.g. Spirited Away, 4K steelbook"
         @input="patch({ name: $event.target.value })" />
       <span v-if="flags.name" class="flag-note">{{ flags.name }}</span>
-      <span v-if="errors.name" class="field-error" role="alert">{{ errors.name }}</span>
+      <span v-if="errors.name" class="form-row-error" role="alert">{{ errors.name }}</span>
     </label>
 
     <CategoryPicker :model-value="draft.category_id" @update:model-value="patch({ category_id: $event })" />
@@ -18,28 +18,28 @@
     <details class="more" :open="moreOpen" @toggle="moreOpen = $event.target.open">
       <summary>More details <span class="muted small">franchise, brand, signed by</span></summary>
       <div class="stack more-body">
-        <label class="field" :class="{ flagged: flags.franchise }">
+        <label class="form-row" :class="{ flagged: flags.franchise }">
           <span>Franchise / series</span>
           <input class="input" :value="draft.franchise || ''" maxlength="300" placeholder="e.g. Zelda, Star Wars"
             @input="patch({ franchise: $event.target.value })" />
-          <span v-if="errors.franchise" class="field-error" role="alert">{{ errors.franchise }}</span>
+          <span v-if="errors.franchise" class="form-row-error" role="alert">{{ errors.franchise }}</span>
         </label>
-        <label class="field" :class="{ flagged: flags.brand }">
+        <label class="form-row" :class="{ flagged: flags.brand }">
           <span>Brand / maker</span>
           <input class="input" :value="draft.brand || ''" maxlength="300" placeholder="e.g. Nintendo, LEGO, Pyrex"
             @input="patch({ brand: $event.target.value })" />
-          <span v-if="errors.brand" class="field-error" role="alert">{{ errors.brand }}</span>
+          <span v-if="errors.brand" class="form-row-error" role="alert">{{ errors.brand }}</span>
         </label>
-        <label class="field">
+        <label class="form-row">
           <span>Signed by</span>
           <input class="input" :value="draft.signed_by || ''" maxlength="300" placeholder="Who signed it, if anyone"
             @input="patch({ signed_by: $event.target.value })" />
-          <span v-if="errors.signed_by" class="field-error" role="alert">{{ errors.signed_by }}</span>
+          <span v-if="errors.signed_by" class="form-row-error" role="alert">{{ errors.signed_by }}</span>
         </label>
       </div>
     </details>
 
-    <label class="field">
+    <label class="form-row">
       <span>Condition</span>
       <select class="input" :value="draft.condition_grade || ''" @change="patch({ condition_grade: $event.target.value })">
         <option value="">Not set</option>
@@ -48,7 +48,7 @@
     </label>
 
     <!-- Three answers, because "not recorded" is real: the AI often can't tell, and a guess must not become a fact. -->
-    <div class="field" role="radiogroup" :aria-labelledby="`${uid}-sealed`">
+    <div class="form-row" role="radiogroup" :aria-labelledby="`${uid}-sealed`">
       <span :id="`${uid}-sealed`" class="label">Sealed?</span>
       <div class="seg" :class="{ flagged: flags.sealed }">
         <label v-for="[v, label] in SEALED" :key="label">
@@ -60,22 +60,22 @@
     </div>
 
     <div class="two">
-      <label class="field">
+      <label class="form-row">
         <span>Acquired</span>
         <input class="input" type="date" :value="draft.acquired_on || ''" @input="patch({ acquired_on: $event.target.value })" />
       </label>
-      <label class="field">
+      <label class="form-row">
         <span>Where from</span>
         <input class="input" :value="draft.source || ''" maxlength="300" placeholder="Gift, eBay, Target…"
           @input="patch({ source: $event.target.value })" />
-        <span v-if="errors.source" class="field-error" role="alert">{{ errors.source }}</span>
+        <span v-if="errors.source" class="form-row-error" role="alert">{{ errors.source }}</span>
       </label>
     </div>
 
-    <label class="field">
+    <label class="form-row">
       <span>Notes</span>
       <textarea class="input" :value="draft.notes || ''" maxlength="5000" @input="patch({ notes: $event.target.value })" />
-      <span v-if="errors.notes" class="field-error" role="alert">{{ errors.notes }}</span>
+      <span v-if="errors.notes" class="form-row-error" role="alert">{{ errors.notes }}</span>
     </label>
   </div>
 </template>
@@ -102,11 +102,11 @@ const moreOpen = ref(MORE_DETAILS.some((k) => String(props.draft[k] ?? '').trim(
 </script>
 
 <style scoped>
-.more { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 4px 0; }
+.more { border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-bottom: 1px solid rgb(var(--line) / var(--pv-hairline-a)); padding: 4px 0; }
 .more summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; list-style: none; }
 .more summary::-webkit-details-marker { display: none; }
 .more summary::before {
-  content: '›'; display: inline-block; width: 12px; color: var(--muted); font-size: 1.3rem; line-height: 1; transition: transform 0.15s;
+  content: '›'; display: inline-block; width: 12px; color: rgb(var(--muted)); font-size: 1.3rem; line-height: 1; transition: transform 0.15s;
 }
 .more[open] summary::before { transform: rotate(90deg); }
 .more-body { padding: 4px 0 16px; }

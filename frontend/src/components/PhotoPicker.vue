@@ -31,5 +31,5 @@ function pick(e, source) {
 <style scoped>
 .picker { flex-wrap: wrap; }
 .picker .btn { flex: 1 1 140px; position: relative; }
-.picker .btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.picker .btn:focus-within { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 </style>

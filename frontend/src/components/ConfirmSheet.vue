@@ -32,7 +32,7 @@ watch(() => props.open, async (o) => { if (o) { await nextTick(); sheet.value?.f
 </script>
 
 <style scoped>
-.scrim { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / 0.35); }
+.scrim { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: var(--pv-scrim); }
 .sheet {
   width: 100%; max-width: 520px; display: grid; gap: 12px; outline: none;
   padding: 20px 16px calc(env(safe-area-inset-bottom) + 16px);
