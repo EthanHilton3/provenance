@@ -238,5 +238,9 @@ About a minute, on top of the S12 setup (local Supabase, fake model and catalogs
 
 - **The model is asked for a combo only when the case shows both** (prompt v3, not yet measured: F3). "4K UHD / Blu-ray"
   or "4K or Blu-ray" from the model still asks.
-- **No option for three formats in one case;** a listing that names three offers 4K UHD + Blu-ray.
+- **No option for three formats in one case;** three named on a card or in a listing give 4K UHD + Blu-ray.
+- **Releases shared before F6 from combo text are "4K UHD" or "Blu-ray",** so saving the same disc now as a combo makes
+  a twin release. D2 should look before the cloud import.
+- **A player's store listing** ("… Blu-ray Disc DVD Player") is read as Blu-ray + DVD and a film; it is only a hint.
+- **After the cloud push, restart a running worker:** it loads the categories at startup.
 - **Not covered:** a browser walk at phone width, a real barcode listing, the real model, the cloud (migration not pushed).

@@ -15,9 +15,11 @@ Commit: see the branch (one code commit). PR: none yet.
   rewritten), and then checks that the built-in tree is exactly the file. It never touches items. `--check` compares
   the newest one with the tree file; without a flag the script rewrites the newest one only while git does not track it.
 - **The page reads a combo** (`optionFor`, `spelled` in `frontend/src/lib/intake.js`): "4K Ultra HD + Blu-ray",
-  "Blu-ray & DVD" and "Blu-ray and DVD" are the combo; "or" and "/" still ask, as do three formats or a joined word
-  that is not a format ("Blu-ray + DVD + Digital"). "4K UHD Blu-ray" written as one name is still 4K UHD, though its
-  words are the combo's. A field without combo options asks, as before.
+  "Blu-ray & DVD", "Blu-ray and DVD" and "Blu-ray + DVD + Digital" are the combo (joined words that hold no format,
+  and a bracket that names none, are left out); three formats give the first combo that fits, as on the server. "or"
+  and "/" still ask, as do one format joined to a non-format ("Blu-ray + Digital") and pairs that are no combo.
+  "4K UHD Blu-ray" written as one name is still 4K UHD, though its words are the combo's. A "+" counts only against a
+  combo option, so "PS4+" is still PS4. A field without combo options asks, as before.
 - **The one-tap Format question keeps working** with 7 formats: `MAX_CHOICES` is 7 (no other pick-list has 7).
 - **Store listings** (`combo_in`, `hints` in `backend/app/upc.py`): two formats named apart in the title
   ("4K Ultra HD + Blu-ray + Digital", "Blu-ray/DVD Combo Pack") offer the combo. Only the title counts, so a store
@@ -35,10 +37,12 @@ Commit: see the branch (one code commit). PR: none yet.
 - **The Nov 25 redesign generator is gone from the script.** Its migration is history, kept and tested as before
   (`tests/db/test_category_redesign.py` replays the file); git has the old generator.
 - **Option order:** 4K UHD, 4K UHD + Blu-ray, Blu-ray, Blu-ray + DVD, DVD, HD DVD, Other.
-- **Three formats in one listing** ("4K UHD + Blu-ray + DVD") offer 4K UHD + Blu-ray: there is no option for three,
-  and the listing's format is a hint the owner checks. On the page the same words ask instead.
-- **"Blu-ray + DVD + Digital" from the model asks** (F1's rule: a join with something that is not an option asks). The
-  same words in a store listing or a shared format give the combo.
+- **Three formats** ("4K UHD + Blu-ray + DVD") give 4K UHD + Blu-ray, on the page, in a listing and in a shared format
+  alike: there is no option for three, and the owner sees the format before saving. (Changed after the review; it
+  asked on the page at first.)
+- **"Blu-ray + DVD + Digital" from the model is the combo** (changed after the review; it asked at first): "+ Digital"
+  is the usual cover wording. F1's rule still holds when only one format is joined to other words ("Blu-ray + Digital"
+  asks).
 - **"/" asks on the page but is a combo in a listing or a shared format:** the model writes "/" when it can't tell
   which; a listing or a saved format states what is in the case.
 - **`MAX_CHOICES` went from 6 to 7** rather than a special case for Format.
@@ -64,12 +68,30 @@ Commit: see the branch (one code commit). PR: none yet.
   same combo spelled "4K Ultra HD + Blu-ray" was offered as the first release; Blu-ray + DVD made its own. Local data
   was reset afterwards.
 - Paid runs: none.
+- After the review (second commit): frontend 102 passed (1 new, 2 widened); backend 381 passed and 14 skipped;
+  `npm run build` passes. DB tests not re-run (no SQL changed).
+
+### Review (separate reviewer): no important findings; 2 fixed, 3 noted
+
+1. `optionFor` asked for "4K UHD + Blu-ray + Digital", "Blu-ray (2 discs) + DVD" and three formats while the server
+   gave the combo. Fixed: non-format words in a join and empty brackets are left out; three follow the server. Tested.
+2. `spelled` stopped matching a value with a stray "+" ("PS4+"), which `barcode.js` uses directly. Fixed: the "+" is
+   compared only against a combo option. Tested.
+3. Noted: releases shared before F6 from combo text hold "4K UHD" or "Blu-ray"; a new combo save makes a twin (below).
+4. Noted: the listing hint reads "Sony BDP-S3700 Blu-ray Disc DVD Player" as Blu-ray + DVD and a film. Hints only.
+5. Noted: a running worker loads the categories at startup, so it needs a restart after the cloud push.
 
 ### Not checked, and not done
 
 - A browser walk (the chips row with 7 formats at phone width), the barcode flow with a combo listing (unit tests only),
   the real model with prompt v3 (F3 measures it), a real phone, light mode.
 - The cloud: the new migration is not pushed. It needs a dry run and Ethan's yes, in a Cloud/ops step or with D2.
+  After the push, restart any running worker: it loads the categories (and so the prompt's format list) at startup.
+- **Releases shared before F6** from combo text were saved as "4K UHD" or "Blu-ray" (the old `norm_format`), so the
+  same disc saved now as a combo makes a twin release. D2: before the cloud import, look for shared releases whose
+  format came from combo text (a read-only query on `releases.format` and title), and decide by hand.
+- A player's listing ("Sony BDP-S3700 Blu-ray Disc DVD Player") is read as Blu-ray + DVD and a film. It is only a
+  hint on the barcode card, which the owner checks.
 - No three-format option ("4K UHD + Blu-ray + DVD"); such a set is saved as 4K UHD + Blu-ray or Other.
 
 ### For Ethan to check
@@ -78,5 +100,10 @@ Commit: see the branch (one code commit). PR: none yet.
    and they fit at phone width.
 2. Before the cloud push: `npx supabase db push --remote --dry-run` lists only `20261203081434_category_tree.sql`.
 3. CLAUDE.md E: change "Regenerate with ..." to `--new` (see "Where it differs from the plan").
+
+### Next steps
+
+- **Cloud push** (Cloud/ops or D2): dry run, Ethan's yes, push, then restart any running worker.
+- **D2:** before the import, a read-only look at cloud releases saved from combo text before F6 (twins, above).
 
 **Model:** Opus. **Hours:** pending (batch run; the orchestrator measures them). **OpenAI spend:** $0.

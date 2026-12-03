@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
   KIND_CATEGORY, answer, cardToDraft, categoryIdForKind, clearFlags, confirmItem, fitValue, followUps, foundToDraft,
-  hasPending, itemErrors, jobsKey, keyFrom, nextDelay, noteFor, optionFor, readyRows, statusText,
+  hasPending, itemErrors, jobsKey, keyFrom, nextDelay, noteFor, optionFor, readyRows, spelled, statusText,
 } from './intake.js'
 import { releaseBody } from './catalog.js'
 
@@ -413,13 +413,26 @@ test('formats joined by + & or and are the combo; or and / still ask', () => {
     ['4K Ultra HD + Blu-ray', '4K UHD + Blu-ray'], ['Blu-ray + 4K UHD', '4K UHD + Blu-ray'],
     ['Blu-ray & DVD', 'Blu-ray + DVD'], ['Blu-ray and DVD', 'Blu-ray + DVD'], ['DVD + Blu-ray', 'Blu-ray + DVD'],
     ['4K UHD + Blu-ray (2 discs); steelbook', '4K UHD + Blu-ray'],
+    // F6 review: words that are no format are left out of the join, a bracket that names none is dropped, and
+    // three formats give the first combo that fits, as the server's norm_format() and the listing hints do.
+    ['4K UHD + Blu-ray + Digital', '4K UHD + Blu-ray'], ['Blu-ray + DVD + Digital', 'Blu-ray + DVD'],
+    ['Blu-ray (2 discs) + DVD', 'Blu-ray + DVD'], ['4K UHD + Blu-ray + DVD', '4K UHD + Blu-ray'],
   ]) assert.equal(discs(v), combo, v)
-  // A guess between two, a third thing joined on, three formats, or two that are no combo: the owner is asked.
-  for (const v of ['4K UHD / Blu-ray', '4K UHD or Blu-ray', 'Blu-ray/DVD', 'Blu-ray or DVD', 'Blu-ray + DVD + Digital',
-    '4K UHD + Blu-ray + DVD', '4K UHD + DVD', 'HD DVD + DVD']) assert.equal(discs(v), null, v)
+  // A guess between two, one format with a word that is none, or two that are no combo: the owner is asked.
+  for (const v of ['4K UHD / Blu-ray', '4K UHD or Blu-ray', 'Blu-ray/DVD', 'Blu-ray or DVD', 'Blu-ray / DVD + Digital',
+    'Blu-ray + Digital', '4K UHD + DVD', 'HD DVD + DVD', '4K UHD + DVD + Digital']) assert.equal(discs(v), null, v)
+  assert.equal(discs('Blu-ray (not 4K)'), 'Blu-ray') // a bracket that names an option is still read
   // One name is one format: "4K UHD Blu-ray" is the 4K disc, not the combo, though its words are the same.
   assert.equal(discs('4K UHD Blu-ray'), '4K UHD')
   assert.equal(discs('4K Ultra HD Blu-ray'), '4K UHD')
+})
+
+test('a stray "+" counts only against a combo option (F6 review)', () => {
+  assert.equal(spelled(PLATFORMS, 'PS4+'), 'PS4')
+  assert.equal(spelled(['4K UHD', 'Blu-ray', 'Other'], 'Blu-ray +'), 'Blu-ray')
+  assert.equal(spelled(REAL_DISC_FORMATS, '4K UHD+Blu-ray'), '4K UHD + Blu-ray')
+  assert.equal(spelled(REAL_DISC_FORMATS, '4K UHD Blu-ray'), null) // one name is not the combo
+  assert.equal(fitValue({ key: 'platform', type: 'choice', options: PLATFORMS }, 'PS4+'), 'PS4')
 })
 
 test('a field without combo options still asks for joined formats', () => {

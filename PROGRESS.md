@@ -8,7 +8,8 @@ Current state only. Session records are in [progress/](progress/), linked from [
   [#7](https://github.com/EthanHilton3/provenance/pull/7) to [#9](https://github.com/EthanHilton3/provenance/pull/9)).
 - **Cloud database:** 8 migrations applied, through `20261126100000_catalog_works.sql`
   (`npx supabase migration list --remote`, 2026-12-02). F6's `20261203081434_category_tree.sql` is not pushed yet: a
-  Cloud/ops step or D2, after a dry run and Ethan's yes. The app is not deployed (S16).
+  Cloud/ops step or D2, after a dry run and Ethan's yes, then a worker restart; D2 also looks for releases shared
+  before F6 from combo text, which a combo save now twins. The app is not deployed (S16).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt is v2, not yet measured (F3).

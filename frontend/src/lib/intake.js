@@ -94,17 +94,24 @@ const isCombo = (o) => o.includes('+')
 // norm() keeping the "+", so "4K UHD Blu-ray" (one name: the 4K disc) is not the combo "4K UHD + Blu-ray".
 const normJoined = (s) => String(s ?? '').split('+').map(norm).join(' + ')
 
-/** The option the value is, in its spelling, or null. */
+/** The option the value is, in its spelling, or null. A "+" counts only against a combo option ("PS4+" is PS4). */
 export function spelled(options = [], value) {
-  const text = normJoined(value)
-  return (norm(value) && options.find((o) => normJoined(o) === text)) || null
+  const text = norm(value)
+  return (text && options.find((o) => (isCombo(o) ? normJoined(o) === normJoined(value) : norm(o) === text))) || null
 }
 
-/** The combo option made of exactly these options, or null. */
+/**
+ * The first combo option, in the field's order, whose parts are all held: {4K UHD, Blu-ray} is "4K UHD + Blu-ray",
+ * and three formats give the first that fits, as the server's combo_of() does (there is no option for three).
+ */
 function comboOf(options, held) {
-  return options.find((o) => isCombo(o) && o.split('+').length === held.length
-    && held.every((h) => o.split('+').some((part) => norm(part) === norm(h)))) || null
+  return options.find((o) => isCombo(o)
+    && o.split('+').every((part) => held.some((h) => norm(h) === norm(part)))) || null
 }
+
+// A bracket that holds none of the options says nothing about which: "Blu-ray (2 discs) + DVD" is "Blu-ray + DVD".
+const dropEmptyBrackets = (options, value) =>
+  value.replace(/\(([^()]*)\)/g, (whole, inner) => (heldBy(options, inner).length ? whole : ' '))
 
 /** The options whose words appear in `part`. A match inside a longer one doesn't count. Combos are found by joins. */
 function heldBy(options, part) {
@@ -128,21 +135,25 @@ function heldBy(options, part) {
 /**
  * The option a value means: the one it is, else the only one it holds as whole words ("Nintendo GameCube game disc"
  * is GameCube; "Switch 2" is not also "Switch"). null when it holds none or several, or joins one to something else
- * ("4K UHD / Blu-ray", "PlayStation 4/5"): nothing is chosen for the owner. Options joined by "+", "&" or "and" are
- * the combo option of exactly those ("4K Ultra HD + Blu-ray" is "4K UHD + Blu-ray"), when the field has one and every
- * joined part is one of its options; "or" and "/" are a guess between them, so they still ask. A part that says "no"
+ * ("4K UHD / Blu-ray", "PlayStation 4/5"): nothing is chosen for the owner. Two or more options joined by "+", "&"
+ * or "and" are the combo option they make ("4K Ultra HD + Blu-ray + Digital" is "4K UHD + Blu-ray"; three formats give
+ * the first combo that fits, as on the server), when the field has one; joined words that hold no option are left
+ * out. "or" and "/" are a guess between them, so they still ask. A part that says "no"
  * or "not" is left out ("Steelbook; disc format not visible"). "Other" must be the whole value.
  */
 export function optionFor(options = [], value) {
   const equal = spelled(options, value)
   if (equal !== null) return equal
   const found = new Set()
-  for (const clause of String(value ?? '').replace(/\bx\s*\/\s*s\b/gi, 'x s').split(CLAUSE)) {
+  const text = dropEmptyBrackets(options, String(value ?? '').replace(/\bx\s*\/\s*s\b/gi, 'x s'))
+  for (const clause of text.split(CLAUSE)) {
     if (!norm(clause) || NOT.test(clause)) continue
     const parts = clause.split(JOINED).filter((p) => norm(p)).map((p) => heldBy(options, p))
     const held = [...new Set(parts.flat())]
     if (held.length && parts.length > 1 && !parts.every((p) => p.length === 1 && p[0] === held[0])) {
-      const combo = !GUESS.test(clause) && parts.every((p) => p.length === 1) && comboOf(options, held)
+      // Joined words that hold no option ("+ Digital") are left out, when at least two options make a combo.
+      const combo = !GUESS.test(clause) && held.length >= 2 && parts.every((p) => p.length <= 1)
+        && comboOf(options, held)
       if (!combo) return null
       found.add(combo)
       continue
