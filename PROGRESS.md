@@ -13,6 +13,9 @@ Current state only. Session records are in [progress/](progress/), linked from [
   [record](progress/f1-picklists.md)). Intake prompt is v2, not yet measured (F3).
 - **F2 merged** (S13 fix 2: new shared works take a cleaned title, and the format rewrite;
   [record](progress/f2-work-titles.md)). No migration. Next: F6 (two disc formats), then F3.
+- **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
+  Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
+  item. Ethan picked D, with item frame 3b, and a logo shortlist: the bell jar with a gem or with a sparkle (Dec 3). Then V2.
 
 ## Next, in order (to the Dec 10 deadline)
 
@@ -22,7 +25,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Day | Work |
 |---|---|
 | Dec 2–3 | ~~W3 (S13 fix list into parts)~~ done, ~~D1 coverage list~~ done (Ethan starts photographing) |
-| Dec 3 | V1: concept mockups artifact; Ethan comments |
+| Dec 3 | ~~V1: concept mockups artifact~~ built; Ethan comments |
 | Dec 4 | V2, V3: lock the direction and themes; T1, T2 (Tailwind, colours, fonts, buttons, cards, fields) |
 | Dec 4–5 | ~~F1, F2~~ built, then F6 (two disc formats), F3: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
 | Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import |
@@ -39,6 +42,7 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- V1: themes, home tab and edit as a sheet or a page are still open on the canvas's "What to decide" note; settle them in V2.
 - D1: photograph from the [coverage list](docs/sister-app/05-coverage-list.md), section 1 first
   ([record](progress/d1-coverage-list.md)).
 - Phone camera button and HEIC from the phone, not retested ([S8 log row](PROJECT_LOG.md),
@@ -86,9 +90,9 @@ Known rough edges:
 
 ## Still for Ethan to decide
 
-- Themes (lean: both): by looking at V1, blocks T1.
+- Themes (lean: both): by looking at V1, blocks T1. (Direction decided: D Showcase, frame 3b.)
 - Home tab (revisit after V1). Edit as a sheet or a page (after the mockups), blocks U3.
-- Wordmark and favicon (default yes), blocks U1.
+- Wordmark and favicon (default yes), blocks U1. Logo: the bell jar with a gem or a sparkle, final pick in V2.
 
 Decided 2026-12-02 ([list](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-02-after-f1)): tabs Add · Items ·
 Collections (final after V1), no invented demo details, stop on "Saved" after a review card, cleaned work titles.
@@ -97,6 +101,8 @@ Collections (final after V1), no invented demo details, stop on "Saved" after a 
 
 - Mascot, more themes, 30-day trash ([plan](docs/sister-app/00-SYNTHESIS.md#decisions-still-open)); date, unit and
   required field types (DESIGN.md "Backlog, before S16").
+- Catalog cover art as an optional extra picture on an item (TMDB posters, Open Library covers), never replacing the
+  owner's own photo; check each source's terms first (from V1).
 - TMDB needs a separate agreement before commercial use ([DEMO S12](docs/DEMO.md#known-rough-edges-2)).
 
 ## Decisions still in force
