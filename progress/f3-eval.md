@@ -100,4 +100,4 @@ No paid call and no network in the review.
 - Finding every film of a set with F5 (fix 3). F4's question for a format the model reads wrongly with confidence.
 - Make `review.py` take `--tag` if corrected F3 scores are wanted.
 
-**Model:** Sonnet 5.5. **Hours:** pending (the batch run's orchestrator measures them). **OpenAI spend:** $0.15.
+**Model:** Sonnet 5.5. **Hours:** 0.75 (agent time, 01:35 to 02:10 on 2026-12-03, rounded up). **OpenAI spend:** $0.15.
