@@ -106,4 +106,4 @@ Commit: see the branch (one code commit). PR: none yet.
 - **Cloud push** (Cloud/ops or D2): dry run, Ethan's yes, push, then restart any running worker.
 - **D2:** before the import, a read-only look at cloud releases saved from combo text before F6 (twins, above).
 
-**Model:** Opus. **Hours:** pending (batch run; the orchestrator measures them). **OpenAI spend:** $0.
+**Model:** Opus. **Hours:** 0.5 (agent time, 01:08 to 01:35 on 2026-12-03, rounded up). **OpenAI spend:** $0.
