@@ -29,6 +29,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 import Icon from './Icon.vue'
+import { menuOpensUp } from '../../lib/sheet'
 
 const props = defineProps({
   /** { id, label, icon?, danger? }: a danger item (Delete) sits last, under a line, in the warm colour. */
@@ -58,11 +59,16 @@ function onDocPointer(e) {
 }
 
 async function show(at = 'none') {
-  // Room below the button, above the tab bar: the menu is about 4 rows tall.
+  // Room below the button, above the tab bar: the menu is about 4 rows tall. The bar's height is a CSS value (it may be a calc with
+  // the safe-area inset), so it is measured on a probe, never parsed.
   const box = trigger.value?.getBoundingClientRect()
-  const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pv-nav-h')) || 0
-  const room = box ? window.innerHeight - box.bottom - (Number.isFinite(nav) ? nav : 0) : 999
-  up.value = room < props.items.length * 48 + 24 && (box?.top ?? 0) > room
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;height:var(--pv-nav-h, 0px)'
+  document.body.appendChild(probe)
+  const nav = probe.offsetHeight
+  probe.remove()
+  const roomBelow = box ? window.innerHeight - box.bottom - nav : 999
+  up.value = menuOpensUp(roomBelow, box?.top ?? 0, props.items.length)
   open.value = true
   document.addEventListener('pointerdown', onDocPointer, true)
   await nextTick()

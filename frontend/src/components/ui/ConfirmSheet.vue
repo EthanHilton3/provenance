@@ -6,7 +6,7 @@
        in `error`, shown in the body (not announced a second time: the sheet is already an alert dialog). Escape, a tap
        outside and a swipe are a cancel. -->
   <Sheet :model-value="modelValue" :title="title" :description="message" role="alertdialog" header="plain" :show-close="false"
-         :dismissible="!busy" @update:model-value="onUpdate">
+         :dismissible="!busy" :return-focus="returnFocus" @update:model-value="onUpdate">
     <slot />
     <Message v-if="error" tone="stop" live="none">{{ error }}</Message>
     <label v-if="dontAsk !== undefined" class="flex min-h-11 items-center gap-2.5 text-[15px] text-text">
@@ -36,6 +36,8 @@ const props = defineProps({
   cancelLabel: { type: String, default: 'Cancel' },
   danger: Boolean,
   busy: Boolean,
+  /** Where focus goes after, when what opened it is going away (see Sheet). */
+  returnFocus: { type: Function, default: undefined },
   /** What went wrong, shown in the body as a stop message. */
   error: { type: String, default: '' },
   /** Pass a boolean (v-model:dont-ask) to offer "Don't ask again"; leave it out for no checkbox. */

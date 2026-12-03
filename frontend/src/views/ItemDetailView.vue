@@ -53,7 +53,7 @@
         <Message v-if="photoError" tone="stop" live="none">{{ photoError }}</Message>
         <ul v-if="photos.length" class="photos">
           <li v-for="p in photos" :key="p.id">
-            <button class="ph" :aria-label="`Open photo ${photos.indexOf(p) + 1}`" @click="viewing = p">
+            <button class="ph" :data-photo-id="p.id" :aria-label="`Open photo ${photos.indexOf(p) + 1}`" @click="viewing = p">
               <img v-if="p.url" :src="p.url" alt="" loading="lazy" />
               <span v-else class="missing small">Missing</span>
             </button>
@@ -93,6 +93,7 @@
       danger :message="`The item and its ${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} will be gone for good.`" />
 
     <ConfirmSheet :model-value="!!photoToDelete" title="Delete this photo?" confirm-label="Delete" :busy="deleting" :error="deleteError"
+      :return-focus="photoFocusTarget"
       @cancel="photoToDelete = null; deleteError = ''" @confirm="removePhoto"
       danger message="It can't be brought back." />
 
@@ -101,7 +102,7 @@
         @keydown.esc="viewing = null">
         <img :src="viewing.url" alt="" />
         <div class="viewer-bar">
-          <button class="btn btn-soft" @click="photoToDelete = viewing; viewing = null">Delete photo</button>
+          <button class="btn btn-soft" @click="photoToDelete = viewing; photoOpenerId = viewing.id; viewing = null">Delete photo</button>
           <button ref="closeBtn" class="btn btn-primary" @click="viewing = null">Close</button>
         </div>
       </div>
@@ -290,6 +291,9 @@ const closeBtn = ref(null)
 watch(viewing, async (v) => { if (v) { await nextTick(); closeBtn.value?.focus() } })
 
 const photoToDelete = ref(null)
+// The photo viewer's Delete button is gone by the time its confirm closes, so focus goes back to the photo's thumbnail (or the first one).
+let photoOpenerId = null
+const photoFocusTarget = () => document.querySelector(`[data-photo-id="${photoOpenerId}"]`) || document.querySelector('.photos .ph')
 const askDelete = ref(false)
 
 // The More menu on the back row (VISUAL_DIRECTION section 7, the item page): Edit, and Delete last under a line.

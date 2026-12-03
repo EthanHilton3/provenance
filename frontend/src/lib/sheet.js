@@ -25,3 +25,19 @@ export const FOCUSABLE = [
   'a[href]', 'button:not([disabled])', 'input:not([disabled]):not([type="hidden"])', 'select:not([disabled])',
   'textarea:not([disabled])', '[tabindex]:not([tabindex="-1"])', 'summary',
 ].join(',')
+
+/**
+ * Whether focus should go back to `el` (what opened a sheet) now that the sheet has closed. Not when it has left the page, and not
+ * when it sits inside another sheet that is itself closing in the same moment (a confirm and the sheet under it, closed together:
+ * putting focus there would drop it to the page when that sheet goes). A closing sheet's root carries the Transition's
+ * sheet-leave-active class, added while the page redraws, so this is asked after the redraw.
+ */
+export function canRestoreFocus(el) {
+  if (!el || !el.isConnected) return false
+  return !el.closest?.('.sheet-leave-active')
+}
+
+/** Whether a menu with `count` items should open above its button: not enough room below, and more room above. */
+export function menuOpensUp(roomBelow, roomAbove, count) {
+  return roomBelow < count * 48 + 24 && roomAbove > roomBelow
+}

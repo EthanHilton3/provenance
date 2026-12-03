@@ -144,6 +144,9 @@
         <div class="flex flex-wrap items-end gap-3">
           <Thumb v-for="n in THUMB_NAMES_MORE" :key="n" :name="n" />
         </div>
+        <div class="flex flex-wrap items-end gap-3">
+          <div id="k-thumb-fill" class="relative aspect-[4/5] w-28 rounded-card"><Thumb fill name="Fills its box" /></div>
+        </div>
       </section>
 
       <section class="space-y-3" aria-labelledby="k-rows">

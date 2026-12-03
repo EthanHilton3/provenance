@@ -3,7 +3,7 @@
        scheme's thumbnail shadow (VISUAL_DIRECTION section 2.3). With no photo, or one that fails to load, it shows the name in
        Fraunces on a tint made from the scheme's roles (the same name always gets the same tint). The name is nearly always
        printed beside it, so the picture is decorative unless `decorative` is off. `fill` makes it fill its box (a tile). -->
-  <div class="relative shrink-0 overflow-hidden rounded-thumb" :class="fill ? 'absolute inset-0' : ''" :style="box" :data-tint="tint">
+  <div class="shrink-0 overflow-hidden rounded-thumb" :class="fill ? 'absolute inset-0' : 'relative'" :style="box" :data-tint="tint">
     <img v-if="src && !failed" :src="src" :alt="decorative ? '' : `Photo of ${name}`" loading="lazy" decoding="async"
          class="absolute inset-0 h-full w-full object-cover" @error="failed = true" />
     <div v-else class="absolute inset-0 flex items-end p-1" :class="TINTS[tint]">

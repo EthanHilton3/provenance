@@ -5,10 +5,10 @@
        `readOnly` is the same line with nothing to open (the item page's recorded fields); the value slot can hold a link. -->
   <li v-if="readOnly" class="flex min-h-[52px] items-center gap-3 px-3.5 py-1 text-[15px] font-medium text-text">
     <Icon v-if="icon" :name="icon" :size="16" class="text-faint" />
-    <span class="shrink-0">{{ label }}</span>
-    <span class="ml-auto min-w-0 whitespace-pre-line break-words py-2 text-right font-normal"
+    <span class="max-w-[45%] shrink-0 break-words">{{ label }}</span>
+    <span class="ml-auto min-w-0 whitespace-pre-wrap break-words py-2 text-right font-normal"
           :class="accent ? 'font-semibold text-accent' : value || $slots.value ? 'text-muted' : 'text-faint'">
-      <slot name="value">{{ value || placeholder }}</slot>
+      <slot name="value">{{ value || '—' }}</slot>
     </span>
   </li>
   <li v-else>

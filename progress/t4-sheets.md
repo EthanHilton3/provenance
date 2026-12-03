@@ -101,7 +101,32 @@ Commit: see the branch. PR: none yet.
     stylesheets); the setting itself was not switched on.
 - Found and fixed in the walk: the item page's lone Edit button took half the row (now the whole row); a saving sheet lost
   keyboard focus when its Cancel was disabled (now regained).
-- Review: pending (fresh reviewer).
+- Review: done, see Review below.
+
+### Review
+
+Fresh Opus reviewer, medium effort (the six confirms, delete paths, Escape, swipe and Menu roles held): 8 findings, 7 fixed, 1 not
+a defect. Frontend `npm test` 191 passed (186 + 5 new), build passes.
+
+1. **Important:** `Thumb fill` did nothing: the root was always `relative`, which Tailwind emits after `.absolute`, and the size
+   style was `{}`, so it drew 0 by 0. The root is `absolute inset-0` or `relative`, never both. `/kit` has a filled sample (a 4:5
+   box; measured 112 by 140 in the browser). Test: the root classes and the sample.
+2. **Important:** closing a confirm and the sheet under it in one tick could restore focus to a button inside the leaving sheet,
+   and focus fell to the page. Focus is now restored after the redraw (`nextTick`), and only if the opener is on the page and not
+   inside a sheet that is leaving (`canRestoreFocus` in `lib/sheet.js`, which looks for the Transition's `sheet-leave-active`).
+   Walked on `/kit` (Discard changes, Discard): focus went to "Open a sheet". Test: `canRestoreFocus` with fakes and the source.
+3. **Important (latent until U1):** `parseFloat` of `--pv-nav-h` is NaN once it is a `calc(...)`, so a menu would open under the tab
+   bar. Menu now measures a probe element (`height: var(--pv-nav-h, 0px)`) and `menuOpensUp` (in `lib/sheet.js`) decides. Walked with
+   `--pv-nav-h` set to a calc: the probe read 56 px and the menu opened up near the bottom. Test: `menuOpensUp` cases and the source.
+4. (Nit) after Delete photo the viewer's button is gone, so Cancel or Escape lost focus. Sheet and ConfirmSheet take a
+   `returnFocus` function; the photo confirm returns to that photo's thumbnail (`data-photo-id`), else the first. Test: the props and
+   the wiring (source). Not walked in the browser: it needs a photo, and none was uploaded.
+5. (Nit) DetailRow's label was `shrink-0` with no cap (the old `dl` was `minmax(110px, 38%)`): `max-w-[45%] break-words`. Test: the class.
+6. (Nit) the read value was `whitespace-pre-line`, which collapses spaces (a note had `pre-wrap` before): `whitespace-pre-wrap`. Test: the class.
+7. (Nit) a read-only row with no value showed the editable "Add" placeholder: it is a dash now. Test: the template.
+8. (Nit) "delete the unused `.text`, `.name`, `.sub` rules in ItemsView": **not a defect.** The two intake cards at the top of
+   the page (Add from photos, Scan a barcode) use `class="text"`, `"name"` and `"sub"`, and `.intake.pending .sub`. I removed the
+   old row's `.item`, `.thumb` and `.blank` rules and kept these three. Nothing changed.
 
 ### Not checked, and not done
 

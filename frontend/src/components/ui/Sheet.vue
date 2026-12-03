@@ -65,7 +65,7 @@ let savedOverflow = ''
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { FOCUSABLE, nextFocusIndex, shouldDismiss } from '../../lib/sheet'
+import { FOCUSABLE, canRestoreFocus, nextFocusIndex, shouldDismiss } from '../../lib/sheet'
 import Icon from './Icon.vue'
 
 const props = defineProps({
@@ -87,6 +87,8 @@ const props = defineProps({
   closeLabel: { type: String, default: 'Cancel' },
   /** Plain header only: false leaves out the round close button (a confirm already has its Cancel). */
   showClose: { type: Boolean, default: true },
+  /** Where focus goes when it closes, if not the thing that opened it (an opener that goes away). A function returning an element. */
+  returnFocus: { type: Function, default: undefined },
   /** 'sheet' becomes a centred dialog from 1024px; 'panel' becomes a panel at the right edge (Edit). */
   variant: { type: String, default: 'sheet' },
 })
@@ -163,9 +165,11 @@ function closed() {
   if (at >= 0) stack.splice(at, 1)
   if (!stack.length) document.body.style.overflow = savedOverflow
   document.removeEventListener('keydown', onDocKey)
-  // Back to what opened it, if it is still on the page.
-  if (before?.isConnected) before.focus({ preventScroll: true })
+  // Back to what opened it (or what the parent says: an opener that is going away names another), once the page has redrawn, and
+  // only if it is still on the page and not inside a sheet that is closing too.
+  const target = props.returnFocus?.() ?? before
   before = null
+  void nextTick(() => { if (canRestoreFocus(target)) target.focus({ preventScroll: true }) })
 }
 
 watch(() => props.modelValue, (open, was) => {

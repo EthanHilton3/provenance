@@ -23,7 +23,7 @@ test('Sheet is a real modal dialog: trapped Tab, one Escape stack, focus back to
   assert.match(s, /aria-labelledby="titleId"|:aria-labelledby="titleId"/)
   assert.match(s, /stack\[stack\.length - 1\] !== me/, 'Escape closes only the top sheet')
   assert.match(s, /nextFocusIndex/, 'Tab wraps inside the sheet')
-  assert.match(s, /before\.focus\(/, 'focus goes back to what opened it')
+  assert.match(s, /target\.focus\(/, 'focus goes back to what opened it')
   assert.match(s, /document\.body\.style\.overflow = 'hidden'/)
   assert.match(s, /data-autofocus/, 'a sheet names its own first choice')
 })
@@ -136,4 +136,55 @@ test('/kit shows every one in its states', () => {
   assert.match(k, /close-with/)
   assert.match(k, /:error="confirmError"/)
   assert.match(k, /ratio="4:3"/)
+})
+
+// ---- T4 review ----
+
+import { canRestoreFocus, menuOpensUp } from './sheet.js'
+
+test('Thumb fill is absolute and inset, and not also relative (Tailwind emits relative last and it would win)', () => {
+  const t = template('components/ui/Thumb.vue')
+  assert.match(t, /:class="fill \? 'absolute inset-0' : 'relative'"/)
+  assert.doesNotMatch(t, /class="relative shrink-0/)
+  assert.match(template('views/KitView.vue'), /<Thumb fill\b/)
+})
+
+test('focus is restored to an opener on the page, not to one that is gone or inside a sheet that is closing too', () => {
+  const el = (over) => ({ isConnected: true, closest: () => null, ...over })
+  assert.equal(canRestoreFocus(el()), true)
+  assert.equal(canRestoreFocus(el({ isConnected: false })), false)
+  assert.equal(canRestoreFocus(null), false)
+  assert.equal(canRestoreFocus(el({ closest: (sel) => (sel === '.sheet-leave-active' ? {} : null) })), false)
+  // The nested case: a confirm's opener is a button in the sheet under it; both close in one tick, the outer one first or last.
+  const s = read('components/ui/Sheet.vue')
+  assert.match(s, /void nextTick\(\(\) => \{ if \(canRestoreFocus\(target\)\)/, 'asked after the redraw, when the leaving sheet is marked')
+})
+
+test('Menu measures the tab bar on a probe (it may be a calc), and opens up only with no room below and more above', () => {
+  const m = read('components/ui/Menu.vue')
+  assert.doesNotMatch(m, /parseFloat/)
+  assert.match(m, /height:var\(--pv-nav-h, 0px\)/)
+  assert.match(m, /probe\.offsetHeight/)
+  assert.equal(menuOpensUp(300, 500, 2), false) // plenty of room below
+  assert.equal(menuOpensUp(60, 500, 2), true) // 2 rows need 120 px: opens up
+  assert.equal(menuOpensUp(60, 40, 2), false) // no more room above, so it stays below
+  assert.equal(menuOpensUp(120 - 1, 500, 2), true)
+  assert.equal(menuOpensUp(120, 500, 2), false)
+})
+
+test('a sheet can name where focus goes (the photo viewer\'s button is gone when its confirm closes), and the photo confirm does', () => {
+  assert.match(read('components/ui/Sheet.vue'), /returnFocus: \{ type: Function/)
+  assert.match(read('components/ui/Sheet.vue'), /props\.returnFocus\?\.\(\) \?\? before/)
+  assert.match(read('components/ui/ConfirmSheet.vue'), /:return-focus="returnFocus"/)
+  const v = template('views/ItemDetailView.vue')
+  assert.match(v, /data-photo-id="p\.id"/)
+  assert.match(v, /title="Delete this photo\?"[\s\S]*:return-focus="photoFocusTarget"/)
+})
+
+test('detail rows: the label is capped, a note keeps its line breaks and spaces, and an empty read-only value is a dash', () => {
+  const d = template('components/ui/DetailRow.vue')
+  assert.match(d, /max-w-\[45%\] shrink-0 break-words/)
+  assert.match(d, /whitespace-pre-wrap/)
+  assert.doesNotMatch(d, /whitespace-pre-line/)
+  assert.match(d, /value \|\| '—'/)
 })
