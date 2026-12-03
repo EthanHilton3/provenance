@@ -43,12 +43,13 @@ Migration: none. Intake prompt: unchanged (v3). Commit: see the branch (one comm
 - **A done job with only some of its items already present is a problem, and the run does not start.** No guess.
 - **In-process through `httpx.ASGITransport`, not Starlette's `TestClient`.** Same real app and same routes; the importer
   also calls the app's `Catalog` class and service-role helpers, which are async.
-- **Catalog works are verified before the first write; a barcode only as it is looked up.** The API cannot read a barcode
-  without creating the release for it, so a wrong barcode can leave one shared release of that real code (a catalog fact).
+- **Catalog works and barcodes are verified in a preflight, before the first private row (review fix 6).** The API cannot
+  read a barcode without creating the release for it, so a wrong barcode can still leave one shared release of that real
+  code (a catalog fact), but nothing of the account's.
 - **A barcode the catalog does not know, or cannot be asked, stops the run** instead of saving the item with no release.
   Running again later continues. (Edit the barcode out of the manifest to skip it.)
-- **Release for a work without a barcode is looked up by work, format and edition first** (`works`, `release_works` with the
-  user's token), then made through `POST /api/releases`.
+- **Release for a work without a barcode is reused only if it is one this import would have made** (review fix 1): no
+  barcode, exactly one linked work, the same title, format and edition. Anything else goes to `POST /api/releases`.
 - **People are inserted through the database with the user's token** (no API yet), as 02 planned; S14 replaces it.
 - **Items go in oldest first, undated ones first,** an occasion's date counting for its items.
 - **The sample's photos are in `sample/images/`,** not `photos/`: `.gitignore` already ignores any folder named `photos/`.
@@ -84,9 +85,47 @@ Migration: none. Intake prompt: unchanged (v3). Commit: see the branch (one comm
 - Local database not reset: other sessions share it. The sample added 3 releases and 2 works to the local shared catalog
   (they are never deleted); `npx supabase db reset` before the real local import, as already noted in PROGRESS.
 
-### Review
+### Review (a reviewer's pass after the build): 7 findings, all fixed, each with a test
 
-Not run; a reviewer follows (batch run).
+1. **Important:** `_work_release` reused the first release of the work with the same format and edition, ignoring its
+   title, barcode and number of works: a barcode product, a box set or a release Ethan declined could be attached, and the
+   "similar" question skipped. Fixed: reuse only a release with no barcode, exactly one linked work and the same
+   normalised title (plus format and edition); everything else goes to `POST /api/releases` and its "similar" answer is
+   the question. A rerun still finds its own release. Tests: the rerun case, six cases that must not be reused, and a near
+   release that becomes the question.
+2. **Important:** a job skipped as already `done` did not use up its items, so after a partial run a later hand-made item
+   of the same name and category matched the job's item and was skipped for good. Fixed: items of existing done jobs are
+   taken first, before any hand-made one, in either order. Test, both orders, and with both present.
+3. **Important:** a category path missing from the target database (an item's, or a single card's) raised a bare
+   `KeyError` after writes began. Fixed: the preflight checks every category of what will be written and stops with a
+   message before any write; `add_job` also looks the card's category up before uploading. Tests for an item, a card and a
+   done job's item, and that no request is made.
+4. **Important:** cleanup caught `Exception`, so Ctrl+C during a photo upload left an item without its photos (which every
+   later run skipped), and likewise between the job insert and the photo link. Fixed: cleanup catches `BaseException`,
+   runs shielded, and the original error or cancel goes on; `main` prints a clean "Interrupted". **Chosen: the planner
+   stops (a problem, not a warning)** when an existing matching item has fewer photos than the manifest lists, or an
+   imported job waiting for review has no photo, because a warning is easy to miss and skipping leaves it that way for
+   good. The cost is that an item Ethan made by hand with the same name and no photos stops the run until he adds the
+   photos or removes the item from the manifest. The planner reads photo counts now (`items` and `intake_jobs` with
+   `photos(id)`). Tests with stubs: an interrupted upload, a failed job insert and a failed link, and the planner rules.
+5. **Important:** `.gitignore` listed exact names only. Replaced by an allowlist in `scripts/demo` (`*`, then the scripts,
+   README, sample manifest and `sample/`), with `demo-photos/`, `demo-data/` and `.demo-user*.json` kept. Checked with
+   `git check-ignore` and `git status`: every tracked file in the folder is still tracked, and
+   `collection.local.json`, `collection-cloud.json`, `cards.json`, `images/` and the like are ignored. The gitignore test
+   now covers these and every tracked file.
+6. **Important:** a wrong barcode stopped the run only after earlier private rows were written. Fixed: the preflight looks
+   up every barcode (once; cached for the run) and verifies every work before the first private row. Tests: a wrong
+   barcode stops with nothing but the lookup sent; a good one is looked up once; a wrong work year stops with no request.
+7. **Safety nits, fixed:** the importer's local check is now the host exactly `localhost`, `127.0.0.1` or `::1`
+   (`http://localhost.example.com` is refused; `config.py` is unchanged, and its prefix test is a pre-existing rough edge,
+   noted in DEMO.md); `--fake-catalogs` turns on the fake embeddings; `run()` catches database and network errors and prints
+   STOPPED (and the report is inside that guard); people, intake jobs, items and the counts are read in pages past
+   PostgREST's 1,000-row cap; the module docstring now says what the script itself writes with the service role; a barcode
+   title that is empty or under four characters once normalised is refused by the manifest check and by the lookup.
+
+Checks after the fixes: backend 447 passed, 15 skipped (54 in `test_demo_manifest.py`, 1 skipped); frontend 102 passed, `npm run build` passes. Local end to end again
+with a throwaway user, `--fake-catalogs`: first run added 5 items and 4 jobs (2 confirmed), second run skipped all 9, shared
+rows unchanged (11 and 10); the user and its 8 storage objects were deleted afterwards. $0.
 
 ### Not checked, and not done
 

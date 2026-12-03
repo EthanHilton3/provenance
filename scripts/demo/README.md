@@ -45,7 +45,8 @@ category's fields, inherited ones included; a pick-list value is one of its opti
   answer with this title and year, or the run stops. The manifest names the work; nothing is picked from a "strong"
   match.
 - `title`, `format`, `edition`: for a release without a barcode (the title defaults to the item's name). An existing
-  release of the same work, format and edition is used; none is made twice.
+  release of the same work and the same title, format and edition (no barcode, one work only) is reused, so a rerun
+  makes none twice; anything else near it goes to the duplicate check and stops the run as a question.
 - `if_similar`: `stop` (default) or `decline`. A near-identical shared release is a question for Ethan, so the run
   stops; `decline` is the answer "mine is different", given in advance.
 
@@ -67,6 +68,10 @@ for the card's category path.
 
 - Person or occasion: skipped if one with the same name (any case or spacing) is there.
 - Item: skipped if the account holds an item with the same name in the same category (counted: two copies need two).
+- An item already there with fewer photos than the manifest lists, or an imported job waiting with no photo, is a
+  problem and the run does not start (a stopped run may have left it so; add the photos in the app or take it out of the
+  manifest).
+- Before any private row is written, every category path, catalog work and barcode is checked.
 - Job: skipped if a job with its key is there (written into the job's `usage` as `import.key`); finished (confirmed) if
   it was left waiting while the manifest says done. A done job with only some of its items present is a problem, not a
   guess.

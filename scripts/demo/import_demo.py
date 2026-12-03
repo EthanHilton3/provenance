@@ -7,8 +7,9 @@
 
 The manifest is `scripts/demo/collection.json` (gitignored) unless a path is given; its format is in README.md here.
 The backend runs in this process (no server, no port), signed in as the account's user, so every rule the app enforces
-applies: row security, plain-value fields, barcode check digits, the duplicate-release check. Service-role writes are
-limited to inserting intake jobs straight in their final state, so no worker ever claims them.
+applies: row security, plain-value fields, barcode check digits, the duplicate-release check. This script itself uses the
+service role only to insert intake jobs straight in their final state (so no worker ever claims them) and to delete a
+job it has just made if linking its photo failed. The app's own routes use it for the shared catalog, as they always do.
 
 It is safe to run again: whatever the account already holds is skipped (planner.py says how it decides), and a run that
 stops partway is finished by running it again. It refuses to run against anything but a local Supabase unless
@@ -16,7 +17,8 @@ stops partway is finished by running it again. It refuses to run against anythin
 the account's email must be the manifest's `expected_email`, checked before the first write and after the last.
 
 For a walk at no cost on local Supabase: `--fake-catalogs` (the fake TMDB, Open Library and UPCitemdb of app/fake_*.py,
-in this process) and `--fake-embeddings`. Both refuse any other target.
+in this process; it also turns on `--fake-embeddings`, so nothing can reach OpenAI) and `--fake-embeddings`. Both refuse
+any other target. "Local" here means the host is exactly localhost, 127.0.0.1 or ::1.
 """
 import argparse
 import asyncio
@@ -41,6 +43,34 @@ FAKE_ENV = {'TMDB_URL': 'http://fake-catalog/3', 'OPENLIBRARY_URL': 'http://fake
             'UPCITEMDB_URL': 'http://fake-upc/prod/trial/lookup', 'TMDB_API_KEY': 'fake-key-for-local'}
 CONTENT_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.heic': 'image/heic',
                  '.heif': 'image/heif', '.webp': 'image/webp'}
+
+
+LOCAL_HOSTS = ('localhost', '127.0.0.1', '::1')
+PAGE = 500       # PostgREST answers at most 1000 rows to one request, so every list is read in pages
+
+
+def is_local(url: str) -> bool:
+    """Exactly localhost, 127.0.0.1 or ::1 (not a prefix test: http://localhost.example.com is somebody's server)."""
+    try:
+        return urlparse(url).hostname in LOCAL_HOSTS
+    except ValueError:
+        return False
+
+
+async def all_rows(db, table: str, params: dict) -> list[dict]:
+    """Every row of a select, a page at a time (give it an `order`, so the pages do not overlap)."""
+    rows, offset = [], 0
+    while True:
+        page = await db.select(table, {**params, 'limit': str(PAGE), 'offset': str(offset)})
+        rows += page
+        if len(page) < PAGE:
+            return rows
+        offset += PAGE
+
+
+async def shielded(coro) -> None:
+    """Runs a cleanup to the end even when the run is being cancelled (Ctrl+C), then lets the cancel go on."""
+    await asyncio.shield(asyncio.ensure_future(coro))
 
 
 class StopRun(Exception):
@@ -83,6 +113,7 @@ class Importer:
         self.occasion_ids: dict[str, str] = {}
         self.job_ids: dict[str, str] = {}
         self.releases: dict[tuple, str] = {}
+        self.barcodes: dict[str, dict] = {}
         self.done = Counter()
 
     # --- signing in and talking to the app -------------------------------------------------------------------------
@@ -139,7 +170,7 @@ class Importer:
 
     async def shared_counts(self) -> dict:
         db = await self.rest()
-        return {t: len(await db.select(t, {'select': 'id', 'limit': '100000'})) for t in ('releases', 'works')}
+        return {t: len(await all_rows(db, t, {'select': 'id', 'order': 'id'})) for t in ('releases', 'works')}
 
     async def read_existing(self) -> pl.Existing:
         cats = await self.call('GET', '/api/categories')
@@ -156,23 +187,20 @@ class Importer:
         for o in await self.call('GET', '/api/occasions'):
             ex.occasions.add(pl.norm(o['name']))
             self.occasion_ids.setdefault(('name', pl.norm(o['name'])), o['id'])
-        for p in await db.select('people', {'select': 'id,name', 'limit': '5000'}):
+        for p in await all_rows(db, 'people', {'select': 'id,name', 'order': 'id'}):
             ex.people.add(pl.norm(p['name']))
             self.person_ids.setdefault(('name', pl.norm(p['name'])), p['id'])
-        offset = 0
-        while True:
-            page = await db.select('items', {'select': 'name,category_id', 'order': 'created_at,id', 'limit': '500',
-                                             'offset': str(offset)})
-            for i in page:
-                ex.items[(pl.norm(i['name']), paths.get(i['category_id'], '?'))] += 1
-            if len(page) < 500:
-                break
-            offset += 500
+        for i in await all_rows(db, 'items', {'select': 'name,category_id,photos(id)', 'order': 'created_at,id'}):
+            k = (pl.norm(i['name']), paths.get(i['category_id'], '?'))
+            ex.items[k] += 1
+            ex.item_photos.setdefault(k, []).append(len(i.get('photos') or []))
         now = time.time()
-        for j in await db.select('intake_jobs', {'select': 'id,status,usage,created_at,retried_at', 'limit': '5000'}):
+        for j in await all_rows(db, 'intake_jobs', {'select': 'id,status,usage,created_at,retried_at,photos(id)',
+                                                    'order': 'created_at,id'}):
             key = ((j.get('usage') or {}).get('import') or {}).get('key')
             if key:
                 ex.jobs[key] = j['status']
+                ex.job_photos[key] = len(j.get('photos') or [])
                 self.job_ids[key] = j['id']
             for stamp in (j['created_at'], j.get('retried_at')):
                 if stamp and now - _epoch(stamp) < 86400:
@@ -219,23 +247,36 @@ class Importer:
         try:
             for ref in e.photos:
                 await self.upload(ref, made['id'])
-        except Exception:   # an item without the photos it was written with would be skipped on the next run
-            try:
-                await self.call('DELETE', f'/api/items/{made["id"]}')
-            except Exception as e2:   # noqa: BLE001
-                print(f'    could not remove the half-made item "{e.name}": {e2}')
+        except BaseException:   # Ctrl+C too: an item without its photos would be skipped by every later run
+            await self._remove_item(made['id'], e.name)
             raise
         self.done['item added'] += 1
         print(f'  added item: {e.name}')
 
+    async def _remove_item(self, item_id: str, name: str) -> None:
+        try:
+            await shielded(self.call('DELETE', f'/api/items/{item_id}'))
+        except BaseException as e2:   # noqa: BLE001 - say so, and let the original error (or Ctrl+C) go on
+            print(f'    could not remove the half-made item "{name}": {e2!r}')
+
+    async def _remove_job(self, svc, job_id: str, photo_id: str) -> None:
+        async def clean():
+            await svc.delete('intake_jobs', {'id': f'eq.{job_id}', 'owner_id': f'eq.{self.user_id}'})
+            await self.call('DELETE', f'/api/photos/{photo_id}')
+        try:   # nothing may be left half-made: no job without its photo, no photo without a job
+            await shielded(clean())
+        except BaseException as e2:   # noqa: BLE001
+            print(f'    could not clean up after a failed job: {e2!r}')
+
     async def add_job(self, j: mf.JobE, tree: mf.Tree) -> None:
         # Release checks first: a mismatch stops the run before anything is uploaded.
         releases = {i.key: await self.release_for(i) for i in j.items}
-        photo = await self.upload(j.photo, None)
         card = None
         if j.card is not None:
             card = {k: v for k, v in j.card.items() if k != 'category_id'}
             if j.mode == 'single':
+                if card['category'] not in self.cat_ids:
+                    raise StopRun(f'job "{j.key}": the card\'s category "{card["category"]}" is not in this database')
                 card['category_id'] = self.cat_ids[card['category']]
         job_id = str(uuid.uuid4())
         row = {'id': job_id, 'owner_id': self.user_id, 'mode': j.mode, 'card': card, 'error': j.error,
@@ -244,16 +285,13 @@ class Importer:
                'occasion_id': self.occasion_ids[j.occasion] if j.occasion else None,
                'usage': {'import': {'key': j.key, 'sha256': j.photo.sha256}}}
         svc = self.service()
+        photo = await self.upload(j.photo, None)
         try:
             await svc.insert('intake_jobs', row)
             db = await self.rest()
             await db.update('photos', {'id': f'eq.{photo["id"]}'}, {'intake_job_id': job_id})
-        except Exception:
-            try:   # nothing may be left half-made: no job without its photo, no photo without a job
-                await svc.delete('intake_jobs', {'id': f'eq.{job_id}', 'owner_id': f'eq.{self.user_id}'})
-                await self.call('DELETE', f'/api/photos/{photo["id"]}')
-            except Exception as e2:   # noqa: BLE001
-                print(f'    could not clean up after a failed job: {e2}')
+        except BaseException:   # Ctrl+C too
+            await self._remove_job(svc, job_id, photo['id'])
             raise
         self.job_ids[j.key] = job_id
         self.done[f'job added ({j.state})'] += 1
@@ -293,11 +331,16 @@ class Importer:
                           f'expects "{w.title}" ({w.year}). Fix the manifest; nothing shared was written for it.')
         return fact
 
-    async def _barcode_release(self, r: mf.ReleaseRef) -> str:
+    async def lookup_barcode(self, b: mf.BarcodeRef) -> dict:
+        """The shared release for a barcode, whose title and year must be the manifest's. Looked up once per run."""
         from app import gtin
         from app.catalog import norm_title
-        b = r.barcode
         code = gtin.parse(b.code).code
+        if code in self.barcodes:
+            return self.barcodes[code]
+        wanted = norm_title(b.title)
+        if len(wanted) < mf.MIN_TITLE:
+            raise StopRun(f'Barcode {code}: the manifest title "{b.title}" is too short to check anything with')
         db = await self.rest()
         if not await db.select('releases', {'select': 'id', 'barcode': f'eq.{code}'}):
             await self.pacer.before()
@@ -308,11 +351,17 @@ class Importer:
             raise StopRun(f'Barcode {code}: the catalog answered "{res["status"]}"'
                           + (f' ({res["message"]})' if res.get('message') else '') + '. Nothing was chosen for it.')
         rel = res['release']
-        if norm_title(b.title) not in norm_title(rel['title']):
+        if wanted not in norm_title(rel['title']):
             raise StopRun(f'Barcode {code} is "{rel["title"]}" in the catalog, but the manifest expects a title with '
                           f'"{b.title}". Fix the manifest.')
         if b.year and rel.get('release_year') and rel['release_year'] != b.year:
             raise StopRun(f'Barcode {code}: the catalog says {rel["release_year"]}, the manifest {b.year}.')
+        self.barcodes[code] = rel
+        return rel
+
+    async def _barcode_release(self, r: mf.ReleaseRef) -> str:
+        code = r.barcode.code
+        rel = await self.lookup_barcode(r.barcode)
         if r.work:
             await self.verify_work(r.work)
             current = rel.get('work')
@@ -325,16 +374,26 @@ class Importer:
         return rel['id']
 
     async def _work_release(self, r: mf.ReleaseRef, item_name: str) -> str:
+        from app.catalog import norm_title
         from app.embeddings import norm_edition, norm_format
         await self.verify_work(r.work)
         want_format, want_edition = norm_format(r.format), norm_edition(r.edition)
         db = await self.rest()
+        title = norm_title(r.title or item_name)
         works = await db.select('works', {'select': 'id', 'catalog_ref': f'eq.{r.work.ref}'})
-        if works:   # a release of this work, format and edition may be there already: use it, make no twin
-            links = await db.select('release_works', {'select': 'releases(id,format,edition)', 'work_id': f'eq.{works[0]["id"]}'})
+        if works:
+            # Only a release this import would have made itself is reused: no barcode (a barcode release is somebody's
+            # product), exactly one work (not a box set), and this title. Anything else near it is a question for
+            # POST /api/releases, whose "similar" answer stops the run, and a release Ethan declined stays declined.
+            links = await db.select('release_works', {'select': 'release_id,releases(id,title,format,edition,barcode)',
+                                                      'work_id': f'eq.{works[0]["id"]}'})
+            ids = [(link.get('releases') or {}).get('id') for link in links]
+            counts = Counter(l['release_id'] for l in await db.select(
+                'release_works', {'select': 'release_id', 'release_id': f'in.({",".join(i for i in ids if i)})'})) if ids else {}
             for link in links:
                 rel = link.get('releases') or {}
-                if norm_format(rel.get('format')) == want_format and norm_edition(rel.get('edition')) == want_edition:
+                if (rel.get('barcode') is None and counts.get(rel.get('id'), 0) == 1 and norm_title(rel.get('title')) == title
+                        and norm_format(rel.get('format')) == want_format and norm_edition(rel.get('edition')) == want_edition):
                     return rel['id']
         body = {'title': r.title or item_name, 'format': r.format, 'edition': r.edition, 'work': {'ref': r.work.ref}}
         body = {k: v for k, v in body.items() if v}
@@ -351,18 +410,37 @@ class Importer:
 
     # --- the whole run ---------------------------------------------------------------------------------------------
 
-    async def preflight(self, plan: pl.Plan) -> None:
-        """Every catalog work the plan will use is checked against its title and year before anything is written, so a
-        wrong id stops the run at the start. (A barcode can only be checked as it is looked up.)"""
-        items = {i.key: i for i in self.m.all_items()}
+    def planned(self, plan: pl.Plan) -> tuple[list[mf.ItemE], list[mf.JobE]]:
+        """The items and jobs the plan will write (or finish), as manifest entries."""
+        items = {i.key: i for i in self.m.items}
         jobs = {j.key: j for j in self.m.jobs}
-        todo = []
+        todo_items, todo_jobs = [], []
         for s in plan.steps:
             if s.action == 'skip' or s.kind not in ('item', 'job'):
                 continue
-            todo += [items[s.key]] if s.kind == 'item' else jobs[s.key].items
-        for w in {i.release.work.ref: i.release.work for i in todo if i.release and i.release.work}.values():
+            if s.kind == 'item':
+                todo_items.append(items[s.key])
+            else:
+                todo_jobs.append(jobs[s.key])
+        return todo_items, todo_jobs
+
+    async def preflight(self, plan: pl.Plan) -> None:
+        """Everything that can be checked without writing a private row is checked first, so a wrong id stops the run at
+        the start: every category path exists in this database, every catalog work matches its title and year, and
+        every barcode answers with its title (a barcode lookup can make one shared release of that real code, a
+        catalog fact, but no row of the account's is written yet)."""
+        items, jobs = self.planned(plan)
+        wanted = items + [i for j in jobs for i in j.items]
+        missing = ({i.category for i in wanted} | {j.card['category'] for j in jobs if j.mode == 'single' and j.card}) - set(self.cat_ids)
+        if missing:
+            raise StopRun('These categories are not in this database (is it migrated to the category tree?): '
+                          + ', '.join(f'"{c}"' for c in sorted(missing)) + '. Nothing was written.')
+        barcodes = {i.release.barcode.code: i.release.barcode for i in wanted if i.release and i.release.barcode}
+        works = {i.release.work.ref: i.release.work for i in wanted if i.release and i.release.work}
+        for w in works.values():
             await self.verify_work(w)
+        for b in barcodes.values():
+            await self.lookup_barcode(b)
 
     async def execute(self, plan: pl.Plan, tree: mf.Tree) -> None:
         people = {p.key: p for p in self.m.people}
@@ -392,9 +470,9 @@ class Importer:
     async def report(self) -> None:
         db = await self.rest()
         cats = {c['id']: c['name'] for c in await self.call('GET', '/api/categories')}
-        by_cat = Counter(cats.get(i['category_id'], '?') for i in await db.select('items', {'select': 'category_id', 'limit': '100000'}))
-        statuses = Counter(j['status'] for j in await db.select('intake_jobs', {'select': 'status', 'limit': '100000'}))
-        photos = len(await db.select('photos', {'select': 'id', 'limit': '100000'}))
+        by_cat = Counter(cats.get(i['category_id'], '?') for i in await all_rows(db, 'items', {'select': 'category_id', 'order': 'id'}))
+        statuses = Counter(j['status'] for j in await all_rows(db, 'intake_jobs', {'select': 'status', 'order': 'id'}))
+        photos = len(await all_rows(db, 'photos', {'select': 'id', 'order': 'id'}))
         print('Account now: ' + f'{sum(by_cat.values())} items in {len(by_cat)} categories, {photos} photos, '
               + ', '.join(f'{n} {s}' for s, n in sorted(statuses.items())) + ' jobs')
         print('  items per category: ' + '; '.join(f'{c} {n}' for c, n in sorted(by_cat.items())))
@@ -413,8 +491,9 @@ def confirm_remote(host: str, ask=input) -> bool:
 def check_target(settings, args, ask=input) -> str | None:
     """Why this target must not be used, or None. Also prints where it points."""
     host = urlparse(settings.supabase_url).netloc
-    print(f'Target Supabase: {host} ({"local" if settings.supabase_is_local else "REMOTE"})')
-    if settings.supabase_is_local:
+    local = is_local(settings.supabase_url)
+    print(f'Target Supabase: {host} ({"local" if local else "REMOTE"})')
+    if local:
         return None
     if args.fake_catalogs or args.fake_embeddings:
         return 'The fakes are for a local database only.'
@@ -434,7 +513,10 @@ def parse(argv) -> argparse.Namespace:
     ap.add_argument('--fake-catalogs', action='store_true', help='local only: the fake TMDB, Open Library and UPCitemdb')
     ap.add_argument('--fake-embeddings', action='store_true', help='local only: fake vectors for the duplicate check')
     ap.add_argument('--upc-gap', type=float, default=13.0, help='seconds between UPCitemdb lookups (default 13)')
-    return ap.parse_args(argv)
+    ns = ap.parse_args(argv)
+    if ns.fake_catalogs:
+        ns.fake_embeddings = True    # the fake catalogs never go with real vectors: nothing may reach OpenAI
+    return ns
 
 
 async def run(args, m: mf.Manifest, path: Path) -> int:
@@ -443,11 +525,12 @@ async def run(args, m: mf.Manifest, path: Path) -> int:
     if args.fake_embeddings:
         os.environ.update(EMBEDDINGS_FAKE='true', OPENAI_API_KEY='')   # no key, so nothing can reach OpenAI
     from app.config import get_settings
+    from app.db import DbError
     settings = get_settings()
     if why := check_target(settings, args):
         print(why)
         return 2
-    password = os.environ.get(PASSWORD_ENV) if settings.supabase_is_local else None
+    password = os.environ.get(PASSWORD_ENV) if is_local(settings.supabase_url) else None
     if not password:
         password = getpass.getpass(f'Password for {m.expected_email} (typed, not stored): ')
 
@@ -481,12 +564,12 @@ async def run(args, m: mf.Manifest, path: Path) -> int:
                 await imp.execute(plan, mf.Tree())
                 await imp.check_email('after')
                 after = await imp.shared_counts()
-            except (StopRun, ApiError) as e:
+                print('\nThis run: ' + (', '.join(f'{n} {what}' for what, n in sorted(imp.done.items())) or 'nothing to do'))
+                print(f'Shared rows: releases {before["releases"]} -> {after["releases"]}, works {before["works"]} -> {after["works"]}')
+                await imp.report()
+            except (StopRun, ApiError, DbError, httpx.HTTPError) as e:
                 print(f'\nSTOPPED: {e}\nWhatever was written stays; running again continues from there.')
                 return 1
-            print('\nThis run: ' + (', '.join(f'{n} {what}' for what, n in sorted(imp.done.items())) or 'nothing to do'))
-            print(f'Shared rows: releases {before["releases"]} -> {after["releases"]}, works {before["works"]} -> {after["works"]}')
-            await imp.report()
     return 0
 
 
@@ -510,7 +593,11 @@ def main(argv=None) -> int:
         print('Offline dry run, assuming an empty account (no network, nothing written):')
         print(pl.render(plan, m))
         return 2 if plan.problems else 0
-    return asyncio.run(run(args, m, path))
+    try:
+        return asyncio.run(run(args, m, path))
+    except KeyboardInterrupt:
+        print('\nInterrupted. A half-made item or job was cleaned up; running again continues.')
+        return 130
 
 
 if __name__ == '__main__':

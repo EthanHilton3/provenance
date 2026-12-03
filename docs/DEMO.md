@@ -286,8 +286,10 @@ continues from there.
 
 - **Skipping goes by name and category** (a job, by its own key), so an item Ethan renames in the app is added again by
   the next run. Only run it again on purpose.
-- **A barcode is checked as it is looked up,** so a wrong barcode can leave one shared release of that real code (a
-  catalog fact) before the run stops. Catalog works are checked before anything is written.
+- **Barcodes and catalog works are checked before any private row is written,** but a barcode can only be checked by
+  looking it up, so a wrong barcode can leave one shared release of that real code (a catalog fact) before the run stops.
+- **"Local" means the host is exactly localhost, 127.0.0.1 or ::1** in the importer. The backend's own check
+  (`supabase_is_local`, a prefix test) would accept `http://localhost.example.com`; not changed here.
 - **People have no API yet,** so they go in through the database with the user's own token (row security applies); S14
   moves that to its API.
 - **Not covered:** the cloud, real UPCitemdb, real embeddings, a real manifest (it does not exist yet), recorded cards.

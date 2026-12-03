@@ -285,7 +285,8 @@ class Rows:
 
     async def select(self, table, params=None):
         self.asked.append((table, params))
-        return self.tables.get(table, [])
+        rows = self.tables.get(table, [])
+        return rows(params) if callable(rows) else rows
 
 
 class StubImporter(imp.Importer):
@@ -331,7 +332,7 @@ def stub_catalog(monkeypatch, fact=None, error=None):
         async def work(self, ref):
             if error:
                 raise error
-            return fact
+            return fact if 'title' in fact else fact[ref]      # one fact for every ref, or a dict by ref
 
     monkeypatch.setattr(catalog, 'Catalog', FakeCatalog)
 
@@ -418,19 +419,57 @@ def test_a_barcode_release_with_another_work_is_not_relinked(raw, monkeypatch):
     assert ('POST', '/api/releases/rel-1/work', {'ref': 'tmdb_movie:129'}) in free.requests
 
 
-def test_an_existing_release_of_the_work_is_used_not_duplicated(raw, monkeypatch):
+def links_to(*releases, others=None):
+    """release_works as the database answers it: one query for the work's releases, one counting each release's links."""
+    others = others or {}
+
+    def answer(params):
+        if 'work_id' in params:
+            return [{'release_id': r['id'], 'releases': r} for r in releases]
+        return [{'release_id': r['id']} for r in releases] + [{'release_id': rid} for rid, n in others.items() for _ in range(n)]
+    return answer
+
+
+def mine(id='mine', title='Spirited Away', format='Blu-ray', edition=None, barcode=None):
+    return {'id': id, 'title': title, 'format': format, 'edition': edition, 'barcode': barcode}
+
+
+CREATED = {'status': 'created', 'release': {'id': 'new'}, 'similar': []}
+
+
+def work_release(raw, rows, answers=None, ref=None, monkeypatch=None):
     stub_catalog(monkeypatch, {'title': 'Spirited Away', 'year': 2001, 'kind': 'movie'})
-    ref = release_ref(raw, 'ghibli-disc')
-    rows = Rows(works=[{'id': 'w1'}], release_works=[
-        {'releases': {'id': 'dvd', 'format': 'DVD', 'edition': None}},
-        {'releases': {'id': 'bluray', 'format': 'Blu-ray', 'edition': None}}])
-    s = StubImporter(raw, rows=rows)
-    assert run(s._work_release(ref, 'Spirited Away')) == 'bluray'
-    assert s.requests == []           # nothing was sent to POST /api/releases: no new shared row
-    # a different format is a different release: that one is created
-    ref2 = ref.model_copy(update={'format': '4K UHD'})
-    s2 = StubImporter(raw, {('POST', '/api/releases'): {'status': 'created', 'release': {'id': 'new'}, 'similar': []}}, rows)
-    assert run(s2._work_release(ref2, 'Spirited Away')) == 'new'
+    s = StubImporter(raw, answers if answers is not None else {('POST', '/api/releases'): CREATED}, rows)
+    return s, run(s._work_release(ref or release_ref(raw, 'ghibli-disc'), 'Spirited Away'))
+
+
+def test_a_rerun_finds_the_release_it_made_itself(raw, monkeypatch):
+    rows = Rows(works=[{'id': 'w1'}], release_works=links_to(mine()))
+    s, got = work_release(raw, rows, monkeypatch=monkeypatch)
+    assert got == 'mine' and s.requests == []           # nothing sent to POST /api/releases: no new shared row
+
+
+def test_only_its_own_kind_of_release_is_reused(raw, monkeypatch):
+    """Not someone's barcode product, a box set, another title, or another format: those go to POST /api/releases."""
+    cases = {
+        'a barcode product with empty format and edition': (links_to(mine(format=None, barcode='0883929704736')), None),
+        'a barcode product that happens to say Blu-ray': (links_to(mine(barcode='0883929704736')), None),
+        'a box set (the release has two works)': (links_to(mine(), others={'mine': 1}), None),
+        'another title (one a user declined, say)': (links_to(mine(title='Spirited Away Collector Steelbook')), None),
+        'another format': (links_to(mine(format='DVD')), None),
+        'another edition': (links_to(mine(edition='Steelbook')), None),
+    }
+    for why, (links, _) in cases.items():
+        rows = Rows(works=[{'id': 'w1'}], release_works=links)
+        s, got = work_release(raw, rows, monkeypatch=monkeypatch)
+        assert got == 'new' and ('POST', '/api/releases') in [r[:2] for r in s.requests], why
+
+
+def test_a_near_release_that_is_not_ours_is_the_question_not_a_reuse(raw, monkeypatch):
+    similar = {'status': 'similar', 'release': None, 'similar': [{'id': 's1', 'title': 'Spirited Away (Barcode)', 'format': 'Blu-ray'}]}
+    rows = Rows(works=[{'id': 'w1'}], release_works=links_to(mine(id='s1', format=None, barcode='0883929704736')))
+    with pytest.raises(imp.StopRun, match='question for you'):
+        work_release(raw, rows, {('POST', '/api/releases'): similar}, monkeypatch=monkeypatch)
 
 
 def test_a_similar_release_is_a_question_unless_declined_in_the_manifest(raw, monkeypatch):
@@ -521,3 +560,227 @@ def test_a_bad_manifest_stops_before_any_sign_in(raw, tmp_path, monkeypatch, cap
 
 def test_read_account_needs_dry_run(capsys):
     assert imp.main([str(mf.SAMPLE_MANIFEST), '--read-account']) == 2
+
+
+# --- D1 review: planner ------------------------------------------------------------------------------------------
+
+def test_a_skipped_done_job_keeps_its_items_so_a_hand_made_twin_is_added(raw):
+    """After a partial run the job's item is in the account; a hand-made item of the same name and category is another
+    item, not that one, whichever comes first in the order."""
+    twin = {**copy.deepcopy(raw['items'][0]), 'key': 'platformer-by-hand', 'name': 'Sample Platformer',
+            'category': 'Video Games > Games', 'photos': [], 'attributes': {}}
+    for acquired in ('2020-01-01', '2025-12-01'):          # before and after the job (2024-12-25) in the order
+        twin['acquired_on'] = acquired
+        r = copy.deepcopy(raw)
+        r['items'].append(twin)
+        m = build(r)
+        ex = pl.Existing()
+        ex.jobs = {'job-game': 'done'}
+        ex.items[(pl.norm('Sample Platformer'), 'Video Games > Games')] = 1
+        steps = {s.key: s.action for s in pl.plan(m, ex).steps}
+        assert steps['job-game'] == 'skip' and steps['platformer-by-hand'] == 'add'
+        ex.items[(pl.norm('Sample Platformer'), 'Video Games > Games')] = 2      # now both exist
+        assert {s.key: s.action for s in pl.plan(m, ex).steps}['platformer-by-hand'] == 'skip'
+
+
+def test_an_item_left_without_its_photos_is_a_problem_not_a_skip(raw):
+    m = build(raw)
+    ex = everything_there(m)
+    tin = (pl.norm('Hand-painted tin'), 'Home Decor > Decorative objects')
+    ex.item_photos = {tin: [0]}
+    p = pl.plan(m, ex)
+    assert any('item "tin"' in x and '0 photo(s)' in x and 'will not guess' in x for x in p.problems)
+    ex.item_photos = {tin: [1]}
+    assert pl.plan(m, ex).problems == []
+    ex.item_photos = {}                                    # unknown (an offline plan): nothing to say
+    assert pl.plan(m, ex).problems == []
+
+
+def test_a_job_left_without_its_photo_is_a_problem(raw):
+    m = build(raw)
+    ex = everything_there(m)
+    ex.job_photos = {'job-mug': 0}
+    p = pl.plan(m, ex)
+    assert any('job "job-mug"' in x and 'no photo' in x for x in p.problems)
+    ex.job_photos = {'job-mug': 1, 'job-broken': 1}
+    assert pl.plan(m, ex).problems == []
+
+
+# --- D1 review: nothing private is written before the checks pass -----------------------------------------------
+
+BOTH_WORKS = {'tmdb_movie:129': {'title': 'Spirited Away', 'year': 2001, 'kind': 'movie'},
+              'ol_work:OL27482W': {'title': 'The Hobbit', 'year': 1937, 'kind': 'book'}}
+
+
+def preflight(raw, monkeypatch, cat_missing=(), answers=None, rows=None, fact=None):
+    stub_catalog(monkeypatch, fact or BOTH_WORKS)
+    s = StubImporter(raw, answers or {}, rows)
+    s.cat_ids = {p: f'cat-{n}' for n, p in enumerate(TREE.fields) if p not in cat_missing}
+    return s, pl.plan(s.m, pl.Existing())
+
+
+def test_a_category_missing_from_the_database_stops_before_any_write(raw, monkeypatch):
+    for missing in ('Home Decor > Decorative objects',        # a hand-made item's category
+                    'Kitchen > Drinkware',                    # a single card's category
+                    'Games & Puzzles > Puzzles'):             # a done job's item
+        s, plan = preflight(raw, monkeypatch, cat_missing=(missing,))
+        with pytest.raises(imp.StopRun, match=missing):
+            run(s.preflight(plan))
+        assert s.requests == [] and s.rows_.asked == []
+
+
+def test_a_card_category_missing_stops_add_job_before_the_photo_upload(raw, monkeypatch):
+    s, _ = preflight(raw, monkeypatch, cat_missing=('Kitchen > Drinkware',))
+
+    async def upload(*a):
+        raise AssertionError('the photo must not be uploaded first')
+    s.upload = upload
+    job = next(j for j in s.m.jobs if j.key == 'job-mug')
+    with pytest.raises(imp.StopRun, match='not in this database'):
+        run(s.add_job(job, TREE))
+
+
+def test_a_wrong_barcode_stops_in_preflight_before_any_private_row(raw, monkeypatch):
+    wrong = found(title='Dragon Ball Z: Seasons 1-9 Collection')
+    s, plan = preflight(raw, monkeypatch, answers={('POST', '/api/barcodes/lookup'): wrong}, rows=Rows(releases=[]))
+    with pytest.raises(imp.StopRun, match='expects a title'):
+        run(s.preflight(plan))
+    assert [r[:2] for r in s.requests] == [('POST', '/api/barcodes/lookup')]      # nothing else was sent
+    # a good barcode is looked up once and remembered for the item that needs it
+    good = StubImporter(raw, {('POST', '/api/barcodes/lookup'): found()}, Rows(releases=[]))
+    good.cat_ids = s.cat_ids
+    stub_catalog(monkeypatch, BOTH_WORKS)
+    run(good.preflight(plan))
+    run(good._barcode_release(release_ref(raw)))
+    assert len([r for r in good.requests if r[1] == '/api/barcodes/lookup']) == 1
+
+
+def test_works_are_checked_in_preflight_too(raw, monkeypatch):
+    s, plan = preflight(raw, monkeypatch, fact={**BOTH_WORKS, 'tmdb_movie:129': {'title': 'Spirited Away', 'year': 1999, 'kind': 'movie'}})
+    with pytest.raises(imp.StopRun, match='expects'):
+        run(s.preflight(plan))
+    assert s.requests == []
+
+
+def test_a_short_barcode_title_is_refused(raw):
+    raw['items'][1]['release']['barcode']['title'] = 'The'
+    assert any('too short' in p for p in problems(raw))
+    raw['items'][1]['release']['barcode']['title'] = '!!!'
+    assert any('too short' in p for p in problems(raw))
+    s = StubImporter(raw, {('POST', '/api/barcodes/lookup'): found()}, Rows(releases=[]))
+    with pytest.raises(imp.StopRun, match='too short'):
+        run(s.lookup_barcode(mf.BarcodeRef(code='883929704736', title='The')))
+    assert s.requests == []
+
+
+# --- D1 review: Ctrl+C and failures leave nothing half-made -----------------------------------------------------
+
+def test_an_interrupted_photo_upload_removes_the_half_made_item(raw):
+    s = StubImporter(raw, {('POST', '/api/items'): {'id': 'i1'}, ('DELETE', '/api/items/i1'): None})
+    s.cat_ids = {p: 'c' for p in TREE.fields}
+    s.occasion_ids = {'thrift-trip': 'o1'}
+
+    async def upload(ref, item_id):
+        raise asyncio.CancelledError()        # what Ctrl+C becomes under asyncio.run
+    s.upload = upload
+    tin = next(i for i in s.m.items if i.key == 'tin')
+    with pytest.raises(asyncio.CancelledError):
+        run(s.add_item(tin))
+    assert ('DELETE', '/api/items/i1', None) in s.requests
+
+
+def test_a_failed_job_insert_or_photo_link_removes_the_job_and_the_photo(raw):
+    class Svc:
+        def __init__(self, fail):
+            self.fail, self.deleted = fail, []
+
+        async def insert(self, table, row):
+            if self.fail == 'insert':
+                raise asyncio.CancelledError()
+
+        async def delete(self, table, params):
+            self.deleted.append((table, params))
+
+    class Db:
+        async def update(self, *a):
+            raise asyncio.CancelledError()
+
+    for fail in ('insert', 'link'):
+        s = StubImporter(raw, {('DELETE', '/api/photos/p1'): None})
+        s.cat_ids = {p: 'c' for p in TREE.fields}
+        svc = Svc(fail)
+        s.service = lambda svc=svc: svc
+        s.rows_ = Db()
+
+        async def upload(ref, item_id):
+            return {'id': 'p1'}
+        s.upload = upload
+        job = next(j for j in s.m.jobs if j.key == 'job-mug')
+        with pytest.raises(asyncio.CancelledError):
+            run(s.add_job(job, TREE))
+        assert svc.deleted and svc.deleted[0][0] == 'intake_jobs'
+        assert ('DELETE', '/api/photos/p1', None) in s.requests
+
+
+# --- D1 review: safety ---------------------------------------------------------------------------------------
+
+def test_local_means_exactly_localhost_not_a_prefix():
+    for url in ('http://127.0.0.1:54321', 'http://localhost:54321', 'http://[::1]:54321'):
+        assert imp.is_local(url), url
+    for url in ('http://localhost.example.com', 'http://127.0.0.1.evil.example', 'https://abc.supabase.co',
+                'http://localhostx:54321', 'not a url', ''):
+        assert not imp.is_local(url), url
+    why = imp.check_target(S('http://localhost.example.com:54321'), args())
+    assert why and 'not a local database' in why
+
+
+def test_the_fake_catalogs_also_turn_on_the_fake_embeddings():
+    assert imp.parse(['--fake-catalogs']).fake_embeddings is True
+    assert imp.parse([]).fake_embeddings is False
+
+
+def test_a_database_or_network_error_ends_in_a_clean_stop(monkeypatch, capsys):
+    import httpx
+    from app.db import DbError
+    for error in (DbError(503, {'message': 'Could not reach the database'}), httpx.ConnectError('down')):
+        monkeypatch.setattr(imp, 'check_target', lambda *a, **k: None)
+        monkeypatch.setattr(imp.getpass, 'getpass', lambda *a: 'pw')
+
+        async def boom(self):
+            raise error
+        monkeypatch.setattr(imp.Importer, 'sign_in', boom)
+        m, _ = mf.load(mf.SAMPLE_MANIFEST)
+        assert run(imp.run(imp.parse(['--dry-run', '--read-account']), m, mf.SAMPLE_MANIFEST)) == 1
+        assert 'STOPPED' in capsys.readouterr().out
+
+
+def test_lists_are_read_past_the_1000_row_cap():
+    class Pages:
+        def __init__(self, n):
+            self.n, self.asked = n, []
+
+        async def select(self, table, params):
+            self.asked.append(params)
+            lo = int(params['offset'])
+            return [{'id': i} for i in range(lo, min(lo + int(params['limit']), self.n))]
+    db = Pages(1203)
+    rows = run(imp.all_rows(db, 'people', {'select': 'id', 'order': 'id'}))
+    assert len(rows) == 1203 and [p['offset'] for p in db.asked] == ['0', '500', '1000']
+    assert len(run(imp.all_rows(Pages(500), 'x', {}))) == 500      # an exact page is followed by an empty one
+
+
+# --- D1 review: the gitignore is an allowlist -----------------------------------------------------------------
+
+def test_scripts_demo_ignores_everything_but_the_allowlist():
+    if not shutil.which('git'):
+        pytest.skip('git is not installed')
+
+    def ignored(path):
+        return subprocess.run(['git', 'check-ignore', '-q', path], cwd=ROOT).returncode == 0
+    for path in ('scripts/demo/collection.local.json', 'scripts/demo/collection-cloud.json', 'scripts/demo/cards.json',
+                 'scripts/demo/images/a.jpg', 'scripts/demo/recorded/x.json', 'scripts/demo/notes.txt'):
+        assert ignored(path), f'{path} must be gitignored'
+    tracked = subprocess.run(['git', 'ls-files', 'scripts/demo'], cwd=ROOT, capture_output=True, text=True).stdout.split()
+    for path in [*tracked, 'scripts/demo/import_demo.py', 'scripts/demo/README.md', 'scripts/demo/sample_collection.json',
+                 'scripts/demo/sample/images/sample-mug.jpg']:
+        assert not ignored(path), f'{path} is part of the tool and must not be ignored'

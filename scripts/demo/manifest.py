@@ -27,7 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from app import gtin  # noqa: E402
 from app.ai import PROMPT_VERSION, Scene, card_model  # noqa: E402
-from app.catalog import REF_RE  # noqa: E402
+from app.catalog import REF_RE, norm_title  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.items import Condition, Intent, ItemCreate  # noqa: E402
 from app.occasions import Kind as OccasionKind  # noqa: E402
@@ -36,6 +36,7 @@ from build_category_migration import TREE, load_tree  # noqa: E402
 REAL_MANIFEST = ROOT / 'scripts' / 'demo' / 'collection.json'      # gitignored: real names, prices, places
 SAMPLE_MANIFEST = ROOT / 'scripts' / 'demo' / 'sample_collection.json'
 INTAKE_DAILY_CAP = 200                                              # create_intake_jobs(): photos a day per user
+MIN_TITLE = 4    # a barcode's expected title, normalised, is at least this long (or it matches almost anything)
 UPC_PER_USER_DAILY = Settings.model_fields['upc_per_user_daily'].default
 
 Key = Annotated[str, Field(pattern=r'^[a-z0-9][a-z0-9_.-]{0,62}$')]
@@ -311,6 +312,8 @@ def check(manifest: Manifest, *, manifest_path: Path | None = None, today: date 
                     if code in barcodes:
                         errs.append(f'{where}: barcode {code} is also on {barcodes[code]}')
                     barcodes[code] = where
+                    if len(norm_title(r.barcode.title)) < MIN_TITLE:
+                        errs.append(f'{where}: barcode title "{r.barcode.title}" is too short to check the catalog title with')
                     lookups += 1
 
     for i in manifest.items:
