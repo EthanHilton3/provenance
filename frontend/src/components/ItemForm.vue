@@ -16,7 +16,7 @@
 
     <!-- On every item, whatever the category: columns, not category fields. Open when one is already filled in. -->
     <details class="more" :open="moreOpen" @toggle="moreOpen = $event.target.open">
-      <summary>More details <span class="muted small">franchise, brand, signed by</span></summary>
+      <summary><Icon name="chevron-right" :size="18" class="chev" />More details <span class="muted small">franchise, brand, signed by</span></summary>
       <div class="stack more-body">
         <label class="form-row" :class="{ flagged: flags.franchise }">
           <span>Franchise / series</span>
@@ -81,6 +81,7 @@
 </template>
 
 <script setup>
+import Icon from './ui/Icon.vue'
 import { ref } from 'vue'
 import { CONDITIONS, MORE_DETAILS } from '../lib/item'
 import CategoryFields from './CategoryFields.vue'
@@ -105,10 +106,9 @@ const moreOpen = ref(MORE_DETAILS.some((k) => String(props.draft[k] ?? '').trim(
 .more { border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-bottom: 1px solid rgb(var(--line) / var(--pv-hairline-a)); padding: 4px 0; }
 .more summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; list-style: none; }
 .more summary::-webkit-details-marker { display: none; }
-.more summary::before {
-  content: '›'; display: inline-block; width: 12px; color: rgb(var(--muted)); font-size: 1.3rem; line-height: 1; transition: transform 0.15s;
-}
-.more[open] summary::before { transform: rotate(90deg); }
+/* the chevron turns when the section opens */
+.chev { color: rgb(var(--muted)); transition: transform 0.15s; }
+.more[open] .chev { transform: rotate(90deg); }
 .more-body { padding: 4px 0 16px; }
 /* Side by side only when there is room: a phone's date picker is wider than half the screen.
    minmax(0, 1fr) lets a column shrink below its content instead of spilling into the next one. */

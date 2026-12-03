@@ -1,33 +1,33 @@
 <template>
   <div class="stack">
     <div class="head">
-      <h1>My things</h1>
-      <p v-if="items.length" class="muted small">
+      <h1 class="page-title">My things</h1>
+      <p v-if="items.length" class="page-lede">
         {{ items.length }} {{ items.length === 1 ? 'item' : 'items' }}{{ next ? ' loaded so far' : '' }}
         in {{ groups.length }} {{ groups.length === 1 ? 'category' : 'categories' }}
       </p>
     </div>
 
-    <RouterLink to="/intake" class="intake card" :class="{ pending: toReview }">
+    <RouterLink to="/intake" class="intake card" :class="{ pending: toReview, 'lit-accent': toReview }">
       <span class="ic" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <Icon name="camera" :size="22" />
       </span>
       <span class="text">
         <span class="name">Add from photos</span>
         <span class="sub">{{ toReview ? `${toReview} ${toReview === 1 ? 'photo' : 'photos'} waiting for you` : 'The AI fills in the card; you check it' }}</span>
       </span>
-      <span class="chev" aria-hidden="true">›</span>
+      <Icon name="chevron-right" :size="20" class="chev" />
     </RouterLink>
 
     <RouterLink to="/scan" class="intake card">
       <span class="ic" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 9v6M10 9v6M13 9v6M16 9v6"/></svg>
+        <Icon name="barcode" :size="22" />
       </span>
       <span class="text">
         <span class="name">Scan a barcode</span>
         <span class="sub">Movies, games and books: the card appears at once</span>
       </span>
-      <span class="chev" aria-hidden="true">›</span>
+      <Icon name="chevron-right" :size="20" class="chev" />
     </RouterLink>
 
     <p v-if="error" class="notice notice-error" role="alert">
@@ -37,10 +37,7 @@
     <div v-if="loading && !items.length" class="muted" aria-busy="true">Loading your items…</div>
 
     <section v-else-if="!items.length && !error" class="empty card card-pad">
-      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
-        <rect x="8" y="14" width="40" height="32" rx="6" fill="none" stroke="currentColor" stroke-width="2" />
-        <path d="M8 24h40M22 14v-4h12v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-      </svg>
+      <Icon name="box" :size="56" :stroke="1" class="text-faint" />
       <h2>Nothing catalogued yet</h2>
       <p class="muted">Start with one thing you'd hate to lose track of: a game, a book, a gift. Add a photo so you'll know it at a glance.</p>
       <RouterLink to="/items/new" class="btn btn-primary">Add your first item</RouterLink>
@@ -48,9 +45,9 @@
 
     <section v-for="g in groups" :key="g.id" class="group card">
       <button class="group-head" :aria-expanded="!collapsed.has(g.id)" :aria-controls="`g-${g.id}`" @click="toggle(g.id)">
-        <span class="chev" :class="{ open: !collapsed.has(g.id) }" aria-hidden="true">›</span>
+        <Icon name="chevron-right" :size="18" class="chev" :class="{ open: !collapsed.has(g.id) }" />
         <span class="gname">
-          <span v-if="g.parent" class="parent">{{ g.parent }} ›</span>
+          <span v-if="g.parent" class="parent">{{ g.parent }}<Icon name="chevron-right" :size="14" class="sep" /></span>
           {{ g.name }}
         </span>
         <span class="count">{{ g.items.length }}</span>
@@ -78,6 +75,7 @@
 </template>
 
 <script setup>
+import Icon from '../components/ui/Icon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../lib/backend'
 import { categories, loadCategories } from '../lib/categories'
@@ -171,7 +169,6 @@ const vVisible = {
 .head { display: grid; gap: 4px; }
 .intake { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; color: inherit; text-decoration: none; }
 .intake:hover { background: rgb(var(--raised)); }
-.intake.pending { border-color: rgb(var(--accent)); }
 .intake.pending .sub { color: rgb(var(--accent)); font-weight: 600; }
 .ic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: rgb(var(--accent) / 0.12); color: rgb(var(--accent)); }
 .empty { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 32px 20px; color: rgb(var(--muted)); }
@@ -183,7 +180,8 @@ const vVisible = {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 16px;
   border: 0; background: transparent; color: rgb(var(--text)); font: 600 1rem var(--pv-font-ui); text-align: left; cursor: pointer;
 }
-.chev { display: inline-block; width: 12px; color: rgb(var(--muted)); font-size: 1.3rem; line-height: 1; transition: transform 0.15s; }
+.chev { color: rgb(var(--muted)); transition: transform 0.15s; }
+.sep { display: inline-block; vertical-align: -2px; margin: 0 2px; }
 .chev.open { transform: rotate(90deg); }
 .gname { flex: 1; min-width: 0; }
 .parent { color: rgb(var(--muted)); font-weight: 500; }

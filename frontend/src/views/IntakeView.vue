@@ -9,9 +9,9 @@
 <template>
   <div class="stack">
     <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things">‹ Back</RouterLink>
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />Back</RouterLink>
     </div>
-    <h1>Add from photos</h1>
+    <h1 class="page-title">Add from photos</h1>
 
     <p v-if="barcode" class="notice notice-info small" role="status">
       Barcode {{ displayBarcode(barcode) }} isn't in the catalog. Take a photo of the front of the box (and the back, stacked,
@@ -120,6 +120,7 @@
 </template>
 
 <script setup>
+import Icon from '../components/ui/Icon.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ConfirmSheet from '../components/ConfirmSheet.vue'
@@ -350,7 +351,7 @@ async function discard() {
 </script>
 
 <style scoped>
-.back { margin-left: -12px; }
+.back { margin-left: -18px; }
 .mode { width: 100%; }
 .explain { margin: 0; }
 .next-shot, .stack-acts { flex-wrap: wrap; }

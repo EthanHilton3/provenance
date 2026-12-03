@@ -15,7 +15,7 @@
 
     <button v-if="live" type="button" class="btn btn-soft btn-block" @click="stop">Stop camera</button>
     <button v-else type="button" class="btn btn-primary btn-block" :disabled="disabled || blocked" @click="start">
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 9v6M10 9v6M13 9v6M16 9v6"/></svg>
+      <Icon name="barcode" :size="20" />
       Scan with camera
     </button>
 
@@ -24,6 +24,7 @@
 </template>
 
 <script setup>
+import Icon from './ui/Icon.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { agree, pickCode } from '../lib/barcode'
 import { cameraBlocker, cameraProblem, getDetector, openCamera } from '../lib/scanner'

@@ -1,13 +1,13 @@
 <template>
   <div class="stack">
     <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things">‹ My things</RouterLink>
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />My things</RouterLink>
     </div>
 
     <div v-if="loading" class="muted" aria-busy="true">Loading…</div>
 
     <section v-else-if="notFound" class="card card-pad stack">
-      <h1>Item not found</h1>
+      <h1 class="page-title">Item not found</h1>
       <p class="muted">It may have been deleted on another device.</p>
       <RouterLink to="/" class="btn btn-soft">Back to my things</RouterLink>
     </section>
@@ -22,7 +22,7 @@
 
       <header class="title">
         <p class="muted small">{{ categoryPath(item.category_id) }}</p>
-        <h1>{{ item.name }}</h1>
+        <h1 class="page-title">{{ item.name }}</h1>
       </header>
 
       <section class="card card-pad">
@@ -70,7 +70,7 @@
 
     <!-- Editing -->
     <form v-else-if="item && editing" class="stack" @submit.prevent="save()">
-      <h1>Edit</h1>
+      <h1 class="page-title">Edit</h1>
       <div class="card card-pad">
         <ItemForm v-model:draft="draft" :errors="fieldErrors" />
       </div>
@@ -111,6 +111,7 @@
 </template>
 
 <script setup>
+import Icon from '../components/ui/Icon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CategoryFields from '../components/CategoryFields.vue'
@@ -321,7 +322,7 @@ async function remove() {
 </script>
 
 <style scoped>
-.back { margin-left: -12px; }
+.back { margin-left: -18px; }
 .title { display: grid; gap: 4px; }
 .title h1 { overflow-wrap: anywhere; }
 .rows { margin: 0; display: grid; }
