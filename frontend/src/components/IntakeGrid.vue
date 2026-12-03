@@ -47,10 +47,10 @@
               </button>
               <button v-for="n in notesFor(r)" :key="n" type="button" class="flag-note as-btn" @click="r.open = true">{{ n }}</button>
             </div>
-            <div v-if="r.draft.sealed === null && !r.open" class="sealed" role="radiogroup" :aria-labelledby="`sealed-${r.key}`">
+            <div v-if="r.draft.sealed === null && !r.open" class="sealed" role="group" :aria-labelledby="`sealed-${r.key}`">
               <span :id="`sealed-${r.key}`" class="small muted">Sealed?</span>
-              <Chip mode="single" compact :selected="false" @click="onRow(r, { ...r.draft, sealed: true })">Sealed</Chip>
-              <Chip mode="single" compact :selected="false" @click="onRow(r, { ...r.draft, sealed: false })">Opened</Chip>
+              <Chip mode="action" @click="onRow(r, { ...r.draft, sealed: true })">Sealed</Chip>
+              <Chip mode="action" @click="onRow(r, { ...r.draft, sealed: false })">Opened</Chip>
             </div>
             <p v-if="r.source" class="where small muted">
               {{ r.source.position }}<template v-if="r.source.text_read_on_item"> · read “{{ r.source.text_read_on_item }}”</template>

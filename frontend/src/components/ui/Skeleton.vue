@@ -7,7 +7,7 @@
          circle      a round avatar
          thumb-row   a list row: a 58 px thumbnail (radius 10) and two lines (Items, Sets)
          card        a card with a title, a bar and a line -->
-  <div role="status" class="min-w-0" :class="list ? 'space-y-3' : ''" data-skeleton>
+  <div role="status" aria-busy="true" class="min-w-0" :class="list ? 'space-y-3' : ''" data-skeleton>
     <template v-for="i in count" :key="i">
       <div v-if="variant === 'line'" class="sk h-3.5 rounded-full" :class="i === count && count > 1 ? 'w-3/5' : 'w-full'" :style="lineGap(i)" aria-hidden="true" />
       <div v-else-if="variant === 'block'" class="sk rounded-card" :class="height" aria-hidden="true" />

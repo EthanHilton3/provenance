@@ -17,7 +17,7 @@
 -->
 <template>
   <div class="cf">
-    <Message v-if="error" tone="stop">Could not load this category's fields. {{ error }}</Message>
+    <Message v-if="error" tone="stop" live="none">Could not load this category's fields. {{ error }}</Message>
 
     <template v-if="editable">
       <template v-for="f in shown" :key="f.key">

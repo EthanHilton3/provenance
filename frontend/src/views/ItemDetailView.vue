@@ -52,7 +52,7 @@
 
       <section class="stack">
         <h2>Photos <span v-if="photos.length" class="muted small">{{ photos.length }}</span></h2>
-        <Message v-if="photoError" tone="stop">{{ photoError }}</Message>
+        <Message v-if="photoError" tone="stop" live="none">{{ photoError }}</Message>
         <ul v-if="photos.length" class="photos">
           <li v-for="p in photos" :key="p.id">
             <button class="ph" :aria-label="`Open photo ${photos.indexOf(p) + 1}`" @click="viewing = p">

@@ -7,8 +7,8 @@
     <p v-if="aiQuestion" class="ai"><span class="who">The AI asks</span> {{ aiQuestion }}</p>
     <div v-for="q in questions" :key="q.key" class="q">
       <span :id="`${uid}-${q.key}`" class="label">{{ q.question }}</span>
-      <div class="flex flex-wrap gap-2" role="radiogroup" :aria-labelledby="`${uid}-${q.key}`">
-        <Chip v-for="o in q.options" :key="o.label" mode="single" :selected="false" @click="$emit('answer', q.key, o.value)">{{ o.label }}</Chip>
+      <div class="flex flex-wrap gap-2" role="group" :aria-labelledby="`${uid}-${q.key}`">
+        <Chip v-for="o in q.options" :key="o.label" mode="action" @click="$emit('answer', q.key, o.value)">{{ o.label }}</Chip>
       </div>
     </div>
   </section>

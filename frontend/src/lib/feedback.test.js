@@ -57,9 +57,9 @@ test('every Message has an icon that exists, and a stop message is an alert unle
   }
 })
 
-test('a stop message is never given a quieter role', () => {
+test('a stop message is never given a quieter role than an alert, except the four listed below', () => {
   for (const f of vues) for (const u of template(f).matchAll(/<Message\b((?:[^>"]|"[^"]*")*)>/g)) {
-    if (/tone="stop"/.test(u[1])) assert.doesNotMatch(u[1], /live="(status|none)"/, `${rel(f)}: ${u[0]}`)
+    if (/tone="stop"/.test(u[1])) assert.doesNotMatch(u[1], /live="status"/, `${rel(f)}: ${u[0]}`)
   }
 })
 
@@ -73,12 +73,48 @@ test('chips and segmented controls report their checked state', () => {
   assert.match(seg, /role="radio"[^>]*:aria-checked="o\.value === modelValue"|:aria-checked="o\.value === modelValue"/)
   for (const k of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) assert.match(seg, new RegExp(k))
   assert.match(read('components/ui/Switch.vue'), /role="switch"[^>]*:aria-checked="modelValue"/)
-  // A set of single chips sits in a radiogroup.
+  // A tap that answers at once and removes the question is an action, not a radio: a group of action chips, no radio role.
   for (const f of ['components/FollowUps.vue', 'components/IntakeGrid.vue']) {
     const t = template(join(src, f))
-    assert.match(t, /role="radiogroup"/, f)
-    assert.match(t, /<Chip\b[^>]*mode="single"/, f)
+    assert.doesNotMatch(t, /role="radiogroup"/, f)
+    assert.doesNotMatch(t, /mode="single"/, f)
+    assert.match(t, /role="group"[^>]*aria-labelledby/, f)
+    assert.match(t, /<Chip\b[^>]*mode="action"[^>]*@click/, f)
   }
+  // The answers still reach the parent.
+  assert.match(template(join(src, 'components/FollowUps.vue')), /@click="\$emit\('answer', q\.key, o\.value\)"/)
+  assert.match(template(join(src, 'components/IntakeGrid.vue')), /Chip mode="action" @click="onRow\(r, \{ \.\.\.r\.draft, sealed: true \}\)"/)
+})
+
+test('the tappable chips are 44 px (no compact chip in the grid or the follow-ups)', () => {
+  for (const f of ['components/FollowUps.vue', 'components/IntakeGrid.vue']) assert.doesNotMatch(template(join(src, f)), /<Chip\b[^>]*\bcompact\b/, f)
+})
+
+test('a processing upload says so to a screen reader', () => {
+  const t = template(join(src, 'components/UploadList.vue'))
+  assert.match(t, /'Processing' : 'Uploading'/)
+  assert.match(t, /e\.status === 'processing' \? 'Processing' :/)
+  assert.match(t, /animate-pulse motion-reduce:animate-none/)
+})
+
+test('the bar fills in 600 ms from empty and in 150 ms after that', () => {
+  const bar = read('components/ui/ProgressBar.vue')
+  assert.match(bar, /\.bar > \.bar-fill \{[^}]*transition: width 0\.15s/)
+  assert.match(bar, /\.bar-fill\.first \{ transition-duration: 0\.6s/)
+  assert.match(bar, /watch\(shown, \(v\) => \{ first\.value = false/)
+})
+
+test('a message that is on the page from the start, or sits in an alert dialog, is not announced as an alert', () => {
+  const quiet = { 'views/SignInView.vue': /<Message v-if="!configured"[^>]*live="none"/, 'components/CategoryFields.vue': /<Message v-if="error"[^>]*live="none"/,
+    'views/ItemDetailView.vue': /<Message v-if="photoError"[^>]*live="none"/, 'components/ConfirmSheet.vue': /<Message v-if="error"[^>]*live="none"/ }
+  for (const [f, re] of Object.entries(quiet)) assert.match(template(join(src, f)), re, f)
+})
+
+test('a skeleton is marked busy, and the segmented control finds its radios inside itself', () => {
+  assert.match(read('components/ui/Skeleton.vue'), /role="status" aria-busy="true"/)
+  const seg = read('components/ui/Segmented.vue')
+  assert.match(seg, /root\.value\?\.querySelectorAll\('\[role=radio\]'\)\[to\]/)
+  assert.doesNotMatch(seg, /ref="buttons"/)
 })
 
 test('the sign-in switch, the sealed choice and the intake mode are Segmented controls', () => {

@@ -30,7 +30,7 @@ Commit: see the branch. PR: none yet.
 - **The upload bar is `ProgressBar`** (label "Uploading name.jpg", value text "40%").
 - **Segmented:** sign in | create account (was `.tabs`), Sealed? on the item form (three choices; `flagged` gives it the AI's
   dashed edge), and "Each photo shows" in Add from photos (disabled while uploading or with a barcode).
-- **Chips:** the AI's follow-up answers and the grid's Sealed/Opened are `Chip mode="single"` in a `radiogroup` named by their
+- **Chips:** the AI's follow-up answers and the grid's Sealed/Opened are `Chip mode="action"` in a `group` named by their
   question. CatalogMatch's candidate radios and its tickable films stay native radios and checkboxes (a multi-select, not
   chips).
 - **Legacy rules deleted:** `.notice*`, `.seg*`, `.chip*`, `.chips`, the scoped `.tag`, `.chip.sm`, `.upload-bar`, `.tabs`.
@@ -51,10 +51,8 @@ Commit: see the branch. PR: none yet.
   on `card` vanishes. It adds `flagged`, `disabled` and `labelledby` props that Continuity's does not have.
 - **Sign in | Create account is a radiogroup now,** not a tablist (Continuity's Segmented is radios). Same keys, and it reads
   "radio, checked" to a screen reader, not "tab, selected".
-- **The follow-up and Sealed/Opened chips are `single` chips with nothing ever selected.** A tap answers at once and the question
-  goes away, so no checked state shows. The task says single in a radiogroup; `action` would have been the other honest choice.
-  Arrow keys do not move between them (Continuity's Chip does not do that; Tab and Enter or Space work). The grid's pair are
-  `compact` (36 px) as before, so the row does not wrap at 390 px; the follow-up chips are 44 px.
+- **The follow-up and Sealed/Opened chips are `action` chips in a `group`** (changed in the review): a tap answers at once and the
+  question goes away, so there is no checked state and no radio. All are 44 px; the grid's pair may wrap at 390 px.
 - **The Switch is built and shown in `/kit` but used nowhere.** A boolean category field and the Sealed? choice are form values
   saved with the card, not settings that apply at once, so they stay native checkboxes and the Segmented. `.check` stays.
 - **`ProgressBar` has no `segments` variant** (Continuity's season pieces); nothing here needs it. The bar's track is `line` at
@@ -70,13 +68,14 @@ Commit: see the branch. PR: none yet.
 ### Where it differs from the plan
 
 - 03 S22 says to replace the `.tag` pills with StatusChip; the photo overlay tags stay as photo tags (VISUAL_DIRECTION §2, §6.2).
-- 03 S22 says `Chip mode="single"` for the legacy chips; the tickable films and candidate choices stay native (above).
+- 03 S22 says `Chip mode="single"` in a radiogroup for the legacy chips; the one-tap answers are `action` chips (no checked state to
+  report), and the tickable films and candidate choices stay native (above).
 - `thumb-row` is 58 px (spec) while Items' real thumbnails are 48 px until U4's list rows, so the Items skeleton is a little
   taller than the list it stands for.
 
 ### Checks
 
-- Backend 529 passed, 15 skipped (unchanged, no Python change); frontend `npm test` 161 passed (151 + 10 new); `npm run build`
+- Backend 529 passed, 15 skipped (unchanged, no Python change); frontend `npm test` 166 passed (151 + 15 new, 5 in the review fix); `npm run build`
   passes (check_colors ok: 2 schemes, 60 source files). DB tests not run: no database change.
 - **Browser walk** (local Supabase, fake worker and fake catalog, `EMBEDDINGS_FAKE`, nothing paid; Chrome at 1920 dark, then
   390 and 1280 px same-origin iframes, light by turning off the dark media rule, dark by the device): `/kit` top to bottom (390
@@ -96,7 +95,27 @@ Commit: see the branch. PR: none yet.
 
 ### Review
 
-Pending (fresh reviewer).
+Fresh Opus reviewer, medium effort (the swaps kept their behaviour): 8 findings, 7 fixed (each with a test or a source check),
+1 the lead's (hours).
+
+1. **Important:** the follow-up and Sealed/Opened chips were `single` chips in a `radiogroup` with nothing ever checked: a false
+   radio group. They are `mode="action"` chips (no role) in a `role="group"` with the same `aria-labelledby`. Test: no radio role
+   or `mode="single"` there; the clicks still emit the answer and patch the row.
+2. (Nit) The grid's Sealed/Opened chips were `compact` (36 px), under 44. Now full size; the row may wrap at 390 px. Test: no
+   compact chip in either file.
+3. (Nit) The upload bar lost the processing pulse. While `processing` it is labelled "Processing name", its value text is
+   "Processing", and it pulses (`animate-pulse motion-reduce:animate-none`). Test: the label, value text and class.
+4. (Nit) ProgressBar's fill was 600 ms always. 600 ms is now only the first fill from empty (`first` class); a later change is
+   150 ms (03 section 1.7). Test: both rules and the watch that clears `first`.
+5. (Nit) Every stop Message was an alert, including ones present on load or inside an alert dialog. `live="none"` on sign-in's
+   "Supabase isn't set up", the category-fields load error, the photo error and ConfirmSheet's error. Test: those four.
+6. (Nit) A filled `role="status"` may not be announced. Skeleton's container is `aria-busy="true"`; the spoken label stays.
+   (A change of the live text would need a mounted live region; noted, not built.) Test: the attribute.
+7. (Nit) Segmented's arrow focus used the `v-for` ref array (order not guaranteed). It now queries its own root for the radios.
+   Test: the source.
+8. Hours: the lead's.
+
+The test for "a stop is never quieter" now forbids `status` and lists the four `none` cases above.
 
 ### Not checked, and not done
 
@@ -118,9 +137,7 @@ Pending (fresh reviewer).
 2. A wrong password on Sign in, a name over 300 characters on Add item, and a stack with "Many items" chosen: each shows a
    message with an icon.
 3. Sign in with the Create account tab by keyboard. Add from photos: the "Each photo shows" control is the segmented look.
-4. Question: should the follow-up chips and the Sealed/Opened pair keep their `single` radio role with nothing checked, or become
-   plain `action` chips (a tap, no checked state)?
-5. Question: is a 58 px thumb-row skeleton right for Items now (the list still has 48 px thumbnails until U4)?
+4. Question: is a 58 px thumb-row skeleton right for Items now (the list still has 48 px thumbnails until U4)?
 
 ### Later
 

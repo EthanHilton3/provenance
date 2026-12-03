@@ -5,7 +5,7 @@
       <div ref="sheet" class="sheet card" role="alertdialog" aria-modal="true" :aria-labelledby="id" tabindex="-1">
         <h2 :id="id">{{ title }}</h2>
         <p class="muted"><slot /></p>
-        <Message v-if="error" tone="stop">{{ error }}</Message>
+        <Message v-if="error" tone="stop" live="none">{{ error }}</Message>
         <div class="actions">
           <button class="btn btn-soft" :disabled="busy" @click="$emit('cancel')">Cancel</button>
           <button class="btn btn-danger" :disabled="busy" @click="$emit('confirm')">{{ busy ? 'Working…' : confirmLabel }}</button>

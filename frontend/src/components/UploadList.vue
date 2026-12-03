@@ -6,7 +6,9 @@
       <div class="body">
         <p class="name">{{ e.name }}</p>
         <ProgressBar v-if="e.status === 'uploading' || e.status === 'processing'" :value="Math.round(e.progress * 100)"
-          :label="`Uploading ${e.name}`" :value-text="`${Math.round(e.progress * 100)}%`" />
+          :label="`${e.status === 'processing' ? 'Processing' : 'Uploading'} ${e.name}`"
+          :value-text="e.status === 'processing' ? 'Processing' : `${Math.round(e.progress * 100)}%`"
+          :class="{ 'animate-pulse motion-reduce:animate-none': e.status === 'processing' }" />
         <p class="status small" :class="{ err: e.status === 'error' }" aria-live="polite">{{ statusText(e) }}</p>
       </div>
       <button v-if="e.status === 'waiting' || e.status === 'error'" type="button" class="btn btn-quiet btn-sm"

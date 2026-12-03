@@ -102,8 +102,7 @@ catch-up, S9 to S12).
   cards and fields should look like Continuity's, the tab icons are the ones you drew, page titles are bigger (34 px), and
   say whether the placeholder `tag` and `gift` icons are wanted ([record](progress/t2-components.md#for-ethan-to-check)).
 - T3: `/kit` again (messages, chips, segmented controls, switch, skeletons, the bar), then a wrong password on Sign in, a
-  too-long name on Add item and a stack with "Many items" chosen: each shows a message with an icon. Say whether the follow-up
-  chips should stay radios with nothing checked, and whether the 58 px skeleton rows are right for Items
+  too-long name on Add item and a stack with "Many items" chosen: each shows a message with an icon. Say whether the 58 px skeleton rows are right for Items
   ([record](progress/t3-feedback.md#for-ethan-to-check)).
 
 - F5: live TMDB for the three S13 sets (the Lord of the Rings trilogy, the two Pokémon 4-film sets: their collection

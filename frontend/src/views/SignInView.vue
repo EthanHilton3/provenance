@@ -8,7 +8,7 @@
     <form class="card card-pad stack" @submit.prevent="submit">
       <Segmented :model-value="mode" label="Sign in or create an account" :options="MODES" @update:model-value="switchTo" />
 
-      <Message v-if="!configured" tone="stop">
+      <Message v-if="!configured" tone="stop" live="none">
         Supabase isn't set up: add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to frontend/.env.local and restart the dev server.
       </Message>
       <Message v-else-if="route.query.expired" tone="info">Your session ended. Sign in again to carry on.</Message>

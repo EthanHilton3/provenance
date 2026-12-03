@@ -1,11 +1,11 @@
 <template>
-  <div role="radiogroup" :aria-label="labelledby ? undefined : label" :aria-labelledby="labelledby" :class="[look === 'pill' ? 'pill-group' : 'tab-group', { flagged }]"
+  <div ref="root" role="radiogroup" :aria-label="labelledby ? undefined : label" :aria-labelledby="labelledby" :class="[look === 'pill' ? 'pill-group' : 'tab-group', { flagged }]"
        :style="look === 'tabs' ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined">
     <!-- One choice of a few, shown side by side: 'tabs' fills the width (Sign in | Create account), 'pill' is as wide as its
          words. A real radio group: Tab reaches the chosen one, the arrow keys (and Home, End) move and choose, like iPhone's
          segmented controls and the browser's own radios. `flagged` is the AI-isn't-sure look (a dashed edge on the flag
          fill); `labelledby` names the group by a label already on the page instead of `label`. -->
-    <button v-for="(o, i) in options" :key="o.value" ref="buttons" type="button" role="radio" :aria-checked="o.value === modelValue"
+    <button v-for="(o, i) in options" :key="o.value" type="button" role="radio" :aria-checked="o.value === modelValue"
             :tabindex="o.value === modelValue || (!hasChosen && i === 0) ? 0 : -1" :data-value="o.value" :disabled="disabled"
             :class="[look === 'pill' ? 'pill' : 'tab', { on: o.value === modelValue }]"
             @click="choose(o.value)" @keydown="onKey($event, i)">{{ o.label }}</button>
@@ -26,7 +26,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue'])
 
-const buttons = ref([])
+const root = ref(null)
 const hasChosen = computed(() => props.options.some((o) => o.value === props.modelValue))
 
 function choose(v) {
@@ -41,7 +41,7 @@ function onKey(e, i) {
   if (to < 0) return
   e.preventDefault()
   choose(props.options[to].value)
-  nextTick(() => buttons.value[to]?.focus())
+  nextTick(() => root.value?.querySelectorAll('[role=radio]')[to]?.focus())
 }
 </script>
 
