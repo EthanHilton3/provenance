@@ -501,6 +501,46 @@ def test_the_loose_search_drops_set_words_for_screens_only(client):
     assert w.asked()[1].url.params['query'] == 'Princess Mononoke' and r['step'] == 'loose'
 
 
+LOTR_1978 = {'id': 123, 'title': 'The Lord of the Rings', 'original_title': 'The Lord of the Rings', 'release_date': '1978-11-15',
+             'popularity': 9.0}
+LOTR_FILMS = [{'id': i, 'title': f'The Lord of the Rings: {name}', 'original_title': '', 'release_date': f'{y}-12-19',
+               'popularity': 80.0} for i, name, y in ((120, 'The Fellowship of the Ring', 2001), (121, 'The Two Towers', 2002),
+                                                        (122, 'The Return of the King', 2003))]
+
+
+@pytest.mark.parametrize('title', ['The Lord of the Rings film trilogy',
+                                   'The Lord of the Rings: The Motion Picture Trilogy 4K Ultra HD'])
+def test_a_set_matching_one_film_by_its_franchise_name_is_weak(client, title):
+    """EVALUATION fix 9 (F3): both search texts the model wrote for the trilogy loosened to "The Lord of the Rings",
+    which is exactly the 1978 film's title. That film is shown, but never preselected for the set."""
+    w = world(tmdb=[tmdb(), tmdb(LOTR_1978, *LOTR_FILMS)])
+    r = search(client, title=title, kind='movie')
+    assert w.asked()[1].url.params['query'] == 'The Lord of the Rings'
+    assert r['step'] == 'loose' and r['candidates'][0]['ref'] == 'tmdb_movie:123' and r['candidates'][0]['exact']
+    assert r['strength'] == 'weak'
+
+
+def test_packaging_words_alone_still_allow_a_strong_loose_match(client):
+    w = world(tmdb=[tmdb(), tmdb(MONONOKE)])
+    r = search(client, title='Princess Mononoke Steelbook', kind='movie')
+    assert w.asked()[1].url.params['query'] == 'Princess Mononoke'
+    assert r['step'] == 'loose' and r['strength'] == 'strong'
+
+
+@pytest.mark.parametrize('title, kind, a_set', [
+    ('The Lord of the Rings film trilogy', 'movie', True),
+    ('Pokémon Diamond and Pearl 4-Movie Collection Blu-ray', 'movie', True),
+    ('Pokémon Collector’s Set 4 Films DVD Miramax', 'screen', True),
+    ('Toy Story (3-Movie Collection) [Blu-ray]', 'movie', True),
+    ('Princess Mononoke [Blu-ray] Steelbook', 'movie', False),
+    ('Spirited Away (Limited Edition) DVD GKIDS', 'movie', False),
+    ('Dragon Ball Z', 'tv', False),
+    ('The Hobbit Trilogy', 'book', False),
+])
+def test_names_a_set(title, kind, a_set):
+    assert catalog_module.names_a_set(title, kind) is a_set
+
+
 def test_a_new_work_takes_the_cleaned_title(client):
     w = world(openai=[embedding_reply()])
     r = create(client, title='Pikmin 3', format='Switch', work={'new': {'title': 'Pikmin 3 Nintendo Switch', 'kind': 'game'}})

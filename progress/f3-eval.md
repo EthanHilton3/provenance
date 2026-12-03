@@ -22,7 +22,7 @@ Migration: none. Intake prompt: unchanged (v3, measured). Commit: see the branch
 - **Fixes confirmed with the real model:** fix 1 (every Platform and Format value is an option; the steelbook's format is
   empty and asks) and fix 7 (the LEGO number is in Set number). Fix 4 and F6's combos are not exercised by these photos.
 - **Found:** the Lord of the Rings trilogy photo gets the 1978 animated film as a preselected "strong" catalog match
-  (new EVALUATION fix 9; S13 had 0 such cases).
+  (new EVALUATION fix 9; S13 had 0 such cases). Fixed in the review below.
 
 ### Decided here (tell me if you want it the other way)
 
@@ -52,24 +52,52 @@ Migration: none. Intake prompt: unchanged (v3, measured). Commit: see the branch
   (gitignored: real photos).
 - Python: harness under `.venv\Scripts\python`; `judge_app.py` and `report.py` under `py -3.13` (3.13.7), as EVALUATION says.
 
-### Review: none run (an eval and a comment; no migration, locks or intake code changed)
+### Review
+
+A fresh reviewer (Opus) read the commit, re-checked every score and cost against `exports/s13/`, traced `--edge` to the
+resize (a 2000 x 1500 test image went out at 768 x 576, then 1024 x 768 after `set_edge(1024)`; `MODES['group']`
+untouched) and found the harness's default behaviour unchanged. Findings and fixes:
+
+1. **Fix 9's cause was wrong in the write-up, and it should not wait for F5 (important).** Confirmed offline: F2's
+   `SET_TAIL` stripping turns both search texts into "The Lord of the Rings", exactly the 1978 film's title, and the
+   only exact title with no year is strong. The prompt is not needed for it: the 1,024 px card's search text is word for
+   word S13's ("The Lord of the Rings film trilogy"), which the S12 code left whole (no loose step, nothing found). Both
+   eval runs saved a shared release linked to the 1978 film (local only; gone with the next `db reset`). F5 is after
+   Dec 10, after D1 and D2. **Fixed:** `catalog.names_a_set()`, and `Catalog.search()` returns 'weak' for a loose-step
+   match when the title ended in set words; packaging words alone ("Princess Mononoke Steelbook") can still be strong.
+   Tests: the trilogy with both search texts against a stub TMDB answering the 1978 film and the three 2000s films
+   (weak; both fail without the fix), the steelbook (strong), and `names_a_set` on 8 titles. The frontend preselects
+   only on `strength === 'strong'` (`CatalogMatch.vue`), and so does the harness, so a weak match stays a question.
+2. **`run.py` did not record a new run folder's embedding cost (nit).** It compared the folder's `api.log` total with
+   the ledger's embedding total over every run, so the `v3-768` ($0.0000045) and `edge1024` ($0.00000336) costs were
+   never recorded. **Fixed:** it reads only the `api.log` lines this run wrote (the file's size at the start) and
+   records them with the run's folder name. The two missed amounts were added to the ledger as rows marked `backfill`;
+   the ledger total still rounds to $0.3631 and F3's to $0.1498.
+3. **Wrong sentence in EVALUATION (nit):** the trilogy's edition was "Theatrical and Extended Editions" in S13, empty
+   at 768 px and "Theatrical and Extended Movies" at 1,024 px, not "at 1,024 px only". Corrected.
+
+Not changed: `run.py --tag real --edge N` would write into S13's `real/` (an explicit choice), and `--edge 0` is
+ignored.
+
+After the fixes: backend 392 passed, 14 skipped (11 new); frontend `npm test` 102 passed; `npm run build` passes.
+No paid call and no network in the review.
 
 ### Not checked, and not done
 
 - Group photos (fix 4, the shelf kinds), F6's combos on a real case with two formats, run-to-run variation on one card
   (each card was generated once at each size), the real phone, the cloud project.
-- Why the trilogy match is strong (the match strength for a set's search text): left for F5.
 - The Blu-ray box set read as DVD: nothing asks, since the format is filled in. A question for F4.
 
 ### For Ethan to check
 
 1. `py -3.13 scripts/intake_eval/review.py` (needs the run folder selected: it reads S13's `real/` today, so it does not
    show the F3 runs yet): override any grade you disagree with if you want corrected scores for F3.
-2. Look at the Lord of the Rings card in the browser with the real model (or the fake): is the 1978 film preselected?
+2. Look at a film set's card in the browser (the fake catalog is fine): a match on the franchise name alone should show
+   without "Best match" and with nothing chosen.
 
 ### Later
 
-- Fix 9 with F5 (multi-film sets). F4's question for a format the model reads wrongly with confidence.
+- Finding every film of a set with F5 (fix 3). F4's question for a format the model reads wrongly with confidence.
 - Make `review.py` take `--tag` if corrected F3 scores are wanted.
 
 **Model:** Sonnet 5.5. **Hours:** pending (the batch run's orchestrator measures them). **OpenAI spend:** $0.15.

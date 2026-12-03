@@ -188,7 +188,7 @@ No bug blocked the run, so **no app code was changed**. All of these are open.
 | 6 | Disc format misread at 768 px. **Tried 2026-12-03 (F3): 1,024 px does not fix it; stays 768 px** | 1 of 6 discs, in both tests; the same disc is still read as DVD at 1,024 px, and a steelbook's format is still not read | Try 1,024 px on these 26 (about 1 cent) before changing it. Done: no change. What would help is a question, not more pixels (F4) | Small |
 | 7 | A building set's number is saved as its edition. **Fixed 2026-12-02 (F1); checked with the real model 2026-12-03 (F3)** | The set number field is empty | Put a set number in that field for building sets | Small |
 | 8 | The design doc says uploads keep a 1,024 px copy and a thumbnail | The app keeps one 2048 px copy | Correct the doc (done 2026-12-02) | Trivial |
-| 9 | A strong catalog match that is wrong. **New, 2026-12-03 (F3); open** | The Lord of the Rings trilogy photo gets the 1978 animated film as a preselected "strong" match, in both F3 runs (S13: no match). The three film sets now return candidates after F2 and the prompt's fuller search text | Check how the match strength is set for a set's search text; a set should not preselect a single film (part of F5) | Small |
+| 9 | A strong catalog match that is wrong. **New, 2026-12-03 (F3); fixed in F3's review** | The Lord of the Rings trilogy photo gets the 1978 animated film as a preselected "strong" match, in both F3 runs (S13: no match). Cause, confirmed offline: F2's set-word stripping turns the search text into "The Lord of the Rings", exactly the 1978 film's title, and the only exact title with no year is strong. The prompt is not needed for it: the 1,024 px card's search text is word for word S13's | A match found only after set words were taken off is always weak (shown, never preselected); packaging words alone ("Steelbook") can still give a strong match. Finding every film of a set stays F5 | Small |
 
 ## Re-run on prompt v3 and 1,024 px, 2026-12-03 (F3)
 
@@ -231,8 +231,8 @@ The plan's $0.21 was the whole S13 evaluation; the cards themselves are about 2 
   S13 for nearly the same request). 1,024 px was slower again, and the extra size does cost some: 400 more input tokens a
   photo and 13% more per 1,000 photos.
 - Per-card changes between runs are mostly the model rewording a name or dropping an edition on one card while keeping
-  it on another (the trilogy's "Theatrical and Extended Editions" appears at 1,024 px only; the 4-movie collection's edition
-  at S13 and 1,024 px only). The popcorn tin read as a bucket in both F3 runs (S13 had it right), and the movie cup came
+  it on another (the trilogy's edition is "Theatrical and Extended Editions" in S13, empty at 768 px and "Theatrical and Extended
+  Movies" at 1,024 px; the 4-movie collection's edition is there at S13 and 1,024 px only). The popcorn tin read as a bucket in both F3 runs (S13 had it right), and the movie cup came
   back as a "Collector Cup" at 768 px and a "Tumbler" at 1,024 px.
 - The blanket moved from Table linens (the one wrong item in S13) to Blankets, throws & quilts at 1,024 px; at 768 px it
   is "cloth" under Table linens, judged close.
@@ -254,8 +254,9 @@ The plan's $0.21 was the whole S13 evaluation; the cards themselves are about 2 
   For the Pokemon sets they are weak (a question, not preselected) and the top one is a single film of the set; but for
   the Lord of the Rings trilogy the 1978 animated film comes back as a strong match and is preselected: the "preselected
   and wrong" case, which was 0 in S13. The judge's "3 of 6" is that: three correct, three sets matched to one film.
-  Probably from the set words no longer sinking the search together with a fuller search text from the model; not
-  separated here.
+  The cause is F2's set-word stripping alone (checked offline in F3's review: the 1,024 px card's search text is the
+  same as S13's, and the S12 code left it whole). Fixed in F3's review: such a match is now always weak. The eval runs
+  saved that wrong link in the local shared catalog only; the next `npx supabase db reset` removes it.
 
 **Fix 6 and the edge decision: stays at 768 px.** The plan's test was that 1,024 px reads all 6 discs right and the
 exact-item and one-edit scores do not drop. The disc formats are the same at both sizes: 4 right (a 4K UHD trilogy, a
@@ -278,7 +279,9 @@ Group photos (looked at once in the real app, which found problem 4, but not mea
 ## Cost of this evaluation
 
 $0.21 of OpenAI: 26 intake cards, 26 judgments, the 26-call names-only test and 52 re-judgments.
-F3 (2026-12-03) added $0.15: two runs of 26 cards ($0.013) and their 52 judgments ($0.137). Total $0.36.
+F3 (2026-12-03) added $0.15: two runs of 26 cards ($0.013) and their 52 judgments ($0.137), plus under $0.00001 of
+embeddings that `run.py` failed to record for a new run folder (fixed in F3's review; added to the ledger as marked
+backfill rows). Total $0.36.
 
 ## Running it again
 

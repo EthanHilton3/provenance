@@ -21,7 +21,8 @@ Current state only. Session records are in [progress/](progress/), linked from [
 - **F3 done** (eval of prompt v3 and 1,024 px; [record](progress/f3-eval.md), [EVALUATION](docs/EVALUATION.md#re-run-on-prompt-v3-and-1024-px-2026-12-03-f3)).
   $0.15 of OpenAI. Fixes 1 and 7 confirmed with the real model; scores are the same as S13 within noise (exact item 9
   of 26 against 11; as is or 1 edit 18 of 26 in all three). 1,024 px reads the discs the same, so **the edge stays 768 px**.
-  The harness has `--edge` and `--tag`. Next: D1's local import.
+  The harness has `--edge` and `--tag`. F3's review fixed a wrong strong match on a film set (fix 9: a match found
+  only after set words were stripped is now always weak). Next: D1's local import.
 - **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
   Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
   item. Ethan picked D, with item frame 3b, and a logo shortlist: the bell jar with a gem or with a sparkle (Dec 3). Then V2.
@@ -86,14 +87,16 @@ S13 ([fix list](docs/EVALUATION.md#bugs-and-fix-list-by-payoff), by its numbers;
    steelbook's format is not read), so the edge stays 768; what helps is a question (F4), not a pixel size.
 7. ~~A building set's number is saved as its edition.~~ Fixed in F1, confirmed in F3.
 8. ~~Design doc photo sizes.~~ Done.
-9. A strong catalog match can be wrong: the Lord of the Rings trilogy photo preselects the 1978 animated film (found in
-   F3; part of F5's multi-film sets).
+9. ~~A strong catalog match can be wrong: the Lord of the Rings trilogy photo preselected the 1978 animated film.~~
+   Found in F3, fixed in F3's review (F2's set-word stripping; such a match is now weak). Finding every film of a set
+   is still F5.
 
 Known rough edges:
 
 - Only the work's title is cleaned, not the release's; some console names are left on a game title on purpose
   ([DEMO F2](docs/DEMO.md#known-rough-edges-4)).
-- The local shared catalog holds the F3 eval's rows (and the harness's test users): `npx supabase db reset` before D1's local import.
+- The local shared catalog holds the F3 eval's rows (and the harness's test users), including a release wrongly
+  linked to the 1978 Lord of the Rings film (local only): `npx supabase db reset` before D1's local import.
 - Whole-number fields accept decimals ([DEMO S8](docs/DEMO.md#known-rough-edges), DESIGN.md "Backlog, before S16").
 - No search or filter on My things ([DEMO S8](docs/DEMO.md#known-rough-edges)); planned as U4.
 - A job request that fails can leave a stored photo with no item or job; after a tap the next question moves under the

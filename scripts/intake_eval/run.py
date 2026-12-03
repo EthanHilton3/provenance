@@ -109,6 +109,11 @@ def other_workers() -> list[str]:
     return out.split()
 
 
+def embedding_cost(log_text: str) -> float:
+    """The embedding cost the API logged in this text."""
+    return sum(float(m) for m in re.findall(r'embedding: \d+ tokens, \$([0-9.]+)', log_text))
+
+
 def clean_own(db: Local, api: httpx.Client, uid: str) -> None:
     """Removes what an earlier run made for this test user (and nothing else)."""
     for job in api.get('/intake/jobs', params={'open': 'true', 'limit': 200}).raise_for_status().json():
@@ -327,6 +332,7 @@ def main() -> None:
 
     previous = {r['photo']: r for r in (common.read_json(run_dir / 'results.json') or {}).get('photos', [])}
     started = datetime.now(timezone.utc).isoformat()
+    api_log_start = (run_dir / 'api.log').stat().st_size if (run_dir / 'api.log').exists() else 0   # this run's lines follow
     logs = {n: (run_dir / f'{n}.log').open('a', encoding='utf-8') for n in ('api', 'worker', 'catalog')}
     procs: list[subprocess.Popen] = []
 
@@ -405,12 +411,14 @@ def main() -> None:
         if args.fake:
             for prefix in OWN_CACHE:
                 db.delete('catalog_cache', key=f'like.{prefix}*', fetched_at=f'gte.{started}')
-        if not args.fake:   # embedding costs are logged by the API
-            text = (run_dir / 'api.log').read_text(encoding='utf-8', errors='replace')
-            total = sum(float(m) for m in re.findall(r'embedding: \d+ tokens, \$([0-9.]+)', text))
-            logged = sum(r['cost_usd'] for r in common.lines(common.LEDGER) if r['kind'] == 'embeddings')
-            if total > logged:
-                common.record('embeddings', round(total - logged, 8))
+        if not args.fake:   # embedding costs are logged by the API: this run's lines only (F3 review: comparing the
+            # whole log with the ledger's total, across every run folder, dropped the costs of a new folder's run)
+            with (run_dir / 'api.log').open('rb') as f:
+                f.seek(api_log_start)
+                text = f.read().decode('utf-8', errors='replace')
+            total = embedding_cost(text)
+            if total > 0:
+                common.record('embeddings', round(total, 8), run=run_dir.name)
 
     rows = [results[p.stem] for p in originals if p.stem in results]
     ok = [r for r in rows if r.get('item_id') and all(r.get('checks', {}).values())]
