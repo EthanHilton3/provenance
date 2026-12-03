@@ -12,12 +12,16 @@ Current state only. Session records are in [progress/](progress/), linked from [
   before F6 from combo text, which a combo save now twins. The app is not deployed (S16).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
-  [record](progress/f1-picklists.md)). Intake prompt is v2, not yet measured (F3).
+  [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
 - **F2 merged** (S13 fix 2: new shared works take a cleaned title, and the format rewrite;
   [record](progress/f2-work-titles.md)). No migration.
 - **F6 merged** (two formats on one disc: 4K UHD + Blu-ray, Blu-ray + DVD; [record](progress/f6-combo-formats.md)).
   Migration `20261203081434_category_tree.sql`, local only. Intake prompt v3. Tree changes now go in a new generated
-  migration (`scripts/build_category_migration.py --new`). Next: F3.
+  migration (`scripts/build_category_migration.py --new`).
+- **F3 done** (eval of prompt v3 and 1,024 px; [record](progress/f3-eval.md), [EVALUATION](docs/EVALUATION.md#re-run-on-prompt-v3-and-1024-px-2026-12-03-f3)).
+  $0.15 of OpenAI. Fixes 1 and 7 confirmed with the real model; scores are the same as S13 within noise (exact item 9
+  of 26 against 11; as is or 1 edit 18 of 26 in all three). 1,024 px reads the discs the same, so **the edge stays 768 px**.
+  The harness has `--edge` and `--tag`. Next: D1's local import.
 - **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
   Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
   item. Ethan picked D, with item frame 3b, and a logo shortlist: the bell jar with a gem or with a sparkle (Dec 3). Then V2.
@@ -63,6 +67,8 @@ catch-up, S9 to S12).
 - S13: judge's grades not reviewed; group photos not measured; browser file picker; bulk uploads
   ([record](progress/s13-intake-eval.md#for-ethan-to-check)).
 - F2: the "Shared as a new title" line on a real card ([record](progress/f2-work-titles.md#for-ethan-to-check)).
+- F3: the judge's grades are model grades, not reviewed; run `review.py` if you want corrected scores
+  ([record](progress/f3-eval.md#for-ethan-to-check)).
 - F6: the Format question's 7 chips at phone width; CLAUDE.md E's generator line needs `--new`
   ([record](progress/f6-combo-formats.md#for-ethan-to-check)).
 
@@ -76,14 +82,18 @@ S13 ([fix list](docs/EVALUATION.md#bugs-and-fix-list-by-payoff), by its numbers;
 3. Multi-film sets find nothing.
 4. ~~Shelf photos file kitchen appliances under Electronics.~~ Fixed in F1; the real model is not measured.
 5. Follow-up questions miss editions.
-6. Disc format misread at 768 px.
-7. ~~A building set's number is saved as its edition.~~ Fixed in F1.
+6. Disc format misread at 768 px. Tried at 1,024 px in F3: no better (a Blu-ray box set is still read as DVD, a
+   steelbook's format is not read), so the edge stays 768; what helps is a question (F4), not a pixel size.
+7. ~~A building set's number is saved as its edition.~~ Fixed in F1, confirmed in F3.
+8. ~~Design doc photo sizes.~~ Done.
+9. A strong catalog match can be wrong: the Lord of the Rings trilogy photo preselects the 1978 animated film (found in
+   F3; part of F5's multi-film sets).
 
 Known rough edges:
 
 - Only the work's title is cleaned, not the release's; some console names are left on a game title on purpose
   ([DEMO F2](docs/DEMO.md#known-rough-edges-4)).
-- The local shared catalog still holds rows made before F1 and F2: `npx supabase db reset` before D1's local import.
+- The local shared catalog holds the F3 eval's rows (and the harness's test users): `npx supabase db reset` before D1's local import.
 - Whole-number fields accept decimals ([DEMO S8](docs/DEMO.md#known-rough-edges), DESIGN.md "Backlog, before S16").
 - No search or filter on My things ([DEMO S8](docs/DEMO.md#known-rough-edges)); planned as U4.
 - A job request that fails can leave a stored photo with no item or job; after a tap the next question moves under the

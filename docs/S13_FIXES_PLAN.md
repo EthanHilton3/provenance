@@ -138,6 +138,8 @@ only. The generator now writes a new migration per tree change (`--new`); the No
 
 ### F3: eval, the new prompt and 1,024 px (fixes 1 and 7 checked, fix 6 tried), about 0.5 h, Sonnet
 
+*2026-12-03: done on prompt v3 (after F6); both runs cost $0.15 in all. Fixes 1 and 7 confirmed; 1,024 px did not fix the disc misreads, so the edge stays 768. See [EVALUATION.md](EVALUATION.md#re-run-on-prompt-v3-and-1024-px-2026-12-03-f3).*
+
 - Run the S13 harness on the 26 with the F1 prompt (version 2), as CLAUDE.md E requires: about $0.21 uncached.
 - Add an `--edge` option to `scripts/intake_eval/run.py` and `worker_cached.py`, and run the 26 at 1,024 px (the
   EVALUATION estimate is about 1 cent for the cards; judging adds a few cents). Stop and ask if the two runs pass $0.40.

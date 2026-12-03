@@ -180,14 +180,96 @@ No bug blocked the run, so **no app code was changed**. All of these are open.
 
 | # | Problem | Evidence | Fix | Size |
 |---|---|---|---|---|
-| 1 | The model's free text is saved in pick-list fields, and shared. **Fixed 2026-12-02 (F1)** | 3 of 26 items: a platform with extra words (two games), a format reading "Steelbook; disc format not visible". Seen again later in the real app: a game's platform reading "Nintendo GameCube game disc". Hid a one-tap answer and caused a duplicate release | Map text to an option (reuse the format and platform spellings); otherwise leave the field empty and keep the text as another detail. Give the prompt the options | Small |
+| 1 | The model's free text is saved in pick-list fields, and shared. **Fixed 2026-12-02 (F1); checked with the real model 2026-12-03 (F3)** | 3 of 26 items: a platform with extra words (two games), a format reading "Steelbook; disc format not visible". Seen again later in the real app: a game's platform reading "Nintendo GameCube game disc". Hid a one-tap answer and caused a duplicate release | Map text to an option (reuse the format and platform spellings); otherwise leave the field empty and keep the text as another detail. Give the prompt the options | Small |
 | 2 | With no catalog result, the AI's search text becomes a shared work. **Fixed 2026-12-02 (F2)** | 5 of 8 shared works are search strings, such as a game title with the console name on the end. There is no merge tool | Make no work, or use a cleaned title, unless the owner chooses one. Cover games, which are never searched | Small to medium |
 | 3 | Multi-film sets find nothing. Set and distributor words stripped 2026-12-02 (F2); the rest is F5 | 0 of 3 | Search TMDB collections; strip set, format and distributor words; later, link several works to one release | Medium |
 | 4 | Shelf photos file household appliances under Electronics. **Fixed 2026-12-02 (F1); not measured with the real model** | Found afterwards in the real app, not in the 26-photo run: a shelf photo of two small kitchen appliances came back with both as Electronics, though the category's own description says kitchen appliances go to Kitchen › Appliances. The shelf reader's list of kinds has no home or kitchen kind, so "electronics or accessory" maps to Electronics | Add home and kitchen kinds to the shelf reader (or let it choose from the category list, as single photos do), and re-check the kind-to-category table in `lib/intake.js` | Small |
 | 5 | Follow-up questions miss editions | Needed but not asked on 6 cards | Ask for edition and format first; fill "Movie or TV" from the card so it stops taking a one-tap slot | Small |
-| 6 | Disc format misread at 768 px | 1 of 6 discs, in both tests | Try 1,024 px on these 26 (about 1 cent) before changing it | Small |
-| 7 | A building set's number is saved as its edition. **Fixed 2026-12-02 (F1)** | The set number field is empty | Put a set number in that field for building sets | Small |
+| 6 | Disc format misread at 768 px. **Tried 2026-12-03 (F3): 1,024 px does not fix it; stays 768 px** | 1 of 6 discs, in both tests; the same disc is still read as DVD at 1,024 px, and a steelbook's format is still not read | Try 1,024 px on these 26 (about 1 cent) before changing it. Done: no change. What would help is a question, not more pixels (F4) | Small |
+| 7 | A building set's number is saved as its edition. **Fixed 2026-12-02 (F1); checked with the real model 2026-12-03 (F3)** | The set number field is empty | Put a set number in that field for building sets | Small |
 | 8 | The design doc says uploads keep a 1,024 px copy and a thumbnail | The app keeps one 2048 px copy | Correct the doc (done 2026-12-02) | Trivial |
+| 9 | A strong catalog match that is wrong. **New, 2026-12-03 (F3); open** | The Lord of the Rings trilogy photo gets the 1978 animated film as a preselected "strong" match, in both F3 runs (S13: no match). The three film sets now return candidates after F2 and the prompt's fuller search text | Check how the match strength is set for a set's search text; a set should not preselect a single film (part of F5) | Small |
+
+## Re-run on prompt v3 and 1,024 px, 2026-12-03 (F3)
+
+An eval session on branch `f3-eval`. The same 26 photos, the same harness, judge and answer key, with the intake prompt
+at **version 3** (F1's pick-list, set-number and kind rules, F2's search-text cleaning, F6's disc combos), twice: at the
+app's 768 px, and at 1,024 px (`--edge 1024`, a harness option; the app's own setting is untouched). Local Supabase
+after a `db reset`, one photo at a time, `gpt-6-luna` low effort. The judge's grades are **model grades (`gpt-6-sol`),
+not reviewed by Ethan**; no overrides were made, so the table is the judge's numbers only. Run with `.venv` Python for
+the harness and `py -3.13` (3.13.7) for `judge_app.py` and `report.py`, as S13 did.
+
+| Metric | S13 app (768 px, prompt v1) | **F3 768 px, prompt v3** | **F3 1,024 px, prompt v3** |
+|---|---|---|---|
+| Saved with every check passing | 26/26 | 26/26 | 26/26 |
+| Category right | 88% (23/26) | 88% (23/26) | 85% (22/26) |
+| Category right, redesign rules | 96% (25/26) | 100% (26/26) | 96% (25/26) |
+| Exact item | 42% (11) | 35% (9) | 35% (9) |
+| Exact or close | 96% (25) | 100% (26) | 100% (26) |
+| Accept as is | 35% (9) | 31% (8) | 27% (7) |
+| As is or 1 edit | 69% (18) | 69% (18) | 69% (18) |
+| Cards with invented details | 8/26 | 11/26 | 8/26 |
+| Sealed/opened right | 96% (25/26) | 96% (25/26) | 96% (25/26) |
+| TMDB top match (judge) | 3 of 3 | 3 of 6 | 3 of 6 |
+| Mean input tokens per photo | 5,735 | 6,024 | 6,427 |
+| Cost per 1,000 photos (cached prompt) | $0.22 | $0.23 | $0.26 |
+| Cost per 1,000 photos (no caching) | $0.67 | $0.71 | $0.76 |
+| Median model call | 2.1 s | 6.5 s | 11.7 s |
+| Median upload to ready card | 4.7 s | 8.5 s | 14.0 s |
+
+Cost of the F3 runs: **768 px run $0.0736** (26 cards $0.0060, 26 judgments $0.0676); **1,024 px run $0.0762** (cards
+$0.0068, judgments $0.0694). **F3 total $0.1498**; the ledger went from $0.2133 to $0.3631 (cap $0.40 for the part).
+The plan's $0.21 was the whole S13 evaluation; the cards themselves are about 2 cents uncached.
+
+**Reading the scores.**
+
+- **Nothing moved beyond noise.** At 26 items each percentage is about +/-15 points, and S13 showed the judge alone
+  moving 1 to 2 cards on identical cards. Exact item is 2 cards lower than S13 on both F3 runs (9 against 11), "as is or
+  1 edit" is the same 18 in all three, "exact or close" went up by one. The 768 px v3 run has the most invented
+  details (11), 1,024 px has 8 like S13; neither is a trend.
+- **Latency is not comparable.** The API was slower on the day (the 768 px v3 run took 6.5 s a call, against 2.1 s in
+  S13 for nearly the same request). 1,024 px was slower again, and the extra size does cost some: 400 more input tokens a
+  photo and 13% more per 1,000 photos.
+- Per-card changes between runs are mostly the model rewording a name or dropping an edition on one card while keeping
+  it on another (the trilogy's "Theatrical and Extended Editions" appears at 1,024 px only; the 4-movie collection's edition
+  at S13 and 1,024 px only). The popcorn tin read as a bucket in both F3 runs (S13 had it right), and the movie cup came
+  back as a "Collector Cup" at 768 px and a "Tumbler" at 1,024 px.
+- The blanket moved from Table linens (the one wrong item in S13) to Blankets, throws & quilts at 1,024 px; at 768 px it
+  is "cloth" under Table linens, judged close.
+
+**Fixes this run confirms**
+
+- **Fix 1, pick-list values: confirmed.** In both F3 runs every value saved in a Platform or Format field is one of the
+  field's options (9 of 9 and 9 of 9: Switch 2, Nintendo 3DS, GameCube, Blu-ray, 4K UHD, DVD). S13 saved "handheld
+  console", "Nintendo Switch 2 game", "Steelbook; disc format not visible", "Framed print" and "Board game" among its
+  13. The steelbook, whose format is not visible, now comes with an empty Format and the one-tap Format question (all
+  7 options, the two combos included) in place of free text.
+- **Fix 7, set number: confirmed.** The LEGO set's 10369 is in Set number and the edition is empty, at both sizes (S13: in
+  the edition field).
+- **Fix 4, shelf kinds: not measured**, because none of the 26 is a group photo.
+- **F6, combos: not exercised.** No photo holds a case with discs of two formats and no card named a combo. The
+  4K UHD trilogy with a digital code is read as plain "4K UHD", which is right. The Format question did build with the
+  7 options. F6's prompt line is only shown not to harm these 26 cards.
+- **F2, search text: partly confirmed and one new problem (fix 9).** The three film sets now find catalog candidates.
+  For the Pokemon sets they are weak (a question, not preselected) and the top one is a single film of the set; but for
+  the Lord of the Rings trilogy the 1978 animated film comes back as a strong match and is preselected: the "preselected
+  and wrong" case, which was 0 in S13. The judge's "3 of 6" is that: three correct, three sets matched to one film.
+  Probably from the set words no longer sinking the search together with a fuller search text from the model; not
+  separated here.
+
+**Fix 6 and the edge decision: stays at 768 px.** The plan's test was that 1,024 px reads all 6 discs right and the
+exact-item and one-edit scores do not drop. The disc formats are the same at both sizes: 4 right (a 4K UHD trilogy, a
+Blu-ray anime set, a Blu-ray 4-film set, a DVD 4-film set), **1 read wrong** (the Dragon Ball Z Blu-ray box set, read as
+DVD at 768 px and at 1,024 px, and nothing asks about it, since the format is filled in) and 1 not read (the Blu-ray
+steelbook, left empty, so the question is asked). Exact item and "as is or 1 edit" did not drop, but "as is" fell by
+one and the disc misreads did not change, at 13% more cost and a slower call. `MODES['single'].edge` stays 768; a
+comment beside it in `backend/app/ai.py` records the cost and the result. Reading the format right on that box set is a
+different fix (a question that always asks when the card's format could be wrong, F4's edition-first idea) rather than
+a bigger image.
+
+**Not checked in F3:** the follow-up question grades (still S13's first pass; `report.py` prints those for every
+column, so ignore them for the F3 runs), group photos, run-to-run variation on one card (each card was generated once at
+each size), the real phone, and anything in the cloud.
 
 ## Not tested
 
@@ -196,6 +278,7 @@ Group photos (looked at once in the real app, which found problem 4, but not mea
 ## Cost of this evaluation
 
 $0.21 of OpenAI: 26 intake cards, 26 judgments, the 26-call names-only test and 52 re-judgments.
+F3 (2026-12-03) added $0.15: two runs of 26 cards ($0.013) and their 52 judgments ($0.137). Total $0.36.
 
 ## Running it again
 
@@ -207,5 +290,12 @@ py -3.13 scripts/intake_eval/judge_app.py
 py -3.13 scripts/intake_eval/report.py
 py -3.13 scripts/intake_eval/review.py                      # http://127.0.0.1:8453
 ```
+
+Another run (F3): `run.py --tag v3-768` or `run.py --edge 1024` write to their own folder under `exports/s13/` (`edge1024`
+by default with `--edge`), so the S13 results in `real/` are kept; the cache key includes the edge. Then
+`py -3.13 scripts/intake_eval/judge_app.py --tag edge1024` and
+`py -3.13 scripts/intake_eval/report.py --tags v3-768 edge1024 --out summary_f3.json` (one column per run). After a
+`npx supabase db reset` the shared catalog is clean; a second run needs `--allow-dirty` because the first one leaves
+cached catalog answers.
 
 The photos and answer key stay in the feasibility test's folder (`--test-dir`). Cards, answers, costs and overrides are written to `exports/s13/`, which Git ignores.

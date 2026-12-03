@@ -48,6 +48,8 @@ class ModeConfig:
 
 # Feasibility winners: Luna at 768 px for one item (best cards, lowest cost); Sol on the whole photo at 2048 px for
 # a group (no made-up items), no tiling. Stored photos are already at most 2048 px.
+# F3 (2026-12-03) tried 1,024 px for single on the 26: $0.26 per 1,000 photos against $0.23 at 768 px, and the two
+# discs misread at 768 px (a Blu-ray box set read as DVD, a steelbook's format) were misread at 1,024 px too: kept at 768.
 MODES = {
     'single': ModeConfig('gpt-6-luna', 'low', 768, 6000),
     'group': ModeConfig('gpt-6-sol', 'low', 2048, 16000),

@@ -13,7 +13,7 @@ The only choices the harness makes are the ones the UI forces on you, and each i
 * "this looks like an existing release": no two of the 26 are the same release, so "No, mine is different".
 Nothing on a card is edited.
 
-Needs `npx supabase start`. Refuses anything but a local Supabase. Writes exports/s13/{real,dry}/results.json.
+Needs `npx supabase start`. Refuses anything but a local Supabase. Writes exports/s13/{real,dry}/results.json (or <tag>/ with --tag or --edge).
 """
 import argparse
 import io
@@ -281,9 +281,13 @@ def main() -> None:
     ap.add_argument('--api-port', type=int, default=8011)
     ap.add_argument('--catalog-port', type=int, default=8013)
     ap.add_argument('--retry-failed', action='store_true', help='pay again for photos that failed in an earlier run')
+    ap.add_argument('--edge', type=int, help="long edge in px sent to the model, instead of MODES['single'].edge "
+                    '(768 at the time of writing); results go to their own folder, exports/s13/edge<N>/')
+    ap.add_argument('--tag', help='results folder name under exports/s13/ (default: real, dry, or edge<N> with --edge)')
     ap.add_argument('--allow-dirty', action='store_true', help='run although others left rows in the shared catalog')
     args = ap.parse_args()
-    run_dir = common.OUT / ('dry' if args.fake else 'real')
+    tag = args.tag or (f'edge{args.edge}' if args.edge else 'real')
+    run_dir = common.OUT / (f'dry-{tag}' if args.fake and tag != 'real' else 'dry' if args.fake else tag)
     run_dir.mkdir(parents=True, exist_ok=True)
 
     originals = sorted((args.test_dir / 'photos' / 'originals').glob('*.HEIC'))
@@ -355,7 +359,7 @@ def main() -> None:
         clean_own(db, api, uid)
         categories = api.get('/categories').raise_for_status().json()
         worker = start('worker', [PY, str(HERE / 'worker_cached.py'), '--run-dir', str(run_dir)]
-                       + (['--fake'] if args.fake else []), HERE)
+                       + (['--fake'] if args.fake else []) + (['--edge', str(args.edge)] if args.edge else []), HERE)
 
         for p in originals:
             before = previous.get(p.stem)

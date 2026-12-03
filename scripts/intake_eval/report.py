@@ -27,7 +27,7 @@ def under(path: str, accepted: list[str]) -> bool:
     return any(path == a or path.startswith(a + ' > ') for a in accepted)
 
 
-def load(test_dir: Path) -> dict:
+def load(test_dir: Path, tags: tuple = ()) -> dict:
     """{'photos': {photo: answer}, 'runs': {run: {photo: row}}}. A row holds the card, the judge's verdict, the code
     checks and the call's cost and time."""
     score, _ = judge_app.load_original(test_dir)
@@ -53,7 +53,15 @@ def load(test_dir: Path) -> dict:
             if k in again:
                 runs.setdefault(f'{run} (rejudged)', {})[r['photo']] = {**base, 'judge': again[k]}
 
-    results = common.read_json(common.OUT / 'real' / 'results.json') or {'photos': []}
+    for tag in ('real', *tags):
+        load_app(runs, tag, answers, mapping, new_cache, score)
+    return {'answers': answers, 'runs': runs}
+
+
+def load_app(runs: dict, tag: str, answers: dict, mapping: dict, new_cache: dict, score) -> None:
+    """Adds the app's run in exports/s13/<tag>/ as run 'app' (tag real) or 'app <tag>'."""
+    name = judge_app.run_name(tag)
+    results = common.read_json(common.OUT / tag / 'results.json') or {'photos': []}
     for res in results['photos']:
         ans = answers[res['photo']]
         row = {'result': res, 'card': res.get('card'), 'judge': None, 'cost_usd': (res.get('usage') or {}).get('cost_usd'),
@@ -64,12 +72,11 @@ def load(test_dir: Path) -> dict:
             path = res['card']['category']
             accepted = mapping['translate'][ans['category']]
             row.update(
-                tmdb=shaped['tmdb'], judge=new_cache.get(score.key('app', shaped, ans)),
+                tmdb=shaped['tmdb'], judge=new_cache.get(score.key(name, shaped, ans)),
                 sealed_ok=res['card']['condition'].startswith('sealed') == ans['condition'].lower().startswith('sealed'),
                 category_strict=under(path, accepted),
                 category_rules=under(path, accepted + mapping['redesign_rules'].get(res['photo'], [])))
-        runs.setdefault('app', {})[res['photo']] = row
-    return {'answers': answers, 'runs': runs}
+        runs.setdefault(name, {})[res['photo']] = row
 
 
 def verdict(row: dict, over: dict) -> dict:
@@ -120,7 +127,8 @@ def table(columns: dict[str, dict]) -> str:
 
 
 def summary(data: dict, overrides: dict) -> dict:
-    order = ['luna_full', 'luna_small', 'app', 'luna_full (rejudged)', 'luna_small (rejudged)']
+    order = ['luna_full', 'luna_small', 'app', *[r for r in data['runs'] if r.startswith('app ')],
+             'luna_full (rejudged)', 'luna_small (rejudged)']
     runs = [r for r in order if r in data['runs']]
     return {'judge': {r: metrics(data['runs'][r], {}) for r in runs},
             'corrected': {r: metrics(data['runs'][r], overrides.get(r, {})) for r in runs}}
@@ -171,17 +179,20 @@ def names_only(data: dict) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--test-dir', type=Path, default=common.DEFAULT_TEST_DIR)
+    ap.add_argument('--tags', nargs='*', default=[], help='more run folders under exports/s13/, as columns after "app"')
+    ap.add_argument('--out', default='summary.json', help='file under exports/s13/ for the numbers')
     args = ap.parse_args()
-    data = load(args.test_dir)
+    data = load(args.test_dir, tuple(args.tags))
     overrides = common.read_json(OVERRIDES, {})
     s = summary(data, overrides)
-    s['usage'] = usage_summary(data['runs'].get('app', {}))
+    s['usage'] = {r: usage_summary(rows) for r, rows in data['runs'].items() if r.startswith('app')}
+    s['usage'] = s['usage'].get('app') if list(s['usage']) == ['app'] else s['usage']
     s['reviewed'] = {run: sum(bool(v.get('reviewed')) for v in photos.values()) for run, photos in overrides.items()}
     s['overridden'] = {run: sorted(p for p, v in photos.items() if any(k in v for k in JUDGED + (
         'category_strict', 'category_rules', 'sealed_ok'))) for run, photos in overrides.items()}
     s['grades'] = grade_tallies(overrides)
     s['names_only'] = names_only(data)
-    common.write_json(common.OUT / 'summary.json', s)
+    common.write_json(common.OUT / args.out, s)
     print('## Judge scores\n')
     print(table(s['judge']))
     print('\n## With my corrections\n')
