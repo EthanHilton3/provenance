@@ -559,8 +559,8 @@ async def run(args, m: mf.Manifest, path: Path) -> int:
                 if args.dry_run:
                     print('Dry run: nothing was written.')
                     return 0
+                before = await imp.shared_counts()   # before preflight: its barcode lookups can add releases
                 await imp.preflight(plan)
-                before = await imp.shared_counts()
                 await imp.execute(plan, mf.Tree())
                 await imp.check_email('after')
                 after = await imp.shared_counts()

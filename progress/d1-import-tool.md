@@ -127,6 +127,13 @@ Checks after the fixes: backend 447 passed, 15 skipped (54 in `test_demo_manifes
 with a throwaway user, `--fake-catalogs`: first run added 5 items and 4 jobs (2 confirmed), second run skipped all 9, shared
 rows unchanged (11 and 10); the user and its 8 storage objects were deleted afterwards. $0.
 
+The reviewer's re-check confirmed all seven fixed (each test fails with its fix reverted) and found two small things:
+
+- The closing "Shared rows" line counted from after preflight, so it missed releases the barcode lookups made. Fixed by
+  the orchestrator: the count is taken before preflight. No test (one line of order in the closing print).
+- Left as is: after a hard kill (not Ctrl+C, which the shielded cleanup covers), a hand-made twin with 0 photos can be
+  matched to a done job's item and go unnoticed. Narrow, and the fix would trade it for false stops.
+
 ### Not checked, and not done
 
 - Recorded cards, Ethan's photos and manifest (none exist), the real local import, the cloud, real UPCitemdb (the pacing
