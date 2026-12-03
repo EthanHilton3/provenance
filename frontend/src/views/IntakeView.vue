@@ -56,7 +56,7 @@
         </button>
         <button v-if="selected.length" type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="selected = []">Clear</button>
         <span v-if="selected.length === 1 && !stackError" class="muted small">Select another photo of the same thing.</span>
-        <span v-if="stackError" class="form-row-error" role="alert">{{ stackError }}</span>
+        <span v-if="stackError" class="field-error" role="alert">{{ stackError }}</span>
       </div>
       <p v-if="hasStacks" class="muted small">Tap a stack to unstack it.</p>
 
@@ -65,8 +65,8 @@
         <button v-if="unqueued.length" type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="queue">Try again</button>
       </p>
 
-      <p v-if="barcode && itemCount > 1" class="form-row-error" role="alert">One item goes with a barcode. Stack or remove the others, or tap "Don't keep it".</p>
-      <p v-if="mode === 'group' && hasStacks" class="form-row-error" role="alert">Only photos of one item stack. Unstack them, or choose "One item".</p>
+      <p v-if="barcode && itemCount > 1" class="field-error" role="alert">One item goes with a barcode. Stack or remove the others, or tap "Don't keep it".</p>
+      <p v-if="mode === 'group' && hasStacks" class="field-error" role="alert">Only photos of one item stack. Unstack them, or choose "One item".</p>
       <button type="button" class="btn btn-primary btn-block" :disabled="busy || !toSend || (!!barcode && itemCount > 1) || (mode === 'group' && hasStacks)" @click="start">
         {{ busy ? 'Uploading…' : toSend ? `Upload and read ${countText(uploads.state.list)}` : 'Choose photos first' }}
       </button>
@@ -106,7 +106,7 @@
               <button v-if="j.status !== 'processing'" type="button" class="btn btn-danger-quiet btn-sm" :disabled="acting === j.id"
                 @click="toDiscard = j">Discard</button>
             </div>
-            <p v-if="actionError[j.id]" class="form-row-error" role="alert">{{ actionError[j.id] }}</p>
+            <p v-if="actionError[j.id]" class="field-error" role="alert">{{ actionError[j.id] }}</p>
           </div>
         </li>
       </ul>

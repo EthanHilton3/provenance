@@ -14,8 +14,8 @@
 @tailwind components;   /* Continuity's @layer components block arrives with T2 (.btn*, .lit*, .field, .eyebrow, .page-*) */
 
 @layer base {
-  /* Preflight's placeholder colour came from the removed palette (a raw grey); use the role. */
-  ::placeholder { color: rgb(var(--faint)); }
+  /* Preflight sets input and textarea placeholders to a raw grey (its gray-400 fallback, 2.5:1 on paper): same selectors, later, the role. */
+  input::placeholder, textarea::placeholder, ::placeholder { color: rgb(var(--faint)); }
 }
 
 /* ---- Legacy Provenance rules, unlayered and deliberately here: ----
@@ -94,8 +94,9 @@ a { color: rgb(var(--accent)); text-decoration: underline; }
 .btn-block { width: 100%; }
 
 /* Surfaces */
+/* The edge is drawn once: --pv-shadow-lit is the lit card's ring (03 section 4.2, Continuity's .lit), so there is no border on top of it. */
 .card {
-  background: rgb(var(--card)); border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-radius: 16px;
+  background: rgb(var(--card)); border-radius: 16px;
   box-shadow: var(--pv-shadow-lit);
 }
 .card-pad { padding: 16px; }

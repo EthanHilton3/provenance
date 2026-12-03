@@ -232,7 +232,7 @@ function reset({ keepSaved = false } = {}) {
 
 <style scoped>
 .back { margin-left: -12px; }
-fieldset { border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); margin: 0; min-width: 0; }
+fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow (style.css) */
 .typed { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .photo { position: relative; }
 .photo:focus-within { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }

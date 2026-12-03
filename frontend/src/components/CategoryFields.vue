@@ -24,7 +24,7 @@
         <label v-if="f.type === 'boolean'" class="check" :class="{ flagged: flags['attributes.' + f.key] }">
           <input type="checkbox" :checked="modelValue[f.key] === true" @change="set(f.key, $event.target.checked)" />
           <span>{{ f.label }}</span>
-          <span v-if="errors['attributes.' + f.key]" class="form-row-error" role="alert">{{ errors['attributes.' + f.key] }}</span>
+          <span v-if="errors['attributes.' + f.key]" class="field-error" role="alert">{{ errors['attributes.' + f.key] }}</span>
         </label>
         <label v-else class="form-row" :class="{ flagged: flags['attributes.' + f.key] }">
           <span>{{ f.label }}</span>
@@ -36,7 +36,7 @@
             :value="modelValue[f.key] ?? ''" @input="setNumber(f.key, $event.target.value)" />
           <input v-else class="input" type="text" :value="modelValue[f.key] ?? ''" @input="set(f.key, $event.target.value)" />
           <span v-if="flags['attributes.' + f.key]" class="flag-note">{{ flags['attributes.' + f.key] }}</span>
-          <span v-if="errors['attributes.' + f.key]" class="form-row-error" role="alert">{{ errors['attributes.' + f.key] }}</span>
+          <span v-if="errors['attributes.' + f.key]" class="field-error" role="alert">{{ errors['attributes.' + f.key] }}</span>
         </label>
       </template>
       <div v-if="extras.length" class="extras">
@@ -52,7 +52,7 @@
               @input="setNumber(k, $event.target.value)" />
             <input v-else class="input" type="text" :value="v" @input="set(k, $event.target.value)" />
             <span v-if="flags['attributes.' + k]" class="flag-note">{{ flags['attributes.' + k] }}</span>
-            <span v-if="errors['attributes.' + k]" class="form-row-error" role="alert">{{ errors['attributes.' + k] }}</span>
+            <span v-if="errors['attributes.' + k]" class="field-error" role="alert">{{ errors['attributes.' + k] }}</span>
           </label>
         </template>
       </div>

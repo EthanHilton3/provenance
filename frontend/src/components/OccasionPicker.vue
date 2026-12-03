@@ -19,7 +19,7 @@
         <span>Date <span class="muted">optional</span></span>
         <input v-model="date" class="input" type="date" />
       </label>
-      <p v-if="error" class="form-row-error" role="alert">{{ error }}</p>
+      <p v-if="error" class="field-error" role="alert">{{ error }}</p>
       <div class="actions">
         <button type="button" class="btn btn-soft" :disabled="busy" @click="cancel">Cancel</button>
         <button type="button" class="btn btn-primary" :disabled="busy || !name.trim()" @click="add">{{ busy ? 'Adding…' : 'Add occasion' }}</button>

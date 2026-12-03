@@ -331,7 +331,7 @@ dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .card > .rows:first-child .r:first-child { border-top: 0; }
 h2 { display: flex; gap: 8px; align-items: baseline; }
 .in-box { display: grid; gap: 4px; padding: 10px 0 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
-.films { margin: 0; padding-left: 22px; display: grid; gap: 2px; }
+.films { list-style: decimal; margin: 0; padding-left: 22px; display: grid; gap: 2px; }
 .films li, .one { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 
 .photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }

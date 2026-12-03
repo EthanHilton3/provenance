@@ -200,6 +200,6 @@ watch([choice, parts, share, result, asked], () => {
 .film { display: flex; gap: 10px; align-items: center; min-height: var(--tap); cursor: pointer; overflow-wrap: anywhere; }
 .film input { width: 20px; height: 20px; margin: 0; flex: none; }
 .set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.films { margin: 0; padding-left: 22px; display: grid; gap: 2px; }
+.films { list-style: decimal; margin: 0; padding-left: 22px; display: grid; gap: 2px; }
 .films li { overflow-wrap: anywhere; }
 </style>

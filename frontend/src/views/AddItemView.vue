@@ -96,6 +96,6 @@ async function uploadPhotos() {
 
 <style scoped>
 .back { margin-left: -12px; }
-fieldset { border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); margin: 0; min-width: 0; }
+fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow (style.css) */
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>

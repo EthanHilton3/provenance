@@ -6,7 +6,7 @@
       <input class="input" :value="draft.name" required maxlength="300" placeholder="e.g. Spirited Away, 4K steelbook"
         @input="patch({ name: $event.target.value })" />
       <span v-if="flags.name" class="flag-note">{{ flags.name }}</span>
-      <span v-if="errors.name" class="form-row-error" role="alert">{{ errors.name }}</span>
+      <span v-if="errors.name" class="field-error" role="alert">{{ errors.name }}</span>
     </label>
 
     <CategoryPicker :model-value="draft.category_id" @update:model-value="patch({ category_id: $event })" />
@@ -22,19 +22,19 @@
           <span>Franchise / series</span>
           <input class="input" :value="draft.franchise || ''" maxlength="300" placeholder="e.g. Zelda, Star Wars"
             @input="patch({ franchise: $event.target.value })" />
-          <span v-if="errors.franchise" class="form-row-error" role="alert">{{ errors.franchise }}</span>
+          <span v-if="errors.franchise" class="field-error" role="alert">{{ errors.franchise }}</span>
         </label>
         <label class="form-row" :class="{ flagged: flags.brand }">
           <span>Brand / maker</span>
           <input class="input" :value="draft.brand || ''" maxlength="300" placeholder="e.g. Nintendo, LEGO, Pyrex"
             @input="patch({ brand: $event.target.value })" />
-          <span v-if="errors.brand" class="form-row-error" role="alert">{{ errors.brand }}</span>
+          <span v-if="errors.brand" class="field-error" role="alert">{{ errors.brand }}</span>
         </label>
         <label class="form-row">
           <span>Signed by</span>
           <input class="input" :value="draft.signed_by || ''" maxlength="300" placeholder="Who signed it, if anyone"
             @input="patch({ signed_by: $event.target.value })" />
-          <span v-if="errors.signed_by" class="form-row-error" role="alert">{{ errors.signed_by }}</span>
+          <span v-if="errors.signed_by" class="field-error" role="alert">{{ errors.signed_by }}</span>
         </label>
       </div>
     </details>
@@ -68,14 +68,14 @@
         <span>Where from</span>
         <input class="input" :value="draft.source || ''" maxlength="300" placeholder="Gift, eBay, Target…"
           @input="patch({ source: $event.target.value })" />
-        <span v-if="errors.source" class="form-row-error" role="alert">{{ errors.source }}</span>
+        <span v-if="errors.source" class="field-error" role="alert">{{ errors.source }}</span>
       </label>
     </div>
 
     <label class="form-row">
       <span>Notes</span>
       <textarea class="input" :value="draft.notes || ''" maxlength="5000" @input="patch({ notes: $event.target.value })" />
-      <span v-if="errors.notes" class="form-row-error" role="alert">{{ errors.notes }}</span>
+      <span v-if="errors.notes" class="field-error" role="alert">{{ errors.notes }}</span>
     </label>
   </div>
 </template>

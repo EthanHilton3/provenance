@@ -317,7 +317,7 @@ async function discard() {
 
 <style scoped>
 .review { display: grid; gap: 16px; }
-fieldset { border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); margin: 0; min-width: 0; }
+fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow (style.css) */
 .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .saved-link { display: block; margin-top: 4px; font-weight: 600; }
 .photo { gap: 8px; align-content: start; }

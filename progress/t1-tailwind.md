@@ -73,7 +73,7 @@ Commit: see the branch. PR: none yet.
 
 ### Checks
 
-- Backend 529 passed, 15 skipped (no network); frontend `npm test` 121 passed; `npm run build` passes (check_colors ok:
+- Backend 529 passed, 15 skipped (no network); frontend `npm test` 139 passed (121 + 18 new in the review fix); `npm run build` passes (check_colors ok:
   2 schemes, 46 source files). DB tests not run: no database or Python change.
 - **The check fails on the bad cases** (tried in a scratch copy, not committed): a hex, `rgb(0 0 0 / .5)`, `text-red-500`,
   `bg-white`, `dark:text-muted` and `md:dark:bg-card` in a `.vue` file; a faint set to `90 90 95` in dark (four pairs under
@@ -87,13 +87,40 @@ Commit: see the branch. PR: none yet.
   (a game and a film with the AI's question and its flagged fields), the shared-catalog choice, Sign in; at 1280 px for
   Items and Check the card; at 320 px for Items. Everything matches the before set except the fonts, the palette (darker
   dark ground, paper-and-ledger tones) and the jar. Checked against §2 (palette, Fraunces and Inter) and §3 (jar, 19 px wordmark).
-- **Found and fixed during the walk:** the sweep script produced `rgb(rgb(var(--accent)) / 0.12)` in four places (three
+- **Found by the review, fixed:** see Review below. **Found and fixed during the walk:** the sweep script produced `rgb(rgb(var(--accent)) / 0.12)` in four places (three
   `--accent-soft` uses and one `--on-accent` fallback), which dropped the tinted boxes; fixed by hand and checked in the
   browser. The dev server did not pick up classes in the new `BellJar.vue` until restarted (a Tailwind JIT quirk, not a bug in the build).
 
 ### Review
 
-Pending (fresh reviewer).
+Fresh Opus reviewer, medium effort: the palette matches 03 §5.3 exactly; the logo and fonts are fine. 6 findings, 6 fixed
+(5 with tests, 1 with a browser check).
+
+1. **Important:** my `.field` to `.form-row` sed also renamed `field-error` to `form-row-error` in templates, so errors showed
+   unstyled. The templates are back on `field-error` (style.css never lost its rule). Test: `lib/classes.test.js` checks that
+   every class a template names has a rule in style.css or a `<style>` block (or is a utility, or a marker listed in the test),
+   and that `.field-error` and `.form-row` exist.
+2. **Important:** preflight removes list numbers, so F5's film order (`ol.films` on the item page and in the catalog choice)
+   lost "1. 2. 3.". Both `.films` rules now have `list-style: decimal`. Every other `ul` already sets `list-style: none`; every
+   `button` carries a class; fieldsets set their own border and margin; headings and `img` are set in the legacy rules. Checked
+   by grep and in the browser.
+3. **Important:** preflight's `input::placeholder, textarea::placeholder` (a raw `#9ca3af`, 2.5:1 on paper) beat my
+   `::placeholder` rule on specificity. The base rule now uses the same selectors, later. Test: `lib/tailwind.test.js` compiles
+   `style.css` with the real config, allows no raw hex in the output but Tailwind's own white and transparent defaults and the
+   preflight grey, and asserts the last input placeholder rule is `rgb(var(--faint))`. Browser: computed placeholder colour is
+   `#61675F` light and `#8E8C98` dark.
+4. **Nit:** `.card` drew a 1 px border and `--pv-shadow-lit`'s ring: a double edge on paper. The edge is now drawn once, by the
+   shadow (as 03's `.lit` card does), so `.card` has no border and the three scoped `fieldset` rules (Add item, Scan, the intake
+   card) no longer add one. Browser: fieldset border 0, shadow ring present, light and dark.
+5. **Nit:** `check_colors.mjs` skipped any folder named `theme`; it now skips only `frontend/src/theme`. A named-colour rule
+   (`color: white`, `border: 1px solid black`, and the other CSS colour names in colour declarations; `transparent` and
+   `currentColor` stay allowed) is added. `--root <dir>` points the script at fixtures. Test: `lib/checkColors.test.js` (14
+   cases: clean tree; hex, `rgb()`, named colour twice, palette class twice, `dark:` twice, a hex under `components/theme`;
+   `src/theme` exempt; missing role; dimmed faint; raised and flag pairs).
+6. **Nit:** `raised` and `flag` are now in the contrast pairs. Result: **faint on raised is 4.37:1 on paper and 4.10:1 on
+   dark** (03 §5.3's values), which fails 4.5. Nothing draws faint text on raised (it is the hover fill and the jar's glass), so
+   that one pair is exempt in the script with a comment; every other text role on raised, and all six on flag, pass. This is
+   Ethan's call if he wants the palette changed (see "For Ethan to check").
 
 ### Not checked, and not done
 
@@ -111,6 +138,7 @@ Pending (fresh reviewer).
    a different size.
 3. The top bar at a very narrow width (about 320 px): "About" and "Sign out" on one line.
 4. Look for anything that lost its tint (a coloured box that is now plain) on the Add from photos and Check the card screens.
+5. Decide on faint text on the `raised` fill (4.37:1 on paper, 4.10:1 on dark; nothing uses it today). If you want 4.5, `faint` or `raised` in 03 §5.3 has to move a little; the check then needs no exemption.
 
 ### Later
 

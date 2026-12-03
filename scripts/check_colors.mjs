@@ -16,8 +16,11 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+// --root <dir> points at another repo-shaped folder (frontend/src and scripts live under it): the tests feed it fixtures.
+const rootArg = process.argv.indexOf('--root')
+const root = rootArg > 0 ? process.argv[rootArg + 1] : join(dirname(fileURLToPath(import.meta.url)), '..')
 const src = join(root, 'frontend', 'src')
+const themeDir = join(src, 'theme')
 const report = process.argv.includes('--report')
 const problems = []
 
@@ -25,9 +28,12 @@ const problems = []
 
 const PALETTE = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black'
 const PROPS = 'bg|text|border|border-[trblxyse]|ring|ring-offset|outline|from|via|to|fill|stroke|divide|placeholder|accent|caret|decoration|shadow'
+// CSS named colours (not transparent or currentColor), as they would be written in a declaration.
+const NAMED = 'white|black|red|green|blue|gray|grey|yellow|orange|purple|pink|brown|silver|gold|navy|teal|maroon|olive|lime|aqua|cyan|magenta|fuchsia|coral|crimson|salmon|tomato|indigo|violet|beige|ivory|khaki|lavender|tan|azure|plum|orchid|turquoise|snow|whitesmoke|gainsboro|lightgray|lightgrey|darkgray|darkgrey|dimgray|dimgrey|slategray|slategrey'
 const rules = [
   { what: 'a hex colour', re: /(?<![\w&#])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g, hint: 'Use a role (bg-card, text-muted, rgb(var(--muted))...).' },
   { what: 'an rgb() or hsl() with literal numbers', re: /\b(?:rgba?|hsla?)\(\s*\d/g, hint: 'Use a role: rgb(var(--muted)) or rgb(var(--accent) / 0.12).' },
+  { what: 'a named colour', re: new RegExp(String.raw`(?<![\w-])(?:[\w-]*color|background|border(?:-[a-z]+)*|outline|fill|stroke|box-shadow|text-shadow)\s*:[^;{}]*?(?<![\w-])(?:${NAMED})(?![\w-])`, 'g'), hint: 'Use a role: rgb(var(--text)); transparent and currentColor are fine.' },
   { what: 'a Tailwind palette name', re: new RegExp(`(?<![\\w-])(?:[a-z0-9-]+:)*(?:${PROPS})-(?:${PALETTE})(?:-\\d{2,3})?(?:/[\\w.\\[\\]%]+)?(?![\\w-])`, 'g'), hint: 'Use a role (bg-card, text-muted, ring-accent...).' },
 ]
 // A dark: variant at the start of a class token (also after another variant, as in md:dark:bg-card).
@@ -36,7 +42,7 @@ const DARK = { what: 'a dark: variant', re: /(?<![\w-])(?:[a-z0-9-]+:)*dark:[\w[
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name)
-    if (statSync(p).isDirectory()) return name === 'theme' ? [] : walk(p)
+    if (statSync(p).isDirectory()) return p === themeDir ? [] : walk(p)
     return /\.(vue|js|css)$/.test(name) && !/\.test\.js$/.test(name) ? [p] : []
   })
 }
@@ -128,8 +134,11 @@ const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort(
 
 const MIN = 4.5
 const TEXT = ['text', 'muted', 'faint', 'accent', 'good', 'warn-text']
-const SURFACES = ['ground', 'card', 'field', 'chip']
-const PAIRS = [...TEXT.flatMap((t) => SURFACES.map((s) => [t, s])), ['on-accent', 'accent'], ['on-warn', 'warn']]
+const SURFACES = ['ground', 'card', 'field', 'chip', 'flag']
+// raised is a hover fill and the jar's glass: words on it are the ones read in a hover state. faint on raised is 4.37 on
+// paper and 4.10 on dark (03 section 5.3's values); nothing draws faint text on raised, so that one pair is not held to 4.5.
+const RAISED_TEXT = TEXT.filter((t) => t !== 'faint')
+const PAIRS = [...TEXT.flatMap((t) => SURFACES.map((s) => [t, s])), ...RAISED_TEXT.map((t) => [t, 'raised']), ['on-accent', 'accent'], ['on-warn', 'warn']]
 
 for (const [id, s] of Object.entries(schemes)) {
   if (!s) continue
