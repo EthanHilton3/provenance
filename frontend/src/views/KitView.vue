@@ -6,7 +6,7 @@
     <header class="space-y-3">
       <p class="eyebrow">Development only</p>
       <h1 class="page-title">Shared components</h1>
-      <p class="page-lede">Buttons, cards, fields and icons, in the scheme your device is set to.</p>
+      <p class="page-lede">Buttons, cards, fields, messages, chips, segmented controls, switches, skeletons, progress bars and icons, in the scheme your device is set to.</p>
     </header>
 
     <div class="mt-8 space-y-8">
@@ -48,6 +48,91 @@
         </Card>
       </section>
 
+      <section class="space-y-3" aria-labelledby="k-msg">
+        <h2 id="k-msg" class="eyebrow">Messages (an icon and words for every tone; stop is an alert)</h2>
+        <Message tone="info">Barcode 0 12345 67890 5 is saved with this item.</Message>
+        <Message tone="warn">The AI sees 3 things in this photo. Saving makes one item; for a shelf, use "Many items".</Message>
+        <Message tone="stop">Could not save: the name is too long (300 characters at most).</Message>
+        <Message tone="good" live="status">Saved.</Message>
+        <Message tone="info" icon="copy">This looks like a release that is already in the shared catalog.</Message>
+        <Message tone="stop" icon="wifi-off">
+          No connection. Check your network, then try again.
+          <template #action><Button variant="quiet" size="sm">Try again</Button></template>
+        </Message>
+      </section>
+
+      <section class="space-y-3" aria-labelledby="k-status">
+        <h2 id="k-status" class="eyebrow">Status chips</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <StatusChip tone="good">Saved</StatusChip>
+          <StatusChip tone="warn">Needs a look</StatusChip>
+          <StatusChip tone="neutral">Many items</StatusChip>
+          <StatusChip tone="accent">Best match</StatusChip>
+          <StatusChip tone="neutral" icon="clock">Waiting</StatusChip>
+        </div>
+      </section>
+
+      <section class="space-y-3" aria-labelledby="k-chip">
+        <h2 id="k-chip" class="eyebrow">Chips (single is a radio, multi is pressed)</h2>
+        <span id="k-chip-single" class="form-row"><span>One of a few</span></span>
+        <div class="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="k-chip-single">
+          <Chip v-for="o in ['Sealed', 'Opened', 'Not sure']" :key="o" mode="single" :selected="chipOne === o" @click="chipOne = o">{{ o }}</Chip>
+        </div>
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Any of these">
+          <Chip v-for="o in ['Gift', 'Birthday', 'Holiday']" :key="o" mode="multi" :selected="chipMany.includes(o)" @click="toggleChip(o)">{{ o }}</Chip>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <Chip mode="add"><Icon name="plus" :size="14" />Rating</Chip>
+          <Chip mode="action">Add this name</Chip>
+          <Chip mode="action" dashed>Saved group</Chip>
+          <Chip mode="action" tone="accent" compact>Compact</Chip>
+          <Chip mode="static">Static label</Chip>
+          <Chip mode="single" selected dashed>Dashed, chosen</Chip>
+        </div>
+      </section>
+
+      <section class="space-y-3" aria-labelledby="k-seg">
+        <h2 id="k-seg" class="eyebrow">Segmented (arrow keys move and choose)</h2>
+        <Segmented v-model="segTab" label="Sign in or create an account" :options="[{ value: 'in', label: 'Sign in' }, { value: 'up', label: 'Create account' }]" />
+        <Segmented v-model="segSealed" label="Sealed" :options="[{ value: 'unknown', label: 'Not recorded' }, { value: 'sealed', label: 'Sealed' }, { value: 'opened', label: 'Opened' }]" />
+        <Segmented v-model="segSealed" label="Sealed, the AI is not sure" flagged :options="[{ value: 'unknown', label: 'Not recorded' }, { value: 'sealed', label: 'Sealed' }, { value: 'opened', label: 'Opened' }]" />
+        <div><Segmented v-model="segPill" look="pill" label="Show" :options="[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }]" /></div>
+        <Segmented model-value="in" disabled label="Disabled" :options="[{ value: 'in', label: 'Sign in' }, { value: 'up', label: 'Create account' }]" />
+      </section>
+
+      <section class="space-y-3" aria-labelledby="k-switch">
+        <h2 id="k-switch" class="eyebrow">Switch</h2>
+        <div class="flex items-center justify-between gap-3">
+          <span id="k-sw-1" class="text-sm font-semibold">Remember my last category</span>
+          <Switch v-model="swOn" labelledby="k-sw-1" />
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <span id="k-sw-2" class="text-sm font-semibold text-muted">Off</span>
+          <Switch :model-value="false" labelledby="k-sw-2" />
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <span id="k-sw-3" class="text-sm font-semibold text-muted">Disabled</span>
+          <Switch :model-value="true" disabled labelledby="k-sw-3" />
+        </div>
+      </section>
+
+      <section class="space-y-3" aria-labelledby="k-skel">
+        <h2 id="k-skel" class="eyebrow">Skeleton (the shimmer stops under reduced motion)</h2>
+        <Skeleton variant="line" :count="3" label="Loading text" />
+        <Skeleton variant="thumb-row" :count="3" label="Loading your items" />
+        <Skeleton variant="block" height="h-32" label="Loading a photo" />
+        <Skeleton variant="card" label="Loading a card" />
+        <Skeleton variant="circle" label="Loading a person" />
+      </section>
+
+      <section class="space-y-3" aria-labelledby="k-bar">
+        <h2 id="k-bar" class="eyebrow">Progress bar (the fill runs once on mount; reduced motion shows the value)</h2>
+        <ProgressBar :value="barValue" label="Upload" :value-text="`${barValue}%`" />
+        <ProgressBar :value="100" label="Finished" glow value-text="done" />
+        <ProgressBar :value="40" label="Set aside" tone="muted" value-text="40%" />
+        <div class="flex gap-2.5"><Button variant="soft" size="sm" @click="barValue = Math.min(100, barValue + 20)">More</Button><Button variant="soft" size="sm" @click="barValue = 0">Reset</Button></div>
+      </section>
+
       <section class="space-y-3" aria-labelledby="k-tab">
         <h2 id="k-tab" class="eyebrow">Tab icons, resting and active, then with the plus badge</h2>
         <div class="flex flex-wrap gap-4" data-kit="tab-icons">
@@ -80,9 +165,24 @@ import Button from '../components/ui/Button.vue'
 import Card from '../components/ui/Card.vue'
 import Icon from '../components/ui/Icon.vue'
 import TabIcon from '../components/ui/TabIcon.vue'
+import Chip from '../components/ui/Chip.vue'
+import Message from '../components/ui/Message.vue'
+import ProgressBar from '../components/ui/ProgressBar.vue'
+import Segmented from '../components/ui/Segmented.vue'
+import Skeleton from '../components/ui/Skeleton.vue'
+import StatusChip from '../components/ui/StatusChip.vue'
+import Switch from '../components/ui/Switch.vue'
 import { ICONS } from '../components/ui/icons'
 
 const name = ref('')
+const chipOne = ref('Opened')
+const chipMany = ref(['Gift'])
+const toggleChip = (o) => { chipMany.value = chipMany.value.includes(o) ? chipMany.value.filter((x) => x !== o) : [...chipMany.value, o] }
+const segTab = ref('in')
+const segSealed = ref('sealed')
+const segPill = ref('week')
+const swOn = ref(true)
+const barValue = ref(60)
 const TAB_NAMES = ['collections', 'items', 'sets']
 const ICON_NAMES = [...Object.keys(ICONS), 'more']
 </script>

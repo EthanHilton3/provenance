@@ -4,7 +4,8 @@
   different (it is made, and these are not suggested again). Nothing is ever merged for you.
 -->
 <template>
-  <section class="notice notice-info stack" role="group" aria-labelledby="dup-title">
+  <Message tone="info" icon="copy" role="group" aria-labelledby="dup-title">
+    <div class="stack">
     <p id="dup-title"><strong>This looks like a release that's already in the shared catalog.</strong> Use it?</p>
     <div v-for="s in similar" :key="s.id" class="row">
       <span class="what">{{ releaseLine(s) }}
@@ -16,10 +17,12 @@
       <button type="button" class="btn btn-soft" :disabled="busy" @click="$emit('cancel')">Back to the card</button>
       <button type="button" class="btn btn-soft" :disabled="busy" @click="$emit('different')">No, mine is different</button>
     </div>
-  </section>
+    </div>
+  </Message>
 </template>
 
 <script setup>
+import Message from './ui/Message.vue'
 import { filmsLine, releaseLine } from '../lib/catalog'
 
 defineProps({ similar: { type: Array, required: true }, busy: { type: Boolean, default: false } })

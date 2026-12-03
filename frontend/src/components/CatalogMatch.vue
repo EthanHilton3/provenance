@@ -28,8 +28,8 @@
     </p>
 
     <template v-else-if="searchable(kind)">
-      <p v-if="loading" class="muted" aria-busy="true">Searching {{ kind === 'book' ? 'Open Library' : 'TMDB' }}…</p>
-      <p v-else-if="result?.status === 'unavailable'" class="notice notice-warn small">{{ result.message }}</p>
+      <Skeleton v-if="loading" variant="block" height="h-14" :count="2" :label="`Searching ${kind === 'book' ? 'Open Library' : 'TMDB'}`" />
+      <Message v-else-if="result?.status === 'unavailable'" tone="warn">{{ result.message }}</Message>
       <fieldset v-else-if="result" class="choices">
         <legend class="sr-only">Pick the matching title</legend>
         <template v-for="(c, i) in result.candidates" :key="c.ref">
@@ -39,7 +39,7 @@
               <span class="title">{{ candidateLine(c) }}</span>
               <span class="muted small">{{ [KIND_LABEL[c.kind] || 'Book', c.detail, SOURCE_LABEL[c.source]].filter(Boolean).join(' · ') }}</span>
             </span>
-            <span v-if="i === 0 && result.strength === 'strong'" class="tag">Best match</span>
+            <StatusChip v-if="i === 0 && result.strength === 'strong'" tone="accent">Best match</StatusChip>
           </label>
           <fieldset v-if="c.parts && choice === c.ref" class="set-films">
             <legend class="small">Films in this box ({{ parts.length }} of {{ c.parts.length }} ticked)</legend>
@@ -91,6 +91,9 @@
 </template>
 
 <script setup>
+import Skeleton from './ui/Skeleton.vue'
+import StatusChip from './ui/StatusChip.vue'
+import Message from './ui/Message.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api } from '../lib/backend'
 import { PRIVATE_TEXT, SHARED_TEXT, SOURCE_LABEL, candidateLine, isSet, makesNewWork, newWorkTitle, searchable,
@@ -190,7 +193,6 @@ watch([choice, parts, share, result, asked], () => {
 .choice input { width: 20px; height: 20px; margin: 0; }
 .text { display: grid; min-width: 0; }
 .title { font-weight: 600; overflow-wrap: anywhere; }
-.tag { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgb(var(--accent)); color: rgb(var(--on-accent)); white-space: nowrap; }
 .again { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .share { display: flex; gap: 10px; align-items: center; min-height: var(--tap); font-weight: 600; cursor: pointer; }
 .share input { width: 20px; height: 20px; margin: 0; }

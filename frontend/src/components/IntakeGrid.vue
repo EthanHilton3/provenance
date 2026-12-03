@@ -11,9 +11,9 @@
     <IntakePhoto :url="job.photo?.url || ''" class="photo" />
 
     <div class="stack">
-      <p v-if="job.status === 'failed'" class="notice notice-warn">
+      <Message v-if="job.status === 'failed'" tone="warn">
         The AI couldn't read this photo<span v-if="job.error">: {{ job.error.replace(/\.\s*$/, '') }}</span>. Add the items by hand; each gets the photo.
-      </p>
+      </Message>
       <div v-else class="summary">
         <p><strong>{{ found }} {{ found === 1 ? 'item' : 'items' }} found.</strong> Untick anything you don't want to save.</p>
         <p v-if="unidentified" class="muted small">
@@ -32,7 +32,7 @@
         <span class="muted small">{{ selectedCount }} selected</span>
       </div>
 
-      <p v-if="!ready" class="muted" aria-busy="true">Preparing the list…</p>
+      <Skeleton v-if="!ready" variant="card" label="Preparing the list" />
       <ul v-else class="rows">
         <li v-for="r in rows" :key="r.key" class="r card" :class="{ off: !r.selected, open: r.open, err: rowErrors[r.key] }">
           <label class="pick">
@@ -47,10 +47,10 @@
               </button>
               <button v-for="n in notesFor(r)" :key="n" type="button" class="flag-note as-btn" @click="r.open = true">{{ n }}</button>
             </div>
-            <div v-if="r.draft.sealed === null && !r.open" class="sealed">
-              <span class="small muted">Sealed?</span>
-              <button type="button" class="chip sm" @click="onRow(r, { ...r.draft, sealed: true })">Sealed</button>
-              <button type="button" class="chip sm" @click="onRow(r, { ...r.draft, sealed: false })">Opened</button>
+            <div v-if="r.draft.sealed === null && !r.open" class="sealed" role="radiogroup" :aria-labelledby="`sealed-${r.key}`">
+              <span :id="`sealed-${r.key}`" class="small muted">Sealed?</span>
+              <Chip mode="single" compact :selected="false" @click="onRow(r, { ...r.draft, sealed: true })">Sealed</Chip>
+              <Chip mode="single" compact :selected="false" @click="onRow(r, { ...r.draft, sealed: false })">Opened</Chip>
             </div>
             <p v-if="r.source" class="where small muted">
               {{ r.source.position }}<template v-if="r.source.text_read_on_item"> · read “{{ r.source.text_read_on_item }}”</template>
@@ -70,11 +70,11 @@
 
       <button type="button" class="btn btn-soft btn-block" :disabled="busy || !!already" @click="addMissed">+ Add an item the AI missed</button>
 
-      <section v-if="already" class="notice notice-info" role="status">
+      <Message v-if="already" tone="info" live="status">
         Already saved, from another tab or an earlier tap:
         <RouterLink v-for="it in already" :key="it.id" :to="`/items/${it.id}`" class="saved-link">{{ it.name }}</RouterLink>
-      </section>
-      <p v-else-if="error" class="notice notice-error" role="alert">{{ error }}</p>
+      </Message>
+      <Message v-else-if="error" tone="stop">{{ error }}</Message>
     </div>
 
     <div class="save-bar">
@@ -96,6 +96,9 @@
 </template>
 
 <script setup>
+import Chip from './ui/Chip.vue'
+import Skeleton from './ui/Skeleton.vue'
+import Message from './ui/Message.vue'
 import Icon from './ui/Icon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import ConfirmSheet from './ConfirmSheet.vue'
@@ -246,7 +249,6 @@ async function discard() {
 .cat.missing { border: 1px dashed rgb(var(--warn)); color: rgb(var(--warn-text)); background: rgb(var(--warn) / 0.1); }
 .as-btn { cursor: pointer; font-family: var(--pv-font-ui); min-height: 32px; }
 .sealed { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.chip.sm { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .where { overflow-wrap: anywhere; }
 .side { display: grid; gap: 2px; }
 .editor { display: grid; gap: 12px; padding-top: 8px; border-top: 1px dashed rgb(var(--line) / var(--pv-hairline-a)); }

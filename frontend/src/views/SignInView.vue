@@ -6,15 +6,12 @@
     </div>
 
     <form class="card card-pad stack" @submit.prevent="submit">
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" :aria-selected="mode === 'in'" :class="{ on: mode === 'in' }" @click="switchTo('in')">Sign in</button>
-        <button type="button" role="tab" :aria-selected="mode === 'up'" :class="{ on: mode === 'up' }" @click="switchTo('up')">Create account</button>
-      </div>
+      <Segmented :model-value="mode" label="Sign in or create an account" :options="MODES" @update:model-value="switchTo" />
 
-      <p v-if="!configured" class="notice notice-error">
+      <Message v-if="!configured" tone="stop">
         Supabase isn't set up: add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to frontend/.env.local and restart the dev server.
-      </p>
-      <p v-else-if="route.query.expired" class="notice notice-info">Your session ended. Sign in again to carry on.</p>
+      </Message>
+      <Message v-else-if="route.query.expired" tone="info">Your session ended. Sign in again to carry on.</Message>
 
       <label class="form-row">
         <span>Email</span>
@@ -27,10 +24,10 @@
         <small v-if="mode === 'up'" class="muted small">At least 8 characters.</small>
       </label>
 
-      <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
-      <p v-if="checkEmail" class="notice notice-info" role="status">
+      <Message v-if="error" tone="stop">{{ error }}</Message>
+      <Message v-if="checkEmail" tone="info" live="status">
         Check {{ email }} for a confirmation link, then come back and sign in.
-      </p>
+      </Message>
 
       <button class="btn btn-primary btn-block" :disabled="busy || !configured">
         {{ busy ? 'One moment…' : mode === 'in' ? 'Sign in' : 'Create account' }}
@@ -40,6 +37,8 @@
 </template>
 
 <script setup>
+import Segmented from '../components/ui/Segmented.vue'
+import Message from '../components/ui/Message.vue'
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { signIn, signUp } from '../lib/auth'
@@ -47,6 +46,7 @@ import { configured } from '../lib/supabase'
 
 const route = useRoute()
 const router = useRouter()
+const MODES = [{ value: 'in', label: 'Sign in' }, { value: 'up', label: 'Create account' }]
 const mode = ref('in')
 const email = ref('')
 const password = ref('')
@@ -85,10 +85,4 @@ async function submit() {
 <style scoped>
 .signin { display: grid; gap: 24px; padding-top: 12vh; max-width: 420px; margin: 0 auto; }
 .intro { display: grid; gap: 6px; }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; background: rgb(var(--chip)); border-radius: 12px; padding: 4px; }
-.tabs button {
-  min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: rgb(var(--muted));
-  font: 600 15px var(--pv-font-ui); cursor: pointer;
-}
-.tabs button.on { background: rgb(var(--card)); color: rgb(var(--text)); box-shadow: var(--pv-shadow-lit); }
 </style>

@@ -17,10 +17,10 @@
     </div>
     <h1 class="page-title">{{ phase === 'found' ? 'Check the card' : 'Scan a barcode' }}</h1>
 
-    <p v-if="saved" class="notice notice-info" role="status">
+    <Message v-if="saved" tone="info" live="status">
       Saved <RouterLink :to="`/items/${saved.id}`">{{ saved.name }}</RouterLink>. Scan the next one.
       <span v-if="saved.note" class="block">{{ saved.note }}</span>
-    </p>
+    </Message>
 
     <!-- finding the code -->
     <section v-if="phase !== 'found'" class="card card-pad stack">
@@ -41,7 +41,7 @@
         <input class="sr-only" type="file" accept="image/*" :disabled="phase === 'looking' || reading" @change="fromPhoto" />
       </label>
 
-      <p v-if="codeError" id="code-error" class="notice notice-error" role="alert">{{ codeError }}</p>
+      <Message v-if="codeError" tone="stop" id="code-error">{{ codeError }}</Message>
       <p v-if="phase === 'looking'" class="muted" aria-busy="true">Looking up {{ shown }}…</p>
     </section>
 
@@ -63,7 +63,7 @@
         <p class="muted small">Barcode {{ shown }}<span v-if="result.release.publisher"> · {{ result.release.publisher }}</span></p>
       </section>
 
-      <p v-if="!ready" class="muted" aria-busy="true">Preparing the card…</p>
+      <Skeleton v-if="!ready" variant="card" label="Preparing the card" />
       <template v-else>
         <FollowUps :questions="questions" @answer="onAnswer" />
         <fieldset class="card card-pad stack" :disabled="busy">
@@ -72,7 +72,7 @@
         </fieldset>
         <CatalogMatch v-if="searchable(kind) || result.release.work" v-model="catalog" :query="query" :kind="kind"
           :linked-work="result.release.work" :linked-works="result.release.works" />
-        <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
+        <Message v-if="error" tone="stop">{{ error }}</Message>
         <div class="two">
           <button type="button" class="btn btn-soft" :disabled="busy" @click="reset">Scan another</button>
           <button type="button" class="btn btn-primary" :disabled="busy || !canSave" @click="save">{{ busy ? 'Saving…' : 'Save item' }}</button>
@@ -83,6 +83,8 @@
 </template>
 
 <script setup>
+import Skeleton from '../components/ui/Skeleton.vue'
+import Message from '../components/ui/Message.vue'
 import Icon from '../components/ui/Icon.vue'
 import { computed, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'

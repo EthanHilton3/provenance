@@ -19,11 +19,12 @@
       Scan with camera
     </button>
 
-    <p v-if="problem" class="notice notice-warn small" role="status">{{ PROBLEMS[problem] }}</p>
+    <Message v-if="problem" tone="warn" live="status">{{ PROBLEMS[problem] }}</Message>
   </div>
 </template>
 
 <script setup>
+import Message from './ui/Message.vue'
 import Icon from './ui/Icon.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { agree, pickCode } from '../lib/barcode'

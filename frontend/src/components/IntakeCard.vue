@@ -40,15 +40,15 @@
     </div>
 
     <div class="stack">
-      <p v-if="job.status === 'failed'" class="notice notice-warn">
+      <Message v-if="job.status === 'failed'" tone="warn">
         The AI couldn't read this photo<span v-if="job.error">: {{ job.error.replace(/\.\s*$/, '') }}</span>. Fill in what it is and save it with its photo.
-      </p>
+      </Message>
       <p v-else-if="card" class="muted small">{{ sureness }}</p>
-      <p v-if="card && card.item_count > 1" class="notice notice-warn small">
+      <Message v-if="card && card.item_count > 1" tone="warn">
         The AI sees {{ card.item_count }} things in this photo. Saving makes one item; for a shelf, use "Many items".
-      </p>
+      </Message>
 
-      <p v-if="!ready" class="muted" aria-busy="true">Preparing the card…</p>
+      <Skeleton v-if="!ready" variant="card" label="Preparing the card" />
       <template v-else>
         <FollowUps :ai-question="question" :questions="questions" @answer="onAnswer" />
 
@@ -64,16 +64,18 @@
       <DuplicatePrompt v-if="similar" :similar="similar" :busy="locked" @use="useExisting" @different="notMine"
         @cancel="similar = null" />
 
-      <section v-if="unshared" class="notice notice-warn stack" role="status">
-        <span>{{ unshared }}</span>
-        <button type="button" class="btn btn-soft" :disabled="locked" @click="saveItem(null)">Save without sharing</button>
-      </section>
+      <Message v-if="unshared" tone="warn" live="status">
+        {{ unshared }}
+        <template #action>
+          <button type="button" class="btn btn-soft btn-sm" :disabled="locked" @click="saveItem(null)">Save without sharing</button>
+        </template>
+      </Message>
 
-      <section v-if="already" class="notice notice-info" role="status">
+      <Message v-if="already" tone="info" live="status">
         Already saved, from another tab or an earlier tap:
         <RouterLink v-for="it in already" :key="it.id" :to="`/items/${it.id}`" class="saved-link">{{ it.name }}</RouterLink>
-      </section>
-      <p v-else-if="error" class="notice notice-error" role="alert">{{ error }}</p>
+      </Message>
+      <Message v-else-if="error" tone="stop">{{ error }}</Message>
 
       <div v-if="!already && !similar" class="actions">
         <button type="button" class="btn btn-danger-quiet" :disabled="locked" @click="asking = true">Discard</button>
@@ -90,6 +92,8 @@
 </template>
 
 <script setup>
+import Skeleton from './ui/Skeleton.vue'
+import Message from './ui/Message.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import CatalogMatch from './CatalogMatch.vue'
 import ConfirmSheet from './ConfirmSheet.vue'
