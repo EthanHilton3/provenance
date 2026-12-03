@@ -6,7 +6,7 @@
     <header class="space-y-3">
       <p class="eyebrow">Development only</p>
       <h1 class="page-title">Shared components</h1>
-      <p class="page-lede">Buttons, cards, fields, messages, chips, segmented controls, switches, skeletons, progress bars and icons, in the scheme your device is set to.</p>
+      <p class="page-lede">Buttons, cards, fields, messages, chips, segmented controls, switches, skeletons, progress bars, thumbnails, rows, menus, sheets and icons, in the scheme your device is set to.</p>
     </header>
 
     <div class="mt-8 space-y-8">
@@ -133,6 +133,66 @@
         <div class="flex gap-2.5"><Button variant="soft" size="sm" @click="barValue = Math.min(100, barValue + 20)">More</Button><Button variant="soft" size="sm" @click="barValue = 0">Reset</Button></div>
       </section>
 
+      <section class="space-y-3" aria-labelledby="k-thumb">
+        <h2 id="k-thumb" class="eyebrow">Thumbnails (58 px, radius 10; the tint and the name when there is no photo)</h2>
+        <div class="flex flex-wrap items-end gap-3">
+          <Thumb v-for="n in THUMB_NAMES" :key="n" :name="n" />
+          <Thumb name="Broken link" src="/no-such-photo.jpg" />
+          <Thumb name="Four to three" :size="96" ratio="4:3" />
+          <Thumb name="Small" :size="30" />
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+          <Thumb v-for="n in THUMB_NAMES_MORE" :key="n" :name="n" />
+        </div>
+      </section>
+
+      <section class="space-y-3" aria-labelledby="k-rows">
+        <h2 id="k-rows" class="eyebrow">List rows and detail rows</h2>
+        <Card pad="none" class="overflow-hidden">
+          <ul class="m-0 list-none p-0">
+            <ListRow title="Trigun Stampede" note="Today" @open="lastOpen = 'Trigun Stampede'">
+              <template #leading><Thumb name="Trigun Stampede" /></template>
+              Anime and manga · Sealed
+            </ListRow>
+            <ListRow title="Mario Kart" @open="lastOpen = 'Mario Kart'">
+              <template #leading><Thumb name="Mario Kart" /></template>
+              Video games · Good
+            </ListRow>
+            <ListRow title="No thumbnail, a long name that has to wrap onto a second line to be read in full" @open="lastOpen = 'long'" />
+          </ul>
+        </Card>
+        <p class="m-0 text-[13px] text-muted" aria-live="polite">{{ lastOpen ? `Opened: ${lastOpen}` : 'Tap a row.' }}</p>
+        <DetailList label="Details">
+          <DetailRow read-only label="Condition" value="Very good" />
+          <DetailRow read-only label="Notes" value="Bought at a fair. A line that is long enough to wrap across the row and keep its place." />
+          <DetailRow read-only label="Signed by" />
+          <DetailRow label="Where from" value="A friend" icon="pin">
+            <p class="m-0 text-[13px] text-muted">The editor for this line opens right here.</p>
+          </DetailRow>
+          <DetailRow label="Acquired" />
+        </DetailList>
+      </section>
+
+      <section class="space-y-3" aria-labelledby="k-menu">
+        <h2 id="k-menu" class="eyebrow">Menu (the More button: arrows, Home, End, Escape)</h2>
+        <div class="flex items-center gap-3">
+          <Menu :items="MENU" label="Options for Trigun" @select="menuChoice = $event" />
+          <span class="text-[13px] text-muted" aria-live="polite">{{ menuChoice ? `Chose: ${menuChoice}` : 'Open it.' }}</span>
+        </div>
+      </section>
+
+      <section class="space-y-3" aria-labelledby="k-sheet">
+        <h2 id="k-sheet" class="eyebrow">Sheets (a pull-up sheet under 1024 px, a centred dialog from it; swipe the handle down)</h2>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <Button id="k-open-sheet" variant="soft" @click="sheetOpen = true">Open a sheet</Button>
+          <Button id="k-open-panel" variant="soft" @click="panelOpen = true">Open the Edit panel</Button>
+          <Button id="k-open-confirm" variant="danger-quiet" @click="confirmOpen = true">Delete something</Button>
+          <Button id="k-open-ask" variant="soft" @click="askOpen = true">Ask a question</Button>
+          <Button id="k-open-busy" variant="soft" @click="busyOpen = true">A sheet that is saving</Button>
+        </div>
+        <p class="m-0 text-[13px] text-muted" aria-live="polite">{{ confirmNote }}</p>
+      </section>
+
       <section class="space-y-3" aria-labelledby="k-tab">
         <h2 id="k-tab" class="eyebrow">Tab icons, resting and active, then with the plus badge</h2>
         <div class="flex flex-wrap gap-4" data-kit="tab-icons">
@@ -156,6 +216,29 @@
         <p class="text-xs text-faint">tag and gift are not drawn in the visual direction yet: placeholders.</p>
       </section>
     </div>
+
+    <Sheet v-model="sheetOpen" title="Add to a collection" description="Pick one, or make a new one.">
+      <Chip v-for="o in ['Anime and manga', 'Retro games', 'Gifts']" :key="o" mode="action" @click="sheetOpen = false">{{ o }}</Chip>
+      <label class="form-row"><span>Name</span><input class="input" type="text" placeholder="A new collection" /></label>
+      <Button variant="soft" block data-testid="k-nested" @click="nestedOpen = true">Discard changes (a sheet over a sheet)</Button>
+      <template #footer><Button block @click="sheetOpen = false">Done</Button></template>
+    </Sheet>
+    <Sheet v-model="panelOpen" variant="panel" title="Edit">
+      <label class="form-row"><span>Name</span><input class="input" type="text" value="Trigun Stampede" /></label>
+      <label class="form-row"><span>Where from</span><input class="input" type="text" value="A friend" /></label>
+      <p class="m-0 text-[13px] text-muted">From 1024 px this is a panel at the right edge, beside the page; under it, the same pull-up sheet.</p>
+      <template #footer><Button block @click="panelOpen = false">Save</Button></template>
+    </Sheet>
+    <Sheet v-model="askOpen" title="Ask first" close-label="Close" :close-with="'escape'" description="Escape is the only way out of this one.">
+      <Button block @click="askOpen = false">Done</Button>
+    </Sheet>
+    <Sheet v-model="busyOpen" title="Saving" :dismissible="false" description="Escape, a tap outside and a swipe do nothing while it saves.">
+      <Button block @click="busyOpen = false">Finish saving</Button>
+    </Sheet>
+    <ConfirmSheet v-model="nestedOpen" title="Discard changes?" confirm-label="Discard" danger message="Your edits to this collection are lost."
+                  @confirm="nestedOpen = false; sheetOpen = false" />
+    <ConfirmSheet v-model="confirmOpen" title="Delete “Trigun Stampede”?" confirm-label="Delete" danger :busy="confirmBusy" :error="confirmError"
+                  message="The item and its 2 photos will be gone for good." @confirm="fakeDelete" @cancel="confirmError = ''; confirmNote = 'Cancelled.'" />
   </div>
 </template>
 
@@ -165,6 +248,13 @@ import Button from '../components/ui/Button.vue'
 import Card from '../components/ui/Card.vue'
 import Icon from '../components/ui/Icon.vue'
 import TabIcon from '../components/ui/TabIcon.vue'
+import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
+import DetailList from '../components/ui/DetailList.vue'
+import DetailRow from '../components/ui/DetailRow.vue'
+import ListRow from '../components/ui/ListRow.vue'
+import Menu from '../components/ui/Menu.vue'
+import Sheet from '../components/ui/Sheet.vue'
+import Thumb from '../components/ui/Thumb.vue'
 import Chip from '../components/ui/Chip.vue'
 import Message from '../components/ui/Message.vue'
 import ProgressBar from '../components/ui/ProgressBar.vue'
@@ -175,6 +265,32 @@ import Switch from '../components/ui/Switch.vue'
 import { ICONS } from '../components/ui/icons'
 
 const name = ref('')
+const THUMB_NAMES = ['Zelda', 'Dune', 'Trigun', 'Mario Kart', 'Akira', 'Lego Ship']
+const THUMB_NAMES_MORE = ['Totoro', 'Halo', 'Sonic', 'Cowboy Bebop', 'Fable', 'Pikmin', 'Metroid', 'Chrono']
+const MENU = [{ id: 'edit', label: 'Edit', icon: 'pencil' }, { id: 'delete', label: 'Delete', icon: 'trash', danger: true }]
+const lastOpen = ref('')
+const menuChoice = ref('')
+const sheetOpen = ref(false)
+const panelOpen = ref(false)
+const askOpen = ref(false)
+const busyOpen = ref(false)
+const nestedOpen = ref(false)
+const confirmOpen = ref(false)
+const confirmBusy = ref(false)
+const confirmError = ref('')
+const confirmNote = ref('Nothing opened yet.')
+let tries = 0
+// The first try fails (to show the error in the body), the second works. Nothing is deleted: it is only a page of samples.
+function fakeDelete() {
+  confirmBusy.value = true
+  setTimeout(() => {
+    confirmBusy.value = false
+    if (tries++ % 2 === 0) { confirmError.value = 'Could not delete. The network went away.'; return }
+    confirmError.value = ''
+    confirmOpen.value = false
+    confirmNote.value = 'Deleted (pretend).'
+  }, 600)
+}
 const chipOne = ref('Opened')
 const chipMany = ref(['Gift'])
 const toggleChip = (o) => { chipMany.value = chipMany.value.includes(o) ? chipMany.value.filter((x) => x !== o) : [...chipMany.value, o] }

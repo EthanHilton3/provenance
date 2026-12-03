@@ -106,7 +106,7 @@ test('the bar fills in 600 ms from empty and in 150 ms after that', () => {
 
 test('a message that is on the page from the start, or sits in an alert dialog, is not announced as an alert', () => {
   const quiet = { 'views/SignInView.vue': /<Message v-if="!configured"[^>]*live="none"/, 'components/CategoryFields.vue': /<Message v-if="error"[^>]*live="none"/,
-    'views/ItemDetailView.vue': /<Message v-if="photoError"[^>]*live="none"/, 'components/ConfirmSheet.vue': /<Message v-if="error"[^>]*live="none"/ }
+    'views/ItemDetailView.vue': /<Message v-if="photoError"[^>]*live="none"/, 'components/ui/ConfirmSheet.vue': /<Message v-if="error"[^>]*live="none"/ }
   for (const [f, re] of Object.entries(quiet)) assert.match(template(join(src, f)), re, f)
 })
 

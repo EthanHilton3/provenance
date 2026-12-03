@@ -176,7 +176,7 @@ The lede under a page title is `.page-lede`: 15 px, `muted`, 6 px above.
 
 ### 1.5 Radii
 
-`--ct-radius: 16px` (`rounded-card`), `--ct-radius-sheet: 28px` (`rounded-sheet`). From the design board: **posters 6,
+`--ct-radius: 16px` (`rounded-card`), `--ct-radius-sheet: 28px` (`rounded-sheet`). From the design board: **posters 6 (Continuity; Provenance's thumbnails are 10, VISUAL_DIRECTION §2.3),
 buttons and fields 12 (`rounded-xl`), cards 16, sheets 28, chips fully round.** In-between values in use: 14 px (detail
 lists, menus, list cards), 10 px (menu items, rail links), 9 px (a segmented tab inside a 12 px group), 8 px
 (`rounded-lg`, the wordmark's focus box). Chat bubbles are `20 20 6 20`.
@@ -992,6 +992,13 @@ themes) and 3 (foundations).
   detail: edit, delete), `ListRow.vue` (add a `leading` thumbnail slot), and `DetailList.vue` / `DetailRow.vue`. Add
   `Thumb.vue`, adapted from `Poster.vue`: square or 4:3, `rounded-thumb`, the ring, `var(--pv-shadow-thumb)`, and a
   tinted fallback with the name in Fraunces. Check the poster tints in light mode.
+  *As built (T4):* Thumb's radius is **10** (VISUAL_DIRECTION §2.3; the preset's `rounded-thumb` was 6, Continuity's posters, and is
+  overridden in `tailwind.config.js`) and its size is 58; Sheet's header is the spec's (§5.1): **Cancel at the left, the title
+  centred** (`header="bar"`, the default), with Continuity's title-left and round close button kept as `header="plain"`; Sheet has a
+  `variant="panel"` for U3's Edit (a panel at the right edge from 1024 px, §5.2); ConfirmSheet takes `v-model`, a `message` line and
+  an `error` shown as a stop Message in the body, and its Cancel and Delete are stacked (the yes first, as Continuity's);
+  ListRow already had the `leading` slot and also takes a `to`; the sheet's tests are `lib/sheet.test.js` and `lib/sheets.test.js`
+  under `node --test`.
 - **Acceptance:** Tab stays inside a sheet; Escape closes only the top sheet; focus returns to the opener; a swipe
   closes at 110 px or a quick flick and springs back otherwise; at 1024 and up it's a 560 px centred dialog; a delete
   confirm starts on Cancel; the sheet tests pass.

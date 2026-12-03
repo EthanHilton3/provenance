@@ -113,10 +113,9 @@
       </ul>
     </section>
 
-    <ConfirmSheet :open="!!toDiscard" title="Discard this photo?" confirm-label="Discard" :busy="!!acting" :error="discardError"
-      @cancel="toDiscard = null; discardError = ''" @confirm="discard">
-      The photo and anything the AI found in it will be deleted. Nothing is saved to your things.
-    </ConfirmSheet>
+    <ConfirmSheet :model-value="!!toDiscard" title="Discard this photo?" confirm-label="Discard" :busy="!!acting" :error="discardError"
+      @cancel="toDiscard = null; discardError = ''" @confirm="discard"
+      danger message="The photo and anything the AI found in it will be deleted. Nothing is saved to your things." />
   </div>
 </template>
 
@@ -127,7 +126,7 @@ import Message from '../components/ui/Message.vue'
 import Icon from '../components/ui/Icon.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import ConfirmSheet from '../components/ConfirmSheet.vue'
+import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
 import OccasionPicker from '../components/OccasionPicker.vue'
 import IntakeStacks from '../components/IntakeStacks.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'

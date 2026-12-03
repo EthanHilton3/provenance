@@ -84,10 +84,9 @@
       <button v-else-if="already" type="button" class="btn btn-primary btn-block" @click="$emit('finished', { saved: 0 })">Next</button>
     </div>
 
-    <ConfirmSheet :open="asking" title="Discard this card?" confirm-label="Discard" :busy="locked" :error="discardError"
-      @cancel="asking = false; discardError = ''" @confirm="discard">
-      {{ photos.length > 1 ? 'The photos are' : 'The photo is' }} deleted and nothing is saved.
-    </ConfirmSheet>
+    <ConfirmSheet :model-value="asking" title="Discard this card?" confirm-label="Discard" :busy="locked" :error="discardError"
+      @cancel="asking = false; discardError = ''" @confirm="discard"
+      danger :message="(photos.length > 1 ? 'The photos are' : 'The photo is') + ' deleted and nothing is saved.'" />
   </div>
 </template>
 
@@ -96,7 +95,7 @@ import Skeleton from './ui/Skeleton.vue'
 import Message from './ui/Message.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import CatalogMatch from './CatalogMatch.vue'
-import ConfirmSheet from './ConfirmSheet.vue'
+import ConfirmSheet from './ui/ConfirmSheet.vue'
 import DuplicatePrompt from './DuplicatePrompt.vue'
 import FollowUps from './FollowUps.vue'
 import IntakePhoto from './IntakePhoto.vue'

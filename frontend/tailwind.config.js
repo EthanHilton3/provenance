@@ -17,6 +17,8 @@ export default {
         'flag-line': role('flag-line'),
         'mark-body': role('mark-body'),
       },
+      // Thumbnails are radius 10 (VISUAL_DIRECTION 2.3), not the 6 the shared preset took from Continuity's posters.
+      borderRadius: { thumb: '10px' },
     },
   },
   plugins: [],
