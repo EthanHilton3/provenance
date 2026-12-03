@@ -471,7 +471,7 @@ def test_missing_file_fails_at_once_and_storage_outage_retries():
 def test_the_worker_downloads_every_photo_of_a_stack_in_order_and_asks_once():
     rows = [{'id': f'p{n}', 'owner_id': USER_A, 'storage_path': f'{USER_A}/p{n}.jpg'} for n in range(5)]
     db, storage = FakeDb(rows), FakeStorage()
-    fake = run(db, storage)
+    fake = run(db, storage, j=job(photo_count=4))
     assert storage.downloads == [f'{USER_A}/p{n}.jpg' for n in range(4)]     # at most 4, in the order read
     assert len(fake.requests) == 1
     assert sum(c['type'] == 'input_image' for c in fake.requests[0]['input'][1]['content']) == 4
@@ -480,6 +480,21 @@ def test_the_worker_downloads_every_photo_of_a_stack_in_order_and_asks_once():
     db, storage = FakeDb(rows[:2]), FakeStorage()
     run(db, storage, fake=FakeOpenAI((200, reply(SCENE))), j=job(mode='group'))
     assert storage.downloads == [f'{USER_A}/p0.jpg']
+
+
+def test_the_worker_sends_no_more_photos_than_the_job_counted_toward_the_daily_limit():
+    """An owner can link more photos to a job through the API (photos.intake_job_id); only photo_count are sent."""
+    rows = [{'id': f'p{n}', 'owner_id': USER_A, 'storage_path': f'{USER_A}/p{n}.jpg'} for n in range(3)]
+    db, storage = FakeDb(rows), FakeStorage()
+    fake = run(db, storage, j=job(photo_count=1))
+    assert storage.downloads == [f'{USER_A}/p0.jpg']
+    assert sum(c['type'] == 'input_image' for c in fake.requests[0]['input'][1]['content']) == 1
+    db, storage = FakeDb(rows), FakeStorage()
+    run(db, storage, j=job(photo_count=2))
+    assert storage.downloads == [f'{USER_A}/p0.jpg', f'{USER_A}/p1.jpg']
+    db, storage = FakeDb(rows), FakeStorage()
+    run(db, storage, j=job(photo_count=9))  # never past the stack cap, whatever the row says
+    assert len(storage.downloads) == 3
 
 
 def test_one_photo_of_a_stack_not_the_owners_fails_the_whole_job():

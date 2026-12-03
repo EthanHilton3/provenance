@@ -164,6 +164,8 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     listPhotos: (itemId) => request('GET', `/items/${enc(itemId)}/photos`),
     uploadPhoto: (itemId, file, onProgress) => upload(`/items/${enc(itemId)}/photos`, file, onProgress),
     deletePhoto: (photoId) => request('DELETE', `/photos/${enc(photoId)}`),
+    /** For "Add photo" on a review card: deletes the photo only while it is on no item and in no job (409 otherwise). */
+    deleteUnattachedPhoto: (photoId) => request('DELETE', `/photos/${enc(photoId)}/unattached`),
     /** A photo with no item yet, for intake. */
     uploadIntakePhoto: (file, onProgress) => upload('/photos', file, onProgress),
 

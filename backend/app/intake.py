@@ -270,6 +270,7 @@ async def discard_job(job_id: UUID, db: Rest = Depends(db_for), storage: Storage
 
 @router.post('/intake/jobs/{job_id}/retry')
 async def retry_job(job_id: UUID, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
-    """A failed job back in the queue with fresh attempts; counts as one more photo toward the daily limit."""
+    """A failed job back in the queue with fresh attempts; its photos (photo_count, so a stack of 3 is 3) count again
+    toward the daily limit."""
     await db.rpc('retry_intake_job', {'p_job_id': str(job_id)})
     return (await _with_urls([await _job_row(db, job_id)], storage))[0]

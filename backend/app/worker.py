@@ -133,8 +133,10 @@ class Worker:
     async def _photos(self, job: dict) -> list[dict]:
         """The job's photos in order (position, then upload time; the first is the main one), re-checked against the
         job's owner (the database's composite key already ties them; this holds even if that ever changes). Not filtered
-        by owner in the query, so a mismatch is seen, not hidden. A single-mode job sends up to MAX_STACK of them to the
-        AI; a group photo is one photo."""
+        by owner in the query, so a mismatch is seen, not hidden. A single-mode job sends as many as its photo_count
+        (what create_intake_jobs() counted toward the daily limit), at most MAX_STACK; a group photo is one photo. A
+        photo linked to the job afterwards (an owner can set photos.intake_job_id through the API) is never sent, so it
+        cannot spend past the limit."""
         rows = await self.db.select('photos', {'select': 'id,owner_id,storage_path', 'intake_job_id': f'eq.{job["id"]}',
                                                'order': 'position.asc,created_at.asc'})
         if not rows:
@@ -144,7 +146,9 @@ class Worker:
             if r['owner_id'] != owner or not r['storage_path'].startswith(f'{owner}/'):
                 logger.warning('job %s: photo %s does not belong to the job owner; job failed', job['id'], r['id'])
                 raise JobProblem("This job's photo does not belong to its owner")
-        return rows[:MAX_STACK] if job['mode'] == 'single' else rows[:1]
+        if job['mode'] != 'single':
+            return rows[:1]
+        return rows[:max(1, min(job.get('photo_count') or 1, MAX_STACK))]
 
     async def _retry_or_fail(self, job: dict, reason: str, usage: dict | None) -> None:
         if job['attempts'] >= job['max_attempts']:

@@ -23,8 +23,9 @@ export function stacksOf(list) {
 }
 
 /**
- * Puts every photo of the chosen stacks into one stack (the first chosen one's), in list order. Returns the new list,
- * or { error } when that would be more than MAX_STACK photos or fewer than two were chosen.
+ * Puts every photo of the chosen stacks into one stack: the id of whichever chosen stack comes first in the list (not
+ * the first tapped). Returns { list, into }, or { error } when that would be more than MAX_STACK photos or fewer than
+ * two were chosen. The other chosen ids are gone afterwards: anything holding one moves to `into` (followMerge).
  */
 export function stackTogether(list, stackIds) {
   const chosen = new Set(stackIds)
@@ -38,8 +39,25 @@ export function stackTogether(list, stackIds) {
     if (!chosen.has(e.stack)) out.push(e)
     else if (e === photos[0]) out.push(...photos.map((p) => ({ ...p, stack: into })))
   }
-  return { list: out }
+  return { list: out, into }
 }
+
+/** A stack id after a merge: one of the merged stacks becomes `into`; any other stays as it was. */
+export const followMerge = (stackId, chosenIds, into) => (stackId && chosenIds.includes(stackId) ? into : stackId)
+
+/**
+ * The list with `entry` right after the last photo of its stack, so a stack keeps the order shot; null when that
+ * stack is not in the list any more (merged away or removed), so the shot is never added as a stray item.
+ */
+export function placeInStack(list, entry) {
+  const at = list.findLastIndex((e) => e.stack === entry.stack)
+  if (at < 0) return null
+  return [...list.slice(0, at + 1), entry, ...list.slice(at + 1)]
+}
+
+/** A tile's remove button: before upload, or when any photo of it failed (the failed ones and the waiting go). */
+export const canRemove = (group) =>
+  group.some((e) => e.status === 'error') || group.every((e) => e.status === 'waiting' || e.status === 'error')
 
 /** Every photo of the stack back to its own item. */
 export function unstack(list, stackId) {
@@ -83,6 +101,21 @@ export function cardPhotos(jobPhotos, added, mainId) {
   const all = [...(jobPhotos || []).map((p) => ({ ...p, added: false })), ...(added || []).map((p) => ({ ...p, added: true }))]
   const main = all.find((p) => p.id === mainId)
   return main ? [main, ...all.filter((p) => p !== main)] : all
+}
+
+/** Save and Discard wait while a photo is being added: the upload would land after the item was saved, on no item. */
+export const cardLocked = ({ busy, adding }) => !!(busy || adding)
+
+/** The photo ids added on a review card, from its kept draft (lib/intakeDrafts.js); [] if none. */
+export const addedIds = (kept) => (kept?.photos?.added || []).map((p) => p.id).filter(Boolean)
+
+/**
+ * Deletes photos added on a card that was discarded or saved elsewhere, through the unattached-only route: a photo
+ * another tab saved onto an item is refused (409) and kept. Best effort; resolves with the ids actually deleted.
+ */
+export async function dropAddedPhotos(api, ids) {
+  const done = await Promise.all(ids.map((id) => api.deleteUnattachedPhoto(id).then(() => id, () => null)))
+  return done.filter(Boolean)
 }
 
 /** What confirm sends for the card's photos: only what differs from the job's own order. */

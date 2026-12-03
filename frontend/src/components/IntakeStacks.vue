@@ -18,14 +18,14 @@
       </button>
       <p class="status small" :class="{ bad: hasError(g) }" aria-live="polite">{{ statusOf(g) }}</p>
       <button v-if="removable(g)" type="button" class="btn btn-quiet btn-sm remove" :disabled="disabled"
-        :aria-label="g.length > 1 ? 'Remove these photos' : `Remove ${g[0].name}`" @click="$emit('remove', g[0].stack)">✕</button>
+        :aria-label="g.length === 1 ? `Remove ${g[0].name}` : hasError(g) && !g.every((e) => e.status === 'error' || e.status === 'waiting') ? 'Remove the photos that failed' : 'Remove these photos'" @click="$emit('remove', g[0].stack)">✕</button>
     </li>
   </ul>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { stacksOf } from '../lib/stacks'
+import { canRemove as removable, stacksOf } from '../lib/stacks'
 
 const props = defineProps({
   list: { type: Array, required: true },
@@ -37,7 +37,6 @@ defineEmits(['toggle', 'unstack', 'remove'])
 
 const groups = computed(() => stacksOf(props.list))
 const hasError = (g) => g.some((e) => e.status === 'error')
-const removable = (g) => g.every((e) => e.status === 'waiting' || e.status === 'error')
 
 function statusOf(g) {
   const err = g.find((e) => e.status === 'error')

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  MAX_STACK, canAddTo, cardPhotos, countText, photoChoice, readyStacks, stackLabel, stackTogether, stacksOf, unstack,
+  MAX_STACK, addedIds, canAddTo, canRemove, cardLocked, cardPhotos, countText, dropAddedPhotos, followMerge, photoChoice,
+  placeInStack, readyStacks, stackLabel, stackTogether, stacksOf, unstack,
 } from './stacks.js'
 
 const entry = (key, stack, extra = {}) => ({ key, stack, status: 'waiting', ...extra })
@@ -61,4 +62,55 @@ test('the review card shows the main photo first and confirm sends only what cha
   assert.deepEqual(photoChoice(job, [], 'p1'), {})
   assert.deepEqual(photoChoice(job, added, 'p2'), { mainPhotoId: 'p2', extraPhotoIds: ['x1'] })
   assert.deepEqual(photoChoice([], added, 'x1'), { mainPhotoId: 'x1', extraPhotoIds: ['x1'] })
+})
+
+test('a camera shot, Next item, a second shot, Same item, then + Another photo: the new shot joins the merged item', () => {
+  // The same steps IntakeView takes: onFiles (camera) sets cameraStack; sameItem follows the merge; anotherShot places.
+  let list = [entry('A', 'sA')]
+  let camera = 'sA'
+  camera = null                                   // Next item
+  list = [...list, entry('D', 'sD')]
+  camera = 'sD'                                   // the second camera shot starts its own item
+  const chosen = ['sA', 'sD']
+  const out = stackTogether(list, chosen)
+  assert.equal(out.into, 'sA')                    // merged into the earlier stack, so 'sD' no longer exists
+  list = out.list
+  camera = followMerge(camera, chosen, out.into)
+  assert.equal(camera, 'sA')
+  assert.equal(canAddTo(list, camera), true)
+  list = placeInStack(list, entry('spine', camera))
+  assert.deepEqual(stacksOf(list).map((g) => g.map((e) => e.key)), [['A', 'D', 'spine']])
+  // A stack that is gone gives null, never a stray item at the front.
+  assert.equal(placeInStack(list, entry('x', 'sD')), null)
+  assert.equal(followMerge('sB', chosen, 'sA'), 'sB')
+  assert.equal(followMerge(null, chosen, 'sA'), null)
+})
+
+test('a tile with a failed photo can be removed, even with other photos of the stack uploaded', () => {
+  assert.equal(canRemove([entry(1, 'a', { status: 'done' }), entry(2, 'a', { status: 'error' })]), true)
+  assert.equal(canRemove([entry(1, 'a'), entry(2, 'a')]), true)
+  assert.equal(canRemove([entry(1, 'a', { status: 'done' }), entry(2, 'a')]), false)
+  assert.equal(canRemove([entry(1, 'a', { status: 'uploading' })]), false)
+})
+
+test('Save and Discard wait while a photo is being added to the card', () => {
+  assert.equal(cardLocked({ busy: false, adding: true }), true)
+  assert.equal(cardLocked({ busy: true, adding: false }), true)
+  assert.equal(cardLocked({ busy: false, adding: false }), false)
+})
+
+test('discarding a card deletes the photos added on it, through the unattached-only delete', async () => {
+  const calls = []
+  const api = {
+    deleteUnattachedPhoto: async (id) => {
+      calls.push(id)
+      if (id === 'saved') throw Object.assign(new Error('saved on an item'), { status: 409 })
+    },
+  }
+  const kept = { kind: 'single', photos: { mainId: null, added: [{ id: 'x1' }, { id: 'saved' }] } }
+  assert.deepEqual(addedIds(kept), ['x1', 'saved'])
+  assert.deepEqual(await dropAddedPhotos(api, addedIds(kept)), ['x1']) // the one on an item is refused and kept
+  assert.deepEqual(calls, ['x1', 'saved'])
+  assert.deepEqual(addedIds(null), [])
+  assert.deepEqual(addedIds({ kind: 'single' }), [])
 })

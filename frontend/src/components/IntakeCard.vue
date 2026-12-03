@@ -13,10 +13,8 @@
 <template>
   <div class="review">
     <div class="photo stack">
-      <IntakePhoto :key="shown?.id || 'none'" :url="shown?.url || ''" />
-      <p v-if="photos.length > 1" class="muted small shown-tag">
-        {{ shownIndex === 0 ? 'Main photo' : shown?.added ? 'Added photo' : 'Photo' }} · {{ shownIndex + 1 }} of {{ photos.length }}
-      </p>
+      <IntakePhoto :key="shown?.id || 'none'" :url="shown?.url || ''"
+        :tag="photos.length > 1 ? `${shownIndex === 0 ? 'Main photo' : shown?.added ? 'Added photo' : 'Photo'} · ${shownIndex + 1} of ${photos.length}` : ''" />
       <ul class="strip" aria-label="Photos of this item">
         <li v-for="(p, i) in photos" :key="p.id">
           <button type="button" class="thumb" :class="{ on: p.id === shown?.id }" :aria-pressed="p.id === shown?.id"
@@ -63,12 +61,12 @@
       <CatalogMatch v-if="ready && shareable(kind) && !already" :key="kind" v-model="catalog" :query="query" :kind="kind"
         :name="draft.name" allow-share />
 
-      <DuplicatePrompt v-if="similar" :similar="similar" :busy="busy" @use="useExisting" @different="notMine"
+      <DuplicatePrompt v-if="similar" :similar="similar" :busy="locked" @use="useExisting" @different="notMine"
         @cancel="similar = null" />
 
       <section v-if="unshared" class="notice notice-warn stack" role="status">
         <span>{{ unshared }}</span>
-        <button type="button" class="btn btn-soft" :disabled="busy" @click="saveItem(null)">Save without sharing</button>
+        <button type="button" class="btn btn-soft" :disabled="locked" @click="saveItem(null)">Save without sharing</button>
       </section>
 
       <section v-if="already" class="notice notice-info" role="status">
@@ -78,13 +76,13 @@
       <p v-else-if="error" class="notice notice-error" role="alert">{{ error }}</p>
 
       <div v-if="!already && !similar" class="actions">
-        <button type="button" class="btn btn-danger-quiet" :disabled="busy" @click="asking = true">Discard</button>
-        <button type="button" class="btn btn-primary" :disabled="busy || !canSave" @click="save">{{ busy ? 'Saving…' : 'Save item' }}</button>
+        <button type="button" class="btn btn-danger-quiet" :disabled="locked" @click="asking = true">Discard</button>
+        <button type="button" class="btn btn-primary" :disabled="locked || !canSave" @click="save">{{ busy ? 'Saving…' : adding ? 'Adding photo…' : 'Save item' }}</button>
       </div>
       <button v-else-if="already" type="button" class="btn btn-primary btn-block" @click="$emit('finished', { saved: 0 })">Next</button>
     </div>
 
-    <ConfirmSheet :open="asking" title="Discard this card?" confirm-label="Discard" :busy="busy" :error="discardError"
+    <ConfirmSheet :open="asking" title="Discard this card?" confirm-label="Discard" :busy="locked" :error="discardError"
       @cancel="asking = false; discardError = ''" @confirm="discard">
       {{ photos.length > 1 ? 'The photos are' : 'The photo is' }} deleted and nothing is saved.
     </ConfirmSheet>
@@ -105,7 +103,7 @@ import { catalogKind, catalogQuery, needsChoice, releaseBody, resolveRelease, sh
 import { categories, categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, cardToDraft, clearFlags, confirmItem, followUps, itemErrors } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
-import { cardPhotos, photoChoice } from '../lib/stacks'
+import { cardLocked, cardPhotos, dropAddedPhotos, photoChoice } from '../lib/stacks'
 
 const props = defineProps({ job: { type: Object, required: true } })
 const emit = defineEmits(['finished'])
@@ -172,7 +170,7 @@ async function addPhoto(e) {
 async function removeAdded(p) {
   photoError.value = ''
   try {
-    await api.deletePhoto(p.id)
+    await api.deleteUnattachedPhoto(p.id) // never one already saved onto an item (409)
   } catch (err) {
     if (err.status !== 404) {
       photoError.value = `Could not remove the photo. ${err.message}`
@@ -184,9 +182,12 @@ async function removeAdded(p) {
   shownId.value = null
 }
 
-/** Photos added here and never saved are deleted with the card (best effort; the job's own go with discard). */
+/**
+ * Photos added here and never saved are deleted with the card (best effort; the job's own go with discard). Only
+ * while unattached: one another tab saved onto an item is refused and kept.
+ */
 async function dropAdded() {
-  await Promise.all(added.value.map((p) => api.deletePhoto(p.id).catch(() => null)))
+  await dropAddedPhotos(api, added.value.map((p) => p.id))
   added.value = []
 }
 
@@ -205,6 +206,8 @@ const sureness = computed(() => ({
 
 const questions = computed(() => (draft.value ? followUps(draft.value, fields.value) : []))
 const canSave = computed(() => draft.value && draft.value.name.trim() && draft.value.category_id)
+// Save and Discard wait for a photo being added (it would otherwise land after the save, on no item).
+const locked = computed(() => cardLocked({ busy: busy.value, adding: adding.value }))
 
 function onDraft(next) {
   flags.value = clearFlags(draft.value, next, flags.value)
@@ -231,7 +234,7 @@ const errors = ref({})
 const already = ref(null)
 
 async function save() {
-  if (!canSave.value || busy.value) return
+  if (!canSave.value || locked.value) return
   const c = catalog.value
   const sharing = shareable(kind.value) && c?.share
   if (sharing && needsChoice({ share: true, kind: kind.value, choice: c.choice, result: c.result })) {
@@ -268,6 +271,7 @@ function notMine() {
 }
 
 async function saveItem(releaseId) {
+  if (adding.value) return // every save path waits for the photo being added
   busy.value = true
   error.value = ''
   errors.value = {}
@@ -278,6 +282,7 @@ async function saveItem(releaseId) {
     emit('finished', { saved: items.length, items })
   } catch (e) {
     if (e.status === 409 && e.body?.detail?.job?.status === 'done') {
+      await dropAdded() // saved elsewhere: photos added here that it did not take are deleted, its own are kept
       forgetDraft(props.job.id)
       already.value = e.body.detail.job.items
     } else {
@@ -292,6 +297,7 @@ async function saveItem(releaseId) {
 const asking = ref(false)
 const discardError = ref('')
 async function discard() {
+  if (adding.value) return
   busy.value = true
   discardError.value = ''
   try {
@@ -314,7 +320,6 @@ fieldset { border: 1px solid var(--line); margin: 0; min-width: 0; }
 .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .saved-link { display: block; margin-top: 4px; font-weight: 600; }
 .photo { gap: 8px; align-content: start; }
-.shown-tag { margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
 .strip { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .thumb {
   position: relative; display: grid; place-items: center; width: 58px; height: 58px; padding: 0; overflow: hidden;

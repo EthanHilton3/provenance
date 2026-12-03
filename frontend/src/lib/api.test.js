@@ -186,3 +186,10 @@ test('stacks go to the intake jobs route as lists, and confirm sends the main an
   await api.confirmIntakeJob('j1', [{ name: 'x' }], { mainPhotoId: 'p2', extraPhotoIds: ['x1'] })
   assert.deepEqual(JSON.parse(fetch.calls[2].init.body), { items: [{ name: 'x' }], main_photo_id: 'p2', extra_photo_ids: ['x1'] })
 })
+
+test('an added photo is deleted through the unattached-only route', async () => {
+  const fetch = fakeFetch(204)
+  await createApi({ getToken: async () => 't', fetch }).deleteUnattachedPhoto('x1')
+  assert.equal(fetch.calls[0].url, '/api/photos/x1/unattached')
+  assert.equal(fetch.calls[0].init.method, 'DELETE')
+})

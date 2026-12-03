@@ -129,9 +129,12 @@ import PhotoPicker from '../components/PhotoPicker.vue'
 import { api } from '../lib/backend'
 import { displayBarcode, parseBarcode } from '../lib/barcode'
 import { hasPending, jobsKey, nextDelay, statusText } from '../lib/intake'
-import { forgetDraft } from '../lib/intakeDrafts'
+import { forgetDraft, loadDraft } from '../lib/intakeDrafts'
 import { loadOccasions, occasionName } from '../lib/occasions'
-import { canAddTo, countText, newStack, readyStacks, stackLabel, stackTogether, stacksOf, unstack } from '../lib/stacks'
+import {
+  addedIds, canAddTo, countText, dropAddedPhotos, followMerge, newStack, placeInStack, readyStacks, stackLabel,
+  stackTogether, stacksOf, unstack,
+} from '../lib/stacks'
 import { useUploads } from '../lib/uploads'
 
 const route = useRoute()
@@ -167,13 +170,15 @@ function anotherShot(e) {
   const files = [...(e.target.files || [])]
   e.target.value = ''
   if (!files.length || !cameraStack.value) return
+  if (!uploads.state.list.some((x) => x.stack === cameraStack.value)) { // removed meanwhile: never a stray item
+    cameraStack.value = null
+    return
+  }
   if (!canAddTo(uploads.state.list, cameraStack.value)) return
-  // Right after the stack's last photo, so the order is the order shot.
-  const at = uploads.state.list.findLastIndex((x) => x.stack === cameraStack.value)
   uploads.add(files.slice(0, 1), { stack: cameraStack.value })
+  // Right after the stack's last photo, so the order is the order shot.
   const list = [...uploads.state.list]
-  list.splice(at + 1, 0, list.pop())
-  uploads.state.list = list
+  uploads.state.list = placeInStack(list, list.pop())
 }
 
 function toggle(stack) {
@@ -188,6 +193,8 @@ function sameItem() {
     return
   }
   uploads.state.list = out.list
+  // The merged stacks take one id (the earliest in the list); the camera's item follows it.
+  cameraStack.value = followMerge(cameraStack.value, selected.value, out.into)
   selected.value = []
   stackError.value = ''
 }
@@ -330,6 +337,7 @@ async function discard() {
   discardError.value = ''
   try {
     await api.discardIntakeJob(j.id)
+    await dropAddedPhotos(api, addedIds(loadDraft(j.id))) // photos added on its card and never saved
     forgetDraft(j.id)
     jobs.value = jobs.value.filter((x) => x.id !== j.id)
     toDiscard.value = null
