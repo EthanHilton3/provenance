@@ -157,4 +157,4 @@ a defect. Frontend `npm test` 191 passed (186 + 5 new), build passes.
   thumbnails, the Filter panel.
 - The photo viewer on the item page is its own overlay (not a Sheet): it has no Tab trap or focus return.
 
-**Model:** Sonnet. **Hours:** pending, measured by the batch run. **OpenAI spend:** $0.
+**Model:** Sonnet. **Hours:** 0.5: agent time 15:04 to 15:30 on 2026-12-03 (with the batch's log and report), batch run B part 6, rounded up; Ethan's review time of the batch is added here. **OpenAI spend:** $0.
