@@ -94,7 +94,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api } from '../lib/backend'
 import { PRIVATE_TEXT, SHARED_TEXT, SOURCE_LABEL, candidateLine, isSet, makesNewWork, newWorkTitle, searchable,
-  workKind } from '../lib/catalog'
+  setFilms, typedQuery, workKind } from '../lib/catalog'
 
 const KIND_LABEL = { tv: 'TV', movie: 'Film', book: 'Book', collection: 'Whole set' }
 
@@ -133,7 +133,7 @@ async function search(title) {
   loading.value = true
   choice.value = null
   // A typed search replaces the title; the AI's year hint only goes with the AI's own title.
-  const q = title === props.query.title ? props.query : { ...props.query, title, year: null, isbn: null }
+  const q = title === props.query.title ? props.query : typedQuery(props.query, title)
   asked.value = { title: q.title, year: q.year }
   try {
     result.value = await api.searchCatalog(q)
@@ -173,8 +173,9 @@ watch(source, (title) => {
 onUnmounted(() => clearTimeout(timer))
 
 watch([choice, parts, share, result, asked], () => {
-  emit('update:modelValue', { choice: choice.value, parts: [...parts.value], share: share.value, query: asked.value,
-    result: result.value })
+  const cand = isSet(choice.value) ? result.value?.candidates?.find((x) => x.ref === choice.value) : null
+  emit('update:modelValue', { choice: choice.value, parts: setFilms(cand, parts.value), share: share.value,
+    query: asked.value, result: result.value })
 }, { immediate: true })
 </script>
 

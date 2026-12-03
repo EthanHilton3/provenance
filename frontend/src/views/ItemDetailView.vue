@@ -139,27 +139,32 @@ const notice = ref('')
 const photoError = ref('')
 
 async function load() {
+  const id = props.id
   loading.value = true
   error.value = ''
   notFound.value = false
   try {
-    const [it] = await Promise.all([api.getItem(props.id), loadCategories()])
+    const [it] = await Promise.all([api.getItem(id), loadCategories()])
+    if (id !== props.id) return // another item was opened meanwhile: its own load shows it
     item.value = it
     await Promise.all([loadPhotos(), loadRelease(it.release_id)])
   } catch (e) {
+    if (id !== props.id) return
     if (e.status === 404) notFound.value = true
     else error.value = e.message
   } finally {
-    loading.value = false
+    if (id === props.id) loading.value = false
   }
 }
 // The release's works, read once with the item: one film, or a box set's films in order. Nothing shows if it fails.
 const works = ref([])
 async function loadRelease(releaseId) {
+  const id = props.id
   works.value = []
   if (!releaseId) return
   try {
-    works.value = (await api.getRelease(releaseId)).works || []
+    const got = (await api.getRelease(releaseId)).works || []
+    if (id === props.id) works.value = got // a late answer for an item no longer open is dropped
   } catch { /* the item still shows; the catalog line is extra */ }
 }
 const WORK_LABEL = { movie: 'Film', tv: 'Show', book: 'Book', game: 'Game' }

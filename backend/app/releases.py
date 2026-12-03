@@ -163,11 +163,6 @@ async def work_of_fact(svc: Rest, fact: dict, user: AuthUser) -> dict:
     })
 
 
-async def catalog_work(svc: Rest, catalog: Catalog, ref: str, user: AuthUser) -> dict:
-    """The shared work for a catalog ref, made from the catalog's own facts. HTTPException if it can't be had."""
-    return await work_of_fact(svc, await catalog_fact(catalog, ref), user)
-
-
 async def catalog_works(svc: Rest, catalog: Catalog, refs: list[str], user: AuthUser) -> list[dict]:
     """The shared works for catalog refs, in order; a collection's ref gives each of its films. Every fact comes from
     the catalog (a collection's search stored its films' facts), never from the client."""
@@ -277,6 +272,9 @@ async def link_work(release_id: UUID, body: WorkLink, request: Request, user: Au
     else:
         out = await svc.rpc('link_release_works', {'p_release_id': str(release_id), 'p_work_ids': [w['id'] for w in works]})
         ids = out['work_ids']
-    if not out['linked']:   # the works it already had, in its order (rare: a few reads are fine)
-        works = [row for wid in ids for row in await svc.select('works', {'select': ','.join(WORK_FIELDS), 'id': f'eq.{wid}'})]
+    if not out['linked']:   # every work it already had (one, or a whole set), in its order
+        rows = await svc.select('release_works', {'select': f'position,works({",".join(WORK_FIELDS)})',
+                                                  'release_id': f'eq.{release_id}'})
+        works = ordered_works(rows) or [row for wid in ids for row in await svc.select(
+            'works', {'select': ','.join(WORK_FIELDS), 'id': f'eq.{wid}'})]
     return {'linked': out['linked'], **works_out(works)}

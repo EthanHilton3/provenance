@@ -83,6 +83,8 @@ class World:
         if path == 'catalog_calls' and req.method == 'PATCH':
             self.calls[int(q['id'].removeprefix('eq.')) - 1].update(body)
             return httpx.Response(200, json=[])
+        if path == 'release_works' and req.method == 'GET':   # a release's works with their position (F5)
+            return httpx.Response(200, json=getattr(self, 'release_links', []))
         if path == 'works' and req.method == 'GET':
             wid = q['id'].removeprefix('eq.')
             return httpx.Response(200, json=[w for w in self.works.values() if w['id'] == wid])
@@ -497,10 +499,10 @@ def test_the_loose_search_drops_set_words_for_screens_only(client):
     assert loosen('The Hobbit film trilogy', 'movie') == 'The Hobbit'
     assert loosen('Digimon Collector’s Set 4 Films DVD Miramax', 'screen') == 'Digimon'
     assert loosen('The Hobbit Trilogy', 'book') == 'The Hobbit Trilogy'
-    w = world(tmdb=[tmdb(), tmdb(MONONOKE), tmdb(), tmdb()])   # then TMDB's collections (F5): none here
+    w = world(tmdb=[tmdb(), tmdb(MONONOKE), tmdb()])   # then TMDB's collections (F5): none here, and no fallback
     r = search(client, title='Princess Mononoke 2-Movie Collection', kind='movie')
     assert w.asked()[1].url.params['query'] == 'Princess Mononoke' and r['step'] == 'loose'
-    assert [q.url.params['query'] for q in w.asked()[2:]] == ['Princess Mononoke', 'Princess']
+    assert [q.url.params['query'] for q in w.asked()[2:]] == ['Princess Mononoke']
 
 
 LOTR_1978 = {'id': 123, 'title': 'The Lord of the Rings', 'original_title': 'The Lord of the Rings', 'release_date': '1978-11-15',

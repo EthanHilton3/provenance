@@ -201,30 +201,65 @@ def names_a_set(title: str | None, kind: str | None = None) -> bool:
 
 def set_queries(title: str, kind: str | None) -> list[str]:
     """What to ask TMDB's collection search for a set's title: the title without its copy and set words, then (if
-    that differs) its franchise: the part before a colon, or else its first word ("Pokémon Diamond and Pearl" ->
-    "Pokémon"), since TMDB names a collection after the franchise ("Pokémon Collection")."""
+    that differs) its franchise: the part before a colon, or else, for a name of three words or more, its first word
+    ("Pokémon Diamond and Pearl" -> "Pokémon"), since TMDB names a collection after the franchise ("Pokémon
+    Collection"). A two-word name has no fallback: "Princess Mononoke" -> "Princess" only finds other films' sets.
+    The fallback's answers count only if the collection's name is inside the title (keep_fallback())."""
     base = work_title(title, kind) or (title or '').strip()
     out = [base] if base else []
     head = re.split(r'\s*[:\-–—]\s+', base, maxsplit=1)[0] if base else ''
     if head == base:
         words = base.split()
-        head = words[0] if len(words) > 1 and words[0].lower() not in ('a', 'an', 'the') and len(norm_title(words[0])) >= 3 else ''
+        head = words[0] if len(words) > 2 and words[0].lower() not in ('a', 'an', 'the') and len(norm_title(words[0])) >= 3 else ''
     if head and norm_title(head) and norm_title(head) != norm_title(base):
         out.append(head)
     return out
 
 
 SET_NAME_RE = re.compile(r'\s*\b(?:collection|saga|series)\s*$', re.I)
+SET_STOP = {'the', 'of', 'a', 'an', 'and', 'to', 'in', 'on', 'at', 'for', 'collection', 'saga', 'series', 'film',
+            'films', 'movie', 'movies', 'trilogy'}
+
+
+def _content(text: str) -> set[str]:
+    return set(norm_title(SET_NAME_RE.sub('', text or '')).split()) - SET_STOP
 
 
 def rank_sets(cands: list['Candidate'], query: str) -> list['Candidate']:
-    """Collections by how much of their name (without "Collection") the query shares; TMDB's order breaks ties."""
-    q = set(norm_title(query).split())
+    """Collections by how much of their name (without "Collection" and filler words) the query shares; one shared
+    content word at least ("Pirates of the Caribbean Collection" shares nothing with "The Lord of the Rings"). TMDB's
+    order breaks ties."""
+    q = _content(query)
     for c in cands:
-        n = set(norm_title(SET_NAME_RE.sub('', c.title)).split())
+        n = _content(c.title)
         c.exact = bool(q) and n == q
-        c.score = round(1.0 if c.exact else (len(q & n) / len(q | n) if n else 0.0), 3)
+        c.score = round(1.0 if c.exact else (len(q & n) / len(q | n) if n and q & n else 0.0), 3)
     return sorted((c for c in cands if c.score > 0), key=lambda c: -c.score)
+
+
+def keep_fallback(name: str, base: str) -> bool:
+    """A collection the franchise fallback found is kept only if its name (without "Collection") is inside the set's
+    title, as whole words: "Pokémon Collection" for "Pokémon Diamond and Pearl", never "The Princess Diaries
+    Collection" for "Princess Mononoke"."""
+    n = norm_title(SET_NAME_RE.sub('', name or ''))
+    return bool(n) and f' {n} ' in f' {norm_title(base)} '
+
+
+# For a film-or-show ('screen') title, collections are searched only when its set words are about films: TMDB's
+# collections are films only, and "The Complete Series" is a show ("Avatar: The Last Airbender The Complete Series"
+# must not be offered James Cameron's Avatar Collection).
+FILM_SET_RE = re.compile(r'\b(?:trilogy|quadrilogy|double feature|motion picture|(?:\d+|two|three|four|five|six|seven|eight)'
+                         r'[- ](?:film|movie)s?|(?:film|movie) (?:collection|set|pack))\b', re.I)
+SERIES_RE = re.compile(r'\b(?:series|seasons?|episodes?|volumes?|vol\.?)\b', re.I)
+
+
+def wants_sets(title: str, kind: str | None, hint: bool = False) -> bool:
+    """Whether to search TMDB's collections for this title."""
+    if kind == 'movie':
+        return hint or names_a_set(title, kind)
+    if kind == 'screen':
+        return bool(FILM_SET_RE.search(title or '')) and not SERIES_RE.search(title or '') and names_a_set(title, kind)
+    return False
 
 
 def loosen(title: str, kind: str | None = None) -> str:
@@ -492,13 +527,17 @@ class Catalog:
     async def _sets(self, title: str, kind: str) -> tuple[list[Candidate], int]:
         """Up to MAX_SETS collections with their films, and how many TMDB calls could not be made."""
         found, failed = [], 0
-        for query in set_queries(title, kind):
+        queries = set_queries(title, kind)
+        for n, query in enumerate(queries):
             q = query.lower()[:200]
             try:
                 items = await self._ask('tmdb', f'tmdb:collection:search:{q}', lambda qq=query: self.tmdb.search_collection(qq))
             except Unavailable:
                 return [], failed + 1
-            found = rank_sets([Candidate(**i) for i in items], query)
+            cands = [Candidate(**i) for i in items]
+            if n:   # the franchise fallback: only collections named inside the title, scored against the whole title
+                cands = [c for c in cands if keep_fallback(c.title, queries[0])]
+            found = rank_sets(cands, queries[0] if n else query)
             if found:
                 break
         out = []
@@ -517,7 +556,7 @@ class Catalog:
                      collection: bool = False) -> dict:
         found = await self._search(title, kind, year, isbn)
         clean = split_year(clean_text(title, 300) or '')[0]
-        if kind not in ('movie', 'screen') or not clean or not (collection or names_a_set(clean, kind)):
+        if not clean or not wants_sets(clean, kind, collection):
             return found
         sets, failed = await self._sets(clean, kind)
         films = [Candidate(**{k: v for k, v in c.items()}) for c in found['candidates']]

@@ -59,14 +59,26 @@ Commit: see the branch (one commit). PR: none yet.
   (the fake's 2027 film), which no box holds yet. Films with no date are left out too.
 - **At most two collections**, each read once (cached 30 days like other answers): about 2 to 4 more TMDB calls the first
   time a set is searched.
-- **The franchise fallback** (first word, or the part before a colon) runs only when the cleaned title finds no
-  collection, and a collection must share a word with the query.
+- **The franchise fallback** (the part before a colon, or the first word of a name of three words or more) runs only
+  when the cleaned title finds no collection, and keeps only collections whose name (without "Collection") is inside
+  the title. Collections must share a content word with the query ("the", "of" and "Collection" don't count). (Review
+  findings 2 and 5.)
+- **A film-or-show title searches collections only when its set words are about films** ("trilogy", "4 Films",
+  "film collection") and it has no series or season words; a film title (kind movie) does whenever it names a set or
+  the card says `tmdb_collection`. (Review finding 3.)
 - **A set's release has no year** in the duplicate check's text ("year: unknown"): its films have several.
 - **`refs` lists films, not collections;** a collection's `ref` alone means all its films (the importer and scan could
   use it; the card always sends the ticked films).
 - **The fake model's box set is yellow;** red, green, blue and black are unchanged.
 - **The intake prompt is unchanged** (v4): the card schema already had `tmdb_collection`, and the set words in the
   search text are enough. No eval run, no spend.
+
+Two for Ethan to answer:
+
+1. **Is "all the set's films ticked, untick the ones not in your box" the right default** when TMDB's collection is a
+   whole franchise (a 4-film Pokémon box out of about 20 films)? The other way: nothing ticked, tick the films in the box.
+2. **Should "None of these" on a set still share the cleaned franchise name** ("The Lord of the Rings") as a new
+   work, as F2 does? The other way: "None of these" on a title that names a set shares no work.
 
 ### Where it differs from the plan
 
@@ -107,7 +119,33 @@ Commit: see the branch (one commit). PR: none yet.
   it?", No, mine is different saved it with one user work. No server errors.
 - Paid runs: none. $0 of OpenAI.
 
-### Review (pending: fresh reviewer)
+### Review (`/code-review high`, a fresh Opus reviewer): 8 findings, 8 fixed
+
+CLAUDE.md's rules all held. Each fix has a test; after them DB 175 passed, backend 529 passed and 15 skipped (7 new),
+frontend 121 (2 new), `npm run build` passes. No migration change.
+
+1. **Important. Fixed.** The set's films were sent in click order (untick a film, tick it again, and it went last),
+   so `release_works.position` was wrong for everyone. The card now sends the ticked films in the collection's order
+   (`setFilms()` in `lib/catalog.js`). Test: `untick a film and tick it again: the set keeps its own film order`.
+2. **Important. Fixed.** The first-word fallback went wide ("Princess Mononoke" -> "Princess" -> The Princess Diaries
+   Collection first) and spent TMDB calls. The first-word fallback now needs a name of three words or more, and its
+   answers count only if the collection's name is inside the title (`keep_fallback()`), scored against the whole
+   title; the Pokémon sets still find the Pokémon collection. Tests:
+   `test_a_fallback_finds_only_collections_named_inside_the_title`, `test_set_queries` (Toy Story, Princess Mononoke,
+   Harry Potter cases).
+3. **Important. Fixed.** A film-or-show title with show set words ("Avatar: The Last Airbender The Complete Series")
+   was offered a film collection. `wants_sets()`: film titles as before; film-or-show only with film set words and no
+   series or season words. Test: `test_a_complete_series_is_not_offered_a_film_collection`.
+4. **Fixed.** A typed search kept the AI's set hint; it now sends `collection: false` (`typedQuery()`). Test: `a typed
+   search drops the AI's year, ISBN and set hint`.
+5. **Fixed.** Collection ranking counted filler words ("of", "the"); it now needs a shared content word. Test:
+   `test_filler_words_do_not_make_a_collection_match`.
+6. **Fixed.** Linking one film to a release that already holds a set answered with only its first film; it now reads
+   every linked work in order. Test: `test_linking_one_film_to_a_release_that_holds_a_set_returns_the_whole_set`.
+7. **Fixed.** `catalog_work()` was dead code after `catalog_works()`: removed. Test:
+   `test_the_unused_single_work_helper_is_gone`.
+8. **Fixed (no test).** The item page's release (and item) answer could land on the next item after a fast switch; a
+   late answer for an item no longer open is now dropped. No component test harness: checked by the build only.
 
 ### Not checked, and not done
 

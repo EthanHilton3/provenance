@@ -116,7 +116,7 @@ def test_the_pokemon_sets_find_the_pokemon_collection(client, title, kind, films
     assert set(films) <= set(films_of(sets[0]))
     assert 'Pokémon: an announced film' not in films_of(sets[0])                # no date: not out, not in a box
     assert films_of(sets[0])[0] == 'Pokémon: The First Movie'                   # in release order, whatever TMDB's
-    assert len(sets) == 2 and r['candidates'][:2] == sets                        # at most two, and first
+    assert len(sets) <= 2 and r['candidates'][:len(sets)] == sets              # at most two, and first
     assert w.collection_queries()[-1] == 'Pokémon'
 
 
@@ -176,10 +176,78 @@ def test_collections_down_and_no_films_is_unavailable(client):
     ('The Lord of the Rings film trilogy', ['The Lord of the Rings']),
     ('Pokémon Diamond and Pearl 4-Movie Collection Blu-ray', ['Pokémon Diamond and Pearl', 'Pokémon']),
     ('Star Wars: The Original Trilogy', ['Star Wars: The Original', 'Star Wars']),
-    ('Toy Story (3-Movie Collection) [Blu-ray]', ['Toy Story', 'Toy']),
+    ('Toy Story (3-Movie Collection) [Blu-ray]', ['Toy Story']),                  # two words: no first-word fallback
+    ('Princess Mononoke 2-Movie Collection', ['Princess Mononoke']),
+    ('Harry Potter 8-Film Collection', ['Harry Potter']),
 ])
 def test_set_queries(title, queries):
     assert set_queries(title, 'movie') == queries
+
+
+# --- review findings (F5 review) ----------------------------------------------------------------------------------
+
+DIARIES = {'page': 1, 'results': [{'id': 900400, 'name': 'The Princess Diaries Collection', 'original_name': 'The Princess Diaries Collection'}]}
+AVATAR_FILMS = {'page': 1, 'results': [{'id': 87096, 'name': 'Avatar Collection', 'original_name': 'Avatar Collection'}]}
+
+
+def test_a_fallback_finds_only_collections_named_inside_the_title(client, monkeypatch):
+    """Finding 2: "Princess" (a fallback word) must never offer The Princess Diaries for a Ghibli set; a fallback's
+    answer counts only if the collection's name is inside the title. The Pokémon fallback still works."""
+    fixtures = {**FIXTURES['search_collection'], 'Princess': DIARIES, 'Princess Mononoke and Spirited': DIARIES}
+    monkeypatch.setitem(FIXTURES, 'search_collection', fixtures)
+    w = tworld()
+    r = search(client, title='Princess Mononoke and Spirited Away Double Feature', kind='movie')
+    assert w.collection_queries() == ['Princess Mononoke and Spirited Away', 'Princess']
+    assert not [c for c in r['candidates'] if c['kind'] == 'collection']
+    w2 = tworld()
+    r = search(client, title='Princess Mononoke 2-Movie Collection', kind='movie')
+    assert w2.collection_queries() == ['Princess Mononoke']                     # two words: no fallback call at all
+    r = search(client, title='Pokémon Diamond and Pearl 4-Movie Collection Blu-ray', kind='movie')
+    assert [c['ref'] for c in r['candidates'] if c['kind'] == 'collection'] == ['tmdb_collection:34055']
+
+
+def test_a_complete_series_is_not_offered_a_film_collection(client, monkeypatch):
+    """Finding 3: a film-or-show title whose set words are a show's ("The Complete Series") never searches TMDB's
+    collections, which are films only."""
+    monkeypatch.setitem(FIXTURES, 'search_collection', {**FIXTURES['search_collection'],
+                                                        'Avatar: The Last Airbender': AVATAR_FILMS, 'Avatar': AVATAR_FILMS})
+    w = tworld()
+    r = search(client, title='Avatar: The Last Airbender The Complete Series', kind='screen')
+    assert w.collection_queries() == [] and not [c for c in r['candidates'] if c['kind'] == 'collection']
+    assert catalog_module.wants_sets('Pokémon Collector’s Set 4 Films DVD Miramax', 'screen')   # film words: yes
+    assert not catalog_module.wants_sets('Dragon Ball Z complete seasons 1-9 box set', 'screen')
+    assert catalog_module.wants_sets('Spirited Away', 'movie', hint=True)       # the card says it is a set
+
+
+def test_filler_words_do_not_make_a_collection_match():
+    """Finding 5: "of" and "the" are not a shared name."""
+    pirates = catalog_module.Candidate(ref='tmdb_collection:295', title='Pirates of the Caribbean Collection', year=None,
+                                       kind='collection', source='tmdb')
+    lotr = catalog_module.Candidate(ref='tmdb_collection:119', title='The Lord of the Rings Collection', year=None,
+                                    kind='collection', source='tmdb')
+    ranked = catalog_module.rank_sets([pirates, lotr], 'The Lord of the Rings')
+    assert [c.ref for c in ranked] == ['tmdb_collection:119'] and ranked[0].exact
+    assert catalog_module.keep_fallback('Pokémon Collection', 'Pokémon Diamond and Pearl')
+    assert not catalog_module.keep_fallback('The Princess Diaries Collection', 'Princess Mononoke')
+
+
+def test_linking_one_film_to_a_release_that_holds_a_set_returns_the_whole_set(client):
+    """Finding 6: the release keeps its set, and the answer lists every film of it in order."""
+    w = tworld()
+    search(client, title='The Lord of the Rings film trilogy', kind='movie')
+    w.link = {'work_id': 'w1', 'linked': False}
+    films = [{'id': f'w{n}', 'title': t, 'year': 2000 + n, 'kind': 'movie', 'catalog_ref': ref}
+             for n, (t, ref) in enumerate(zip(('A', 'B', 'C'), LOTR), 1)]
+    w.release_links = [{'position': 3, 'works': films[2]}, {'position': 1, 'works': films[0]}, {'position': 2, 'works': films[1]}]
+    r = client.post('/api/releases/44444444-4444-4444-8444-444444444444/work', headers=AUTH,
+                    json={'ref': 'tmdb_movie:120'}).json()
+    assert r['linked'] is False and [x['id'] for x in r['works']] == ['w1', 'w2', 'w3'] and r['work']['id'] == 'w1'
+
+
+def test_the_unused_single_work_helper_is_gone():
+    """Finding 7: catalog_work() was dead code after catalog_works()."""
+    from app import releases
+    assert not hasattr(releases, 'catalog_work') and hasattr(releases, 'catalog_works')
 
 
 def test_announced_films_and_other_media_are_left_out():

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { catalogKind, catalogQuery, filmsLine, isSet, makesNewWork, needsChoice, newWorkTitle, releaseBody, releaseLine,
-  resolveRelease, splitYear, workKind, workPick } from './catalog.js'
+  resolveRelease, setFilms, splitYear, typedQuery, workKind, workPick } from './catalog.js'
 
 const byId = {
   m: { id: 'm', name: 'Movies & TV', parent_id: null, owner_id: null },
@@ -149,4 +149,20 @@ test('a suggested release that is a set shows its films, not one year', () => {
   assert.equal(releaseLine({ ...s, work_titles: ['A'] }), 'LOTR · 4K UHD · Standard edition · 2001')
   assert.equal(filmsLine(['A']), '')
   assert.equal(filmsLine(undefined), '')
+})
+
+// --- F5 review ---
+
+test('untick a film and tick it again: the set keeps its own film order (finding 1)', () => {
+  const cand = { ref: 'tmdb_collection:119', parts: LOTR.map((ref) => ({ ref })) }
+  const clicked = [LOTR[1], LOTR[2], LOTR[0]]                // Fellowship unticked, then ticked again: last in click order
+  assert.deepEqual(setFilms(cand, clicked), LOTR)
+  assert.deepEqual(workPick(cand.ref, setFilms(cand, clicked)), { refs: LOTR })
+  assert.deepEqual(setFilms(cand, [LOTR[2], LOTR[0]]), [LOTR[0], LOTR[2]])
+  assert.deepEqual(setFilms(null, LOTR), [])
+})
+
+test("a typed search drops the AI's year, ISBN and set hint (finding 4)", () => {
+  const q = { title: 'The Lord of the Rings film trilogy', kind: 'movie', year: 2001, isbn: null, collection: true }
+  assert.deepEqual(typedQuery(q, 'Spirited Away'), { title: 'Spirited Away', kind: 'movie', year: null, isbn: null, collection: false })
 })

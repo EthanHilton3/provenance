@@ -69,6 +69,19 @@ export function catalogQuery({ card = null, draft = {}, kind = null, barcode = n
 /** A box set (F5): a TMDB collection's ref. Picking it links the films kept ticked (`parts`), all of them by default. */
 export const isSet = (choice) => typeof choice === 'string' && choice.startsWith('tmdb_collection:')
 
+/**
+ * A set's ticked films in the set's own order (oldest first), whatever order they were ticked in: the release keeps
+ * this order (release_works.position) for everyone.
+ */
+export function setFilms(candidate, ticked = []) {
+  return (candidate?.parts || []).map((p) => p.ref).filter((ref) => ticked.includes(ref))
+}
+
+/** A search the owner typed: his title alone, without the AI's year, ISBN or set hint. */
+export function typedQuery(query, title) {
+  return { ...query, title, year: null, isbn: null, collection: false }
+}
+
 /** The work a release is made with: one catalog entry, or a set's ticked films (one film left is just that film). */
 export function workPick(choice, parts = []) {
   if (!isSet(choice)) return { ref: choice }
