@@ -225,7 +225,8 @@ Built from the parts above; the phone board's numbers in brackets.
   things.
 - Tiles: the top-level collections (mosaic tiles).
 - **+ → New collection** sheet: **Name**; **Inside** (Nothing, top level, or a collection that is not already two deep);
-  **Pick things**, the tick list (§7.8). "Make it · N things".
+  **Pick things**, the tick list (`TickList`: a searchable list of my things, a row per thing with its 58 px thumbnail
+  and a tick, the count in the action; Add things uses it too). "Make it · N things".
 
 ### A collection [3, 4, 5]
 

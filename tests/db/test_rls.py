@@ -109,5 +109,5 @@ def test_share_link_hides_price_and_location(two_users):
             rows = cur.fetchall()
             assert conn.execute('select count(*) from get_shared_collection(%s)', ('wrong-token-' + 'x' * 20,)).fetchone()[0] == 0
     assert len(token) == 24
-    assert [r[2] for r in rows] == ['Ocarina of Time 3D']
+    assert [r[columns.index('item_name')] for r in rows] == ['Ocarina of Time 3D']  # S14a: the columns changed
     assert not {'price_paid', 'location', 'notes', 'giver_id', 'occasion_id'} & set(columns)

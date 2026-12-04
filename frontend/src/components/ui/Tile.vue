@@ -1,0 +1,93 @@
+<template>
+  <!-- One tile for everything a list opens (docs/VISUAL_DIRECTION.md section 6.2): 4:5, radius 16, the photo filling it over
+       the item's tint at 35% on the field colour while it loads; at the bottom an overlay (clear to black at 78%) with the name
+       (15 px, 600, white; long names wrap, never cut) and one meta line (12 px, white at 82%); an optional tag at the top left.
+       Variants in the same frame:
+         - a photo (`src`), or the tint with the name when there is none (the no-photo tile, as Thumb's placeholder);
+         - `mosaic`: three of its things (a 1.4fr | 1fr grid, two rows, 3 px gaps, the first spanning both), for a
+           collection or a set;
+         - `progress` (0 to 1) adds the set's 5 px bar under the meta line;
+         - `missing`: a set's missing piece, no photo, a dashed edge, its number in Fraunces and its name, centred.
+       With `to` it is a link; the whole tile is one target, named by its name and meta. -->
+  <component :is="to ? RouterLink : 'div'" v-bind="to ? { to } : {}" class="tile group relative block aspect-[4/5] overflow-hidden rounded-[16px] text-left no-underline"
+             :class="missing ? 'missing' : 'bg-field lift'" :data-tile="variant">
+    <template v-if="missing">
+      <div class="flex h-full flex-col items-center justify-center gap-1 px-3 text-center">
+        <span class="font-display text-[36px] font-semibold leading-none text-faint tabular-nums" aria-hidden="true">{{ number }}</span>
+        <span class="text-[12px] leading-snug text-muted [overflow-wrap:anywhere]">{{ name }}</span>
+        <span class="sr-only">, missing</span>
+      </div>
+    </template>
+
+    <template v-else>
+      <!-- The picture: one photo, a mosaic, or the tint. -->
+      <div v-if="mosaic" class="mosaic absolute inset-0 grid gap-[3px]" aria-hidden="true">
+        <div v-for="(p, i) in slots" :key="i" class="relative overflow-hidden" :class="[i === 0 ? 'row-span-2' : '', TINTS[tintFor(p?.name ?? name)]]">
+          <img v-if="p?.url && !broken[i]" :src="p.url" alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="broken[i] = true" />
+        </div>
+      </div>
+      <template v-else>
+        <div class="absolute inset-0" :class="[TINTS[tintFor(name)], src && !failed ? 'opacity-[.35]' : '']" aria-hidden="true" />
+        <img v-if="src && !failed" :src="src" :alt="''" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="failed = true" />
+      </template>
+
+      <span v-if="tag" class="photo-tag absolute left-2 top-2 inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-semibold">{{ tag }}</span>
+
+      <div class="overlay absolute inset-x-0 bottom-0" :class="{ plain: !hasPicture }">
+        <p class="m-0 break-words text-[15px] font-semibold leading-snug" :class="hasPicture ? 'photo-ink' : 'font-display text-[17px] text-text'">{{ name }}</p>
+        <p v-if="meta" class="m-0 mt-0.5 text-[12px] leading-snug tabular-nums" :class="hasPicture ? 'photo-ink-soft' : 'text-muted'">{{ meta }}</p>
+        <div v-if="progress !== null" class="bar mt-2 h-[5px] overflow-hidden rounded-full" role="progressbar" :aria-valuenow="Math.round(progress * 100)"
+             aria-valuemin="0" aria-valuemax="100" :aria-label="`${name}: ${Math.round(progress * 100)}% complete`">
+          <div class="h-full rounded-full bg-accent bar-fill" :style="{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }" />
+        </div>
+      </div>
+    </template>
+  </component>
+</template>
+
+<script setup>
+import { computed, reactive, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+import { TINT_CLASSES as TINTS, tintFor } from '../../lib/thumb'
+import { mosaicSlots } from '../../lib/collections'
+
+const props = defineProps({
+  name: { type: String, required: true },
+  meta: { type: String, default: '' },
+  /** A short word at the top left ("Limited"). */
+  tag: { type: String, default: '' },
+  /** The photo's URL; none (or one that fails) shows the tint with the name. */
+  src: { type: String, default: null },
+  /** [{ url, name }]: three of the things inside, for a collection or a set. */
+  mosaic: { type: Array, default: null },
+  /** 0 to 1: a set's progress bar. */
+  progress: { type: Number, default: null },
+  /** A set's missing piece, with its `number`. */
+  missing: Boolean,
+  number: { type: [Number, String], default: '' },
+  to: { type: [String, Object], default: undefined },
+})
+
+const failed = ref(false)
+watch(() => props.src, () => { failed.value = false })
+const broken = reactive({})
+const slots = computed(() => mosaicSlots(props.mosaic ?? []))
+const hasPicture = computed(() => Boolean(props.mosaic) || Boolean(props.src && !failed.value))
+const variant = computed(() => (props.missing ? 'missing' : props.progress !== null ? 'set' : props.mosaic ? 'mosaic' : props.src ? 'photo' : 'no-photo'))
+</script>
+
+<style scoped>
+.mosaic { grid-template-columns: 1.4fr 1fr; grid-template-rows: 1fr 1fr; }
+.overlay { padding: 34px 12px 11px; background: linear-gradient(to bottom, transparent, rgb(var(--pv-photo-scrim) / 0.78)); }
+.overlay.plain { background: none; }
+.photo-ink { color: rgb(var(--pv-photo-ink)); }
+.photo-ink-soft { color: rgb(var(--pv-photo-ink) / 0.82); }
+.photo-tag { background: rgb(var(--pv-photo-scrim) / 0.55); color: rgb(var(--pv-photo-ink)); }
+.bar { background: rgb(var(--pv-photo-ink) / 0.3); }
+.missing { border: 1.5px dashed rgb(var(--faint) / 0.7); }
+.tile:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .bar-fill { animation: pv-fill 0.6s ease-out; }
+}
+@keyframes pv-fill { from { width: 0; } }
+</style>

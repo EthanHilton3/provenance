@@ -3,6 +3,7 @@
 * `user_db(token)` sends the signed-in user's own token, so Row Level Security applies to every query.
   All user data goes through this.
 * `service_db()` uses the secret key and bypasses RLS. Only shared-catalog writes and workers use it.
+* `anon_db()` is no user: the shared-collection page (S14a), which only the token opens.
 """
 from typing import Any
 
@@ -63,6 +64,12 @@ class Rest:
 
 def user_db(client: httpx.AsyncClient, token: str) -> Rest:
     return Rest(client, get_settings().supabase_anon_key.get_secret_value(), token)
+
+
+def anon_db(client: httpx.AsyncClient) -> Rest:
+    """No user at all: only what the anon role may call (a shared collection by its token, S14a)."""
+    key = get_settings().supabase_anon_key.get_secret_value()
+    return Rest(client, key, key)
 
 
 def service_db(client: httpx.AsyncClient) -> Rest:

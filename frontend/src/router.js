@@ -12,6 +12,11 @@ const router = createRouter({
     { path: '/intake', name: 'intake', component: () => import('./views/IntakeView.vue') },
     { path: '/intake/:id', name: 'review', component: () => import('./views/ReviewView.vue'), props: true, meta: { wide: true } },
     { path: '/about', name: 'about', component: () => import('./views/AboutView.vue') },
+    // Collections (S14a). Items stays at / until U1 makes Collections home; the top bar links here.
+    { path: '/collections', name: 'collections', component: () => import('./views/CollectionsView.vue'), meta: { wide: true } },
+    { path: '/collections/:id', name: 'collection', component: () => import('./views/CollectionView.vue'), props: true, meta: { wide: true } },
+    // A collection shared by link: public and read-only, with the front door's top bar (bare, like the front page).
+    { path: '/s/:token', name: 'shared', component: () => import('./views/SharedCollectionView.vue'), props: true, meta: { public: true, bare: true } },
     // The front door: a signed-out visitor's first page and the log-in page. Both are public and "bare": the whole width,
     // with their own top bar, not the app's bar and page column (App.vue).
     { path: '/welcome', name: 'welcome', component: () => import('./views/WelcomeView.vue'), meta: { public: true, bare: true } },
