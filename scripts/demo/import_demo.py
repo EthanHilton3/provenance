@@ -195,7 +195,7 @@ class Importer:
             ex.items[k] += 1
             ex.item_photos.setdefault(k, []).append(len(i.get('photos') or []))
         now = time.time()
-        for j in await all_rows(db, 'intake_jobs', {'select': 'id,status,usage,created_at,retried_at,photos(id)',
+        for j in await all_rows(db, 'intake_jobs', {'select': 'id,status,usage,created_at,retried_at,photo_count,photos(id)',
                                                     'order': 'created_at,id'}):
             key = ((j.get('usage') or {}).get('import') or {}).get('key')
             if key:
@@ -204,7 +204,7 @@ class Importer:
                 self.job_ids[key] = j['id']
             for stamp in (j['created_at'], j.get('retried_at')):
                 if stamp and now - _epoch(stamp) < 86400:
-                    ex.intake_used_today += 1
+                    ex.intake_used_today += j.get('photo_count') or 1   # intake_photos_today(): a stack counts each photo
         return ex
 
     # --- writing ---------------------------------------------------------------------------------------------------
@@ -259,10 +259,11 @@ class Importer:
         except BaseException as e2:   # noqa: BLE001 - say so, and let the original error (or Ctrl+C) go on
             print(f'    could not remove the half-made item "{name}": {e2!r}')
 
-    async def _remove_job(self, svc, job_id: str, photo_id: str) -> None:
+    async def _remove_job(self, svc, job_id: str, photo_ids: list[str]) -> None:
         async def clean():
             await svc.delete('intake_jobs', {'id': f'eq.{job_id}', 'owner_id': f'eq.{self.user_id}'})
-            await self.call('DELETE', f'/api/photos/{photo_id}')
+            for photo_id in photo_ids:
+                await self.call('DELETE', f'/api/photos/{photo_id}')
         try:   # nothing may be left half-made: no job without its photo, no photo without a job
             await shielded(clean())
         except BaseException as e2:   # noqa: BLE001
@@ -283,15 +284,19 @@ class Importer:
                'status': 'failed' if j.state == 'failed' else 'needs_review', 'max_attempts': 3,
                'attempts': 3 if j.state == 'failed' else 1, 'barcode': j.barcode,
                'occasion_id': self.occasion_ids[j.occasion] if j.occasion else None,
-               'usage': {'import': {'key': j.key, 'sha256': j.photo.sha256}}}
+               'photo_count': len(j.photos),
+               'usage': {'import': {'key': j.key, 'sha256': j.photos[0].sha256}}}
         svc = self.service()
-        photo = await self.upload(j.photo, None)
+        uploaded: list[str] = []
         try:
+            for ref in j.photos:
+                uploaded.append((await self.upload(ref, None))['id'])
             await svc.insert('intake_jobs', row)
             db = await self.rest()
-            await db.update('photos', {'id': f'eq.{photo["id"]}'}, {'intake_job_id': job_id})
+            for n, pid in enumerate(uploaded):   # in the manifest's order: the first is the main photo
+                await db.update('photos', {'id': f'eq.{pid}'}, {'intake_job_id': job_id, 'position': n})
         except BaseException:   # Ctrl+C too
-            await self._remove_job(svc, job_id, photo['id'])
+            await self._remove_job(svc, job_id, uploaded)
             raise
         self.job_ids[j.key] = job_id
         self.done[f'job added ({j.state})'] += 1

@@ -11,8 +11,9 @@ let seq = 0
 export function useUploads() {
   const state = reactive({ list: [] })
 
-  function add(files) {
-    for (const file of files) {
+  /** Adds files to the queue; `extra` fields go on each entry (intake's `stack`, a function of the index). */
+  function add(files, extra = null) {
+    files.forEach((file, i) => {
       state.list.push({
         key: ++seq,
         file,
@@ -22,8 +23,9 @@ export function useUploads() {
         status: 'waiting', // waiting | uploading | processing | done | error
         progress: 0,
         error: '',
+        ...(typeof extra === 'function' ? extra(i) : typeof extra === 'object' ? extra : {}),
       })
-    }
+    })
   }
 
   function remove(entry) {
@@ -58,11 +60,15 @@ export function useUploads() {
   }
 
   function clearDone() {
-    for (const e of state.list) if (e.status === 'done' && e.preview) URL.revokeObjectURL(e.preview)
-    state.list = state.list.filter((e) => e.status !== 'done')
+    removeWhere((e) => e.status === 'done')
+  }
+
+  function removeWhere(pred) {
+    for (const e of state.list) if (pred(e) && e.preview) URL.revokeObjectURL(e.preview)
+    state.list = state.list.filter((e) => !pred(e))
   }
 
   const busy = () => state.list.some((e) => e.status === 'uploading' || e.status === 'processing')
 
-  return { state, add, remove, run, clearDone, busy }
+  return { state, add, remove, removeWhere, run, clearDone, busy }
 }

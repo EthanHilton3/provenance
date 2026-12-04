@@ -294,3 +294,35 @@ continues from there.
   moves that to its API.
 - **Not covered:** the cloud, real UPCitemdb, real embeddings, a real manifest (it does not exist yet), recorded cards.
 
+# Several photos of one item demo (P1)
+
+About two minutes, on the S10 setup (local Supabase with P1's migration, `npx supabase db reset`; fake worker, fake
+catalogs, `EMBEDDINGS_FAKE=true`; no cost). The fake model reads a stack by its first photo, so this shows the flow,
+not what the real model gets from a back photo.
+
+## Steps
+
+1. **The line.** Add from photos: "Each photo is its own item. Front and back of one thing? Stack them." *Point out:
+   nothing is grouped for you.*
+2. **Stack from the library.** Choose 3 red photos and a blue one. Tap two red tiles (a tick on each), then **Same item**:
+   one tile with "2 photos". Tap that tile: two tiles again. Stack all three red: "Upload and read 2 items (4 photos)".
+3. **Stack from the camera** (phone): Take photo, then **+ Another photo of this item**, then **Next item**. At 4 photos
+   the button gives way to "That's 4 photos, the most for one item."
+4. **The waiting list.** Upload: the stack is one row, "3 photos · 1 item", its first photo as the thumbnail; the AI
+   reads all three in one call (prompt v4) and gives one card.
+5. **The card.** Under the photo, three thumbnails, "Main" on the first, "Main photo · 1 of 3". Tap the third, **Make
+   main**. Save: the item page shows all three, the chosen one first.
+6. **Add photo.** On the blue (single) card, **Add photo** and pick another picture: "Added photo · 2 of 2", and "Added
+   photos are saved with the item. The AI doesn't read them." Save: the item has both.
+7. **Not for shelves.** With a stack still in the list, switch to "Many items": "Only photos of one item stack", and
+   the upload waits.
+
+## Known rough edges
+
+- **Stacks are not measured with the real model** (no answer key for front-and-back pairs yet); single photos at v4
+  score as v3 did ([EVALUATION](EVALUATION.md#re-run-on-prompt-v4-2026-12-03-p1)).
+- **Each photo of a stack counts toward the 200 a day**, and a retried stack counts them again.
+- **An added photo on a card left open** (never saved or discarded) stays unattached in storage.
+- **HEIC added on a card shows a blank thumbnail** in Chrome until saved (the server converts it).
+- **"Make main" is on the review card only;** the item page's own (VISUAL_DIRECTION §7) comes with U3.
+- **Not covered:** a real phone camera, the real model on a stack, the cloud (migration not pushed).

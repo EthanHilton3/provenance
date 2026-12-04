@@ -174,15 +174,19 @@ def test_photo_hash_mismatch_and_reuse_are_caught(raw, tmp_path):
     assert any('does not match its sha256' in p for p in mf.check(m, manifest_path=path, tree=TREE))
     (tmp_path / 'sample' / 'images' / 'sample-mug.jpg').unlink()
     assert any('does not exist' in p for p in mf.check(m, manifest_path=path, tree=TREE))
-    raw['jobs'][1]['photo'] = raw['jobs'][0]['photo']
+    raw['jobs'][1]['photo'] = raw['jobs'][0]['photos'][1]      # the back of the game's stack, again on the mug
     assert any('same hash' in p for p in problems(raw))
 
 
 def test_the_daily_limits_are_respected(raw):
     job = raw['jobs'][0]
     raw['jobs'] = [{**copy.deepcopy(job), 'key': f'j{n}', 'items': [{**job['items'][0], 'key': f'i{n}'}],
-                    'photo': {'file': 'x.jpg', 'sha256': f'{n:064x}'}} for n in range(mf.INTAKE_DAILY_CAP + 1)]
+                    'photos': [{'file': 'x.jpg', 'sha256': f'{n:064x}'}]} for n in range(mf.INTAKE_DAILY_CAP + 1)]
     assert any('intake cap' in p for p in problems(raw))
+    # The cap counts photos: 101 stacks of 2 are 202 photos.
+    raw['jobs'] = [{**j, 'photos': [*j['photos'], {'file': 'y.jpg', 'sha256': f'{n + 10_000:064x}'}]}
+                   for n, j in enumerate(raw['jobs'][:101])]
+    assert any('202 job photos' in p for p in problems(raw))
 
 
 # --- planning: add only, and repeatable ---------------------------------------------------------------------------
@@ -264,9 +268,10 @@ def test_half_present_job_items_are_a_question_not_a_guess(raw):
 
 def test_the_intake_cap_counts_the_last_day(raw):
     m = build(raw)
-    p = pl.plan(m, pl.Existing(intake_used_today=198))
-    assert any('over the cap' in x for x in p.problems)
-    assert pl.plan(m, pl.Existing(intake_used_today=196)).problems == []
+    # The sample's four jobs send five photos (the game is a stack of two): a stack counts each photo.
+    p = pl.plan(m, pl.Existing(intake_used_today=196))
+    assert any('5 new intake photos' in x and 'over the cap' in x for x in p.problems)
+    assert pl.plan(m, pl.Existing(intake_used_today=195)).problems == []
 
 
 def test_items_go_in_oldest_first(raw):
@@ -601,9 +606,82 @@ def test_a_job_left_without_its_photo_is_a_problem(raw):
     ex = everything_there(m)
     ex.job_photos = {'job-mug': 0}
     p = pl.plan(m, ex)
-    assert any('job "job-mug"' in x and 'no photo' in x for x in p.problems)
+    assert any('job "job-mug"' in x and '0 of its 1 photo(s)' in x for x in p.problems)
     ex.job_photos = {'job-mug': 1, 'job-broken': 1}
     assert pl.plan(m, ex).problems == []
+
+
+def test_a_stack_left_with_some_of_its_photos_is_a_problem(raw):
+    m = build(raw)
+    ex = everything_there(m)
+    ex.jobs['job-game'] = 'needs_review'          # imported, not yet confirmed
+    ex.job_photos = {'job-game': 1}
+    p = pl.plan(m, ex)
+    assert any('job "job-game"' in x and '1 of its 2 photo(s)' in x for x in p.problems)
+    ex.job_photos = {'job-game': 2}
+    assert pl.plan(m, ex).problems == []
+
+
+# --- P1: a job's photos[] (a stack of one item) --------------------------------------------------------------------
+
+def test_a_job_lists_its_photos_in_order_and_the_old_photo_still_reads(raw):
+    m = build(raw)
+    game = next(j for j in m.jobs if j.key == 'job-game')
+    assert [p.file for p in game.photos] == ['sample-game.jpg', 'sample-game-back.jpg']
+    mug = next(j for j in m.jobs if j.key == 'job-mug')        # written with the older single `photo`
+    assert [p.file for p in mug.photos] == ['sample-mug.jpg'] and mug.photo is None
+
+
+@pytest.mark.parametrize('change,why', [
+    (lambda j: j.update(photo=j['photos'][0]), 'not both'),
+    (lambda j: j.update(photos=[]), 'needs its photos'),
+    (lambda j: j.update(photos=[{'file': f'{n}.jpg', 'sha256': f'{n:064x}'} for n in range(5)]), 'at most 4'),
+    (lambda j: j.update(mode='group'), 'group photo is one photo'),
+])
+def test_bad_job_photos_are_refused(raw, change, why):
+    change(raw['jobs'][0])
+    with pytest.raises(ValueError, match=why):
+        build(raw)
+
+
+def test_a_stack_is_uploaded_and_linked_in_order(raw, monkeypatch):
+    class Svc:
+        def __init__(self):
+            self.rows = []
+
+        async def insert(self, table, row):
+            self.rows.append((table, row))
+
+    class Db:
+        def __init__(self):
+            self.updates = []
+
+        async def update(self, table, params, values):
+            self.updates.append((params['id'], values))
+
+    s = StubImporter(raw, {('POST', '/api/intake/jobs/J/confirm'): {'items': [{}]}})
+    s.cat_ids = {p: 'c' for p in TREE.fields}
+    s.occasion_ids = {'winter-gifts': 'o1'}
+    svc, db = Svc(), Db()
+    s.service = lambda: svc
+    s.rows_ = db
+    sent = []
+
+    async def upload(ref, item_id):
+        sent.append(ref.file)
+        return {'id': f'p{len(sent)}'}
+    s.upload = upload
+
+    async def no_release(e):
+        return None
+    s.release_for = no_release
+    game = next(j for j in s.m.jobs if j.key == 'job-game')
+    monkeypatch.setattr(imp.uuid, 'uuid4', lambda: 'J')
+    run(s.add_job(game, TREE))
+    assert sent == ['sample-game.jpg', 'sample-game-back.jpg']
+    assert svc.rows[0][1]['photo_count'] == 2
+    assert db.updates == [('eq.p1', {'intake_job_id': 'J', 'position': 0}), ('eq.p2', {'intake_job_id': 'J', 'position': 1})]
+    assert ('POST', '/api/intake/jobs/J/confirm') in [r[:2] for r in s.requests]
 
 
 # --- D1 review: nothing private is written before the checks pass -----------------------------------------------
@@ -716,6 +794,7 @@ def test_a_failed_job_insert_or_photo_link_removes_the_job_and_the_photo(raw):
             return {'id': 'p1'}
         s.upload = upload
         job = next(j for j in s.m.jobs if j.key == 'job-mug')
+        assert len(job.photos) == 1
         with pytest.raises(asyncio.CancelledError):
             run(s.add_job(job, TREE))
         assert svc.deleted and svc.deleted[0][0] == 'intake_jobs'

@@ -119,7 +119,7 @@ def plan(manifest: Manifest, existing: Existing, *, intake_cap: int = INTAKE_DAI
             for i in u.items:
                 take(i, owned=True)
 
-    new_jobs = 0
+    new_jobs = 0      # intake photos the new jobs count toward the daily cap (a stack counts each photo)
     for u in order_units(manifest):
         if isinstance(u, ItemE):
             there, photos = take(u)
@@ -136,10 +136,11 @@ def plan(manifest: Manifest, existing: Existing, *, intake_cap: int = INTAKE_DAI
             continue
         status = existing.jobs.get(u.key)
         if status is not None:
-            if status in ('needs_review', 'failed') and existing.job_photos.get(u.key, 1) == 0:
-                out.problems.append(f'job "{u.key}": it is in the account with no photo (a stopped run); discard it '
-                                    'in the app and run again')
-                out.steps.append(Step('job', u.key, 'skip', 'no photo (see problems)'))
+            have = existing.job_photos.get(u.key, len(u.photos))
+            if status in ('needs_review', 'failed') and have < len(u.photos):
+                out.problems.append(f'job "{u.key}": it is in the account with {have} of its {len(u.photos)} photo(s) '
+                                    '(a stopped run); discard it in the app and run again')
+                out.steps.append(Step('job', u.key, 'skip', 'photos missing (see problems)'))
                 continue
             if status == 'needs_review' and u.state == 'done':
                 out.steps.append(Step('job', u.key, 'resume', 'imported before but not confirmed: confirm it now'))
@@ -158,12 +159,12 @@ def plan(manifest: Manifest, existing: Existing, *, intake_cap: int = INTAKE_DAI
             out.steps.append(Step('job', u.key, 'skip', 'ambiguous (see problems)'))
             continue
         out.steps.append(Step('job', u.key, 'add'))
-        new_jobs += 1
+        new_jobs += len(u.photos)
         for i in u.items:
             _note_release(out, i)
 
     if existing.intake_used_today + new_jobs > intake_cap:
-        out.problems.append(f'{new_jobs} new intake jobs on top of {existing.intake_used_today} in the last day is over the '
+        out.problems.append(f'{new_jobs} new intake photos on top of {existing.intake_used_today} in the last day is over the '
                             f'cap of {intake_cap} photos a day; run again tomorrow')
     return out
 
@@ -181,7 +182,7 @@ def _note_release(out: Plan, i: ItemE) -> None:
 def render(out: Plan, manifest: Manifest) -> str:
     lines = [out.summary()]
     names = {**{p.key: p.name for p in manifest.people}, **{o.key: o.name for o in manifest.occasions},
-             **{i.key: i.name for i in manifest.all_items()}, **{j.key: f'{j.key} ({j.state}, {j.photo.file})' for j in manifest.jobs}}
+             **{i.key: i.name for i in manifest.all_items()}, **{j.key: f'{j.key} ({j.state}, {", ".join(p.file for p in j.photos)})' for j in manifest.jobs}}
     for s in out.steps:
         lines.append(f'  {s.action.upper():6} {s.kind:8} {names.get(s.key, s.key)}' + (f'  ({s.why})' if s.why else ''))
     if out.barcodes:

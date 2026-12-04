@@ -272,6 +272,45 @@ a bigger image.
 column, so ignore them for the F3 runs), group photos, run-to-run variation on one card (each card was generated once at
 each size), the real phone, and anything in the cloud.
 
+## Re-run on prompt v4, 2026-12-03 (P1)
+
+P1 (several photos of one item) changed the single-item system prompt: it now says the owner may send 2 to 4 photos,
+numbered in order, all of the same one thing, and that the same thing seen in several photos counts once. That is
+prompt **version 4**, so the S13 26 were run again to check nothing got worse for single photos. Same harness, judge
+and answer key as F3, local Supabase after a `db reset`, 768 px, `run.py --tag v4-768`, then `judge_app.py --tag
+v4-768` and `report.py --tags v3-768 v4-768 --out summary_p1.json`. The judge's grades are model grades, not reviewed.
+
+| Metric | F3 768 px, prompt v3 | **P1 768 px, prompt v4** |
+|---|---|---|
+| Saved with every check passing | 26/26 | 26/26 |
+| Category right | 88% (23/26) | 85% (22/26) |
+| Category right, redesign rules | 100% (26/26) | 100% (26/26) |
+| Exact item | 35% (9) | 31% (8) |
+| Exact or close | 100% (26) | 92% (24) |
+| Accept as is | 31% (8) | 27% (7) |
+| As is or 1 edit | 69% (18) | 65% (17) |
+| Cards with invented details | 11/26 | 10/26 |
+| Sealed/opened right | 96% (25/26) | 96% (25/26) |
+| Mean input tokens per photo | 6,024 | 6,104 |
+| Cost per 1,000 photos (cached prompt) | $0.23 | $0.21 |
+| Median model call | 6.5 s | 1.8 s |
+
+Cost of the run: **$0.0725** (26 cards $0.0056, 26 judgments $0.0669); the ledger went from $0.3631 to $0.4356 (P1's cap
+was $0.30).
+
+**Reading it: within noise, and mixed.** Nine cards changed grade. Two got better (the Lord of the Rings 4K trilogy and the
+Pokemon 4-movie set lost an invented detail and need one edit instead of several). Three got worse: Mario Kart is "close"
+instead of "exact" (one edit), the Code Geass set came back as "Lelouch of the Rebellion I & II" and the judge calls that
+the wrong item (it also cost its TMDB match), and the blanket, which has moved between categories on every run, was read
+as a damask pillowcase (wrong item). A carrying case moved out of its strict category. Each metric moves by one or two
+cards, the size S13 measured for the judge alone (about +/-15 points at 26 items). The prompt grew by 80 tokens a photo.
+The model call was much faster on the day (1.8 s against F3's 6.5 s), so latency is not comparable.
+
+**Not measured: stacks.** There is no answer key for front-and-back pairs yet, so whether the back photo helps (barcode,
+ISBN, format logo, edition) and what a stack costs per item are not measured. The plan's 6 to 10 pairs with an answer key
+(about $0.02 more) are for Ethan's D1 photo shoot. The fake model answers a stack by its first photo, so the browser walk
+shows the flow, not the reading.
+
 ## Not tested
 
 Group photos (looked at once in the real app, which found problem 4, but not measured), barcodes, books and Open Library, a real phone, the browser file picker, many photos at once or two workers, location stripping on a photo that has it, run-to-run variation, and the cloud project.
@@ -281,7 +320,8 @@ Group photos (looked at once in the real app, which found problem 4, but not mea
 $0.21 of OpenAI: 26 intake cards, 26 judgments, the 26-call names-only test and 52 re-judgments.
 F3 (2026-12-03) added $0.15: two runs of 26 cards ($0.013) and their 52 judgments ($0.137), plus under $0.00001 of
 embeddings that `run.py` failed to record for a new run folder (fixed in F3's review; added to the ledger as marked
-backfill rows). Total $0.36.
+backfill rows). P1 (2026-12-03) added $0.07: one run of 26 cards at prompt v4 ($0.006) and its 26
+judgments ($0.067). Total $0.44.
 
 ## Running it again
 

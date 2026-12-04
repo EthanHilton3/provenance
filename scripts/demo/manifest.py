@@ -4,7 +4,8 @@ Nothing here touches the network or a database. `import_demo.py` and `backend/te
 so the committed sample and Ethan's real manifest (gitignored) are held to the same rules.
 
 The format is written down in README.md in this folder. In short, one JSON file with people, occasions, items made by
-hand, and intake jobs (a photo plus the AI's recorded card, in its final state). Dates are on or before today,
+hand, and intake jobs (a photo, or a stack of up to 4 photos of one item, plus the AI's recorded card, in its final
+state). Dates are on or before today,
 categories are paths in supabase/category_tree.json, attributes are fields of that category, every external id (a
 barcode, a TMDB or Open Library work) carries the title and year it should answer with, and every card passes the
 worker's own schema.
@@ -26,7 +27,7 @@ for extra in (ROOT / 'backend', ROOT / 'scripts'):
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator  # noqa: E402
 
 from app import gtin  # noqa: E402
-from app.ai import PROMPT_VERSION, Scene, card_model  # noqa: E402
+from app.ai import MAX_STACK, PROMPT_VERSION, Scene, card_model  # noqa: E402
 from app.catalog import REF_RE, norm_title  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.items import Condition, Intent, ItemCreate  # noqa: E402
@@ -125,17 +126,33 @@ class ItemE(_M):
 
 
 class JobE(_M):
-    """An intake job in its final state, with the card the AI recorded for the photo. Never queued."""
+    """An intake job in its final state, with the card the AI recorded for its photos. Never queued.
+
+    `photos`: the photos the AI read together, in order (the first is the main one): 1 to 4 of one item in single
+    mode (a stack, P1), exactly 1 in group mode. The older `photo` (one photo) still reads, as a stack of one."""
     key: Key
     mode: Literal['single', 'group'] = 'single'
     state: Literal['done', 'needs_review', 'failed']
-    photo: PhotoRef
+    photo: PhotoRef | None = None
+    photos: list[PhotoRef] = Field(default_factory=list, max_length=MAX_STACK)
     occasion: Key | None = None
     barcode: str | None = None
     card: dict | None = None
     error: str | None = Field(default=None, max_length=500)
     prompt_version: int | None = None      # the intake prompt version that wrote the card, when known
     items: list[ItemE] = Field(default_factory=list, max_length=100)   # done: what was confirmed, edits applied
+
+    @model_validator(mode='after')
+    def _photos(self):
+        if self.photo is not None:
+            if self.photos:
+                raise ValueError('a job lists photos[] or photo, not both')
+            self.photos, self.photo = [self.photo], None
+        if not self.photos:
+            raise ValueError('a job needs its photos (photos[], each file and sha256)')
+        if self.mode == 'group' and len(self.photos) > 1:
+            raise ValueError('a group photo is one photo; only photos of one item can be stacked')
+        return self
 
     @model_validator(mode='after')
     def _state(self):
@@ -149,7 +166,7 @@ class JobE(_M):
         if self.state == 'done' and not self.items:
             raise ValueError('a done job lists the items that were confirmed')
         if any(i.photos for i in self.items):
-            raise ValueError("a done job's items get the job's photo; they list no photos of their own")
+            raise ValueError("a done job's items get the job's photos; they list no photos of their own")
         if self.barcode is not None and self.mode != 'single':
             raise ValueError('a barcode goes with a single photo')
         return self
@@ -332,14 +349,16 @@ def check(manifest: Manifest, *, manifest_path: Path | None = None, today: date 
         for i in j.items:
             check_item(i, f'{where} item "{i.key}"')
 
-    if len(manifest.jobs) > INTAKE_DAILY_CAP:
-        errs.append(f'{len(manifest.jobs)} jobs is over the intake cap of {INTAKE_DAILY_CAP} photos a day; split the manifest')
+    job_photos = sum(len(j.photos) for j in manifest.jobs)
+    if job_photos > INTAKE_DAILY_CAP:
+        errs.append(f'{job_photos} job photos is over the intake cap of {INTAKE_DAILY_CAP} photos a day; split the manifest')
     if lookups > UPC_PER_USER_DAILY:
         errs.append(f'{lookups} barcodes could need a UPCitemdb lookup; the per-user daily limit is '
                     f'{UPC_PER_USER_DAILY}. Split the manifest across days')
 
     # photos: every file once, and the bytes are the ones the manifest was written for
-    refs = [(f'item "{i.key}"', p) for i in manifest.items for p in i.photos] + [(f'job "{j.key}"', j.photo) for j in manifest.jobs]
+    refs = ([(f'item "{i.key}"', p) for i in manifest.items for p in i.photos]
+            + [(f'job "{j.key}"', p) for j in manifest.jobs for p in j.photos])
     by_hash: dict[str, str] = {}
     for where, p in refs:
         if p.sha256 in by_hash:

@@ -96,8 +96,10 @@ def test_create_calls_the_db_function_as_the_user(client):
     assert json.loads(rpc.content) == {'p_photo_ids': [PHOTO], 'p_mode': 'single'}  # no owner: auth.uid() decides
     assert rpc.headers['authorization'] == 'Bearer good' and rpc.headers['apikey'] == 'anon-test'
     assert select.url.params['id'] == f'in.({JOB})'
+    assert select.url.params['photos.order'] == 'position.asc,created_at.asc'
     job = r.json()[0]
-    assert job['photo_ids'] == [PHOTO] and 'photos' not in job
+    assert job['photo_ids'] == [PHOTO] and [p['id'] for p in job['photos']] == [PHOTO]
+    assert 'storage_path' not in json.dumps(job)
     assert job['card'] is None  # queued: no proposal yet, whatever the column holds
 
 
@@ -114,6 +116,63 @@ def test_create_validation(client, body):
     fake = use(client, FakeSupabase())
     assert client.post('/api/intake/jobs', headers=AUTH, json=body).status_code == 422
     assert fake.calls == []
+
+
+P2, P3 = '77777777-7777-4777-8777-000000000002', '77777777-7777-4777-8777-000000000003'
+
+
+def test_create_with_stacks_sends_them_in_order(client):
+    fake = use(client, FakeSupabase([(200, [{'id': JOB}]), (200, [ROW])]))
+    r = client.post('/api/intake/jobs', headers=AUTH, json={'stacks': [[P3, PHOTO, P2]], 'mode': 'single'})
+    assert r.status_code == 201, r.text
+    assert json.loads(fake.calls[0].content) == {'p_mode': 'single', 'p_photo_ids': None, 'p_stacks': [[P3, PHOTO, P2]]}
+
+
+@pytest.mark.parametrize('body', [
+    {'stacks': [[PHOTO, P2, P3, '77777777-7777-4777-8777-000000000004', '77777777-7777-4777-8777-000000000005']],
+     'mode': 'single'},                                                   # over 4 in a stack
+    {'stacks': [[]], 'mode': 'single'},
+    {'stacks': [], 'mode': 'single'},
+    {'stacks': [[PHOTO, P2]], 'mode': 'group'},                           # a shelf photo is never stacked
+    {'stacks': [[PHOTO], [PHOTO]], 'mode': 'single'},                     # one photo in two stacks
+    {'stacks': [[PHOTO]], 'photo_ids': [P2], 'mode': 'single'},           # one or the other
+    {'mode': 'single'},
+    {'stacks': [[PHOTO], [P2]], 'mode': 'single', 'barcode': '036000291452'},   # a barcode goes with one item
+])
+def test_create_with_stacks_validation(client, body):
+    fake = use(client, FakeSupabase())
+    assert client.post('/api/intake/jobs', headers=AUTH, json=body).status_code == 422
+    assert fake.calls == []
+
+
+def test_a_stack_with_a_barcode_is_one_item(client):
+    fake = use(client, FakeSupabase([(200, [{'id': JOB}]), (200, [ROW])]))
+    r = client.post('/api/intake/jobs', headers=AUTH, json={'stacks': [[PHOTO, P2]], 'mode': 'single',
+                                                           'barcode': '036000291452'})
+    assert r.status_code == 201, r.text
+    assert json.loads(fake.calls[0].content)['p_barcode'] == '0036000291452'
+
+
+def test_a_jobs_photos_are_listed_in_order_with_signed_urls(client):
+    photos = [{'id': P2, 'storage_path': f'{USER_A}/b.jpg', 'position': 1, 'created_at': '2026-12-03T00:00:00Z'},
+              {'id': PHOTO, 'storage_path': f'{USER_A}/a.jpg', 'position': 0, 'created_at': '2026-12-03T00:00:01Z'},
+              {'id': P3, 'storage_path': f'{USER_A}/c.jpg', 'position': 2, 'created_at': '2026-12-03T00:00:02Z'}]
+    signed = [{'path': f'{USER_A}/{n}.jpg', 'signedURL': f'/object/sign/photos/{n}?token={n}'} for n in 'abc']
+    fake = use(client, FakeSupabase([(200, [{**ROW, 'photos': photos}]), (200, signed)]))
+    job = client.get(f'/api/intake/jobs/{JOB}', headers=AUTH).json()
+    assert [p['id'] for p in job['photos']] == [PHOTO, P2, P3] == job['photo_ids']
+    assert [p['url'].split('token=')[1] for p in job['photos']] == ['a', 'b', 'c']
+    assert job['photo']['id'] == PHOTO                      # the main one
+    assert sorted(json.loads(fake.calls[1].content)['paths']) == [f'{USER_A}/{n}.jpg' for n in 'abc']   # one signing call
+    assert 'storage_path' not in json.dumps(job)
+
+
+def test_a_group_job_lists_only_its_original_photo(client):
+    photos = [{'id': PHOTO, 'storage_path': f'{USER_A}/a.jpg', 'position': 0, 'created_at': '2026-12-03T00:00:00Z'},
+              {'id': P2, 'storage_path': f'{USER_A}/copy.jpg', 'position': 0, 'created_at': '2026-12-03T00:01:00Z'}]
+    use(client, FakeSupabase([(200, [{**ROW, 'mode': 'group', 'photos': photos}]), (200, [])]))
+    job = client.get(f'/api/intake/jobs/{JOB}', headers=AUTH).json()
+    assert [p['id'] for p in job['photos']] == [PHOTO]
 
 
 @pytest.mark.parametrize('code,status', [('PT404', 404), ('PT409', 409), ('PT429', 429), ('22023', 400)])
@@ -248,7 +307,36 @@ def test_single_request_luna_768_strict_schema_and_cost():
     # 200 uncached + 1000 cached input, 300 output, at Luna's prices
     assert usage['cost_usd'] == round((200 * 0.10 + 1000 * 0.01 + 300 * 0.50) / 1e6, 6)
     assert (usage['input_tokens'], usage['cached_tokens'], usage['reasoning_tokens']) == (1200, 1000, 100)
-    assert usage['prompt_version'] == ai.PROMPT_VERSION == 3
+    assert usage['prompt_version'] == ai.PROMPT_VERSION == 4
+    # One photo: the user message is as before, one text and one image.
+    assert [c['type'] for c in req['input'][1]['content']] == ['input_text', 'input_image']
+
+
+def test_a_stack_goes_in_one_call_each_photo_at_768_labelled_by_order():
+    fake = FakeOpenAI()
+    sizes = [(3000, 2000), (2000, 3000), (1000, 800)]
+    card, _ = asyncio.run(propose(fake.client(), 'single', [jpeg(s) for s in sizes], CATEGORIES))
+    assert len(fake.requests) == 1
+    req = fake.requests[0]
+    content = req['input'][1]['content']
+    texts = [c['text'] for c in content if c['type'] == 'input_text']
+    assert texts == [ai.STACK_USER.format(n=3), 'Photo 1 of 3:', 'Photo 2 of 3:', 'Photo 3 of 3:']
+    images = [c for c in content if c['type'] == 'input_image']
+    got = [Image.open(io.BytesIO(base64.b64decode(c['image_url'].split(',', 1)[1]))).size for c in images]
+    assert got == [(768, 512), (512, 768), (768, 614)]      # each at the single edge, in the order sent
+    assert 'all of the SAME one thing' in req['input'][0]['content']   # the system prompt says they are one item
+    assert card['category_id'] == 'c-games'
+
+
+def test_a_stack_sends_at_most_four_and_a_group_photo_only_its_first():
+    fake = FakeOpenAI()
+    asyncio.run(propose(fake.client(), 'single', [jpeg((100, 80))] * 6, CATEGORIES))
+    assert sum(c['type'] == 'input_image' for c in fake.requests[0]['input'][1]['content']) == ai.MAX_STACK
+    fake = FakeOpenAI((200, reply(SCENE)))
+    asyncio.run(propose(fake.client(), 'group', [jpeg((100, 80)), jpeg((90, 80))], CATEGORIES))
+    assert sum(c['type'] == 'input_image' for c in fake.requests[0]['input'][1]['content']) == 1
+    with pytest.raises(ai.UnreadablePhoto, match='A photo file'):
+        asyncio.run(propose(FakeOpenAI().client(), 'single', [jpeg((100, 80)), b'not an image'], CATEGORIES))
 
 
 def test_group_request_sol_whole_photo_2048():
@@ -378,6 +466,44 @@ def test_missing_file_fails_at_once_and_storage_outage_retries():
     db = FakeDb(photo)
     run(db, FakeStorage(StorageError(503, {'message': 'down'})))
     assert db.writes[0][1]['status'] == 'queued'
+
+
+def test_the_worker_downloads_every_photo_of_a_stack_in_order_and_asks_once():
+    rows = [{'id': f'p{n}', 'owner_id': USER_A, 'storage_path': f'{USER_A}/p{n}.jpg'} for n in range(5)]
+    db, storage = FakeDb(rows), FakeStorage()
+    fake = run(db, storage, j=job(photo_count=4))
+    assert storage.downloads == [f'{USER_A}/p{n}.jpg' for n in range(4)]     # at most 4, in the order read
+    assert len(fake.requests) == 1
+    assert sum(c['type'] == 'input_image' for c in fake.requests[0]['input'][1]['content']) == 4
+    assert db.writes[0][1]['status'] == 'needs_review'
+    # A group job reads its one photo even if more rows are linked (its items' copies).
+    db, storage = FakeDb(rows[:2]), FakeStorage()
+    run(db, storage, fake=FakeOpenAI((200, reply(SCENE))), j=job(mode='group'))
+    assert storage.downloads == [f'{USER_A}/p0.jpg']
+
+
+def test_the_worker_sends_no_more_photos_than_the_job_counted_toward_the_daily_limit():
+    """An owner can link more photos to a job through the API (photos.intake_job_id); only photo_count are sent."""
+    rows = [{'id': f'p{n}', 'owner_id': USER_A, 'storage_path': f'{USER_A}/p{n}.jpg'} for n in range(3)]
+    db, storage = FakeDb(rows), FakeStorage()
+    fake = run(db, storage, j=job(photo_count=1))
+    assert storage.downloads == [f'{USER_A}/p0.jpg']
+    assert sum(c['type'] == 'input_image' for c in fake.requests[0]['input'][1]['content']) == 1
+    db, storage = FakeDb(rows), FakeStorage()
+    run(db, storage, j=job(photo_count=2))
+    assert storage.downloads == [f'{USER_A}/p0.jpg', f'{USER_A}/p1.jpg']
+    db, storage = FakeDb(rows), FakeStorage()
+    run(db, storage, j=job(photo_count=9))  # never past the stack cap, whatever the row says
+    assert len(storage.downloads) == 3
+
+
+def test_one_photo_of_a_stack_not_the_owners_fails_the_whole_job():
+    rows = [{'id': 'p0', 'owner_id': USER_A, 'storage_path': f'{USER_A}/p0.jpg'},
+            {'id': 'p1', 'owner_id': USER_B, 'storage_path': f'{USER_B}/p1.jpg'}]
+    db, storage = FakeDb(rows), FakeStorage()
+    fake = run(db, storage)
+    assert storage.downloads == [] and fake.requests == []
+    assert db.writes[0][1]['status'] == 'failed'
 
 
 def test_no_photo_fails_and_a_lost_claim_writes_nothing():

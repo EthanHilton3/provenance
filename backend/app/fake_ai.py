@@ -1,7 +1,7 @@
 """A stand-in for OpenAI, for walking the intake flow locally without cost:  python -m app.worker --fake
 
 It answers with canned proposals that pass the real schemas, chosen from the photo's average colour so a walk is
-repeatable:
+repeatable (a stack of several photos of one item is answered by its first photo):
 * single mode: mostly red -> a Switch game (sure, its platform in too many words and on the end of its search
   text); mostly green -> a film on disc (unsure, asks "4K or Blu-ray?", can't tell if sealed, its format not one of the choices); mostly blue or anything
   else -> a mug (low confidence).

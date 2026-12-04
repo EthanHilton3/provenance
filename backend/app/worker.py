@@ -1,8 +1,9 @@
 """The intake worker. Run from backend/:  python -m app.worker   (or --once to drain the queue and exit)
 
 Claims one job at a time with claim_intake_job() (FOR UPDATE SKIP LOCKED), so any number of worker processes can run
-side by side. Per job: find the job's photo, re-check it belongs to the job's owner, download it with the service key,
-ask the model (Luna for one item, Sol for a group photo), validate and clip the answer, and write it back as the job's
+side by side. Per job: find the job's photos (a stack of up to 4 of one item, in order), re-check they belong to the
+job's owner, download them with the service key, ask the model in one call (Luna for one item, Sol for a group photo),
+validate and clip the answer, and write it back as the job's
 `card` with status 'needs_review' (the owner confirms it in S10; 'done' means an item was saved).
 
 What can go wrong, and what happens:
@@ -28,7 +29,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from .ai import AIError, Categories, OpenAIClient, UnreadablePhoto, propose
+from .ai import MAX_STACK, AIError, Categories, OpenAIClient, UnreadablePhoto, propose
 from .config import get_settings
 from .db import DbError, Rest, service_db
 from .storage import Storage, StorageError, service_storage
@@ -106,9 +107,9 @@ class Worker:
         usage = job.get('usage')
         logger.info('job %s: claimed (%s, attempt %s/%s)', jid, job['mode'], job['attempts'], job['max_attempts'])
         try:
-            photo = await self._photo(job)
-            jpeg = await self.storage.download(photo['storage_path'])
-            card, call = await propose(self.ai, job['mode'], jpeg, self.categories)
+            photos = await self._photos(job)
+            jpegs = [await self.storage.download(p['storage_path']) for p in photos]
+            card, call = await propose(self.ai, job['mode'], jpegs, self.categories)
         except (JobProblem, UnreadablePhoto) as e:
             await self._write(job, {'status': 'failed', 'error': str(e), 'usage': usage})
             return
@@ -129,9 +130,13 @@ class Worker:
                     call['cached_tokens'], call['output_tokens'], call['cost_usd'], call['latency_ms'])
         await self._write(job, {'status': 'needs_review', 'card': card, 'error': None, 'usage': usage})
 
-    async def _photo(self, job: dict) -> dict:
-        """The job's photo, re-checked against the job's owner (the database's composite key already ties them; this
-        holds even if that ever changes). Not filtered by owner in the query, so a mismatch is seen, not hidden."""
+    async def _photos(self, job: dict) -> list[dict]:
+        """The job's photos in order (position, then upload time; the first is the main one), re-checked against the
+        job's owner (the database's composite key already ties them; this holds even if that ever changes). Not filtered
+        by owner in the query, so a mismatch is seen, not hidden. A single-mode job sends as many as its photo_count
+        (what create_intake_jobs() counted toward the daily limit), at most MAX_STACK; a group photo is one photo. A
+        photo linked to the job afterwards (an owner can set photos.intake_job_id through the API) is never sent, so it
+        cannot spend past the limit."""
         rows = await self.db.select('photos', {'select': 'id,owner_id,storage_path', 'intake_job_id': f'eq.{job["id"]}',
                                                'order': 'position.asc,created_at.asc'})
         if not rows:
@@ -141,7 +146,9 @@ class Worker:
             if r['owner_id'] != owner or not r['storage_path'].startswith(f'{owner}/'):
                 logger.warning('job %s: photo %s does not belong to the job owner; job failed', job['id'], r['id'])
                 raise JobProblem("This job's photo does not belong to its owner")
-        return rows[0]
+        if job['mode'] != 'single':
+            return rows[:1]
+        return rows[:max(1, min(job.get('photo_count') or 1, MAX_STACK))]
 
     async def _retry_or_fail(self, job: dict, reason: str, usage: dict | None) -> None:
         if job['attempts'] >= job['max_attempts']:

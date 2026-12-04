@@ -52,10 +52,15 @@ category's fields, inherited ones included; a pick-list value is one of its opti
 
 A barcode and a work together: the barcode's release is linked to the work if it has none.
 
-**Job** (in `jobs[]`): `key`, `mode` (single|group), `state`, `photo` (`file`, `sha256`), `occasion?`, `barcode?`, and:
+**Job** (in `jobs[]`): `key`, `mode` (single|group), `state`, `photos[]` (each `file`, `sha256`), `occasion?`,
+`barcode?`, and:
 
+- `photos[]` are the photos the AI read together, in order, the first being the main one: 1 to 4 photos of one item
+  in single mode (a stack, P1: front, back, spine, a detail), exactly one in group mode. The older single `photo`
+  (`file`, `sha256`) still reads, as a stack of one; a job lists one or the other. Every photo counts toward the
+  200-a-day intake cap.
 - `state: done`: `card` (the recorded card) and `items[]`, what was confirmed, edits applied. Confirmed through the
-  app's own confirm route; the first item gets the job's photo and each other item a copy.
+  app's own confirm route; the first item gets every photo of the job (main first) and each other item a copy.
 - `state: needs_review`: `card` only. It appears under Photos, waiting for review.
 - `state: failed`: `error` only (the text shown). Never queued, so no worker picks one up.
 
@@ -68,8 +73,8 @@ for the card's category path.
 
 - Person or occasion: skipped if one with the same name (any case or spacing) is there.
 - Item: skipped if the account holds an item with the same name in the same category (counted: two copies need two).
-- An item already there with fewer photos than the manifest lists, or an imported job waiting with no photo, is a
-  problem and the run does not start (a stopped run may have left it so; add the photos in the app or take it out of the
+- An item already there with fewer photos than the manifest lists, or an imported job waiting with fewer photos than
+  its `photos[]`, is a problem and the run does not start (a stopped run may have left it so; add the photos in the app or take it out of the
   manifest).
 - Before any private row is written, every category path, catalog work and barcode is checked.
 - Job: skipped if a job with its key is there (written into the job's `usage` as `import.key`); finished (confirmed) if

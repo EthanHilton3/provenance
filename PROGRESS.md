@@ -7,8 +7,9 @@ Current state only. Session records are in [progress/](progress/), linked from [
 - **main:** everything through batch run A merged on 2026-12-03: F6, F3, D1's tooling and the P1 plan (branches
   `f6-combo-formats`, `f3-eval`, `d1-import-tool`, `plan-multi-photo`), after V2 and V3, S13, the sister-app plan and the
   workflow docs.
-- **Cloud database:** all 9 migrations applied, through F6's `20261203081434_category_tree.sql` (pushed 2026-12-03
-  after a dry run and Ethan's yes; `npx supabase migration list --remote`). A worker started after the push has the
+- **Cloud database:** 9 migrations applied, through F6's `20261203081434_category_tree.sql` (pushed 2026-12-03
+  after a dry run and Ethan's yes; `npx supabase migration list --remote`). P1's `20261203193000_multi_photo_stacks.sql`
+  is local only: it needs a dry run and Ethan's yes before a worker on prompt v4 runs against the cloud. A worker started after the push has the
   combo formats. D2 still looks for releases shared before F6 from combo text, which a combo save now twins. The app
   is not deployed (S16).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
@@ -30,6 +31,13 @@ Current state only. Session records are in [progress/](progress/), linked from [
   unless `--allow-remote`. The `inherited` occasion kind is fixed. Tried on local Supabase with fakes and a throwaway user,
   run twice. Real manifest, photos and cards are gitignored and do not exist yet. Next: P1 (stacked photos, so the
   manifest's jobs can list several), Ethan's photos and manifest, recording the cards (about $0.18), the local import (`npx supabase db reset` first), then D2 on the cloud.
+- **P1 built** (several photos of one item, in batch run B; [record](progress/p1-multi-photo.md),
+  [plan](docs/MULTI_PHOTO_PLAN.md)). Stack 2 to 4 photos of one item ("Same item", or "+ Another photo of this item"
+  after a shot) and the AI reads them in one call for one card; "Add photo" on the card adds photos it doesn't read;
+  every photo goes on the item, the main one (changeable) first. Migration `20261203193000_multi_photo_stacks.sql`
+  (local only); the daily limit now counts photos. Intake prompt v4: the S13 26 re-run scores the same as v3 within
+  noise ($0.07, [EVALUATION](docs/EVALUATION.md#re-run-on-prompt-v4-2026-12-03-p1)); stacks not measured (no answer key
+  for pairs yet). The D1 manifest's jobs take `photos[]`. **Next: F5**, then D1's import.
 - **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
   Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
   item. Ethan picked D, with item frame 3b.
@@ -49,7 +57,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 3 | ~~V1: concept mockups~~, ~~V2, V3: the look locked~~ done ([VISUAL_DIRECTION](docs/VISUAL_DIRECTION.md)) |
 | Dec 4 | T1, T2 (Tailwind, the Ledger colours, fonts, buttons, cards, fields) |
 | Dec 4–5 | ~~F1, F2, F6, F3~~ built: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
-| Dec 4–5 | **P1: several photos of one item** (stack the front and back for one AI call; "Add photo" on the card), after the batch branches merge, then **F5: multi-film sets** (a box set links all its films; moved up), both **before D1's import** ([P1 plan](docs/MULTI_PHOTO_PLAN.md), [F5](docs/S13_FIXES_PLAN.md)) |
+| Dec 4–5 | ~~**P1: several photos of one item**~~ built (batch run B), then **F5: multi-film sets** (a box set links all its films; moved up), both **before D1's import** ([P1 plan](docs/MULTI_PHOTO_PLAN.md), [F5](docs/S13_FIXES_PLAN.md)) |
 | Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import (tooling built; needs Ethan's photos and manifest) |
 | Dec 6 | S14: the Collections tab (nested two deep, a migration), occasions and people as Items groupings, share link; D3 if time |
 | Dec 7 | U1 (top bar, three tabs, rail, floating +), U3 (the one item page) |
@@ -64,6 +72,10 @@ S14 and S15 grew in V3 (2.5 to 4 and 4.5 plan hours); Ethan keeps all of both be
 catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
+
+- P1: the camera's "+ Another photo of this item" on the phone, "Same item" and unstack, a real front-and-back stack
+  with the real model, Add photo and Make main on a card ([record](progress/p1-multi-photo.md#for-ethan-to-check)).
+  For D1's photo shoot: 6 to 10 front-and-back pairs with an answer key, to measure stacks (about $0.02).
 
 - V3: read [VISUAL_DIRECTION.md](docs/VISUAL_DIRECTION.md) against the canvas's "V2: one system" page, and the new S14
   and S15 scopes in DESIGN.md ([record](progress/v2-direction.md#for-ethan-to-check)).
@@ -113,6 +125,7 @@ Known rough edges:
   linked to the 1978 Lord of the Rings film (local only): `npx supabase db reset` before D1's local import.
 - Whole-number fields accept decimals ([DEMO S8](docs/DEMO.md#known-rough-edges), DESIGN.md "Backlog, before S16").
 - No search or filter on Items ([DEMO S8](docs/DEMO.md#known-rough-edges)); planned as U4.
+- A photo added on a review card stays unattached if the card is left open and never saved or discarded (P1).
 - A job request that fails can leave a stored photo with no item or job; after a tap the next question moves under the
   finger; a batch's waiting list has no fixed order ([DEMO S10](docs/DEMO.md#known-rough-edges-s10)).
 - Group grid rows don't match catalogs or share; single photos can't go to a general category
