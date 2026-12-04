@@ -242,6 +242,10 @@ Known rough edges:
 ## Still for Ethan to decide
 
 - Sets someone makes: shared like other catalog facts, or private? Blocks S15 (its first step).
+- Batch run B2's other questions (each in its record's "Questions for Ethan" or "Decided here"): F7, a box whose list
+  matches no film ticks none, and no collection hides the single films; T5, a card's 10 added photos (raise it, or reword
+  "as many as you like"); P2, a photo's barcode hit linked unless declined, or wait for "Use it"; U6, the IGDB credit
+  before games have a catalog, and a signed-out private page going to log-in (with a way back) rather than the front page.
 - R1: price paid's own currency (today taken as USD), and a way to correct a shared full price (today filled once;
   [record](progress/r1-full-price.md#questions-for-ethan)).
 

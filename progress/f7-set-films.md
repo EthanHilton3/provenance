@@ -155,4 +155,4 @@ Each fix has a test that failed before it. After them DB 179 passed, backend 552
 - If the real model leaves `bundle_contents` empty for box sets, a prompt change (with the S13 eval re-run, about
   $0.21) to read the back of the box.
 
-**Model:** Opus. **Hours:** measured by the batch lead. **OpenAI spend:** $0.
+**Model:** Opus. **Hours:** 0.75 (batch run B2, agent time 18:13 to 18:47 on 2026-12-03, build, review and fixes). **OpenAI spend:** $0.

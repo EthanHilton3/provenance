@@ -155,4 +155,4 @@ Commit: see the branch (one commit). PR: none yet.
 
 - A way to correct a shared full price (a report, or a moderator edit).
 
-**Model:** Opus. **Hours:** measured by the batch lead. **OpenAI spend:** $0.
+**Model:** Opus. **Hours:** 0.75 (batch run B2, agent time 19:52 to 20:36 on 2026-12-03). **OpenAI spend:** $0.

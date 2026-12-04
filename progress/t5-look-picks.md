@@ -116,4 +116,4 @@ Commit: see the branch. PR: none yet.
 
 - U2 (the Add items sheet) and U3 (Edit) use the same header and the same words.
 
-**Model:** Sonnet. **Hours:** measured by the batch lead. **OpenAI spend:** $0.
+**Model:** Sonnet. **Hours:** 0.25 (batch run B2, agent time 18:47 to 18:59 on 2026-12-03). **OpenAI spend:** $0.

@@ -181,4 +181,4 @@ A fresh Opus reviewer: no security or RLS problems. Each fix has a test.
 
 - The counters on the + Add items sheet when U-track builds it.
 
-**Model:** Opus. **Hours:** measured by the batch lead. **OpenAI spend:** $0.
+**Model:** Opus. **Hours:** 1.0 (batch run B2, agent time 18:59 to 19:52 on 2026-12-03). **OpenAI spend:** $0.

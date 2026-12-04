@@ -132,4 +132,4 @@ Commit: see the branch. PR: none yet.
 
 Rename "My things" on Items, Add item, Intake, Scan and the item page's back links (U4 and U1), the page's own title and description, a "How it works" link in the bar, show password (all three are in Continuity), and the polish and the legacy CSS (U6's rest).
 
-**Model:** Sonnet (builder). **Hours:** measured by the batch lead. **OpenAI spend:** $0.
+**Model:** Sonnet (builder). **Hours:** 0.75 (batch run B2, agent time 20:36 to 21:15 on 2026-12-03, with the batch's report; Ethan's review of the report to be added). **OpenAI spend:** $0.
