@@ -9,9 +9,10 @@
   one release.
 
   F7: the films are right from what is printed on the box (`contents`, the card's bundle_contents without extras).
-  Picking a collection ticks only the films the box lists (lib/catalog.js matchParts; none listed or matched: nothing
-  ticked). A box of films with no collection, or with "None of these" picked, shows Films in this box (BoxFilms):
-  each film the box lists looked up alone. A box set never shares a work named after the set.
+  Picking a collection ticks only the films the box lists (lib/catalog.js matchParts; none matched: nothing ticked;
+  no list at all, as on the scan page: every film, as F5 did). A box of films with no collection, or with "None of
+  these" picked, shows Films in this box (BoxFilms): each film the box lists looked up alone. A box of films never
+  preselects a single film, and never shares a work named after the set.
 
   With `allowShare`, a box to add the release to the shared catalog, saying what is shared and what stays private, and
   (when no catalog entry will be linked) the title the new shared work takes. `name` is the item's name, used when
@@ -166,7 +167,8 @@ async function search(title) {
   } finally {
     loading.value = false
   }
-  if (result.value.strength === 'strong') choice.value = result.value.candidates[0].ref
+  // A box of films never preselects one film: its films come from the box (F7).
+  if (result.value.strength === 'strong' && !setCard.value) choice.value = result.value.candidates[0].ref
 }
 
 onMounted(() => {

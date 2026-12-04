@@ -70,6 +70,17 @@ def test_a_shows_complete_series_still_makes_the_shows_work(client):
     assert w.rpc_args['create_user_release'][0]['p_new_work'] == {'title': 'Dragon Ball Z', 'year': None, 'kind': 'tv'}
 
 
+@pytest.mark.parametrize('title, work', [('Breaking Bad Complete Series Box Set', 'Breaking Bad'),
+                                         ('Planet Earth The Complete Series', 'Planet Earth')])
+def test_review_2_a_complete_series_sent_as_a_film_keeps_the_shows_work(client, title, work):
+    w = world(openai=[embedding_reply()])
+    r = create(client, title=title, work={'new': {'title': title, 'kind': 'movie'}})   # the card sends 'screen' as 'movie'
+    assert r.status_code == 200, r.text
+    assert w.rpc_args['create_user_release'][0]['p_new_work'] == {'title': work, 'year': None, 'kind': 'movie'}
+    preview = client.post('/api/releases/work-title', headers=AUTH, json={'title': title, 'kind': 'movie'}).json()
+    assert preview == {'title': work}
+
+
 def test_a_single_film_none_of_these_still_makes_its_cleaned_work(client):
     w = world(openai=[embedding_reply()])
     r = create(client, title='Totoro', work={'new': {'title': 'My Neighbor Totoro Steelbook', 'year': 1988, 'kind': 'movie'}})

@@ -262,6 +262,14 @@ def wants_sets(title: str, kind: str | None, hint: bool = False) -> bool:
     return False
 
 
+def set_without_work(title: str | None, kind: str | None) -> bool:
+    """F7: a new work's title that names a box of films, so "None of these" makes no work for it. As wants_sets(),
+    except that a title with series or season words is judged as a film-or-show: the card files a film-or-show as a
+    film ('screen' -> 'movie'), and "Breaking Bad Complete Series Box Set" is a show, whose work is "Breaking Bad"."""
+    t = title or ''
+    return wants_sets(t, 'screen' if kind == 'movie' and SERIES_RE.search(t) else kind)
+
+
 def loosen(title: str, kind: str | None = None) -> str:
     """The looser search title (never written anywhere): bracketed text and format, platform and edition words removed
     wherever they are, after work_title() has taken set and distributor words off a film or show's end."""

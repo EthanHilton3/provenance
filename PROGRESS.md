@@ -47,11 +47,12 @@ Current state only. Session records are in [progress/](progress/), linked from [
   release, all its films in order (`release_works`); the item page, the barcode lookup, "use it?" and the D1 manifest
   (`works: [...]`) handle several. Migration `20261203220000_release_sets.sql` (local only). Prompt unchanged (v4), $0.
   Checked against TMDB-shaped fixtures; the live TMDB check is Ethan's. **Next: D1's import.**
-- **F7 built** (a box set's films from the box, in batch run B2; [record](progress/f7-set-films.md)). The films printed on
-  the box (`bundle_contents`) decide them: picking a TMDB collection ticks only the films the box lists (no list or no
-  match: nothing ticked); with no collection, or "None of these", **Films in this box** looks each one up alone (strong
-  ticked, weak a Not sure question with Skip, Add a film). "None of these" on a box of films never makes a work (card and
-  API); the release is still shared, with its ticked films or none. No migration, prompt unchanged (v4), $0; fakes only.
+- **F7 built** (a box set's films from the box, in batch run B2; [record](progress/f7-set-films.md)). The films printed
+  on the box (`bundle_contents`) decide them: picking a TMDB collection ticks only the films the box lists (no match:
+  nothing ticked; no list at all, as on the scan page: all, as in F5); with no collection, or "None of these", **Films
+  in this box** looks each one up alone (strong ticked, weak a Not sure question with Skip, Add a film). "None of these"
+  on a box of films never makes a work (card and API); the release is still shared, with its ticked films or none. No
+  migration, prompt unchanged (v4), $0; fakes only.
 - **T1 built** (Tailwind and the base of the Ledger look, in batch run B; [record](progress/t1-tailwind.md)). Tailwind 3.4
   with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
   CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in

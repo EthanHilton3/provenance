@@ -35,7 +35,17 @@ test('case, punctuation, accents, "the" and a bracketed year make no difference'
 test('a prefix before a colon may be left off the box ("Pokémon: ", "The Lord of the Rings: ")', () => {
   assert.equal(filmMatch('The First Movie', 'Pokémon: The First Movie'), 1)
   assert.equal(filmMatch('Fellowship of the Ring', LOTR[0].title), 1)
-  assert.equal(filmMatch('Pokémon: The First Movie - Mewtwo Strikes Back', 'Pokémon: The First Movie'), 1)
+  const dash = filmMatch('Pokémon: The First Movie - Mewtwo Strikes Back', 'Pokémon: The First Movie')
+  assert.ok(dash >= 0.85 && dash < 1, String(dash))          // close enough to pre-tick, never exact
+})
+
+test('review 5: a short name before a dash is not that film', () => {
+  assert.ok(filmMatch('Batman - Mask of the Phantasm', 'Batman') < 0.85)
+  assert.deepEqual(matchParts([{ ref: 'tmdb_movie:268', title: 'Batman', year: 1989 }], ['Batman - Mask of the Phantasm']), [])
+  const row = boxRow('Batman - Mask of the Phantasm', { status: 'ok', strength: 'weak',
+    candidates: [{ ref: 'tmdb_movie:268', title: 'Batman', year: 1989, kind: 'movie' }] })
+  assert.equal(row.status, 'question')
+  assert.equal(row.pick, null)
 })
 
 test('a typo is close enough; a different number never is', () => {
@@ -66,9 +76,13 @@ test('each line of the box ticks one film at most, and each film once', () => {
   assert.deepEqual(matchParts(LOTR, ['The Two Towers', 'The Two Towers']), ['tmdb_movie:121'])
 })
 
-test('no list on the box, or no match, ticks nothing', () => {
-  assert.deepEqual(matchParts(LOTR, []), [])
+test('a list with no match ticks nothing', () => {
   assert.deepEqual(matchParts(POKEMON, ['Spirited Away', 'Totoro']), [])
+})
+
+test('review 6: no list from the box at all (the scan page) ticks every film, as F5 did', () => {
+  assert.deepEqual(matchParts(LOTR, []), LOTR.map((p) => p.ref))
+  assert.deepEqual(matchParts(LOTR), LOTR.map((p) => p.ref))
 })
 
 // --- what the box lists, and when a card is a box set ------------------------------------------------------------
@@ -80,9 +94,24 @@ test('extras on the box are not films', () => {
     ['Spirited Away', 'Princess Mononoki'])
 })
 
+test('review 4: a film named only by numbers or listed words is still a film; versions and featurettes are extras', () => {
+  assert.deepEqual(filmTitles(['300', 'Watchmen']), ['300', 'Watchmen'])
+  for (const x of ['1917', '2012', '9', 'X', 'The Box', 'Case 39', 'Special']) assert.ok(!isExtra(x), x)
+  for (const x of ['Theatrical Cut', 'Extended Edition', "Director's Cut", 'Behind the Scenes', 'Bonus featurettes']) {
+    assert.ok(isExtra(x), x)
+  }
+})
+
+test('review 3: a film-or-show card is a box of films only when the search looked for sets', () => {
+  assert.equal(isSetCard({ kind: 'screen', result: { sets: false }, contents: ['Book One: Water', 'Book Two: Earth'] }), false)
+  assert.equal(isSetCard({ kind: 'screen', result: { sets: false }, contents: ['Part 1', 'Chapter 2'] }), false)
+  assert.equal(isSetCard({ kind: 'screen', result: { sets: true }, contents: [] }), true)
+  assert.equal(isSetCard({ kind: 'movie', result: { sets: false }, contents: ['Spirited Away', 'Totoro'] }), true)
+})
+
 test('a card is a box of films when the search looked for sets or the box lists two films', () => {
   assert.equal(isSetCard({ kind: 'movie', result: { sets: true } }), true)
-  assert.equal(isSetCard({ kind: 'screen', contents: ['A', 'B'] }), true)
+  assert.equal(isSetCard({ kind: 'movie', contents: ['A', 'B'] }), true)
   assert.equal(isSetCard({ kind: 'movie', result: { sets: false }, contents: ['A'] }), false)
   assert.equal(isSetCard({ kind: 'tv', result: { sets: true }, contents: ['Season 1', 'Season 2'] }), false)   // a show's box
   assert.equal(isSetCard({ kind: 'book', contents: ['A', 'B'] }), false)
@@ -165,6 +194,15 @@ test('save sends the box\'s films as refs, one film as that film, none as no wor
   assert.equal(releaseBody(draft, { ...opts, box: { refs: [] } }).work, null)
   assert.equal(releaseBody(draft, { ...opts, box: null }).work, null)                 // the catalog was down
   assert.equal(refsPick(Array.from({ length: 60 }, (_, i) => `tmdb_movie:${i}`)).refs.length, 50)
+})
+
+test('review 1: a box of films saves its own films, never a single film chosen out of sight', () => {
+  const opts = { choice: 'tmdb_movie:1', query: { title: 'Some Film' }, kind: 'movie', set: true }
+  assert.deepEqual(releaseBody(draft, { ...opts, box: { refs: ['tmdb_movie:2', 'tmdb_movie:3'] } }).work,
+    { refs: ['tmdb_movie:2', 'tmdb_movie:3'] })
+  assert.equal(releaseBody(draft, { ...opts, box: { refs: [] } }).work, null)
+  // with a collection on the list, picking one of its single films is still allowed (no box shown)
+  assert.deepEqual(releaseBody(draft, { ...opts, box: null }).work, { ref: 'tmdb_movie:1' })
 })
 
 test('"None of these" on a set never makes a work; the release is still shared', () => {

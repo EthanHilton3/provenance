@@ -380,9 +380,10 @@ Photos: **yellow** = the 4K Lord of the Rings trilogy box (the box lists its thr
 
 ## Known rough edges
 
-- **The real model** may leave `bundle_contents` empty on a real box: then nothing is ticked and the box list is empty
-  (Add a film still works). Not measured; no eval in batch B2.
-- **No list on the box ticks nothing,** on the scan page too (it has no box list).
+- **The real model** may leave `bundle_contents` empty on a real box: then a picked collection has every film ticked
+  and the box list is empty (Add a film still works). Not measured; no eval in batch B2.
+- **No list from the box at all** (the scan page, or a card the model left empty) ticks every film of a collection, as
+  in F5; a list with no match ticks nothing.
 - **With no collection, the single films the box's name found are not shown;** Add a film finds a single film.
 - **Not covered:** live TMDB, a real phone, the scan page with a collection.
 

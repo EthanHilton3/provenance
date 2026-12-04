@@ -112,9 +112,10 @@ export function releaseBody(draft, { choice = null, parts = [], query = {}, kind
   const packaging = !blank(a.packaging) && !/^standard/i.test(String(a.packaging)) ? String(a.packaging) : null
   const edition = [blank(a.edition) ? null : String(a.edition).trim(), packaging]
     .filter((v, i, all) => v && all.findIndex((w) => w?.toLowerCase() === v.toLowerCase()) === i).join(', ') || null
-  const work = choice && choice !== 'none'
-    ? workPick(choice, parts)
-    : set ? refsPick(box?.refs || [])   // F7: a box set's films from the box, or none; never a work named after the set
+  // F7: a box of films saves its films from the box (or none) unless a collection was picked; never a work named
+  // after the set, and never a single film the box list was shown in place of.
+  const work = set && !isSet(choice) && (box || !choice || choice === 'none') ? refsPick(box?.refs || [])
+    : choice && choice !== 'none' ? workPick(choice, parts)
       : { new: { title: newWorkTitle(query, draft.name), year: query.year || null, kind: workKind(kind) } }
   return {
     title: draft.name.trim(),
@@ -190,19 +191,25 @@ export function refsPick(refs = []) {
   return r.length === 0 ? null : r.length === 1 ? { ref: r[0] } : { refs: r }
 }
 
-// Words that only describe what else is in the box ("4 Blu-ray discs", "booklet", "Season 1"), never a film.
+// Words that only describe what else is in the box ("4 Blu-ray discs", "Booklet", "Season 1", "Theatrical Cut"),
+// never a film. A line is an extra only if it has at least one of them and nothing but them, numbers and FILLER:
+// "300", "1917", "X", "The Box", "Case 39" and "Special" are films.
 const EXTRA_WORDS = new Set(('disc discs blu ray bluray dvd dvds 4k uhd ultra hd digital code codes copy copies booklet '
-  + 'book art card cards poster posters postcard postcards slipcover slip cover covers steelbook insert inserts bonus '
-  + 'special features feature extras extra soundtrack cd cds season seasons episode episodes volume volumes vol page '
-  + 'pages collectible collectibles sticker stickers print prints lithograph lithographs case box set and with of the '
-  + 'a an plus x').split(' '))
+  + 'booklets art card cards poster posters postcard postcards slipcover slipcovers steelbook insert inserts bonus '
+  + 'features featurette featurettes extras soundtrack cd cds season seasons episode episodes volume volumes vol page '
+  + 'pages collectible collectibles sticker stickers print prints lithograph lithographs theatrical extended cut '
+  + 'edition director directors behind scenes making documentary commentary commentaries trailer trailers deleted '
+  + 'version versions').split(' '))
+const FILLER = new Set('and with of the a an plus x s special feature extra box set case book cover slip'.split(' '))
 
 const plain = (text) => String(text ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
   .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()
 
 /** Whether a line of the box's contents names only extras (discs, a booklet, a season), not a film. */
 export function isExtra(text) {
-  return plain(text).split(' ').every((w) => !w || /^\d+$/.test(w) || EXTRA_WORDS.has(w))
+  const words = plain(text).split(' ').filter(Boolean)
+  return words.some((w) => EXTRA_WORDS.has(w))
+    && words.every((w) => /^\d+$/.test(w) || EXTRA_WORDS.has(w) || FILLER.has(w))
 }
 
 /** The films a card's `bundle_contents` lists: the box's own words, in its order, without extras or repeats. */
@@ -220,11 +227,13 @@ export function filmTitles(contents) {
 }
 
 /**
- * A box of films (F7): the search looked for sets (the title names one, or the card says tmdb_collection), or the box
- * lists two films or more. Films only (a film, or a film or show not narrowed down); a show's box lists seasons.
+ * A box of films (F7): the search looked for sets (the title names one, or the card says tmdb_collection), or, for a
+ * film, the box lists two films or more. A film or show not narrowed down counts only when the search looked for sets
+ * (a show's box lists "Book One: Water" or "Part 1"); a show never.
  */
 export function isSetCard({ kind, result = null, contents = [] }) {
-  if (kind !== 'movie' && kind !== 'screen') return false
+  if (kind === 'screen') return Boolean(result?.sets)   // a show's box lists "Book One", "Part 2": not films
+  if (kind !== 'movie') return false
   return Boolean(result?.sets) || contents.length >= 2
 }
 
@@ -241,15 +250,20 @@ export function normFilm(text) {
  * own words may also carry a subtitle after a dash ("Pokémon: The First Movie - Mewtwo Strikes Back"). */
 function forms(text, box = false) {
   const s = String(text ?? '')
-  const out = [normFilm(s)]
+  const out = [{ t: normFilm(s), weight: 1 }]
   const colon = s.indexOf(':')
-  if (colon > 0) out.push(normFilm(s.slice(colon + 1)))
+  if (colon > 0) out.push({ t: normFilm(s.slice(colon + 1)), weight: 1 })
   if (box) {
+    // Before a dash: never exact (below the strong line), and only a name of three words or more: "Batman - Mask of
+    // the Phantasm" is not "Batman".
     const dash = s.search(/\s[-–—]\s/)
-    if (dash > 0) out.push(normFilm(s.slice(0, dash)))
+    const head = dash > 0 ? normFilm(s.slice(0, dash)) : ''
+    if (head.split(' ').length >= 3) out.push({ t: head, weight: DASH_WEIGHT })
   }
-  return [...new Set(out.filter(Boolean))]
+  return out.filter((f) => f.t)
 }
+
+const DASH_WEIGHT = 0.95
 
 function distance(a, b) {
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
@@ -278,16 +292,20 @@ export const CLOSE_ENOUGH = 0.85
 /** How well a line from the box names a film: the best of their forms. */
 export function filmMatch(boxText, title) {
   let best = 0
-  for (const a of forms(boxText, true)) for (const b of forms(title)) best = Math.max(best, likeness(a, b))
+  for (const a of forms(boxText, true)) {
+    for (const b of forms(title)) best = Math.max(best, likeness(a.t, b.t) * a.weight * b.weight)
+  }
   return best
 }
 
 /**
  * Which of a collection's films the box lists (F7): each film matched to at most one line of the box and each line
- * to one film, best pairs first, if close enough. The refs come back in the collection's order. None when the box
- * lists nothing, or nothing matches: the owner ticks them.
+ * to one film, best pairs first, if close enough. The refs come back in the collection's order. None when nothing
+ * matches: the owner ticks them. With no list from the box at all (the scan page, an empty bundle_contents), every
+ * film, as F5 did.
  */
 export function matchParts(parts = [], contents = []) {
+  if (!contents.length) return parts.map((p) => p.ref)   // nothing to match against (the scan page): F5's all ticked
   const pairs = []
   parts.forEach((p, i) => contents.forEach((c, j) => {
     const score = filmMatch(c, p.title)

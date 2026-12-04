@@ -16,8 +16,8 @@ card saves the item without a shared release rather than risk a duplicate.
 
 A new work ("none of these", or a game) takes the search title cleaned of console, format, edition and set words
 (catalog.work_title()), here so every client gets it; nothing left means no work. A film title that names a box set
-(catalog.wants_sets(), as the search decides) makes no work either (F7): the release is shared on its own, or with the
-box's films. A show's "complete series" still makes the show's work.
+(catalog.set_without_work(), as the search decides) makes no work either (F7): the release is shared on its own, or
+with the box's films. A show's "complete series" still makes the show's work, even when sent as a film.
 POST /api/releases/work-title says what that title will be, for the card to show before saving.
 
 A box set (F5) is one release with several works, in order (release_works): the work is a TMDB collection's ref
@@ -37,7 +37,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import gtin
 from .auth import AuthUser, current_user, db_for
-from .catalog import FILM_REF_RE, REF_RE, Catalog, Unavailable, wants_sets, work_title
+from .catalog import FILM_REF_RE, REF_RE, Catalog, Unavailable, set_without_work, work_title
 from .config import Settings, get_settings
 from .db import Rest, service_db
 from .embeddings import EmbeddingError, FakeEmbeddings, OpenAIEmbeddings, canonical_text, embed_release_text, norm_format
@@ -204,7 +204,7 @@ async def create_release(body: ReleaseCreate, request: Request, user: AuthUser =
         # F7: "None of these" on a box of films shares no work: its cleaned title ("The Lord of the Rings") would be
         # a film nobody made. The release is still made, with no work, and can be given its films later.
         new = body.work.new
-        title = '' if wants_sets(new.title, new.kind) else work_title(new.title, new.kind)
+        title = '' if set_without_work(new.title, new.kind) else work_title(new.title, new.kind)
         if title:   # nothing but copy words (or a set's name): the release gets no work
             new_work = {**body.work.new.model_dump(), 'title': title}
     fmt = norm_format(body.format) or None
@@ -245,7 +245,7 @@ def works_out(works: list[dict]) -> dict:
 async def preview_work_title(body: WorkTitle, user: AuthUser = Depends(current_user)):
     """The title a new shared work would take: {title}, null when no work would be made (nothing but copy words, or
     a box set's name). Reads and writes nothing."""
-    return {'title': None if wants_sets(body.title, body.kind) else work_title(body.title, body.kind) or None}
+    return {'title': None if set_without_work(body.title, body.kind) else work_title(body.title, body.kind) or None}
 
 
 @router.get('/releases/{release_id}')
