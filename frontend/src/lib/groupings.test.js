@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  GROUPINGS, NONE, afterConflict, afterTick, deleteSays, foldAllWord, foldKey, groupItems, mergeChoices, mergeSays,
+  GROUPINGS, NONE, afterTick, conflictSays, namesProblem, deleteSays, foldAllWord, foldKey, groupItems, mergeChoices, mergeSays,
   occasionDate, pageLede, readFolded, thanksGroups, thanksLeft, tileMeta, writeFolded,
 } from './groupings.js'
 
@@ -67,6 +67,17 @@ test('by category still works as before: by path, parent first', () => {
   const groups = groupItems(ITEMS, 'category', { categoryById })
   assert.deepEqual(groups.map((g) => [g.parent ?? null, g.name]), [[null, 'Art'], ['Video Games', 'Games']])
   assert.ok(!('sort' in groups[0]))
+})
+
+test("when a grouping's names don't load, Items says so with Try again (review)", () => {
+  assert.match(namesProblem('occasion', { occasions: 'Could not reach the server.' }), /occasions' names didn't load.*Could not reach/)
+  assert.match(namesProblem('person', { people: 'x' }), /people who gave things didn't load/)
+  assert.equal(namesProblem('occasion', { people: 'x' }), null)        // only the grouping on screen
+  assert.equal(namesProblem('category', { occasions: 'x', people: 'x' }), null)
+  assert.equal(namesProblem('person', {}), null)
+  const t = template('views/ItemsView.vue')
+  assert.match(t, /<Message v-if="namesError" tone="stop"[\s\S]*?@click="reloadNames">Try again</)
+  assert.match(read('views/ItemsView.vue'), /if \(by.value === 'occasion'\) loadOccasions\(\{ fresh: true \}\)\s*else if \(by.value === 'person'\) loadPeople\(\{ fresh: true \}\)/)
 })
 
 // ---- the folds, per grouping ----
@@ -159,12 +170,8 @@ test('a row ticked on this visit stays put, ticked, and the count goes down', ()
   assert.equal(afterTick(THINGS[4], { version: 2, thank_you_sent: false }).needs_thanks, false)
 })
 
-test('a stale tick shows the thing as it is now and says so in plain words', () => {
-  const { thing, says } = afterConflict(THINGS[0], { version: 7, thank_you_sent: true, giver_id: 'g' })
-  assert.deepEqual([thing.version, thing.thank_you_sent], [7, true])
-  assert.match(says, /“Quilt” was changed somewhere else since this page opened, so nothing was saved/)
-  const gone = afterConflict(THINGS[0], { version: 7, thank_you_sent: false, giver_id: null }).thing
-  assert.equal(gone.needs_thanks, false)
+test('a stale tick says so in plain words', () => {
+  assert.match(conflictSays('Quilt'), /“Quilt” was changed somewhere else since this page opened, so nothing was saved/)
 })
 
 // ---- the views ----
@@ -172,6 +179,8 @@ test('a stale tick shows the thing as it is now and says so in plain words', () 
 test('Items: the list top with the switch between the search and the quiet line, and Fold all in it', () => {
   const t = template('views/ItemsView.vue')
   assert.match(t, /<ListTop\b[^>]*title="Items"[^>]*search-label="Search your things"/)
+  // Section 5.2: the labelled button beside Items' title is "Add items" (review).
+  assert.match(t, /<template #action><Button to="\/items\/new" data-add>Add items<\/Button><\/template>/)
   assert.match(t, /<template #between><Segmented v-model="by" :options="GROUPINGS"/)
   assert.match(t, /<template v-if="groups.length" #quiet-after>[\s\S]*foldAllWord\(groups, folded\)/)
   assert.doesNotMatch(t, /My things|class="[^"]*\bfab\b/)
@@ -211,9 +220,10 @@ test('the page: thank-yous with the gift icon and a real checkbox that saves wit
   const s = read('views/GroupingView.vue')
   assert.match(s, /api.updateItem\(t.id, \{ version: t.version, thank_you_sent: sent \}\)/)
   assert.match(s, /e instanceof ConflictError/)
-  // Found in the walk: after a conflict (or a failure) the hidden checkbox goes back to what is saved, so the next tap
-  // asks for the right thing.
-  assert.match(s, /swap\(thing\)\s*box.checked = thing.thank_you_sent/)
+  // Review: a stale tick reads the whole page again (the giver or occasion may have changed too), rather than patching
+  // the one row with what the page had; and (found in the walk) the hidden checkbox then shows what is saved.
+  assert.match(s, /e instanceof ConflictError\) \{[\s\S]*?await load\(\)[\s\S]*?box.checked = Boolean\(now\?.thank_you_sent\)[\s\S]*?conflictSays\(t.name\)/)
+  assert.doesNotMatch(s, /afterConflict/)
   assert.match(s, /box.checked = t.thank_you_sent/)
   assert.match(t, /<Tile :to="`\/items\/\$\{t.id\}`"/)
 })

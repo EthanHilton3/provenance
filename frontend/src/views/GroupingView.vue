@@ -134,7 +134,7 @@ import { ConflictError } from '../lib/api'
 import { api } from '../lib/backend'
 import { THING_SORTS, matches, plural, sortThings, sortWords } from '../lib/collections'
 import {
-  afterConflict, afterTick, deleteSays, mergeChoices, mergeSays, pageLede, thanksGroups, thanksLeft, tileMeta,
+  afterTick, conflictSays, deleteSays, mergeChoices, mergeSays, pageLede, thanksGroups, thanksLeft, tileMeta,
 } from '../lib/groupings'
 import { forgetOccasions } from '../lib/occasions'
 import { forgetPeople } from '../lib/people'
@@ -210,11 +210,13 @@ async function tick(t, box) {
     swap(afterTick(t, out))
   } catch (e) {
     if (e instanceof ConflictError) {
-      const { thing, says } = afterConflict(t, e.current)
+      // Someone changed it since this page loaded (its giver or occasion may be different now): the page is read
+      // again, so every row is as saved, then it says what happened.
       tickedHere.add(t.id)
-      swap(thing)
-      box.checked = thing.thank_you_sent     // the box shows what is saved, not the tap that wasn't
-      error.value = says
+      await load()
+      const now = things.value.find((x) => x.id === t.id)
+      box.checked = Boolean(now?.thank_you_sent)     // the box shows what is saved, not the tap that wasn't
+      if (!error.value) error.value = conflictSays(t.name)
     } else {
       box.checked = t.thank_you_sent        // the tick goes back to what is saved
       error.value = e.status === 404 ? `“${t.name}” isn't there any more.` : e.message

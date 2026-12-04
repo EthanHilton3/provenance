@@ -54,6 +54,13 @@ export function groupItems(items, by, { categoryById = {}, occasions = [], peopl
       || byName(a, b))
 }
 
+/** What to say when the current grouping's names couldn't be loaded (null when they're fine, or not needed). */
+export function namesProblem(by, { occasions = '', people = '' } = {}) {
+  if (by === 'occasion' && occasions) return `Your occasions' names didn't load, so the groups can't say which is which. ${occasions}`
+  if (by === 'person' && people) return `The names of the people who gave things didn't load, so the groups can't say who. ${people}`
+  return null
+}
+
 // ---- the folded groups, per grouping, on this device ----
 
 const LEGACY = 'provenance.collapsed'          // before S14b: the category groups' folds
@@ -145,10 +152,7 @@ export function afterTick(t, row) {
   return { ...t, version: row.version, giver_id: giver, thank_you_sent: sent, needs_thanks: !sent && Boolean(giver) && t.occasion_kind !== 'inherited' }
 }
 
-/** A tick that met a newer version: the thing as it is now, and what to say. */
-export function afterConflict(t, current) {
-  return {
-    thing: afterTick(t, current),
-    says: `“${t.name}” was changed somewhere else since this page opened, so nothing was saved. It shows as it is now: tick it again if it still needs a thank-you.`,
-  }
+/** What a tick that met a newer version says (the page is read again, so the row shows as it is now). */
+export function conflictSays(name) {
+  return `“${name}” was changed somewhere else since this page opened, so nothing was saved. It shows as it is now: tick it again if it still needs a thank-you.`
 }

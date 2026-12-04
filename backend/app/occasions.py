@@ -31,11 +31,20 @@ class OccasionCreate(BaseModel):
     date_is_approximate: bool = False
 
 
+PAGE = 1000   # PostgREST's max_rows: a page never comes back cut short by the server
+
+
 @router.get('/occasions')
 async def list_occasions(db: Rest = Depends(db_for)):
-    """Most recent first; undated ones after the dated ones."""
-    return await db.select('occasions', {'select': COLUMNS, 'order': 'occurred_on.desc.nullslast,created_at.desc',
-                                         'limit': '500'})
+    """Every occasion, most recent first, undated ones after the dated ones. Read a page at a time so Items' Occasion
+    groups keep their names however many there are (S14b review: it used to stop at 500)."""
+    out: list[dict] = []
+    while True:
+        page = await db.select('occasions', {'select': COLUMNS, 'order': 'occurred_on.desc.nullslast,created_at.desc,id',
+                                             'limit': str(PAGE), 'offset': str(len(out))})
+        out += page
+        if len(page) < PAGE:
+            return out
 
 
 @router.post('/occasions', status_code=201)

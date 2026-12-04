@@ -218,9 +218,10 @@ S14b (Dec 4) adds no columns. `people_summaries()` gives each person how many th
 thank-you; `occasion_things(id)` and `person_things(id)` give an occasion's or a person's things with their main photo
 path, version, giver and occasion names, and `needs_thanks` (a giver, no thank-you, and not an inheritance), all security
 invoker. `merge_occasions(keep, merged)` and `merge_people(keep, merged)` move every item of the merged row to the kept one
-and delete the merged row in one transaction (the owner's advisory lock, then both rows `for update` in id order; another
-owner's row is "not there", a self-merge is refused); merging occasions also re-points the owner's intake jobs through
-`move_intake_occasion()` (security definer, owner checked, since only the server writes jobs). Deleting an occasion or a
+and delete the merged row in one transaction (the owner's advisory lock, then both rows `for no key update` in id order,
+so an item save's foreign key check never deadlocks with it (S14b review); another owner's row is "not there", a
+self-merge is refused); merging occasions also re-points the owner's intake jobs through `move_intake_occasion()`
+(security definer, owner checked, and only inside a merge, since only the server writes jobs). Deleting an occasion or a
 person keeps the things (the same-owner keys set the link to null).
 
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.

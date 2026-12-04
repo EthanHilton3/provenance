@@ -1,7 +1,9 @@
 """S14b in the database: merging occasions and people (every item moves, the merged row goes, nothing is left
 pointing at it; another owner's rows and a self-merge are refused), deleting one keeps its things, the people list's
 counts, and the rows an occasion's or a person's page shows (main photo, version, who still wants a thank-you)."""
+import json
 import threading
+import time
 import uuid
 
 import psycopg
@@ -119,7 +121,8 @@ def test_merge_and_its_helper_are_closed_to_anon(owner):
 
 
 def test_move_intake_occasion_takes_only_my_own_occasions(admin, owner, other):
-    """It is security definer (only the server writes intake jobs), so it checks both occasions are the caller's."""
+    """It is security definer (only the server writes intake jobs), so it checks both occasions are the caller's, even
+    inside a merge (the flag the merge sets is faked here to reach that check)."""
     with connect() as conn, as_role(conn, 'authenticated', owner):
         mine = occasion(conn, 'Mine')
     with connect() as conn, as_role(conn, 'authenticated', other):
@@ -129,9 +132,29 @@ def test_move_intake_occasion_takes_only_my_own_occasions(admin, owner, other):
     for src, dst in ((theirs, mine), (mine, theirs)):
         with connect() as conn:
             with pytest.raises(psycopg.Error) as exc, as_role(conn, 'authenticated', owner):
+                conn.execute("select set_config('provenance.merging', %s, true)", (str(src),))
                 conn.execute('select move_intake_occasion(%s, %s)', (src, dst))
             assert refused('PT404')(exc)
     assert admin.execute('select occasion_id from intake_jobs where id = %s', (their_job,)).fetchone()[0] == theirs
+
+
+def test_move_intake_occasion_is_refused_outside_a_merge(admin, owner):
+    """Review: a signed-in user could call it directly. Now only merge_occasions() can (its transaction-local flag)."""
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        a, b = occasion(conn, 'A'), occasion(conn, 'B')
+    job = admin.execute('insert into intake_jobs (owner_id, occasion_id) values (%s, %s) returning id', (owner, a)).fetchone()[0]
+    with connect() as conn:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), as_role(conn, 'authenticated', owner):
+            conn.execute('select move_intake_occasion(%s, %s)', (a, b))
+    with connect() as conn:   # a flag for another occasion doesn't open it either
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), as_role(conn, 'authenticated', owner):
+            conn.execute("select set_config('provenance.merging', %s, true)", (str(b),))
+            conn.execute('select move_intake_occasion(%s, %s)', (a, b))
+    assert admin.execute('select occasion_id from intake_jobs where id = %s', (job,)).fetchone()[0] == a
+    with connect() as conn, as_role(conn, 'authenticated', owner):   # the merge itself still moves it, and clears the flag
+        conn.execute('select merge_occasions(%s, %s)', (b, a))
+        assert conn.execute("select current_setting('provenance.merging', true)").fetchone()[0] == ''
+    assert admin.execute('select occasion_id from intake_jobs where id = %s', (job,)).fetchone()[0] == b
 
 
 def test_two_merges_at_once_one_way_and_the_other_dont_deadlock(admin, owner, category_id):
@@ -218,3 +241,61 @@ def test_another_owners_occasion_shows_nothing(owner, other, category_id):
         thing(conn, category_id, 'Their gift', theirs)
     with connect() as conn, as_role(conn, 'authenticated', owner):
         assert conn.execute('select count(*) from occasion_things(%s)', (theirs,)).fetchone()[0] == 0
+
+
+@pytest.mark.parametrize('kind,hold', [('occasion', 'item'), ('occasion', 'job'), ('person', 'item')])
+def test_a_merge_and_an_item_save_at_once_dont_deadlock(admin, owner, category_id, kind, hold):
+    """Review (reproduced twice): the merge locked both rows FOR UPDATE, so a save holding an item (or a review card's
+    confirm holding its intake job) that then pointed a thing at the occasion or person waited on the merge's lock while
+    the merge waited on its row: 40P01. Now the rows are locked FOR NO KEY UPDATE, which a foreign key check passes.
+    B holds its row, the merge starts and waits, B writes the occasion or person to a thing and commits: both succeed and
+    nothing is left on the merged row."""
+    col, make, fn = (('occasion_id', occasion, 'merge_occasions') if kind == 'occasion'
+                     else ('giver_id', person, 'merge_people'))
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        keep, merged = make(conn, 'Keep'), make(conn, 'Merged')
+        it = conn.execute(f'insert into items (name, category_id, {col}) values (%s, %s, %s) returning id',
+                          ('Held', category_id, merged)).fetchone()[0]
+    job = admin.execute('insert into intake_jobs (owner_id, occasion_id) values (%s, %s) returning id',
+                        (owner, merged if kind == 'occasion' else None)).fetchone()[0]
+    b = connect()
+    results = {}
+    try:
+        if hold == 'item':
+            b.execute('set local role authenticated')
+            b.execute("select set_config('request.jwt.claims', %s, true)", (json.dumps({'role': 'authenticated', 'sub': str(owner)}),))
+            b.execute("update items set notes = 'editing' where id = %s", (it,))
+        else:   # a review card's confirm holds its job (the server's role)
+            b.execute('select 1 from intake_jobs where id = %s for update', (job,))
+
+        def run():
+            with connect() as m:
+                try:
+                    with as_role(m, 'authenticated', owner):
+                        m.execute(f'select {fn}(%s, %s)', (keep, merged))
+                    results['merge'] = 'ok'
+                except psycopg.Error as e:
+                    results['merge'] = e.diag.sqlstate
+
+        t = threading.Thread(target=run)
+        t.start()
+        time.sleep(1.0)            # the merge is now waiting on B's row
+        try:
+            if hold == 'item':
+                b.execute(f'update items set {col} = %s where id = %s', (keep, it))
+            else:
+                b.execute(f'insert into items (owner_id, name, category_id, {col}) values (%s, %s, %s, %s)',
+                          (owner, 'Confirmed', category_id, merged))
+            b.commit()
+            results['save'] = 'ok'
+        except psycopg.Error as e:
+            b.rollback()
+            results['save'] = e.diag.sqlstate
+        t.join(20)
+    finally:
+        b.close()
+    assert results == {'merge': 'ok', 'save': 'ok'}
+    assert admin.execute(f'select count(*) from items where {col} = %s', (merged,)).fetchone()[0] == 0
+    assert admin.execute(f'select count(*) from items where owner_id = %s and {col} is null', (owner,)).fetchone()[0] == 0
+    if kind == 'occasion':
+        assert admin.execute('select occasion_id from intake_jobs where id = %s', (job,)).fetchone()[0] == keep

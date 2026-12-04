@@ -297,6 +297,9 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
   never scraping a site that forbids it. **First step: a Plan session that plans the planning** (the questions to
   answer, the sources to check, what to read), after Dec 10.
 - Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
+- Limited editions in the Items lede ("N things · M limited editions", VISUAL_DIRECTION §7 Items): nothing records one
+  yet (S14b review).
+- A "From" picker (who gave it) on the add form, Edit and the review card: no screen sets a giver yet (S14b).
 
 ## Decisions still in force
 

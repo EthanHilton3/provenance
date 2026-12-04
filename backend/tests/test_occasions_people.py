@@ -143,3 +143,13 @@ def test_a_stale_thank_you_tick_is_a_conflict_with_the_item_as_it_is(client):
     r = client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 3, 'thank_you_sent': True})
     assert r.status_code == 409 and r.json()['detail']['current'] == current
     assert client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 3, 'thank_you_sent': None}).status_code == 422
+
+
+def test_every_occasion_is_listed_a_page_at_a_time(client):
+    """Review: the list stopped at 500, so Items' groups past that showed "An occasion". Now it reads every page."""
+    full = [{'id': f'o{n}', 'name': f'O{n}'} for n in range(1000)]
+    fake = use(client, FakeSupabase([(200, full), (200, full), (200, [{'id': 'last', 'name': 'Last'}])]))
+    out = client.get('/api/occasions', headers=AUTH).json()
+    assert len(out) == 2001 and out[-1]['name'] == 'Last'
+    assert [c.url.params['offset'] for c in fake.calls] == ['0', '1000', '2000']
+    assert all(c.url.params['limit'] == '1000' for c in fake.calls)

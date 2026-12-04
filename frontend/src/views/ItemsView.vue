@@ -2,11 +2,11 @@
   <!-- Items (docs/VISUAL_DIRECTION.md section 7 "Items"): the list top (section 6.1) with the Category · Occasion · Person
        switch between the search and the quiet line, then the groups, which fold (section 6.3); the folded set is kept per
        grouping on this device. Things with no occasion or no giver are the last group. An occasion's or a person's group
-       has an Open link to its page. Until U1 and U2, Add item sits beside the title and the two intake cards stay. -->
+       has an Open link to its page. Until U1 and U2, Add items (the type-it-in form for now) sits beside the title and the two intake cards stay. -->
   <div class="stack">
     <ListTop v-model="query" title="Items" :lede="lede" search-label="Search your things" :show-label="showLabel"
              :quiet="{ lead: 'Sorted by', value: sortWords(THING_SORTS, sort) }" @reset="sort = 'newest'">
-      <template #action><Button to="/items/new" data-add>Add item</Button></template>
+      <template #action><Button to="/items/new" data-add>Add items</Button></template>
       <template #filter>
         <div class="form-row">
           <span id="item-sort">Sort things</span>
@@ -59,6 +59,11 @@
       <RouterLink to="/items/new" class="btn btn-primary">Add your first item</RouterLink>
     </section>
 
+    <Message v-if="namesError" tone="stop" data-names-error>
+      {{ namesError }}
+      <template #action><Button variant="quiet" size="sm" @click="reloadNames">Try again</Button></template>
+    </Message>
+
     <p v-if="query && items.length && !groups.length" class="m-0 text-[15px] text-muted">Nothing {{ next ? 'loaded yet ' : '' }}called “{{ query.trim() }}”.</p>
 
     <section v-for="g in groups" :key="`${by}:${g.id}`" class="group card" :data-group="g.id">
@@ -102,7 +107,7 @@ import { api } from '../lib/backend'
 import { BARCODE_HINT, ENOUGH_HINT } from '../lib/hints'
 import { categories, loadCategories } from '../lib/categories'
 import { THING_SORTS, matches, plural, sortThings, sortWords } from '../lib/collections'
-import { GROUPINGS, foldAllWord, groupItems, readFolded, writeFolded } from '../lib/groupings'
+import { GROUPINGS, foldAllWord, groupItems, namesProblem, readFolded, writeFolded } from '../lib/groupings'
 import { loadOccasions, occasions } from '../lib/occasions'
 import { loadPeople, people } from '../lib/people'
 import { covers, wantCover } from '../lib/photos'
@@ -149,6 +154,13 @@ async function loadLimits() {
 }
 // The occasions' and people's names for those groupings, asked again each visit (a page may have renamed or merged one).
 onMounted(() => { reload(); countIntake(); loadLimits(); loadOccasions({ fresh: true }); loadPeople({ fresh: true }) })
+
+// When this grouping's names didn't load, say so (the groups would only say "An occasion" or "Someone").
+const namesError = computed(() => namesProblem(by.value, { occasions: occasions.error, people: people.error }))
+function reloadNames() {
+  if (by.value === 'occasion') loadOccasions({ fresh: true })
+  else if (by.value === 'person') loadPeople({ fresh: true })
+}
 
 const lede = computed(() => (items.value.length ? `${plural(items.value.length, 'thing')}${next.value ? ' loaded so far' : ''}` : ''))
 

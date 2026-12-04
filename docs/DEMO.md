@@ -32,7 +32,7 @@ Said out loud if asked; none of these block the flow.
 - **No date, unit or "required" field types.** The library has text, number, yes/no and choice. Dates are only the item's own "Acquired" field.
 - **The backend checks that a field value is one plain value but not that its key belongs to the category.** That is deliberate (an old category's values must survive), so a wrong-category key is kept, not rejected.
 - **Category fields from a previous category show as "Other details"**, with a label made from the key ("Piece count"), not the original label ("Pieces").
-- **No search or filter on Items** (S14b added search and the grouping switch), and no "all Video Games" roll-up: groups are the leaf categories only. The API can already filter by category.
+- **No filter on Items beyond sort** (S14b added search and the grouping switch), and no "all Video Games" roll-up: groups are the leaf categories only. The API can already filter by category.
 - **The first photo is the thumbnail**; there is no reorder or "make cover".
 - **Deleting is permanent** (no trash). On the hosted project a photo you already viewed can keep loading for a short while after deleting it (CDN cache; see the README).
 - **No barcode scan, collections or occasion views yet** (S11 onward). AI intake from photos is below (S10).
