@@ -13,9 +13,9 @@
 <template>
   <div class="stack">
     <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things">‹ Back</RouterLink>
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />Back</RouterLink>
     </div>
-    <h1>{{ phase === 'found' ? 'Check the card' : 'Scan a barcode' }}</h1>
+    <h1 class="page-title">{{ phase === 'found' ? 'Check the card' : 'Scan a barcode' }}</h1>
 
     <p v-if="saved" class="notice notice-info" role="status">
       Saved <RouterLink :to="`/items/${saved.id}`">{{ saved.name }}</RouterLink>. Scan the next one.
@@ -36,7 +36,7 @@
       </form>
 
       <label class="btn btn-soft btn-block photo">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4 16 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <Icon name="photos" :size="20" />
         {{ reading ? 'Reading the photo…' : 'Pick a photo of the barcode' }}
         <input class="sr-only" type="file" accept="image/*" :disabled="phase === 'looking' || reading" @change="fromPhoto" />
       </label>
@@ -83,6 +83,7 @@
 </template>
 
 <script setup>
+import Icon from '../components/ui/Icon.vue'
 import { computed, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import CatalogMatch from '../components/CatalogMatch.vue'
@@ -231,7 +232,7 @@ function reset({ keepSaved = false } = {}) {
 </script>
 
 <style scoped>
-.back { margin-left: -12px; }
+.back { margin-left: -18px; }
 fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow (style.css) */
 .typed { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .photo { position: relative; }

@@ -6,12 +6,12 @@
 <template>
   <div class="row picker">
     <label class="btn btn-soft">
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      <Icon name="camera" :size="20" />
       Take photo
       <input class="sr-only" type="file" accept="image/*" capture="environment" :disabled="disabled" @change="pick($event, 'camera')" />
     </label>
     <label class="btn btn-soft">
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4 16 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <Icon name="photos" :size="20" />
       Choose photos
       <input class="sr-only" type="file" accept="image/*" multiple :disabled="disabled" @change="pick($event, 'library')" />
     </label>
@@ -19,6 +19,7 @@
 </template>
 
 <script setup>
+import Icon from './ui/Icon.vue'
 defineProps({ disabled: Boolean })
 const emit = defineEmits(['files'])
 function pick(e, source) {

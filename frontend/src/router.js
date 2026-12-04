@@ -12,6 +12,10 @@ const router = createRouter({
     { path: '/intake/:id', name: 'review', component: () => import('./views/ReviewView.vue'), props: true, meta: { wide: true } },
     { path: '/about', name: 'about', component: () => import('./views/AboutView.vue') },
     { path: '/signin', name: 'signin', component: () => import('./views/SignInView.vue'), meta: { public: true } },
+    // The component kit: a development page, left out of a build (import.meta.env.DEV is false there and Vite drops the branch).
+    ...(import.meta.env.DEV
+      ? [{ path: '/kit', name: 'kit', component: () => import('./views/KitView.vue'), meta: { public: true } }]
+      : []),
     { path: '/:rest(.*)*', redirect: '/' },
   ],
   scrollBehavior: (_to, _from, saved) => saved || { top: 0 },

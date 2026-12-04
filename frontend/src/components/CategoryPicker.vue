@@ -29,7 +29,7 @@
           :class="{ active: i === active, current: r.id === modelValue, child: r.depth > 0 }"
           @mousedown.prevent @mousemove="active = i" @click="choose(r)">
           <span class="path">
-            <span v-if="r.parentPath" class="parent">{{ r.parentPath }} ›</span>
+            <span v-if="r.parentPath" class="parent">{{ r.parentPath }}<Icon name="chevron-right" :size="14" class="sep" /></span>
             {{ r.name }}<span v-if="r.general" class="general"> (general)</span>
           </span>
           <span v-if="r.holds" class="desc" :class="{ one: browsing }">{{ r.holds }}</span>
@@ -40,6 +40,7 @@
 </template>
 
 <script setup>
+import Icon from './ui/Icon.vue'
 import { computed, nextTick, ref } from 'vue'
 import { categories } from '../lib/categories'
 import { searchCategories } from '../lib/categorySearch'

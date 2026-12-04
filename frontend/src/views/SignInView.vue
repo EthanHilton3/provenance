@@ -1,8 +1,8 @@
 <template>
   <div class="signin">
     <div class="intro">
-      <h1>Provenance</h1>
-      <p class="muted">Know exactly what you own, and where it came from.</p>
+      <h1 class="page-title">Provenance</h1>
+      <p class="page-lede">Know exactly what you own, and where it came from.</p>
     </div>
 
     <form class="card card-pad stack" @submit.prevent="submit">
@@ -85,7 +85,6 @@ async function submit() {
 <style scoped>
 .signin { display: grid; gap: 24px; padding-top: 12vh; max-width: 420px; margin: 0 auto; }
 .intro { display: grid; gap: 6px; }
-.intro h1 { font-size: 2.1rem; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; background: rgb(var(--chip)); border-radius: 12px; padding: 4px; }
 .tabs button {
   min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: rgb(var(--muted));

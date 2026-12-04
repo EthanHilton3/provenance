@@ -1,9 +1,9 @@
 <template>
   <form class="stack" @submit.prevent="save">
     <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things">‹ Back</RouterLink>
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />Back</RouterLink>
     </div>
-    <h1>Add an item</h1>
+    <h1 class="page-title">Add an item</h1>
     <p v-if="barcode" class="notice notice-info small">Barcode {{ displayBarcode(barcode) }} is saved with this item.</p>
 
     <p v-if="loadError" class="notice notice-error" role="alert">{{ loadError }}</p>
@@ -40,6 +40,7 @@
 </template>
 
 <script setup>
+import Icon from '../components/ui/Icon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ItemForm from '../components/ItemForm.vue'
@@ -95,7 +96,7 @@ async function uploadPhotos() {
 </script>
 
 <style scoped>
-.back { margin-left: -12px; }
+.back { margin-left: -18px; }
 fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow (style.css) */
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>

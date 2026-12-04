@@ -431,7 +431,7 @@ There is no "good" role (success shows in `--accent`), no `raised`, and no `side
 | List rows | ListRow 60 px, lit card, hover `field` | three slightly different row styles | **adopt** + a thumbnail slot | One row layout everywhere (Continuity's EntryRow lesson) |
 | Key-value details | DetailList / DetailRow, opens in place | `<dl>` 38% grid | **adapt**: DetailRow `readOnly` for display, opening rows for editing later | |
 | Posters / thumbnails | 2:3 Poster, ring, shadow, tinted title fallback | square 48 px with initial | **adapt**: a square or 4:3 `Thumb` with the same ring, radius and tint fallback | Provenance photographs objects, not one-sheets |
-| Icons | `icons.ts` map + `Icon.vue`, 24 grid, stroke 2 | inline SVGs, `›` characters | **adopt** the component and shared glyphs; add Provenance glyphs (camera, barcode, box, tag, photo, gift) | |
+| Icons | `icons.ts` map + `Icon.vue`, 24 grid, stroke 2 (Provenance draws at 1.8, VISUAL_DIRECTION §4) | inline SVGs, `›` characters | **adopt** the component and shared glyphs; add Provenance glyphs (camera, barcode, box, tag, photo, gift) | |
 | Header | 52 px fixed, wordmark, scroll title, account button | sticky topbar, text brand, About + Sign out | **adopt** | |
 | Bottom tabs / side rail | 4 tabs <1024, 248 px rail ≥1024 | none | **adapt**: only once Provenance has 3–4 destinations (Things, Add, Collections, Occasions after S14) | The tab set is an IA call (another analyst's topic) |
 | Account sheet | Settings-style groups | About page + Sign out button | **adopt** (About moves inside it, as Continuity did) | |
@@ -960,8 +960,10 @@ themes) and 3 (foundations).
      `text-sm font-semibold text-text/85`, 8 px gap.
   4. Add `.eyebrow`, `.page-col`, `.page-title` and `.page-lede`; `App.vue`'s `<main class="page">` becomes `page-col`
      (wide routes `page-col-wide`).
-  5. Copy `Icon.vue` and `icons.ts` (as `icons.js`), and add Provenance glyphs (camera, barcode, box, tag, photo, gift).
-     Replace the inline SVGs and the four `›` chevrons.
+  5. Copy `Icon.vue` and `icons.ts` (as `icons.js`; default stroke 1.8, [VISUAL_DIRECTION §4](../VISUAL_DIRECTION.md#4-icons)),
+     and add Provenance glyphs (camera, barcode, box, photos, plus; tag and gift are not drawn in the spec yet, so they are
+     placeholders). Add `TabIcon.vue` with the three tab icons of that section (curio cabinet, keepsake box, checklist, and the
+     badged box and cabinet), not Continuity's four. Replace the inline SVGs and the four `›` chevrons.
   6. Copy `Button.vue` and `Card.vue` (6.3); use them in new code.
   7. Add the `/kit` dev route (only under `npm run dev`, like Continuity's `router/index.ts`).
 - **Acceptance:** every button at least 44 px (checked in the browser); no text chevrons left; `/kit` shows the four

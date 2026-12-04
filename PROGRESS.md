@@ -49,7 +49,12 @@ Current state only. Session records are in [progress/](progress/), linked from [
   with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
   CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in
   both schemes, no hex, palette class or `dark:`); `.field` is now `.form-row`; the bell jar is in the top bar and is the
-  favicon. Looks as before apart from fonts, palette and logo. No migration. **Next: T2** (Continuity's buttons, cards, fields).
+  favicon. Looks as before apart from fonts, palette and logo. No migration.
+- **T2 built** (Continuity's component layer, stacked on T1 in batch run D; [record](progress/t2-components.md)). Every button,
+  card and field restyles from `style.css` with no template edits (`.btn*`, `.lit*`, `.card`, `.field` with `.input` as its
+  alias, `.form-row` labels); page titles are `.page-title` and `<main>` is `page-col` (`page-col-wide` for the review screens);
+  `Icon`, `TabIcon` (collections, items, sets, plus the badged two), `Button` and `Card` exist, the inline SVGs and text
+  chevrons are gone, and `/kit` (dev only) shows them in light and dark. No migration. **Next: T3** (feedback primitives).
 - **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
   Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
   item. Ethan picked D, with item frame 3b.
@@ -67,7 +72,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 |---|---|
 | Dec 2–3 | ~~W3 (S13 fix list into parts)~~ done, ~~D1 coverage list~~ done (Ethan starts photographing) |
 | Dec 3 | ~~V1: concept mockups~~, ~~V2, V3: the look locked~~ done ([VISUAL_DIRECTION](docs/VISUAL_DIRECTION.md)) |
-| Dec 4 | ~~T1~~ built (Tailwind, the Ledger colours, fonts, the check, the bell jar); T2 (buttons, cards, fields, `/kit`) |
+| Dec 4 | ~~T1~~ built (Tailwind, the Ledger colours, fonts, the check, the bell jar); ~~T2~~ built (buttons, cards, fields, icons, `/kit`) |
 | Dec 4–5 | ~~F1, F2, F6, F3~~ built: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
 | Dec 4–5 | ~~**P1: several photos of one item**~~ built (batch run B), then ~~**F5: multi-film sets**~~ built (batch run B), both **before D1's import** ([P1 plan](docs/MULTI_PHOTO_PLAN.md), [F5](docs/S13_FIXES_PLAN.md)) |
 | Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import (tooling built; needs Ethan's photos and manifest) |
@@ -88,6 +93,9 @@ catch-up, S9 to S12).
 - T1: the app in light and dark against the old look (fonts, palette and the bell jar should be the only changes), the
   jar's glass edge on paper, the top bar at 320 px, and no box that lost its tint
   ([record](progress/t1-tailwind.md#for-ethan-to-check)).
+- T2: `/kit` (run `npm run dev`) in light and dark, then Items, an item, Add item, Add from photos and a card: buttons,
+  cards and fields should look like Continuity's, the tab icons are the ones you drew, page titles are bigger (34 px), and
+  say whether the placeholder `tag` and `gift` icons are wanted ([record](progress/t2-components.md#for-ethan-to-check)).
 
 - F5: live TMDB for the three S13 sets (the Lord of the Rings trilogy, the two Pokémon 4-film sets: their collection
   offered first, nothing chosen), then a set saved with a film unticked ([record](progress/f5-film-sets.md#for-ethan-to-check)).

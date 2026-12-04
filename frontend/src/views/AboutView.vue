@@ -5,9 +5,9 @@
 <template>
   <div class="stack">
     <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things">‹ Back</RouterLink>
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />Back</RouterLink>
     </div>
-    <h1>About Provenance</h1>
+    <h1 class="page-title">About Provenance</h1>
     <p>Provenance catalogs the things you own, down to the edition. Your items, photos and notes are private.
       Works and releases are a shared catalog that everyone's scans and confirmations build up.</p>
 
@@ -25,7 +25,7 @@
 </template>
 
 <style scoped>
-.back { margin-left: -12px; }
+.back { margin-left: -18px; }
 .credit { display: grid; gap: 8px; }
 .tmdb { height: 12px; width: auto; display: block; }
 </style>
