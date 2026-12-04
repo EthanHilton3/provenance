@@ -1,51 +1,74 @@
 <!--
   Add from photos: pick or take photos, say whether each shows one item or many, optionally one occasion for the
-  whole batch, upload. Below, every photo still waiting on the AI or on you, from this visit or an earlier one (the
+  whole batch, upload. Photos of one item (front and back) can be stacked, 2 to 4 of them, so the AI reads them
+  together and gives one card (P1): "+ Another photo of this item" after a camera shot, or select photos and tap
+  "Same item". Nothing is stacked for you. Below, every photo still waiting on the AI or on you, from this visit or an earlier one (the
   jobs live on the server, so you can leave and come back). The list polls only while the AI still has work, slows
   down while nothing changes, and pauses while the tab is hidden.
 -->
 <template>
   <div class="stack">
     <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things">‹ Back</RouterLink>
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />Back</RouterLink>
     </div>
-    <h1>Add from photos</h1>
+    <h1 class="page-title">Add from photos</h1>
 
-    <p v-if="barcode" class="notice notice-info small" role="status">
-      Barcode {{ displayBarcode(barcode) }} isn't in the catalog. Take one photo of the front of the box; the barcode is
-      kept with it. <button type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="dropBarcode">Don't keep it</button>
-    </p>
+    <Message v-if="barcode" tone="info" live="status">
+      Barcode {{ displayBarcode(barcode) }} isn't in the catalog. Take a photo of the front of the box (and the back, stacked,
+      if you like); the barcode is kept with that item. <button type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="dropBarcode">Don't keep it</button>
+    </Message>
 
-    <p v-if="route.query.saved" class="notice notice-info" role="status">
+    <Message v-if="route.query.saved" tone="info" live="status">
       Saved {{ route.query.saved }} {{ route.query.saved === '1' ? 'item' : 'items' }}. <RouterLink to="/">See my things</RouterLink>
-    </p>
+    </Message>
 
     <section class="card card-pad stack">
-      <PhotoPicker :disabled="busy" @files="uploads.add" />
+      <p v-if="mode === 'single'" class="muted small explain">Each photo is its own item. Front and back of one thing? Stack them.</p>
+      <PhotoPicker :disabled="busy" @files="onFiles" />
 
-      <div class="field" role="radiogroup" aria-labelledby="mode-label">
+      <div v-if="cameraStack && mode === 'single'" class="row next-shot">
+        <label v-if="canAddTo(uploads.state.list, cameraStack)" class="btn btn-soft">
+          + Another photo of this item
+          <input class="sr-only" type="file" accept="image/*" capture="environment" :disabled="busy" @change="anotherShot" />
+        </label>
+        <span v-else class="muted small">That's 4 photos, the most for one item.</span>
+        <button type="button" class="btn btn-quiet" :disabled="busy" @click="cameraStack = null">Next item</button>
+      </div>
+
+      <div class="form-row">
         <span id="mode-label" class="label">Each photo shows</span>
-        <div class="seg mode">
-          <label><input v-model="mode" type="radio" value="single" :disabled="busy || !!barcode" /> One item</label>
-          <label><input v-model="mode" type="radio" value="group" :disabled="busy || !!barcode" /> Many items</label>
-        </div>
+        <Segmented v-model="mode" labelledby="mode-label" :disabled="busy || !!barcode"
+          :options="[{ value: 'single', label: 'One item' }, { value: 'group', label: 'Many items' }]" />
         <span class="muted small">{{ mode === 'single'
-          ? 'One card per photo. Best for a single thing, front on.'
+          ? 'One card per photo, or per stack. Best for a single thing, front on.'
           : 'A shelf, stack or display: one list per photo to tick through. Slower (about 30 s) and about 3¢ a photo.' }}</span>
       </div>
 
       <OccasionPicker v-model="occasionId" label="All from an occasion" none-label="No occasion" :disabled="busy" />
 
-      <UploadList :list="uploads.state.list" waiting-text="Ready to upload" @remove="uploads.remove" />
+      <IntakeStacks :list="uploads.state.list" :selected="selected" :can-stack="mode === 'single'" :disabled="busy"
+        @toggle="toggle" @unstack="doUnstack" @remove="removeStack" />
+      <div v-if="mode === 'single' && (selected.length || stackError)" class="row stack-acts">
+        <button v-if="selected.length" type="button" class="btn btn-soft" :disabled="busy || selected.length < 2" @click="sameItem">
+          Same item{{ selected.length > 1 ? ` (${selected.length})` : '' }}
+        </button>
+        <button v-if="selected.length" type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="selected = []">Clear</button>
+        <span v-if="selected.length === 1 && !stackError" class="muted small">Select another photo of the same thing.</span>
+        <span v-if="stackError" class="field-error" role="alert">{{ stackError }}</span>
+      </div>
+      <p v-if="hasStacks" class="muted small">Tap a stack to unstack it.</p>
 
-      <p v-if="error" class="notice notice-error" role="alert">
+      <Message v-if="error" tone="stop">
         {{ error }}
-        <button v-if="unqueued.length" type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="queue">Try again</button>
-      </p>
+        <template v-if="unqueued.length" #action>
+          <button type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="queue">Try again</button>
+        </template>
+      </Message>
 
-      <p v-if="barcode && toSend > 1" class="field-error" role="alert">One photo goes with a barcode. Remove the others, or tap "Don't keep it".</p>
-      <button type="button" class="btn btn-primary btn-block" :disabled="busy || !toSend || (!!barcode && toSend > 1)" @click="start">
-        {{ busy ? 'Uploading…' : toSend ? `Upload and read ${toSend} ${toSend === 1 ? 'photo' : 'photos'}` : 'Choose photos first' }}
+      <Message v-if="barcode && itemCount > 1" tone="stop">One item goes with a barcode. Stack or remove the others, or tap "Don't keep it".</Message>
+      <Message v-if="mode === 'group' && hasStacks" tone="stop">Only photos of one item stack. Unstack them, or choose "One item".</Message>
+      <button type="button" class="btn btn-primary btn-block" :disabled="busy || !toSend || (!!barcode && itemCount > 1) || (mode === 'group' && hasStacks)" @click="start">
+        {{ busy ? 'Uploading…' : toSend ? `Upload and read ${countText(uploads.state.list)}` : 'Choose photos first' }}
       </button>
     </section>
 
@@ -55,9 +78,10 @@
         <span class="spacer" />
         <span v-if="polling" class="muted small" aria-live="polite">Checking…</span>
       </div>
-      <p v-if="loadError" class="notice notice-error" role="alert">
-        {{ loadError }} <button class="btn btn-quiet btn-sm" @click="refresh">Try again</button>
-      </p>
+      <Message v-if="loadError" tone="stop">
+        {{ loadError }}
+        <template #action><button class="btn btn-quiet btn-sm" @click="refresh">Try again</button></template>
+      </Message>
       <p v-else-if="loaded && !jobs.length" class="muted">Nothing waiting. Photos you upload show up here until you save or discard them.</p>
 
       <ul class="jobs">
@@ -66,8 +90,9 @@
           <span v-else class="thumb blank" aria-hidden="true">IMG</span>
           <div class="body">
             <p class="what">
-              <span v-if="j.mode === 'group'" class="tag">Many items</span>
-              <span v-if="j.occasion_id && occasionName(j.occasion_id)" class="tag">{{ occasionName(j.occasion_id) }}</span>
+              <StatusChip v-if="j.mode === 'group'" tone="neutral">Many items</StatusChip>
+              <StatusChip v-if="stackLabel(j)" tone="neutral">{{ stackLabel(j) }}</StatusChip>
+              <StatusChip v-if="j.occasion_id && occasionName(j.occasion_id)" tone="neutral">{{ occasionName(j.occasion_id) }}</StatusChip>
             </p>
             <p class="status small" :class="{ err: j.status === 'failed' }">
               <span v-if="j.status === 'queued' || j.status === 'processing'" class="dot" aria-hidden="true" />
@@ -88,25 +113,32 @@
       </ul>
     </section>
 
-    <ConfirmSheet :open="!!toDiscard" title="Discard this photo?" confirm-label="Discard" :busy="!!acting" :error="discardError"
-      @cancel="toDiscard = null; discardError = ''" @confirm="discard">
-      The photo and anything the AI found in it will be deleted. Nothing is saved to your things.
-    </ConfirmSheet>
+    <ConfirmSheet :model-value="!!toDiscard" title="Discard this photo?" confirm-label="Discard" :busy="!!acting" :error="discardError"
+      @cancel="toDiscard = null; discardError = ''" @confirm="discard"
+      danger message="The photo and anything the AI found in it will be deleted. Nothing is saved to your things." />
   </div>
 </template>
 
 <script setup>
+import StatusChip from '../components/ui/StatusChip.vue'
+import Segmented from '../components/ui/Segmented.vue'
+import Message from '../components/ui/Message.vue'
+import Icon from '../components/ui/Icon.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import ConfirmSheet from '../components/ConfirmSheet.vue'
+import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
 import OccasionPicker from '../components/OccasionPicker.vue'
+import IntakeStacks from '../components/IntakeStacks.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'
-import UploadList from '../components/UploadList.vue'
 import { api } from '../lib/backend'
 import { displayBarcode, parseBarcode } from '../lib/barcode'
 import { hasPending, jobsKey, nextDelay, statusText } from '../lib/intake'
-import { forgetDraft } from '../lib/intakeDrafts'
+import { forgetDraft, loadDraft } from '../lib/intakeDrafts'
 import { loadOccasions, occasionName } from '../lib/occasions'
+import {
+  addedIds, canAddTo, countText, dropAddedPhotos, followMerge, newStack, placeInStack, readyStacks, stackLabel,
+  stackTogether, stacksOf, unstack,
+} from '../lib/stacks'
 import { useUploads } from '../lib/uploads'
 
 const route = useRoute()
@@ -123,27 +155,89 @@ const occasionId = ref('')
 const busy = ref(false)
 const error = ref('')
 
-// Photos uploaded but not yet in a job (the job request failed): "Try again" sends them again.
-const unqueued = ref([])
-const toSend = computed(() => uploads.state.list.filter((e) => e.status !== 'done').length + unqueued.value.length)
+// --- stacks: photos of one item, sent together (P1) ---
+
+const selected = ref([])      // stack ids picked for "Same item"
+const stackError = ref('')
+const cameraStack = ref(null) // the item the last camera shot started, for "+ Another photo of this item"
+const hasStacks = computed(() => stacksOf(uploads.state.list).some((g) => g.length > 1))
+const itemCount = computed(() => stacksOf(uploads.state.list).length)
+
+function onFiles(files, source) {
+  stackError.value = ''
+  const stacks = files.map(() => newStack())
+  uploads.add(files, (i) => ({ stack: stacks[i] }))
+  cameraStack.value = source === 'camera' ? stacks[0] : null
+}
+
+function anotherShot(e) {
+  const files = [...(e.target.files || [])]
+  e.target.value = ''
+  if (!files.length || !cameraStack.value) return
+  if (!uploads.state.list.some((x) => x.stack === cameraStack.value)) { // removed meanwhile: never a stray item
+    cameraStack.value = null
+    return
+  }
+  if (!canAddTo(uploads.state.list, cameraStack.value)) return
+  uploads.add(files.slice(0, 1), { stack: cameraStack.value })
+  // Right after the stack's last photo, so the order is the order shot.
+  const list = [...uploads.state.list]
+  uploads.state.list = placeInStack(list, list.pop())
+}
+
+function toggle(stack) {
+  stackError.value = ''
+  selected.value = selected.value.includes(stack) ? selected.value.filter((s) => s !== stack) : [...selected.value, stack]
+}
+
+function sameItem() {
+  const out = stackTogether(uploads.state.list, selected.value)
+  if (out.error) {
+    stackError.value = out.error
+    return
+  }
+  uploads.state.list = out.list
+  // The merged stacks take one id (the earliest in the list); the camera's item follows it.
+  cameraStack.value = followMerge(cameraStack.value, selected.value, out.into)
+  selected.value = []
+  stackError.value = ''
+}
+
+function doUnstack(stack) {
+  uploads.state.list = unstack(uploads.state.list, stack)
+  if (cameraStack.value === stack) cameraStack.value = null
+}
+
+function removeStack(stack) {
+  uploads.removeWhere((e) => e.stack === stack && (e.status === 'waiting' || e.status === 'error'))
+  selected.value = selected.value.filter((s) => s !== stack)
+  if (cameraStack.value === stack) cameraStack.value = null
+}
+
+// Photos uploaded but not yet in a job (the job request failed) stay in the list: "Try again" sends them again.
+const unqueued = computed(() => readyStacks(uploads.state.list))
+const toSend = computed(() => uploads.state.list.length)
 
 async function start() {
   error.value = ''
   busy.value = true
-  const failed = await uploads.run(null, (photo) => unqueued.value.push(photo.id))
+  selected.value = []
+  cameraStack.value = null
+  const failed = await uploads.run(null)
   if (failed) error.value = `${failed} ${failed === 1 ? 'photo' : 'photos'} didn't upload. Fix or remove ${failed === 1 ? 'it' : 'them'}, then try again.`
   await queue()
   busy.value = false
 }
 
 async function queue() {
-  if (!unqueued.value.length) return
+  const stacks = unqueued.value
+  if (!stacks.length) return
   busy.value = true
   try {
-    const created = await api.createIntakeJobs(unqueued.value, mode.value, occasionId.value || null, barcode.value || null)
-    unqueued.value = []
+    const created = await api.createIntakeStacks(stacks, mode.value, occasionId.value || null, barcode.value || null)
+    const sent = new Set(stacks.flat())
     if (barcode.value) dropBarcode() // used: the next upload is an ordinary one
-    uploads.clearDone()
+    uploads.removeWhere((e) => sent.has(e.photo?.id))
     merge(created)
     schedule(true)
   } catch (e) {
@@ -247,6 +341,7 @@ async function discard() {
   discardError.value = ''
   try {
     await api.discardIntakeJob(j.id)
+    await dropAddedPhotos(api, addedIds(loadDraft(j.id))) // photos added on its card and never saved
     forgetDraft(j.id)
     jobs.value = jobs.value.filter((x) => x.id !== j.id)
     toDiscard.value = null
@@ -259,21 +354,23 @@ async function discard() {
 </script>
 
 <style scoped>
-.back { margin-left: -12px; }
-.mode { width: 100%; }
+.back { margin-left: -18px; }
+.explain { margin: 0; }
+.next-shot, .stack-acts { flex-wrap: wrap; }
+.next-shot .btn { flex: 1 1 200px; position: relative; }
+.next-shot .btn:focus-within { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 .jobs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .job { display: flex; gap: 12px; padding: 10px; align-items: flex-start; }
-.job.needs_review { border-color: var(--accent); }
-.job.failed { border-color: var(--danger); }
-.thumb { width: 64px; height: 64px; flex: none; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
-.blank { display: grid; place-items: center; font-size: 11px; color: var(--faint); }
+.job.needs_review { border-color: rgb(var(--accent)); }
+.job.failed { border-color: rgb(var(--warn)); }
+.thumb { width: 64px; height: 64px; flex: none; border-radius: 8px; object-fit: cover; background: rgb(var(--chip)); }
+.blank { display: grid; place-items: center; font-size: 11px; color: rgb(var(--faint)); }
 .body { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .what { display: flex; flex-wrap: wrap; gap: 6px; }
 .what:empty { display: none; }
-.tag { padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 0.8rem; }
-.status { color: var(--text); overflow-wrap: anywhere; }
-.status.err { color: var(--danger); }
-.dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+.status { color: rgb(var(--text)); overflow-wrap: anywhere; }
+.status.err { color: rgb(var(--warn-text)); }
+.dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: rgb(var(--accent)); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.3; } }
 .acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .acts .btn-danger-quiet { margin-left: auto; }

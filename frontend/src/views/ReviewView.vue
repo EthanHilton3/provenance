@@ -5,26 +5,29 @@
 <template>
   <div class="stack">
     <div class="row">
-      <RouterLink to="/intake" class="btn btn-quiet btn-sm back" aria-label="Back to photos">‹ Photos</RouterLink>
+      <RouterLink to="/intake" class="btn btn-quiet btn-sm back" aria-label="Back to photos"><Icon name="chevron-left" :size="18" />Photos</RouterLink>
       <span class="spacer" />
       <span v-if="waiting > 0" class="muted small">{{ waiting }} more to review</span>
     </div>
-    <h1>{{ job?.mode === 'group' ? 'Check the shelf' : 'Check the card' }}</h1>
+    <h1 class="page-title">{{ job?.mode === 'group' ? 'Check the shelf' : 'Check the card' }}</h1>
 
-    <p v-if="error" class="notice notice-error" role="alert">{{ error }} <button class="btn btn-quiet btn-sm" @click="load">Try again</button></p>
-    <p v-else-if="!job" class="muted" aria-busy="true">Loading…</p>
+    <Message v-if="error" tone="stop">
+      {{ error }}
+      <template #action><button class="btn btn-quiet btn-sm" @click="load">Try again</button></template>
+    </Message>
+    <Skeleton v-else-if="!job" variant="card" label="Loading this photo" />
 
     <template v-else-if="job.status === 'queued' || job.status === 'processing'">
-      <p class="notice notice-info" role="status">
+      <Message tone="info" live="status">
         {{ statusText(job) }}. This page updates by itself{{ job.mode === 'group' ? '; a shelf takes about half a minute' : '' }}.
-      </p>
+      </Message>
     </template>
 
-    <section v-else-if="job.status === 'done'" class="notice notice-info" role="status">
+    <Message v-else-if="job.status === 'done'" tone="info" live="status">
       Already saved:
       <RouterLink v-for="it in job.items" :key="it.id" :to="`/items/${it.id}`" class="saved-link">{{ it.name }}</RouterLink>
-    </section>
-    <p v-else-if="job.status === 'discarded'" class="notice notice-info" role="status">This photo was discarded.</p>
+    </Message>
+    <Message v-else-if="job.status === 'discarded'" tone="info" live="status">This photo was discarded.</Message>
 
     <template v-else>
       <IntakeGrid v-if="job.mode === 'group'" :key="job.id" :job="job" @finished="next" />
@@ -34,6 +37,9 @@
 </template>
 
 <script setup>
+import Skeleton from '../components/ui/Skeleton.vue'
+import Message from '../components/ui/Message.vue'
+import Icon from '../components/ui/Icon.vue'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import IntakeCard from '../components/IntakeCard.vue'
@@ -94,6 +100,6 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <style scoped>
-.back { margin-left: -12px; }
+.back { margin-left: -18px; }
 .saved-link { display: block; margin-top: 4px; font-weight: 600; }
 </style>

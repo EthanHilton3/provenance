@@ -294,3 +294,64 @@ continues from there.
   moves that to its API.
 - **Not covered:** the cloud, real UPCitemdb, real embeddings, a real manifest (it does not exist yet), recorded cards.
 
+# Several photos of one item demo (P1)
+
+About two minutes, on the S10 setup (local Supabase with P1's migration, `npx supabase db reset`; fake worker, fake
+catalogs, `EMBEDDINGS_FAKE=true`; no cost). The fake model reads a stack by its first photo, so this shows the flow,
+not what the real model gets from a back photo.
+
+## Steps
+
+1. **The line.** Add from photos: "Each photo is its own item. Front and back of one thing? Stack them." *Point out:
+   nothing is grouped for you.*
+2. **Stack from the library.** Choose 3 red photos and a blue one. Tap two red tiles (a tick on each), then **Same item**:
+   one tile with "2 photos". Tap that tile: two tiles again. Stack all three red: "Upload and read 2 items (4 photos)".
+3. **Stack from the camera** (phone): Take photo, then **+ Another photo of this item**, then **Next item**. At 4 photos
+   the button gives way to "That's 4 photos, the most for one item."
+4. **The waiting list.** Upload: the stack is one row, "3 photos · 1 item", its first photo as the thumbnail; the AI
+   reads all three in one call (prompt v4) and gives one card.
+5. **The card.** Under the photo, three thumbnails, "Main" on the first, "Main photo · 1 of 3". Tap the third, **Make
+   main**. Save: the item page shows all three, the chosen one first.
+6. **Add photo.** On the blue (single) card, **Add photo** and pick another picture: "Added photo · 2 of 2", and "Added
+   photos are saved with the item. The AI doesn't read them." Save: the item has both.
+7. **Not for shelves.** With a stack still in the list, switch to "Many items": "Only photos of one item stack", and
+   the upload waits.
+
+## Known rough edges
+
+- **Stacks are not measured with the real model** (no answer key for front-and-back pairs yet); single photos at v4
+  score as v3 did ([EVALUATION](EVALUATION.md#re-run-on-prompt-v4-2026-12-03-p1)).
+- **Each photo of a stack counts toward the 200 a day**, and a retried stack counts them again.
+- **An added photo on a card left open** (never saved or discarded) stays unattached in storage.
+- **HEIC added on a card shows a blank thumbnail** in Chrome until saved (the server converts it).
+- **"Make main" is on the review card only;** the item page's own (VISUAL_DIRECTION §7) comes with U3.
+- **Not covered:** a real phone camera, the real model on a stack, the cloud (migration not pushed).
+
+# Box sets demo (F5)
+
+About three minutes: a box set found as its TMDB collection, saved as one release with all its films. Local Supabase,
+the fake worker, the fake TMDB (`app/fake_catalog.py`, which has the collections) and `EMBEDDINGS_FAKE=true`, as in the
+S12 demo: no cost. Photos: **yellow** = a 4K Lord of the Rings trilogy box set (the fake model's card says
+`tmdb_collection`), **green** = Spirited Away.
+
+## Steps
+
+1. **The set, not chosen.** Add from photos, a yellow photo, Review. "Which film is this?" starts with **The Lord of
+   the Rings Collection · Whole set · 3 films, 2001 to 2003**, then the single films and None of these. Nothing is
+   chosen. *Point out: the 2027 film is a single choice but not in the set: only films already out are in a box.*
+2. **Pick it.** Its three films appear, all ticked; untick any not in your box (Untick all, then Save, says "Tick the
+   films in your box"). Save.
+3. **What it made.** Open the item (My things): "In this box · 3 films" and the three titles in order. One shared
+   release, three works.
+4. **Use it?** A second yellow photo, pick the set, Save: "This looks like a release that's already in the shared
+   catalog" with "3 films: ..." under it. Use this one.
+5. **A single film still works.** A green photo: Spirited Away is preselected as Best match; Save. Its item page says
+   "Film · Spirited Away (2001)".
+
+## Known rough edges
+
+- **Checked against TMDB-shaped replies, not live TMDB.** Whether real TMDB finds each of Ethan's sets is his check.
+- **TMDB has one collection per franchise** (every Pokémon film), so a 4-film box means unticking the rest.
+- **"None of these" on a set** still shares the cleaned franchise title ("The Lord of the Rings") as a new work (F2).
+- **Not covered:** linking a set to a barcode release on the scan page (unit tests only), a real phone, the cloud
+  (migration not pushed).

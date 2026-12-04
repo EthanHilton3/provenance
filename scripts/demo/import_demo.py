@@ -195,7 +195,7 @@ class Importer:
             ex.items[k] += 1
             ex.item_photos.setdefault(k, []).append(len(i.get('photos') or []))
         now = time.time()
-        for j in await all_rows(db, 'intake_jobs', {'select': 'id,status,usage,created_at,retried_at,photos(id)',
+        for j in await all_rows(db, 'intake_jobs', {'select': 'id,status,usage,created_at,retried_at,photo_count,photos(id)',
                                                     'order': 'created_at,id'}):
             key = ((j.get('usage') or {}).get('import') or {}).get('key')
             if key:
@@ -204,7 +204,7 @@ class Importer:
                 self.job_ids[key] = j['id']
             for stamp in (j['created_at'], j.get('retried_at')):
                 if stamp and now - _epoch(stamp) < 86400:
-                    ex.intake_used_today += 1
+                    ex.intake_used_today += j.get('photo_count') or 1   # intake_photos_today(): a stack counts each photo
         return ex
 
     # --- writing ---------------------------------------------------------------------------------------------------
@@ -259,10 +259,11 @@ class Importer:
         except BaseException as e2:   # noqa: BLE001 - say so, and let the original error (or Ctrl+C) go on
             print(f'    could not remove the half-made item "{name}": {e2!r}')
 
-    async def _remove_job(self, svc, job_id: str, photo_id: str) -> None:
+    async def _remove_job(self, svc, job_id: str, photo_ids: list[str]) -> None:
         async def clean():
             await svc.delete('intake_jobs', {'id': f'eq.{job_id}', 'owner_id': f'eq.{self.user_id}'})
-            await self.call('DELETE', f'/api/photos/{photo_id}')
+            for photo_id in photo_ids:
+                await self.call('DELETE', f'/api/photos/{photo_id}')
         try:   # nothing may be left half-made: no job without its photo, no photo without a job
             await shielded(clean())
         except BaseException as e2:   # noqa: BLE001
@@ -283,15 +284,19 @@ class Importer:
                'status': 'failed' if j.state == 'failed' else 'needs_review', 'max_attempts': 3,
                'attempts': 3 if j.state == 'failed' else 1, 'barcode': j.barcode,
                'occasion_id': self.occasion_ids[j.occasion] if j.occasion else None,
-               'usage': {'import': {'key': j.key, 'sha256': j.photo.sha256}}}
+               'photo_count': len(j.photos),
+               'usage': {'import': {'key': j.key, 'sha256': j.photos[0].sha256}}}
         svc = self.service()
-        photo = await self.upload(j.photo, None)
+        uploaded: list[str] = []
         try:
+            for ref in j.photos:
+                uploaded.append((await self.upload(ref, None))['id'])
             await svc.insert('intake_jobs', row)
             db = await self.rest()
-            await db.update('photos', {'id': f'eq.{photo["id"]}'}, {'intake_job_id': job_id})
+            for n, pid in enumerate(uploaded):   # in the manifest's order: the first is the main photo
+                await db.update('photos', {'id': f'eq.{pid}'}, {'intake_job_id': job_id, 'position': n})
         except BaseException:   # Ctrl+C too
-            await self._remove_job(svc, job_id, photo['id'])
+            await self._remove_job(svc, job_id, uploaded)
             raise
         self.job_ids[j.key] = job_id
         self.done[f'job added ({j.state})'] += 1
@@ -312,7 +317,7 @@ class Importer:
         r = e.release
         if r is None:
             return None
-        key = (r.barcode.code if r.barcode else None, r.work.ref if r.work else None, r.format, r.edition,
+        key = (r.barcode.code if r.barcode else None, tuple(w.ref for w in r.all_works()), r.format, r.edition,
                r.title or e.name)
         if key not in self.releases:
             self.releases[key] = await (self._barcode_release(r) if r.barcode else self._work_release(r, e.name))
@@ -362,40 +367,52 @@ class Importer:
     async def _barcode_release(self, r: mf.ReleaseRef) -> str:
         code = r.barcode.code
         rel = await self.lookup_barcode(r.barcode)
-        if r.work:
-            await self.verify_work(r.work)
-            current = rel.get('work')
-            if current is None:
-                out = await self.call('POST', f'/api/releases/{rel["id"]}/work', json={'ref': r.work.ref})
+        wanted = [w.ref for w in r.all_works()]
+        if wanted:
+            for w in r.all_works():
+                await self.verify_work(w)
+            current = rel.get('works') or ([rel['work']] if rel.get('work') else [])
+            if not current:
+                link = {'ref': wanted[0]} if len(wanted) == 1 else {'refs': wanted}
+                out = await self.call('POST', f'/api/releases/{rel["id"]}/work', json=link)
                 if not out['linked']:
                     raise StopRun(f'Barcode {code} got another work while this ran; run again.')
-            elif current.get('catalog_ref') != r.work.ref:
-                raise StopRun(f'Barcode {code} is already linked to "{current.get("title")}", not {r.work.ref}.')
+            elif [w.get('catalog_ref') for w in current] != wanted:
+                have = ', '.join(f'"{w.get("title")}"' for w in current)
+                raise StopRun(f'Barcode {code} is already linked to {have}, not {", ".join(wanted)}.')
         return rel['id']
 
     async def _work_release(self, r: mf.ReleaseRef, item_name: str) -> str:
         from app.catalog import norm_title
         from app.embeddings import norm_edition, norm_format
-        await self.verify_work(r.work)
+        wanted = [w.ref for w in r.all_works()]
+        for w in r.all_works():
+            await self.verify_work(w)
         want_format, want_edition = norm_format(r.format), norm_edition(r.edition)
         db = await self.rest()
         title = norm_title(r.title or item_name)
-        works = await db.select('works', {'select': 'id', 'catalog_ref': f'eq.{r.work.ref}'})
+        works = await db.select('works', {'select': 'id', 'catalog_ref': f'eq.{wanted[0]}'})
         if works:
             # Only a release this import would have made itself is reused: no barcode (a barcode release is somebody's
-            # product), exactly one work (not a box set), and this title. Anything else near it is a question for
-            # POST /api/releases, whose "similar" answer stops the run, and a release Ethan declined stays declined.
+            # product), exactly these works in this order (one film, or a box set's films), and this title. Anything
+            # else near it is a question for POST /api/releases, whose "similar" answer stops the run, and a release
+            # Ethan declined stays declined.
             links = await db.select('release_works', {'select': 'release_id,releases(id,title,format,edition,barcode)',
                                                       'work_id': f'eq.{works[0]["id"]}'})
             ids = [(link.get('releases') or {}).get('id') for link in links]
-            counts = Counter(l['release_id'] for l in await db.select(
-                'release_works', {'select': 'release_id', 'release_id': f'in.({",".join(i for i in ids if i)})'})) if ids else {}
+            lists: dict[str, list] = {}
+            if ids:
+                rows = await db.select('release_works', {'select': 'release_id,position,works(catalog_ref)',
+                                                         'release_id': f'in.({",".join(i for i in ids if i)})'})
+                for row in sorted(rows, key=lambda x: (x.get('position') is None, x.get('position') or 0)):
+                    lists.setdefault(row['release_id'], []).append((row.get('works') or {}).get('catalog_ref'))
             for link in links:
                 rel = link.get('releases') or {}
-                if (rel.get('barcode') is None and counts.get(rel.get('id'), 0) == 1 and norm_title(rel.get('title')) == title
+                if (rel.get('barcode') is None and lists.get(rel.get('id')) == wanted and norm_title(rel.get('title')) == title
                         and norm_format(rel.get('format')) == want_format and norm_edition(rel.get('edition')) == want_edition):
                     return rel['id']
-        body = {'title': r.title or item_name, 'format': r.format, 'edition': r.edition, 'work': {'ref': r.work.ref}}
+        work = {'ref': wanted[0]} if len(wanted) == 1 else {'refs': wanted}
+        body = {'title': r.title or item_name, 'format': r.format, 'edition': r.edition, 'work': work}
         body = {k: v for k, v in body.items() if v}
         out = await self.call('POST', '/api/releases', json=body)
         if out['status'] == 'similar' and r.if_similar == 'decline':
@@ -436,7 +453,7 @@ class Importer:
             raise StopRun('These categories are not in this database (is it migrated to the category tree?): '
                           + ', '.join(f'"{c}"' for c in sorted(missing)) + '. Nothing was written.')
         barcodes = {i.release.barcode.code: i.release.barcode for i in wanted if i.release and i.release.barcode}
-        works = {i.release.work.ref: i.release.work for i in wanted if i.release and i.release.work}
+        works = {w.ref: w for i in wanted if i.release for w in i.release.all_works()}
         for w in works.values():
             await self.verify_work(w)
         for b in barcodes.values():

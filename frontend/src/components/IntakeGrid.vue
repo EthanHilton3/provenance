@@ -11,9 +11,9 @@
     <IntakePhoto :url="job.photo?.url || ''" class="photo" />
 
     <div class="stack">
-      <p v-if="job.status === 'failed'" class="notice notice-warn">
+      <Message v-if="job.status === 'failed'" tone="warn">
         The AI couldn't read this photo<span v-if="job.error">: {{ job.error.replace(/\.\s*$/, '') }}</span>. Add the items by hand; each gets the photo.
-      </p>
+      </Message>
       <div v-else class="summary">
         <p><strong>{{ found }} {{ found === 1 ? 'item' : 'items' }} found.</strong> Untick anything you don't want to save.</p>
         <p v-if="unidentified" class="muted small">
@@ -32,7 +32,7 @@
         <span class="muted small">{{ selectedCount }} selected</span>
       </div>
 
-      <p v-if="!ready" class="muted" aria-busy="true">Preparing the list…</p>
+      <Skeleton v-if="!ready" variant="card" label="Preparing the list" />
       <ul v-else class="rows">
         <li v-for="r in rows" :key="r.key" class="r card" :class="{ off: !r.selected, open: r.open, err: rowErrors[r.key] }">
           <label class="pick">
@@ -47,10 +47,10 @@
               </button>
               <button v-for="n in notesFor(r)" :key="n" type="button" class="flag-note as-btn" @click="r.open = true">{{ n }}</button>
             </div>
-            <div v-if="r.draft.sealed === null && !r.open" class="sealed">
-              <span class="small muted">Sealed?</span>
-              <button type="button" class="chip sm" @click="onRow(r, { ...r.draft, sealed: true })">Sealed</button>
-              <button type="button" class="chip sm" @click="onRow(r, { ...r.draft, sealed: false })">Opened</button>
+            <div v-if="r.draft.sealed === null && !r.open" class="sealed" role="group" :aria-labelledby="`sealed-${r.key}`">
+              <span :id="`sealed-${r.key}`" class="small muted">Sealed?</span>
+              <Chip mode="action" @click="onRow(r, { ...r.draft, sealed: true })">Sealed</Chip>
+              <Chip mode="action" @click="onRow(r, { ...r.draft, sealed: false })">Opened</Chip>
             </div>
             <p v-if="r.source" class="where small muted">
               {{ r.source.position }}<template v-if="r.source.text_read_on_item"> · read “{{ r.source.text_read_on_item }}”</template>
@@ -63,21 +63,21 @@
           </div>
           <div class="side">
             <button v-if="!r.open" type="button" class="btn btn-quiet btn-sm" :aria-label="`Edit ${r.draft.name || 'this item'}`" @click="r.open = true">Edit</button>
-            <button type="button" class="btn btn-quiet btn-sm" :aria-label="`Remove ${r.draft.name || 'this item'}`" :disabled="busy" @click="remove(r)">✕</button>
+            <button type="button" class="btn btn-quiet btn-sm" :aria-label="`Remove ${r.draft.name || 'this item'}`" :disabled="busy" @click="remove(r)"><Icon name="close" :size="18" /></button>
           </div>
         </li>
       </ul>
 
       <button type="button" class="btn btn-soft btn-block" :disabled="busy || !!already" @click="addMissed">+ Add an item the AI missed</button>
 
-      <section v-if="already" class="notice notice-info" role="status">
+      <Message v-if="already" tone="info" live="status">
         Already saved, from another tab or an earlier tap:
         <RouterLink v-for="it in already" :key="it.id" :to="`/items/${it.id}`" class="saved-link">{{ it.name }}</RouterLink>
-      </section>
-      <p v-else-if="error" class="notice notice-error" role="alert">{{ error }}</p>
+      </Message>
+      <Message v-else-if="error" tone="stop">{{ error }}</Message>
     </div>
 
-    <div class="bar">
+    <div class="save-bar">
       <template v-if="!already">
         <button type="button" class="btn btn-danger-quiet" :disabled="busy" @click="asking = true">Discard</button>
         <button type="button" class="btn btn-primary" :disabled="busy || !readyCount" @click="save">
@@ -88,16 +88,19 @@
       <button v-else type="button" class="btn btn-primary next" @click="$emit('finished', { saved: 0 })">Next</button>
     </div>
 
-    <ConfirmSheet :open="asking" title="Discard this photo?" confirm-label="Discard" :busy="busy" :error="discardError"
-      @cancel="asking = false; discardError = ''" @confirm="discard">
-      The photo and the whole list are deleted. Nothing is saved.
-    </ConfirmSheet>
+    <ConfirmSheet :model-value="asking" title="Discard this photo?" confirm-label="Discard" :busy="busy" :error="discardError"
+      @cancel="asking = false; discardError = ''" @confirm="discard"
+      danger message="The photo and the whole list are deleted. Nothing is saved." />
   </div>
 </template>
 
 <script setup>
+import Chip from './ui/Chip.vue'
+import Skeleton from './ui/Skeleton.vue'
+import Message from './ui/Message.vue'
+import Icon from './ui/Icon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import ConfirmSheet from './ConfirmSheet.vue'
+import ConfirmSheet from './ui/ConfirmSheet.vue'
 import IntakePhoto from './IntakePhoto.vue'
 import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'
@@ -232,34 +235,33 @@ async function discard() {
 .r { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 8px 8px 4px; align-items: start; }
 .r.off { opacity: 0.55; }
 .r.off.open { opacity: 1; }
-.r.err { border-color: var(--danger); }
+.r.err { border-color: rgb(var(--warn)); }
 .pick { display: grid; place-items: center; min-height: var(--tap); cursor: pointer; }
-.pick input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
+.pick input { width: 22px; height: 22px; accent-color: rgb(var(--accent)); margin: 0; }
 .main { display: grid; gap: 6px; min-width: 0; }
 .name { font-weight: 600; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .cat {
-  min-height: 32px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2);
-  color: var(--text); font: 500 0.85rem var(--font-ui); cursor: pointer; text-align: left;
+  min-height: 32px; padding: 2px 10px; border-radius: 8px; border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); background: rgb(var(--chip));
+  color: rgb(var(--text)); font: 500 0.85rem var(--pv-font-ui); cursor: pointer; text-align: left;
 }
-.cat.missing { border: 1px dashed var(--danger); color: var(--danger); background: var(--danger-soft); }
-.as-btn { cursor: pointer; font-family: var(--font-ui); min-height: 32px; }
+.cat.missing { border: 1px dashed rgb(var(--warn)); color: rgb(var(--warn-text)); background: rgb(var(--warn) / 0.1); }
+.as-btn { cursor: pointer; font-family: var(--pv-font-ui); min-height: 32px; }
 .sealed { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.chip.sm { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .where { overflow-wrap: anywhere; }
 .side { display: grid; gap: 2px; }
-.editor { display: grid; gap: 12px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.editor { display: grid; gap: 12px; padding-top: 8px; border-top: 1px dashed rgb(var(--line) / var(--pv-hairline-a)); }
 .saved-link { display: block; margin-top: 4px; font-weight: 600; }
 /* The save bar stays above the iPhone home indicator. */
-.bar {
+.save-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   display: grid; grid-template-columns: 1fr 2fr; gap: 8px;
-  padding: 10px max(16px, calc(50vw - 504px)) calc(env(safe-area-inset-bottom) + 10px);
-  background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+  padding: 10px var(--pv-col-edge) calc(env(safe-area-inset-bottom) + 10px);
+  background: rgb(var(--ground) / 0.92); backdrop-filter: blur(10px); border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a));
 }
-.bar .hint { grid-column: 1 / -1; color: var(--muted); }
-.bar .next { grid-column: 1 / -1; }
-@media (min-width: 900px) {
+.save-bar .hint { grid-column: 1 / -1; color: rgb(var(--muted)); }
+.save-bar .next { grid-column: 1 / -1; }
+@media (min-width: 1024px) {
   .grid-review { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
   .photo { position: sticky; top: 72px; }
 }

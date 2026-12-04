@@ -117,6 +117,7 @@ erDiagram
     RELEASE_WORKS {
         uuid release_id FK
         uuid work_id FK
+        int position "1, 2, 3... unique per release (F5)"
     }
     ITEMS {
         uuid id PK
@@ -177,7 +178,7 @@ erDiagram
 
 ERD note: the picture above predates the category redesign (Nov 25); the text version is current. It adds `categories.description` and the `items` columns `franchise`, `brand` and `signed_by`. S10 (Nov 26) adds `items.intake_job_id` (a group photo yields many items, so the link is on the item), lets `items.sealed` be null ("not recorded", because the models often can't tell), and adds a `discarded` job status; each item from a group photo gets its own copy of the photo file.
 
-An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
+An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 
 - **Categories** are a tree (`parent_id`) sorted by one axis, what the thing physically is: 19 built-in top-level categories and 79 children ([CATEGORY_REDESIGN.md](CATEGORY_REDESIGN.md)). Each has a `description` written like a docstring (what it holds, examples, and "not for" pointers to the right category), which the picker searches and the intake prompt will read. A `field_template` lists the fields for that kind of thing and children inherit them; a field may be tagged `"scope": "product"` (a fact about the release, not my copy) or carry `"show_if": {"key", "equals"}` (Albums: record size only when the format is Vinyl). The tree is defined once in `supabase/category_tree.json`, with shared fields such as `completeness` defined once and included by key, and `scripts/build_category_migration.py` generates the migration from it.
 - **Franchise, brand and signed-by** are columns on `items`, not category fields: every item can have them and they are searched across categories, with indexes on `(owner_id, franchise)` and `(owner_id, brand)`. Platform stays a category field (Video Games). So "all my controllers" and "all my Nintendo things" are each still one query.
@@ -347,7 +348,7 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
 - [x] **S12: Wed Dec 2** (2.5 h): catalog service (TMDB, Open Library) with fallbacks; user-created releases; pgvector duplicate check
 - [x] **S13: Thu Dec 3** (1.5 h): **milestone: intake end to end** on my 26 items; log accuracy against the feasibility test
 - [x] **S13 fixes F1 to F3, before D1's import** (3 h, [plan](S13_FIXES_PLAN.md)): F1 pick-list values, set numbers and shelf kinds (fixes 1, 7, 4; built 2026-12-02); F2 shared works from cleaned titles (fix 2; built 2026-12-02); F6 two formats on one disc (built 2026-12-03, its migration not yet on the cloud); F3 eval of the new prompt and 1,024 px (fix 6; done 2026-12-03, 1,024 px did not help, edge stays 768; found a wrong strong match on a film set, EVALUATION fix 9, fixed in its review)
-- [ ] **P1: several photos of one item, before D1's import (then F5)** (3 h, [plan](MULTI_PHOTO_PLAN.md)): stack 2 to 4 photos of one thing for one AI call, and "Add photo" on the review card; plain controls now, restyled in U2 and U5 (added 2026-12-03)
+- [x] **P1: several photos of one item, before D1's import (then F5)** (3 h, [plan](MULTI_PHOTO_PLAN.md)): stack 2 to 4 photos of one thing for one AI call, and "Add photo" on the review card; plain controls now, restyled in U2 and U5 (added 2026-12-03); built 2026-12-03 in batch run B, migration `20261203193000_multi_photo_stacks.sql` (local only), intake prompt v4 ([record](../progress/p1-multi-photo.md))
 - [ ] **S14: Fri Dec 4** (4 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §6 and §7.
   - **The Collections tab** (home once U1 lands): collections nested **at most two deep** (a new migration: `parent_id`
     on `collections`, a trigger that refuses a third level and a loop, DB tests); a collection's counts
@@ -372,7 +373,7 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
 **Week 4: ship and report**
 
 - [ ] **Backlog, before S16:** whole-number category fields (Pieces, Year, Edition number) accept decimals; add an `integer` flag to the field library, the migration and the DB tests. Date, unit and required field types are deferred (nothing in S9 to S15 needs them)
-- [ ] **S13 fix F5, before D1's import** (2 h, [plan](S13_FIXES_PLAN.md)): multi-film sets on TMDB collections, so a box set links all its films (fix 3, a migration; moved up 2026-12-03)
+- [x] **S13 fix F5, before D1's import** (2 h, [plan](S13_FIXES_PLAN.md)): multi-film sets on TMDB collections, so a box set links all its films (fix 3, a migration; moved up 2026-12-03); built 2026-12-03 in batch run B, migration `20261203220000_release_sets.sql` (local only), prompt unchanged ([record](../progress/f5-film-sets.md))
 - [ ] **S13 fix F4, after Dec 10** (0.75 h, [plan](S13_FIXES_PLAN.md)): the edition question first (fix 5)
 - [ ] **S16: Mon Dec 7** (1.5 h): deploy (static frontend, one backend container); collaboration reviews
 - [ ] **S17: Tue Dec 8** (2 h): final report: diagrams, learnings, AI integration, scaling, concurrency, failover

@@ -112,6 +112,26 @@ These supersede the Dec 2 tabs and anything above or in the reports. The full sp
 - **Occasions and people** stay on Items as its grouping switch, with groups that fold.
 - **Still open:** whether a set someone makes is shared or private (S15).
 
+## Decided 2026-12-03, after batch B
+
+Ethan's answers to batch B's twelve questions. The look decisions are in
+[VISUAL_DIRECTION.md](../VISUAL_DIRECTION.md) §1, "Changed 2026-12-03, after batch B"; the work is
+[batch run B2](../BATCH_B2_PLAN.md).
+
+- **Photos:** stack only what identifies the thing (front and back); add detail photos later on the card (the AI
+  doesn't read those). No cap on photos per item; watch the storage figure (the free plan's 1 GB).
+- **The daily limit counts photos** (200), as P1 built it.
+- **Box sets:** the films come from what is printed on the box (`bundle_contents`), ticked only when the box lists
+  them; with no TMDB collection, each listed film is looked up alone. A shared release keeps its films for the next
+  person (F7).
+- **"None of these" on a set shares no work** (option B); the release is still shared (F7).
+- **Barcode and photo stay two buttons**, each showing today's count against its limit; a barcode is also read off
+  photos (P2). The add sheet keeps Take a photo first, with "Most exact, if it has one" under Scan a barcode.
+- **Full price (MSRP) lives on the shared release;** price paid stays private (R1).
+- **The front door moves before Dec 10** (U6, Continuity's pattern, the canvas's take 3).
+- **Sheet header Continuity's, the Edit panel blurred, faint a touch darker, thumbnails 58 px, titles always in full.**
+- **Light-mode colours:** assumed fine; Ethan checks the palest text and the bell jar's glass on his phone.
+
 ## How the four reports were merged
 
 - **The design and UX reports overlapped on the screens.** 03's S24 to S26 (the shell, then restyling each view)
@@ -147,10 +167,10 @@ These supersede the Dec 2 tabs and anything above or in the reports. The full sp
 | **V1** | **Concept round:** a Claude artifact with 3 directions (below), each on the same screens with Ethan's real items. Light and dark, phone and laptop, real motion. Each shown in a Provenance palette of its own and in Continuity's six themes | 1.5 | none (code untouched) | this file, "Track V" |
 | **V2** | **Nitpick rounds:** narrow to one direction, iterate on Ethan's comments in the artifact; repeat until it's right. *Done 2026-12-03, six rounds* | 0.5 per round | V1 | [record](../../progress/v2-direction.md) |
 | **V3** | **Lock it in:** `docs/VISUAL_DIRECTION.md` (tokens, themes decision, motion, the showcase screens as specs), and rewrite U3, U4 and the S14/S15 tab shapes to match. *Done 2026-12-03* | 0.75 | V2 | [VISUAL_DIRECTION](../VISUAL_DIRECTION.md) |
-| **T1** | Tailwind 3.4 in; `schemes.css` (light and dark); sweep of about 170 variables; class collisions renamed; fonts; colour and contrast check in the build; the bell jar logo and favicon | 2 | none | [VISUAL_DIRECTION §2, §3](../VISUAL_DIRECTION.md#2-tokens) + [03 S20](03-design-system.md) |
-| **T2** | Continuity's component layer (all buttons, cards and fields restyle), Icon (with the three tab icons), Button, Card, page-col, `/kit` | 2 | T1 | [VISUAL_DIRECTION §2.3, §4](../VISUAL_DIRECTION.md#4-icons) + [03 S21](03-design-system.md) |
-| T3 | Feedback primitives: Message (replaces 37 `.notice`), StatusChip, Chip, Skeleton, ProgressBar, Segmented, Switch | 2 | T2 | [VISUAL_DIRECTION §6, §8](../VISUAL_DIRECTION.md#6-shared-components) + [03 S22](03-design-system.md) |
-| T4 | Sheet, ConfirmSheet, Menu, ListRow, DetailList, Thumb | 2.5 | T3 | [VISUAL_DIRECTION §5, §6](../VISUAL_DIRECTION.md#5-the-frame) + [03 S23](03-design-system.md) |
+| ~~**T1**~~ built ([record](../../progress/t1-tailwind.md)) | Tailwind 3.4 in; `schemes.css` (light and dark); sweep of about 170 variables; class collisions renamed; fonts; colour and contrast check in the build; the bell jar logo and favicon | 2 | none | [VISUAL_DIRECTION §2, §3](../VISUAL_DIRECTION.md#2-tokens) + [03 S20](03-design-system.md) |
+| ~~**T2**~~ built ([record](../../progress/t2-components.md)) | Continuity's component layer (all buttons, cards and fields restyle), Icon (with the three tab icons), Button, Card, page-col, `/kit` | 2 | T1 | [VISUAL_DIRECTION §2.3, §4](../VISUAL_DIRECTION.md#4-icons) + [03 S21](03-design-system.md) |
+| ~~**T3**~~ built ([record](../../progress/t3-feedback.md)) | Feedback primitives: Message (replaces 37 `.notice`), StatusChip, Chip, Skeleton, ProgressBar, Segmented, Switch | 2 | T2 | [VISUAL_DIRECTION §6, §8](../VISUAL_DIRECTION.md#6-shared-components) + [03 S22](03-design-system.md) |
+| ~~**T4**~~ built ([record](../../progress/t4-sheets.md)) | Sheet, ConfirmSheet, Menu, ListRow, DetailList, Thumb | 2.5 | T3 | [VISUAL_DIRECTION §5, §6](../VISUAL_DIRECTION.md#5-the-frame) + [03 S23](03-design-system.md) |
 | U1 | **The frame:** the top bar on every phone page (wordmark, the page name fading in, Account), three tabs Collections · Items · Sets and the side rail with its review notice, the back row, the floating + (hides on scroll) and the laptop's title buttons, Account sheet (About and Sign out move in), page titles, history-aware Back | 3.5 | T4 | [VISUAL_DIRECTION §5](../VISUAL_DIRECTION.md#5-the-frame) + [04 S20](04-ux-navigation.md) |
 | U2 | **Adding and Review:** the add-items sheet behind Items' + (take a photo, choose photos, scan a barcode, type it in), the Review line on Items and the Review page (today's intake, restyled). No Add tab and no waiting tray | 3 | U1 | [VISUAL_DIRECTION §7 Items](../VISUAL_DIRECTION.md#items-7-8) + [04 S21](04-ux-navigation.md) |
 | U3 | **The one item page:** frame 3b with thumbnails and Make main, every detail, In sets, In collections; Edit as a pull-up sheet (a panel on a laptop); Delete via ⋯. **Photos** (added 2026-12-03): a Turn button on the photo for this view only, full screen (tap the photo; zoom, swipe between photos), and turning a photo for good in Edit (a stored turn, a migration) | 4.25 | U1 | [VISUAL_DIRECTION §7 item page](../VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list) + [04 S22](04-ux-navigation.md) |
@@ -203,24 +223,23 @@ Ethan wants the visual changes to be the main work before the deadline. Everythi
 estimated at about 45% of plan hours for build sessions. The report and video (S17, S18) don't compress that way.
 That makes about 21 real hours over 9 days, with the only slack on Dec 10; F1 to F3 (added 2026-12-02) add about 1.5.
 
+**Re-planned 2026-12-03, after batch B.** Ethan aims to finish by **Mon Dec 7**, working Fri, Sat and Mon. Done by
+the evening of Dec 3: W1 to W3, V1 to V3, T1 to T4, F1 to F3, F5, F6, P1, D1's tooling. Everything below is before
+Dec 10; U6's front door moved up from after Dec 10.
+
 | Day | Work | Real h |
 |---|---|---|
-| Dec 2–3 | **W1** (with W2 folded in), **W3**, the **D1 coverage list** (Ethan starts photographing) | ~1 |
-| Dec 3 | **V1**: the concept artifact; Ethan reviews and comments | ~1.5 |
-| Dec 3–4 | **V2 → V3** (done Dec 3): the direction, theme, tabs and logo locked; **T1 + T2** (Tailwind, colours, fonts, buttons, cards, fields); **F1, F2** (S13 fixes) | ~3.5 |
-| Dec 4–5 | **P1** (several photos of one item, [plan](../MULTI_PHOTO_PLAN.md); added 2026-12-03), then **F5** (multi-film sets, moved up), both before D1 records cards | ~2.5 |
-| Dec 5 | **F3** (eval, before D1 records cards), then **T3 + T4** (messages, skeletons, sheets, menus, rows, thumbs); **D1** import on local, only after F1–F3 merge | ~3.5 |
-| Dec 6 | **S14: the Collections tab (nested collections), occasions and people as Items groupings, share links, built in the new design** (U7's first half); D3 if time | ~2.5 |
-| Dec 7 | **U1** (the frame: top bar, three tabs, rail, floating +, Account sheet) and **U3** (the one item page) | ~3 |
-| Dec 8 | **Already own it?** and **S15: the Sets tab and a set's page in the new design** (U7's second half); **S16 deploy** with **D2** (migrations and the cloud import) | ~3.5 |
-| Dec 9 | **S17** report, **S18** video (re-run the import's report first) | ~3.5 |
-| Dec 10 | **S19**: buffer, submit | ~1 |
+| Dec 3 night | **Batch run B2** ([plan](../BATCH_B2_PLAN.md)), unattended: **F7** (a box set's films from the box), **T5** (the look picks), **P2** (barcodes read off photos, the daily counters), **R1** (full price on releases), **U6** (front page and log-in) | ~7 agent |
+| Dec 4 | Ethan merges PRs #25 to #30, then B2's; the cloud push for B2's migrations; the phone and desktop checks; photographs; **D1** local import. **Batch run C** (S14, Already own it?, S15) starts once B2 is merged | ~4 + C |
+| Dec 5 | Batch C's review and checks; **U1** (the frame) and **U3** (the item page) | ~5 |
+| Dec 7 | **S16** deploy with **D2** (cloud import); **S17** report, **S18** video | ~5 |
+| Dec 8–10 | Buffer; **S19** submit | ~1 |
 
 **If a day slips, cut in this order:** U1 (the frame), then U3 (the item page), then T3 and T4 polish, then F3's 1,024 px run. Never cut
 S14, S15, S16 or S17 to S19, or F1 and F2 before D1's import. T1 and T2 alone still give every screen the family look.
 
 **Until U1 lands**, the tabs are today's; S14 and S15 add Collections and Sets to the current nav. **After Dec 10:** F4 (S13 fix 5), U2 (the add-items sheet and Review, with P1's stacking), U4 (search and filters on Items), U5 (the confirmation card, with P1's photo strip and "Add photo"),
-U6 (front door, polish, deleting the legacy CSS), D3 and D4 if not done, then W4 (the review catch-up). These screens
+U6's polish and deleting the legacy CSS (its front door moved before Dec 10), D3 and D4 if not done, then W4 (the review catch-up). These screens
 already use the new components by then; only their layout waits.
 
 ## Decisions still open

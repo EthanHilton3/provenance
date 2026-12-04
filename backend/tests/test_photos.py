@@ -309,3 +309,34 @@ def test_list_marks_a_photo_with_no_readable_file_as_null_and_an_empty_item_as_e
     fake = use(client, FakeSupabase([(200, []), (200, [{'id': ITEM}])]))
     assert client.get(f'/api/items/{ITEM}/photos', headers=AUTH).json() == []
     assert not calls_to(fake, '/storage/')
+
+
+# --- "Add photo" on a review card (P1): delete only while the photo is on no item and in no job ----------------
+
+def test_unattached_delete_removes_the_row_only_if_unattached_then_the_file(client):
+    fake = use(client, FakeSupabase([(200, [{'id': PHOTO, 'storage_path': PATH}]), (200, [])]))
+    assert client.delete(f'/api/photos/{PHOTO}/unattached', headers=AUTH).status_code == 204
+    delete, storage = fake.calls
+    assert delete.method == 'DELETE' and delete.url.path == '/rest/v1/photos'
+    assert dict(delete.url.params) == {'id': f'eq.{PHOTO}', 'item_id': 'is.null', 'intake_job_id': 'is.null',
+                                       'select': 'id,storage_path'}
+    assert storage.method == 'DELETE' and json.loads(storage.content) == {'prefixes': [PATH]}
+
+
+def test_unattached_delete_refuses_a_photo_on_an_item_and_touches_no_file(client):
+    fake = use(client, FakeSupabase([(200, []), (200, [{'id': PHOTO}])]))  # the conditional delete matched nothing; it exists
+    r = client.delete(f'/api/photos/{PHOTO}/unattached', headers=AUTH)
+    assert r.status_code == 409
+    assert not calls_to(fake, '/storage/')
+
+
+def test_unattached_delete_of_a_missing_photo_is_404(client):
+    fake = use(client, FakeSupabase([(200, []), (200, [])]))
+    assert client.delete(f'/api/photos/{PHOTO}/unattached', headers=AUTH).status_code == 404
+    assert not calls_to(fake, '/storage/')
+
+
+def test_unattached_delete_logs_a_file_it_could_not_remove(client, caplog):
+    use(client, FakeSupabase([(200, [{'id': PHOTO, 'storage_path': PATH}]), (500, {'message': 'storage down'})]))
+    assert client.delete(f'/api/photos/{PHOTO}/unattached', headers=AUTH).status_code == 204
+    assert PATH in caplog.text

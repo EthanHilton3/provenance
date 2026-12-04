@@ -55,7 +55,7 @@ rather than a comparison, and sections 6 and 7 are written for Tailwind.*
   handled in the first session: 8 variable names change format (hex to `R G B`; about 170 uses), Provenance's `.field`
   means something different from Continuity's, and a scoped `.bar` clashes with Continuity's global `.bar` (section 4).
 - **Sister, not twin:** keep type, spacing, radii, component shapes, motion and interaction patterns identical. Provenance
-  differs in its accent (a "ledger green", against Continuity's lantern amber), its wordmark mark (an archive tag
+  differs in its accent (a "ledger green", against Continuity's lantern amber), its wordmark mark (a bell jar with a gem
   instead of a lamp), a light scheme, and square photo thumbnails instead of 2:3 posters. The proposed work is 7
   sessions, S20 to S26 (about 15.5 hours), with a 3-hour "first impression" slice that could go in before the demo.
 
@@ -176,7 +176,7 @@ The lede under a page title is `.page-lede`: 15 px, `muted`, 6 px above.
 
 ### 1.5 Radii
 
-`--ct-radius: 16px` (`rounded-card`), `--ct-radius-sheet: 28px` (`rounded-sheet`). From the design board: **posters 6,
+`--ct-radius: 16px` (`rounded-card`), `--ct-radius-sheet: 28px` (`rounded-sheet`). From the design board: **posters 6 (Continuity; Provenance's thumbnails are 10, VISUAL_DIRECTION §2.3),
 buttons and fields 12 (`rounded-xl`), cards 16, sheets 28, chips fully round.** In-between values in use: 14 px (detail
 lists, menus, list cards), 10 px (menu items, rail links), 9 px (a segmented tab inside a 12 px group), 8 px
 (`rounded-lg`, the wordmark's focus box). Chat bubbles are `20 20 6 20`.
@@ -431,11 +431,11 @@ There is no "good" role (success shows in `--accent`), no `raised`, and no `side
 | List rows | ListRow 60 px, lit card, hover `field` | three slightly different row styles | **adopt** + a thumbnail slot | One row layout everywhere (Continuity's EntryRow lesson) |
 | Key-value details | DetailList / DetailRow, opens in place | `<dl>` 38% grid | **adapt**: DetailRow `readOnly` for display, opening rows for editing later | |
 | Posters / thumbnails | 2:3 Poster, ring, shadow, tinted title fallback | square 48 px with initial | **adapt**: a square or 4:3 `Thumb` with the same ring, radius and tint fallback | Provenance photographs objects, not one-sheets |
-| Icons | `icons.ts` map + `Icon.vue`, 24 grid, stroke 2 | inline SVGs, `›` characters | **adopt** the component and shared glyphs; add Provenance glyphs (camera, barcode, box, tag, photo, gift) | |
+| Icons | `icons.ts` map + `Icon.vue`, 24 grid, stroke 2 (Provenance draws at 1.8, VISUAL_DIRECTION §4) | inline SVGs, `›` characters | **adopt** the component and shared glyphs; add Provenance glyphs (camera, barcode, box, tag, photo, gift) | |
 | Header | 52 px fixed, wordmark, scroll title, account button | sticky topbar, text brand, About + Sign out | **adopt** | |
 | Bottom tabs / side rail | 4 tabs <1024, 248 px rail ≥1024 | none | **adapt**: only once Provenance has 3–4 destinations (Things, Add, Collections, Occasions after S14) | The tab set is an IA call (another analyst's topic) |
 | Account sheet | Settings-style groups | About page + Sign out button | **adopt** (About moves inside it, as Continuity did) | |
-| Wordmark | lamp mark + Fraunces | text only; favicon a "P" in a green square | **adapt**: a tag mark + Fraunces | Identity |
+| Wordmark | lamp mark + Fraunces | text only; favicon a "P" in a green square | **adapt**: the bell jar with a gem + Fraunces (VISUAL_DIRECTION §3) | Identity |
 | Mascot | Lantern, five moods | none | **skip** for now (open question) | Continuity's plan sketched an "Archivist" character (REDESIGN_PLAN.md section 3), which would fit Provenance one day |
 | FAB | none (actions live in the page or tab bar) | "+ Add item" pill | **open question**: keep until there's an Add tab | |
 | Focus ring | 2 px accent, offset 2 | identical | **keep** | Already shared |
@@ -571,7 +571,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Provenance's own roles: the AI-isn't-sure state, and the tag mark's body (Continuity's is lamp-body).
+        // Provenance's own roles: the AI-isn't-sure state, and the mark's shadow side (Continuity's is lamp-body).
         flag: role('flag'),
         'flag-line': role('flag-line'),
         'mark-body': role('mark-body'),
@@ -722,7 +722,7 @@ it; one view per commit.
 | Status "good" | mint `#7AD6AE` | **blue** (`#2D5BA6` light, `#A8C6FF` dark), so "saved" or "matched" never looks like the accent (the Seafoam rule) |
 | Ink tint | neutral blue-black ramp (`#0B0C10` …) | a faintly green-grey ramp (`#0B0D0C` …), so the dark scheme reads as a cousin, not a copy |
 | Schemes | dark only, six themes | **light (paper) and dark (ledger)**, following the system |
-| Wordmark mark | a lamp (`accent` glass, `accent-deep` metal, `lamp-body`) | **an archive tag**: an `accent-deep` tag body, an `accent` label panel, a ring eyelet and string drawn in `accent` stroke, on the same 64 grid at the same 20/22 px sizes (draft in 6.4) |
+| Wordmark mark | a lamp (`accent` glass, `accent-deep` metal, `lamp-body`) | **the bell jar with a gem** (`accent` knob and lit inside, `raised` glass, `accent-deep` base), on the same 64 grid at the same 19/21 px sizes (VISUAL_DIRECTION §3; built in T1 as `components/ui/BellJar.vue`) |
 | Imagery | 2:3 posters, title fallback on tints | **square or 4:3 photo thumbnails**, same 6 px radius, ring and tint fallback, with the initial or name in Fraunces |
 | Mascot | Lantern | none for now (open question) |
 | Unique state | "changed by a follow-up" (accent underline) | **"AI isn't sure"** (`flag` amber, dashed): kept and tokenised |
@@ -738,7 +738,7 @@ accent, good and warn-text on ground, card, field and chip; on-accent on accent;
 |---|---|---|---|
 | `accent` | `#2F6B57` | `#7CC4A4` | light unchanged from today; dark nudged slightly brighter |
 | `accent-hi` | `#275A49` | `#9BD4BA` | in light the hover goes darker |
-| `accent-deep` | `#1F4A3B` | `#3E8F6E` | the tag mark's body |
+| `accent-deep` | `#1F4A3B` | `#3E8F6E` | the bell jar's base |
 | `accent-dim` | `#557F70` | `#5F9A83` | quiet icons |
 | `on-accent` | `#FFFFFF` | `#06201A` | 6.25 / 8.37 |
 | `accent-glint` | `#D9ECE3` | `#E6F7EE` | primary button top edge (dark only; see 6.2) |
@@ -754,7 +754,7 @@ accent, good and warn-text on ground, card, field and chip; on-accent on accent;
 | `field` | `#FFFFFF` | `#1C211D` | |
 | `chip` | `#ECE9E2` | `#222823` | |
 | `raised` | `#E3DFD6` | `#29302A` | |
-| `mark-body` (Continuity: `lamp-body`) | `#E3DFD6` | `#2A322C` | the tag mark's shadow side, if used |
+| `mark-body` (Continuity: `lamp-body`) | `#E3DFD6` | `#2A322C` | not used by the bell jar yet; kept as Continuity's lamp-body role |
 | `text` | `#1D211F` | `#EEEAE2` | dark identical to Continuity |
 | `muted` | `#545B56` | `#A5A3AE` | dark identical to Continuity |
 | `faint` | `#61675F` | `#8E8C98` | **fixes today's failing faint** |
@@ -906,7 +906,7 @@ hard-codes the dark recipe:
    shadow written inline (move it to a `--pv-shadow-*` variable) and anything assuming a dark background (poster tints,
    scrims).
 
-### 6.4 Wordmark mark draft (for the design round, not final)
+### 6.4 Wordmark mark draft (superseded: the logo is the bell jar, VISUAL_DIRECTION §3; kept as history)
 
 The same 64 grid and roles as Lantern's lamp in Continuity's `Wordmark.vue`, so it follows the scheme:
 
@@ -960,8 +960,10 @@ themes) and 3 (foundations).
      `text-sm font-semibold text-text/85`, 8 px gap.
   4. Add `.eyebrow`, `.page-col`, `.page-title` and `.page-lede`; `App.vue`'s `<main class="page">` becomes `page-col`
      (wide routes `page-col-wide`).
-  5. Copy `Icon.vue` and `icons.ts` (as `icons.js`), and add Provenance glyphs (camera, barcode, box, tag, photo, gift).
-     Replace the inline SVGs and the four `›` chevrons.
+  5. Copy `Icon.vue` and `icons.ts` (as `icons.js`; default stroke 1.8, [VISUAL_DIRECTION §4](../VISUAL_DIRECTION.md#4-icons)),
+     and add Provenance glyphs (camera, barcode, box, photos, plus; tag and gift are not drawn in the spec yet, so they are
+     placeholders). Add `TabIcon.vue` with the three tab icons of that section (curio cabinet, keepsake box, checklist, and the
+     badged box and cabinet), not Continuity's four. Replace the inline SVGs and the four `›` chevrons.
   6. Copy `Button.vue` and `Card.vue` (6.3); use them in new code.
   7. Add the `/kit` dev route (only under `npm run dev`, like Continuity's `router/index.ts`).
 - **Acceptance:** every button at least 44 px (checked in the browser); no text chevrons left; `/kit` shows the four
@@ -976,6 +978,9 @@ themes) and 3 (foundations).
   Move the upload bar to `<ProgressBar>`. Change the sign-in tabs and `.seg` to `<Segmented>`, or keep native radios
   styled with utilities where a form needs them. Replace legacy `.chip` with `<Chip mode="single">` in a `radiogroup`,
   then delete the legacy `.notice*`, `.chip*` and `.seg*` rules.
+  *As built (T3):* the info Message's icon is `info`; Segmented's track is `field` (it sits on cards) with `flagged`, `disabled` and
+  `labelledby`; the photo overlay tags stay photo tags (VISUAL_DIRECTION §2); the tickable films and candidate choices stay native;
+  Switch is in `/kit` only.
 - **Acceptance:** no `.notice` or "Loading…" text left; every Message has an icon; stop messages are alerts; chips
   report checked state; all in `/kit` in both schemes; reduced motion stops the shimmer and the bar fill.
 
@@ -987,13 +992,20 @@ themes) and 3 (foundations).
   detail: edit, delete), `ListRow.vue` (add a `leading` thumbnail slot), and `DetailList.vue` / `DetailRow.vue`. Add
   `Thumb.vue`, adapted from `Poster.vue`: square or 4:3, `rounded-thumb`, the ring, `var(--pv-shadow-thumb)`, and a
   tinted fallback with the name in Fraunces. Check the poster tints in light mode.
+  *As built (T4):* Thumb's radius is **10** (VISUAL_DIRECTION §2.3; the preset's `rounded-thumb` was 6, Continuity's posters, and is
+  overridden in `tailwind.config.js`) and its size is 58; Sheet's header is the spec's (§5.1): **Cancel at the left, the title
+  centred** (`header="bar"`, the default), with Continuity's title-left and round close button kept as `header="plain"`; Sheet has a
+  `variant="panel"` for U3's Edit (a panel at the right edge from 1024 px, §5.2); ConfirmSheet takes `v-model`, a `message` line and
+  an `error` shown as a stop Message in the body, and its Cancel and Delete are stacked (the yes first, as Continuity's);
+  ListRow already had the `leading` slot and also takes a `to`; the sheet's tests are `lib/sheet.test.js` and `lib/sheets.test.js`
+  under `node --test`.
 - **Acceptance:** Tab stays inside a sheet; Escape closes only the top sheet; focus returns to the opener; a swipe
   closes at 110 px or a quick flick and springs back otherwise; at 1024 and up it's a 560 px centred dialog; a delete
   confirm starts on Cancel; the sheet tests pass.
 
 ### S24: The shell (2.5 h, after the navigation decision)
 
-- **Scope:** AppHeader with the Wordmark (the tag mark) and the Account button; the Account sheet (About and Sign out move
+- **Scope:** AppHeader with the Wordmark (the bell jar) and the Account button; the Account sheet (About and Sign out move
   into it); the big title moving into the header on scroll; the page cross-fade; list enter and leave motion; the manifest
   and icons. Bottom tabs and the side rail **only if** the navigation analysis settles 3–4 destinations; otherwise the
   FAB stays.
@@ -1004,7 +1016,7 @@ themes) and 3 (foundations).
 ### S25: Restyle the browse screens in utilities (2 h)
 
 - **Scope:** `ItemsView` (category groups as lit cards of ListRows with Thumbs, eyebrow group labels, an empty state with
-  the tag mark, skeleton rows), `ItemDetailView` (title block, DetailList for fields, the photo grid with the thumbnail
+  the bell jar, skeleton rows), `ItemDetailView` (title block, DetailList for fields, the photo grid with the thumbnail
   ring, the ⋯ menu, a sticky action bar on `ground`), `SignInView` (wordmark, 52 px fields, Segmented). Move each view's
   scoped CSS into template utilities (4.5 step 4).
 - **Acceptance:** each screen in light and dark at 320, 390 and 1280, side by side with Continuity's matching screen
@@ -1036,8 +1048,8 @@ themes) and 3 (foundations).
 3. **Accent:** keep the ledger green (the proposal, evolved from today's), or pick another hue? Whatever it is must
    differ from all six Continuity accents and from Provenance's own "good".
 4. **"Good" in blue:** fine for "matched" and "saved" states? (It follows Continuity's Seafoam rule.)
-5. **Wordmark mark:** an archive tag (draft in 6.4), or something else (a ledger, a seal, a box)? Should the favicon
-   change from the "P" tile to the mark?
+5. **Wordmark mark:** answered: the bell jar with a gem (VISUAL_DIRECTION §3); the favicon is its small version, built in T1. (Was: an archive tag, a ledger, a seal, a box? Should the favicon
+   change from the "P" tile to the mark?)
 6. **Mascot:** should Provenance ever get a character? Continuity's plan already sketched an "Archivist"
    (REDESIGN_PLAN.md section 3, board 21–22), which would make the sibling link explicit. Out of scope for now.
 7. **Themes:** should Provenance offer several palettes like Continuity's six, or one palette in two schemes?

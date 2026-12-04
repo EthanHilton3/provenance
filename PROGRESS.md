@@ -7,10 +7,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
 - **main:** everything through batch run A merged on 2026-12-03: F6, F3, D1's tooling and the P1 plan (branches
   `f6-combo-formats`, `f3-eval`, `d1-import-tool`, `plan-multi-photo`), after V2 and V3, S13, the sister-app plan and the
   workflow docs.
-- **Cloud database:** all 9 migrations applied, through F6's `20261203081434_category_tree.sql` (pushed 2026-12-03
-  after a dry run and Ethan's yes; `npx supabase migration list --remote`). A worker started after the push has the
-  combo formats. D2 still looks for releases shared before F6 from combo text, which a combo save now twins. The app
-  is not deployed (S16).
+- **Cloud database:** 11 migrations applied, through F5's `20261203220000_release_sets.sql` (P1's and F5's pushed on the
+  evening of 2026-12-03 after a dry run and Ethan's yes; `npx supabase migration list --remote`). A worker on prompt v4
+  can run against the cloud. D2 still looks for releases shared before F6 from combo text, which a combo save now
+  twins. The app is not deployed (S16).
+- **Batch run B is in PRs [#25](https://github.com/EthanHilton3/provenance/pull/25) to
+  [#30](https://github.com/EthanHilton3/provenance/pull/30)** (P1, F5, T1, T2, T3, T4), stacked: merge in order. Ethan's
+  answers to its twelve questions are [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b) and
+  become [batch run B2](docs/BATCH_B2_PLAN.md) (F7, T5, P2, R1, U6), stacked on `plan-batch-b2`.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -30,6 +34,40 @@ Current state only. Session records are in [progress/](progress/), linked from [
   unless `--allow-remote`. The `inherited` occasion kind is fixed. Tried on local Supabase with fakes and a throwaway user,
   run twice. Real manifest, photos and cards are gitignored and do not exist yet. Next: P1 (stacked photos, so the
   manifest's jobs can list several), Ethan's photos and manifest, recording the cards (about $0.18), the local import (`npx supabase db reset` first), then D2 on the cloud.
+- **P1 built** (several photos of one item, in batch run B; [record](progress/p1-multi-photo.md),
+  [plan](docs/MULTI_PHOTO_PLAN.md)). Stack 2 to 4 photos of one item ("Same item", or "+ Another photo of this item"
+  after a shot) and the AI reads them in one call for one card; "Add photo" on the card adds photos it doesn't read;
+  every photo goes on the item, the main one (changeable) first. Migration `20261203193000_multi_photo_stacks.sql`
+  (local only); the daily limit now counts photos. Intake prompt v4: the S13 26 re-run scores the same as v3 within
+  noise ($0.07, [EVALUATION](docs/EVALUATION.md#re-run-on-prompt-v4-2026-12-03-p1)); stacks not measured (no answer key
+  for pairs yet). The D1 manifest's jobs take `photos[]`.
+- **F5 built** (a box set links all its films, in batch run B; [record](progress/f5-film-sets.md)). A film title that
+  names a set, or a card that says `tmdb_collection`, also searches TMDB's collections; the card offers the whole set
+  as one choice (never preselected), its films ticked and untickable, beside the single films and "None of these". One
+  release, all its films in order (`release_works`); the item page, the barcode lookup, "use it?" and the D1 manifest
+  (`works: [...]`) handle several. Migration `20261203220000_release_sets.sql` (local only). Prompt unchanged (v4), $0.
+  Checked against TMDB-shaped fixtures; the live TMDB check is Ethan's. **Next: D1's import.**
+- **T1 built** (Tailwind and the base of the Ledger look, in batch run B; [record](progress/t1-tailwind.md)). Tailwind 3.4
+  with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
+  CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in
+  both schemes, no hex, palette class or `dark:`); `.field` is now `.form-row`; the bell jar is in the top bar and is the
+  favicon. Looks as before apart from fonts, palette and logo. No migration.
+- **T2 built** (Continuity's component layer, stacked on T1 in batch run B; [record](progress/t2-components.md)). Every button,
+  card and field restyles from `style.css` with no template edits (`.btn*`, `.lit*`, `.card`, `.field` with `.input` as its
+  alias, `.form-row` labels); page titles are `.page-title` and `<main>` is `page-col` (`page-col-wide` for the review screens);
+  `Icon`, `TabIcon` (collections, items, sets, plus the badged two), `Button` and `Card` exist, the inline SVGs and text
+  chevrons are gone, and `/kit` (dev only) shows them in light and dark. No migration.
+- **T3 built** (feedback primitives, stacked on T2 in batch run B; [record](progress/t3-feedback.md)). `Message` (all 37 `.notice`
+  uses; every one has an icon and a stop is an alert), `StatusChip`, `Chip` (the follow-up and Sealed/Opened answers),
+  `Skeleton` (every "Loading…", with a 58 px `thumb-row`), `ProgressBar` (the upload bar), `Segmented` (sign-in, Sealed?, "Each
+  photo shows") and `Switch` (in `/kit` only) exist; the legacy `.notice*`, `.seg*` and `.chip*` rules are gone; reduced motion
+  stops the shimmer and the bar fill. No migration.
+- **T4 built** (sheets, menus and rows, stacked on T3 in batch run B; [record](progress/t4-sheets.md)). `Sheet` (a pull-up sheet
+  with Cancel left and the title centred, becoming Continuity's title left and round close in T5; a 560 px centred dialog from 1024 px; an Edit panel variant for U3; Tab trapped, one
+  Escape stack, focus back to the opener, swipe at 110 px or a flick), `ConfirmSheet` (replaces the old one; a delete starts on
+  Cancel; its error is a stop message in the body), `Menu` (the item page's More: Edit, Delete), `ListRow`, `DetailList` and
+  `DetailRow` (the item page's fields), `Thumb` (58 px, radius 10, tinted fallback; Items' rows use it); all in `/kit`. No
+  migration. T1 to T4 are done in batch run B. **Next: D1's local import once Ethan has photos and a manifest, then S14 / U1.**
 - **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
   Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
   item. Ethan picked D, with item frame 3b.
@@ -43,27 +81,46 @@ Current state only. Session records are in [progress/](progress/), linked from [
 From DESIGN.md "Order from here (2026-12-02)"; detail in the
 [sister-app plan](docs/sister-app/00-SYNTHESIS.md#schedule-to-dec-10-visual-first).
 
+Re-planned 2026-12-03 after batch B: Ethan aims to finish by **Mon Dec 7**. Done: W1 to W3, V1 to V3, T1 to T4, F1 to
+F3, F5, F6, P1, D1's tooling.
+
 | Day | Work |
 |---|---|
-| Dec 2–3 | ~~W3 (S13 fix list into parts)~~ done, ~~D1 coverage list~~ done (Ethan starts photographing) |
-| Dec 3 | ~~V1: concept mockups~~, ~~V2, V3: the look locked~~ done ([VISUAL_DIRECTION](docs/VISUAL_DIRECTION.md)) |
-| Dec 4 | T1, T2 (Tailwind, the Ledger colours, fonts, buttons, cards, fields) |
-| Dec 4–5 | ~~F1, F2, F6, F3~~ built: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
-| Dec 4–5 | **P1: several photos of one item** (stack the front and back for one AI call; "Add photo" on the card), after the batch branches merge, then **F5: multi-film sets** (a box set links all its films; moved up), both **before D1's import** ([P1 plan](docs/MULTI_PHOTO_PLAN.md), [F5](docs/S13_FIXES_PLAN.md)) |
-| Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import (tooling built; needs Ethan's photos and manifest) |
-| Dec 6 | S14: the Collections tab (nested two deep, a migration), occasions and people as Items groupings, share link; D3 if time |
-| Dec 7 | U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
-| Dec 8 | Already own it?; S15 (the Sets tab and a set's page, thank-yous, load test); S16 deploy with D2 (cloud import) |
-| Dec 9 | S17 report, S18 video |
-| Dec 10 | S19 buffer, submit |
+| Dec 3 night | **Batch run B2** ([plan](docs/BATCH_B2_PLAN.md)): F7 (a box set's films from the box), T5 (the look picks), P2 (barcodes read off photos, daily counters), R1 (full price on releases, a migration), U6 (front page and log-in, moved up) |
+| Dec 4 | Merge #25 to #30, then B2's PRs; cloud push for B2's migrations; phone and desktop checks; D1 local import; **batch run C** (S14, Already own it?, S15) |
+| Dec 5 | Batch C's checks; U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
+| Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
+| Dec 8–10 | Buffer; S19 submit |
 
 **If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3. Never cut S14, S15, S16 or S17 to S19, or
 F1, F2, P1 and F5 before D1's import.
 S14 and S15 grew in V3 (2.5 to 4 and 4.5 plan hours); Ethan keeps all of both before Dec 10 (Dec 3).
-**After Dec 10:** F4 (edition question), U2 (add-items sheet and Review, with P1's stacking), U4 (Items search and filter), U5 (with P1's photo strip and "Add photo"), U6, D3 and D4 if not done, W4 (review
+**After Dec 10:** F4 (edition question), U2 (add-items sheet and Review, with P1's stacking), U4 (Items search and filter), U5 (with P1's photo strip and "Add photo"), U6's polish and the legacy CSS, D3 and D4 if not done, W4 (review
 catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
+
+- T1: the app in light and dark against the old look (fonts, palette and the bell jar should be the only changes), the
+  jar's glass edge on paper, the top bar at 320 px, and no box that lost its tint
+  ([record](progress/t1-tailwind.md#for-ethan-to-check)).
+- On the phone, in light mode: is the palest grey text readable, and does the bell jar's glass show on paper? (Ethan's
+  laptop screen washes out very light colours, so this check is on the phone.)
+- T2: `/kit` (run `npm run dev`) in light and dark, then Items, an item, Add item, Add from photos and a card: buttons,
+  cards and fields should look like Continuity's, the tab icons are the ones you drew, page titles are bigger (34 px)
+  ([record](progress/t2-components.md#for-ethan-to-check)).
+- T3: `/kit` again (messages, chips, segmented controls, switch, skeletons, the bar), then a wrong password on Sign in, a
+  too-long name on Add item and a stack with "Many items" chosen: each shows a message with an icon
+  ([record](progress/t3-feedback.md#for-ethan-to-check)).
+- T4: `/kit` (sheets, menu, rows, thumbnails; both schemes), then an item: the ⋯ menu (Edit, Delete), Delete starts on Cancel, a
+  swipe down on the sheet's handle on a phone, and Escape. Say whether Cancel-left with the title centred is the look you want
+  ([record](progress/t4-sheets.md#for-ethan-to-check)).
+
+- F5: live TMDB for the three S13 sets (the Lord of the Rings trilogy, the two Pokémon 4-film sets: their collection
+  offered first, nothing chosen), then a set saved with a film unticked ([record](progress/f5-film-sets.md#for-ethan-to-check)).
+
+- P1: the camera's "+ Another photo of this item" on the phone, "Same item" and unstack, a real front-and-back stack
+  with the real model, Add photo and Make main on a card ([record](progress/p1-multi-photo.md#for-ethan-to-check)).
+  For D1's photo shoot: 6 to 10 front-and-back pairs with an answer key, to measure stacks (about $0.02).
 
 - V3: read [VISUAL_DIRECTION.md](docs/VISUAL_DIRECTION.md) against the canvas's "V2: one system" page, and the new S14
   and S15 scopes in DESIGN.md ([record](progress/v2-direction.md#for-ethan-to-check)).
@@ -93,8 +150,8 @@ S13 ([fix list](docs/EVALUATION.md#bugs-and-fix-list-by-payoff), by its numbers;
 
 1. ~~The model's free text is saved in pick-list fields, and shared.~~ Fixed in F1.
 2. ~~With no catalog result, the AI's search text becomes a shared work.~~ Fixed in F2.
-3. Multi-film sets find nothing, and a set can link only one film. F5, moved up before D1's import; until then save a
-   set with "None of these" and the shared-catalog box unticked.
+3. ~~Multi-film sets find nothing, and a set can link only one film.~~ Fixed in F5 (TMDB collections, one release with
+   all its films); the live TMDB answers for the three S13 sets are Ethan's check.
 4. ~~Shelf photos file kitchen appliances under Electronics.~~ Fixed in F1; the real model is not measured.
 5. Follow-up questions miss editions.
 6. Disc format misread at 768 px. Tried at 1,024 px in F3: no better (a Blu-ray box set is still read as DVD, a
@@ -113,6 +170,7 @@ Known rough edges:
   linked to the 1978 Lord of the Rings film (local only): `npx supabase db reset` before D1's local import.
 - Whole-number fields accept decimals ([DEMO S8](docs/DEMO.md#known-rough-edges), DESIGN.md "Backlog, before S16").
 - No search or filter on Items ([DEMO S8](docs/DEMO.md#known-rough-edges)); planned as U4.
+- A photo added on a review card stays unattached if the card is left open and never saved or discarded (P1).
 - A job request that fails can leave a stored photo with no item or job; after a tap the next question moves under the
   finger; a batch's waiting list has no fixed order ([DEMO S10](docs/DEMO.md#known-rough-edges-s10)).
 - Group grid rows don't match catalogs or share; single photos can't go to a general category
@@ -153,4 +211,4 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - **PROJECT_LOG hours are actual, never the estimate.** CLAUDE.md G.
 - **Batch runs** (Dec 3): one unattended session can run several parts in a row, with subagents building and
   reviewing. Local commits need no yes, but pushes, PRs and merges still do. Agent time counts as actual hours.
-  CLAUDE.md K. Planned groups: A (F6, F3, D1's tooling), B (T1 to T4, after V2 and V3), C (S14, Already own it?, S15).
+  CLAUDE.md K. Planned groups: A (F6, F3, D1's tooling), B (P1, F5, T1 to T4), B2 (F7, T5, P2, R1, U6), C (S14, Already own it?, S15).

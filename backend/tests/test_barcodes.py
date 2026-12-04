@@ -255,7 +255,7 @@ def test_no_route_writes_a_release(client):
     world(client)
     for method in ('PUT', 'PATCH', 'DELETE'):
         assert client.request(method, '/api/barcodes/lookup', headers=AUTH).status_code == 405
-        assert client.request(method, '/api/releases/rel-1', headers=AUTH).status_code == 404
+        assert client.request(method, '/api/releases/rel-1', headers=AUTH).status_code in (404, 405)   # F5 added a GET
 
 
 # --- untrusted catalog text ------------------------------------------------------------------------------------

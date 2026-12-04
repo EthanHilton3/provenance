@@ -5,7 +5,9 @@
 
 It answers in their JSON shapes (only the fields the backend reads) from a small list of real titles, matching any
 title that shares a word with the query, like a loose search does. Two shows are both called "Avatar: The Last
-Airbender" (2005 and 2024), as on TMDB, so a search without a year is ambiguous. A query containing:
+Airbender" (2005 and 2024), as on TMDB, so a search without a year is ambiguous. Collections (F5): "The Lord of the
+Rings Collection" with its three films and one announced film (left out by the backend), and a Pokémon collection of
+four films, found by a collection search sharing a word with their names. A query containing:
 * "ratelimit": 429 with Retry-After: 30;
 * "servererror": a 500;
 * "slow": no answer for 10 s (the backend gives up after 6, retries once, then reports unavailable).
@@ -21,7 +23,13 @@ MOVIES = [
     (128, 'Princess Mononoke', 'もののけ姫', '1997-07-12', 23.0),
     (81, 'Nausicaä of the Valley of the Wind', '風の谷のナウシカ', '1984-03-11', 30.0),
     (120, 'The Lord of the Rings: The Fellowship of the Ring', None, '2001-12-18', 120.0),
+    (121, 'The Lord of the Rings: The Two Towers', None, '2002-12-18', 105.0),
     (122, 'The Lord of the Rings: The Return of the King', None, '2003-12-01', 110.0),
+    (1250000, 'The Lord of the Rings: The Hunt for Gollum', None, '2027-12-17', 5.0),
+    (900001, 'Pokémon: The First Movie', 'ミュウツーの逆襲', '1998-07-18', 30.0),
+    (900002, 'Pokémon: The Movie 2000', None, '1999-07-17', 25.0),
+    (900003, 'Pokémon 3: The Movie', None, '2000-07-08', 22.0),
+    (900004, 'Pokémon 4Ever', None, '2001-07-07', 20.0),
     (11, 'Star Wars', None, '1977-05-25', 80.0),
     (155, 'The Dark Knight', None, '2008-07-16', 100.0),
 ]
@@ -36,7 +44,11 @@ BOOKS = [
     ('OL893415W', 'Dune', ['Frank Herbert'], 1965, 300, ['9780441172719']),
     ('OL82563W', "Harry Potter and the Philosopher's Stone", ['J. K. Rowling'], 1997, 400, ['9780747532699']),
 ]
-STOP = {'the', 'of', 'a', 'and', 'to', 'in'}
+COLLECTIONS = [
+    (119, 'The Lord of the Rings Collection', [122, 120, 1250000, 121]),   # TMDB's parts come in no promised order
+    (34055, 'Pokémon Collection', [900003, 900001, 900004, 900002]),
+]
+STOP = {'the', 'of', 'a', 'and', 'to', 'in', 'collection'}
 
 app = FastAPI(title='Fake TMDB and Open Library')
 
@@ -56,6 +68,32 @@ def special(query: str):
 
 def matches(query: str, title: str, original: str | None = None) -> int:
     return max(len(words(query) & words(title)), len(words(query) & words(original or '')))
+
+
+def _part(row):
+    i, t, o, d, p = row
+    return {'adult': False, 'id': i, 'title': t, 'original_title': o or t, 'release_date': d, 'popularity': p,
+            'media_type': 'movie', 'overview': '', 'poster_path': None, 'backdrop_path': None}
+
+
+@app.get('/3/search/collection')   # before /3/search/{kind}, which would take it
+async def tmdb_search_collection(query: str = ''):
+    if r := special(query):
+        return r
+    hits = [c for c in COLLECTIONS if words(query) & words(c[1])]
+    return {'page': 1, 'total_pages': 1, 'total_results': len(hits),
+            'results': [{'adult': False, 'id': i, 'name': n, 'original_name': n, 'overview': '', 'poster_path': None,
+                         'backdrop_path': None, 'original_language': 'en'} for i, n, _ in hits]}
+
+
+@app.get('/3/collection/{collection_id}')
+async def tmdb_collection(collection_id: int):
+    for i, n, parts in COLLECTIONS:
+        if i == collection_id:
+            films = {m[0]: m for m in MOVIES}
+            return {'id': i, 'name': n, 'original_name': n, 'overview': '', 'poster_path': None, 'backdrop_path': None,
+                    'parts': [_part(films[p]) for p in parts]}
+    return JSONResponse({'status_code': 34, 'status_message': 'not found'}, 404)
 
 
 @app.get('/3/search/{kind}')

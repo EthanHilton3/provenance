@@ -1,71 +1,124 @@
-/* Colors are roles, not palette names (the approach from Continuity's themes.css): components say var(--surface)
-   or var(--muted) and the theme fills them in. Light and dark follow the system setting. */
+/* The CSS entry (docs/sister-app/03-design-system.md section 4.4).
+   Colours are roles in theme/schemes.css, held as R G B (Tailwind reads them as rgb(var(--role) / <alpha-value>)); light
+   and dark follow the system. Only non-colour tokens live here. */
 :root {
-  --bg: #f5f3ee;
-  --surface: #fffdf9;
-  --surface-2: #edeae3;
-  --field: #ffffff;
-  --text: #1d211f;
-  --muted: #5d645f;
-  --faint: #8a908b;
-  --line: rgb(29 33 31 / 0.12);
-  --accent: #2f6b57;
-  --accent-hi: #275a49;
-  --accent-soft: rgb(47 107 87 / 0.1);
-  --on-accent: #ffffff;
-  --danger: #a93a28;
-  --danger-soft: rgb(169 58 40 / 0.09);
-  --warn-soft: #fbf1dc;
-  --warn-line: #e3c98d;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 16px rgb(0 0 0 / 0.05);
+  --pv-font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --pv-font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --pv-head-h: calc(52px + env(safe-area-inset-top, 0px));
+  --pv-nav-h: 0px;   /* calc(3.5rem + env(safe-area-inset-bottom, 0px)) once tabs exist */
+  --pv-rail-w: 0px;  /* 248px from 1024 once the rail exists */
+  --tap: 44px;       /* legacy; kept until the last scoped style using it is gone */
+  /* Where the page column's content starts, so the top bar and the floating button line up with it (.page-col: 16 px
+     sides on a phone, 24 from 640, 36 from 1024; the column is 672 wide, 920 from 1024, 1040 for a wide screen). */
+  --pv-col-edge: max(16px, calc(50vw - 320px));
+}
+@media (min-width: 640px) { :root { --pv-col-edge: max(24px, calc(50vw - 312px)); } }
+@media (min-width: 1024px) { :root { --pv-col-edge: max(36px, calc(50vw - 424px)); } }
+@media (min-width: 1024px) { .app.wide { --pv-col-edge: max(36px, calc(50vw - 484px)); } }
 
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-title: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --radius: 14px;
-  --tap: 44px;
-  color-scheme: light dark;
+@tailwind base;
+@tailwind components;
+
+@layer base {
+  /* Preflight sets input and textarea placeholders to a raw grey (its gray-400 fallback, 2.5:1 on paper): same selectors, later, the role. */
+  input::placeholder, textarea::placeholder, ::placeholder { color: rgb(var(--faint)); }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #131614;
-    --surface: #1b1f1c;
-    --surface-2: #252a26;
-    --field: #202521;
-    --text: #e8eae5;
-    --muted: #a3aaa4;
-    --faint: #7b827c;
-    --line: rgb(255 255 255 / 0.1);
-    --accent: #7dbea3;
-    --accent-hi: #96cdb6;
-    --accent-soft: rgb(125 190 163 / 0.14);
-    --on-accent: #0f1a15;
-    --danger: #ef8b75;
-    --danger-soft: rgb(239 139 117 / 0.12);
-    --warn-soft: #2c2516;
-    --warn-line: #6b5523;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+/* Continuity's component layer (docs/sister-app/03-design-system.md section 6.1), with the elevation values read from
+   the scheme file (--pv-shadow-*) instead of written inline. The old class names are aliases (.card, .input, .btn-*),
+   so a screen that has not moved to the Button, Card and field components looks the same as one that has. */
+@layer components {
+  /* Buttons. The Button component (components/ui/Button.vue) uses these same classes. */
+  .btn {
+    @apply inline-flex min-h-[46px] min-w-11 cursor-pointer select-none items-center justify-center gap-2 rounded-xl px-[18px] font-ui text-[15px] font-semibold no-underline
+      transition-[background-color,color,opacity,transform] duration-100 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
+    -webkit-tap-highlight-color: transparent;
   }
+  .btn-sm { @apply min-h-11 px-4 text-sm; }
+  .btn-block { @apply w-full; }
+  .btn-primary {
+    @apply bg-accent text-on-accent hover:bg-accent-hi;
+    box-shadow: var(--pv-btn-glint);
+  }
+  .btn-soft { @apply bg-chip text-text hover:bg-raised; }
+  .btn-quiet { @apply bg-transparent text-muted hover:bg-line/5 hover:text-text; }
+  .btn-danger { @apply bg-warn text-on-warn hover:brightness-110; }
+  .btn-danger-quiet { @apply bg-transparent text-warn-text hover:bg-warn/10; }
+
+  /* A surface lifted by a faint edge instead of a border (on paper a hairline ring and a soft shadow, on dark a light top
+     edge). The edge is drawn once, by the shadow. The ring variants are for a card that needs you (warn) or is the one
+     being edited (accent). */
+  .lit { @apply bg-card; box-shadow: var(--pv-shadow-lit); }
+  .card { @apply lit rounded-card; }
+  .card-pad { @apply p-4; }
+  .lit-accent { box-shadow: var(--pv-shadow-top), 0 0 0 1px rgb(var(--accent) / 0.45); }
+  .lit-warn { box-shadow: var(--pv-shadow-top), 0 0 0 1px rgb(var(--warn) / 0.5); }
+  /* A card you can open lifts a little on hover, only where there is a real pointer (a laptop), never on a phone's tap. */
+  .lift { transition: transform 0.15s ease-out, box-shadow 0.15s ease-out; }
+  @media (hover: hover) and (pointer: fine) {
+    .lift:hover { transform: translateY(-2px); box-shadow: var(--pv-shadow-lift); }
+    /* A ringed card keeps its ring when it lifts. */
+    .lit-accent.lift:hover { box-shadow: var(--pv-shadow-lift), 0 0 0 1px rgb(var(--accent) / 0.45); }
+    .lit-warn.lift:hover { box-shadow: var(--pv-shadow-lift), 0 0 0 1px rgb(var(--warn) / 0.5); }
+  }
+
+  /* The page column: one centred column on a phone and an iPad; on a laptop 920 px for reading pages and 1040 px for
+     grids (the review screens), so lines never run the full width. */
+  .page-col { @apply mx-auto w-full min-w-0 max-w-2xl px-4 pb-6 pt-4 sm:px-6 lg:max-w-[920px] lg:px-9 lg:pb-12 lg:pt-8; }
+  .page-col-wide { @apply page-col lg:max-w-[1040px]; }
+  /* The big page name (34 px, 38 from 1024), in Fraunces. */
+  .page-title { @apply m-0 break-words font-display text-[34px] font-semibold leading-[1.05] lg:text-[38px]; letter-spacing: -0.01em; }
+  .page-lede { @apply mt-1.5 text-[15px] text-muted; }
+  /* Small spaced capitals for labels, and the third step of grey text. */
+  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.09em] text-faint; }
+
+  /* Fields. .input is the old name. */
+  .field, .input {
+    @apply w-full min-w-0 rounded-xl bg-field px-4 py-3 text-base text-text ring-1 ring-inset ring-line/10 placeholder:text-faint
+      focus:outline-none focus:ring-2 focus:ring-accent;
+  }
+  textarea.field, textarea.input { @apply min-h-[88px] resize-y; }
+  /* A label above a field: the label is the first span. */
+  .form-row { @apply grid gap-2; }
+  /* The label is the first span; a hint (muted), an error (field-error) or a flag note after the field is a span too and keeps its own look. */
+  .form-row > span:first-child, .label { @apply text-sm font-semibold text-text/85; }
 }
+
+/* iPhone Safari draws date inputs with its own look and a minimum width, which ignores w-full. Without that look a date
+   sizes like every other field and still opens the native picker. An empty one would collapse to the padding, so it keeps
+   a field's height, and the value sits left like the others. */
+input.field[type='date'], input.input[type='date'] {
+  -webkit-appearance: none; appearance: none; display: block; min-height: 3.125rem; text-align: left;
+}
+input.field[type='date']::-webkit-date-and-time-value, input.input[type='date']::-webkit-date-and-time-value { text-align: left; min-height: 1.5rem; }
+/* One height for a single-line field: native selects ignore padding on iOS. */
+select.field, select.input { min-height: 3.125rem; background-color: rgb(var(--field)); color: rgb(var(--text)); }
+select.field option, select.input option { background-color: rgb(var(--card)); color: rgb(var(--text)); }
+
+/* ---- Legacy Provenance rules, unlayered and deliberately here: ----
+   after base, so legacy h1/body/button rules beat preflight;
+   before utilities, so a utility on the same element always wins.
+   Each session moves rules out of here; the last one (T4) deletes what is left. */
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 16px/1.45 var(--font-ui);
+  background: rgb(var(--ground));
+  color: rgb(var(--text));
+  font: 16px/1.45 var(--pv-font-ui);
   -webkit-font-smoothing: antialiased;
 }
 img { display: block; max-width: 100%; }
 h1, h2, h3 { margin: 0; font-weight: 600; }
-h1 { font-family: var(--font-title); font-size: 1.6rem; line-height: 1.2; letter-spacing: -0.01em; }
+h1 { font-family: var(--pv-font-display); font-size: 1.6rem; line-height: 1.2; letter-spacing: -0.01em; }
 h2 { font-size: 1rem; }
 p { margin: 0; }
-a { color: var(--accent); }
+/* Preflight makes links inherit colour and drop the underline; today's links keep both. */
+a { color: rgb(var(--accent)); text-decoration: underline; }
 
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid rgb(var(--accent));
   outline-offset: 2px;
 }
 
@@ -74,117 +127,57 @@ a { color: var(--accent); }
 .topbar {
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between;
-  padding: calc(env(safe-area-inset-top) + 6px) max(16px, calc(50vw - 304px)) 6px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  padding: calc(env(safe-area-inset-top) + 6px) var(--pv-col-edge) 6px;
+  background: rgb(var(--ground) / 0.88);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid rgb(var(--line) / var(--pv-hairline-a));
 }
-.brand { display: inline-flex; align-items: center; min-height: var(--tap); font-family: var(--font-title); font-size: 1.15rem; font-weight: 600; color: var(--text); text-decoration: none; }
-.nav { display: flex; align-items: center; gap: 4px; }
-.page {
-  max-width: 640px; margin: 0 auto;
-  padding: 16px 16px calc(env(safe-area-inset-bottom) + 96px);
-}
-/* Review screens put the photo beside the form when there is room. */
-.page.wide { max-width: 1040px; }
+.brand { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); font-family: var(--pv-font-display); font-size: 19px; letter-spacing: -0.01em; font-weight: 600; color: rgb(var(--text)); text-decoration: none; }
+.nav { display: flex; align-items: center; gap: 0; }
+.nav .btn { white-space: nowrap; }
+/* The page column is .page-col (above); the Items screen's floating button needs room under the last row. */
+.page-col { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 .stack { display: grid; gap: 16px; }
 .row { display: flex; align-items: center; gap: 8px; }
 .spacer { flex: 1; }
-.muted { color: var(--muted); }
+.muted { color: rgb(var(--muted)); }
 .small { font-size: 0.875rem; }
 
-/* Buttons: every one is at least 44 px tall. */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: var(--tap); min-width: var(--tap); padding: 0 18px;
-  border: 1px solid transparent; border-radius: 12px;
-  font: 600 15px/1 var(--font-ui); text-decoration: none; cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.12s, transform 0.08s;
-}
-.btn:active { transform: scale(0.98); }
-.btn:disabled { opacity: 0.45; pointer-events: none; }
-.btn-primary { background: var(--accent); color: var(--on-accent); }
-.btn-primary:hover { background: var(--accent-hi); }
-.btn-soft { background: var(--surface-2); color: var(--text); }
-.btn-soft:hover { background: color-mix(in srgb, var(--surface-2) 80%, var(--text) 8%); }
-.btn-quiet { background: transparent; color: var(--muted); }
-.btn-quiet:hover { color: var(--text); background: var(--surface-2); }
-.btn-danger { background: var(--danger); color: var(--surface); }
-.btn-danger-quiet { background: transparent; color: var(--danger); }
-.btn-danger-quiet:hover { background: var(--danger-soft); }
-.btn-sm { padding: 0 12px; font-size: 14px; }
-.btn-block { width: 100%; }
-
-/* Surfaces */
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
-.card-pad { padding: 16px; }
-
-/* Forms */
-.field { display: grid; gap: 6px; }
-.field > span, .label { font-size: 0.875rem; font-weight: 600; color: var(--muted); }
-.input, select.input, textarea.input {
-  width: 100%; min-height: var(--tap); padding: 10px 12px;
-  background: var(--field); color: var(--text);
-  border: 1px solid var(--line); border-radius: 10px;
-  font: 16px/1.3 var(--font-ui); /* 16px stops iOS zooming into the field */
-}
-/* One height for every single-line field. iOS draws date and select inputs natively and ignores padding,
-   so they get a fixed height and no native styling (the picker still opens on tap). */
-input.input, select.input { height: var(--tap); min-width: 0; }
-input.input[type='date'] { -webkit-appearance: none; appearance: none; display: block; text-align: left; }
-input.input[type='date']::-webkit-date-and-time-value { text-align: left; }
-textarea.input { min-height: 88px; resize: vertical; }
-.input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+/* The check box (a native one; the Switch is for a setting that applies at once, not for a form's tick). */
 .check {
   display: flex; align-items: center; gap: 12px; min-height: var(--tap); cursor: pointer;
 }
-.check input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
+.check input { width: 22px; height: 22px; accent-color: rgb(var(--accent)); margin: 0; }
 
-/* Messages */
-.notice { padding: 12px 14px; border-radius: 10px; font-size: 0.95rem; }
-.field-error { color: var(--danger); font-size: 0.875rem; font-weight: 500; }
-.notice-error { background: var(--danger-soft); color: var(--danger); }
-.notice-warn { background: var(--warn-soft); border: 1px solid var(--warn-line); }
-.notice-info { background: var(--accent-soft); }
+/* A problem under one field. A message in the page is the Message component. */
+.field-error { color: rgb(var(--warn-text)); font-size: 0.875rem; font-weight: 500; }
 
 /* Floating add button, above the iPhone home indicator. */
 .fab {
-  position: fixed; right: max(16px, calc(50vw - 304px)); bottom: calc(env(safe-area-inset-bottom) + 20px);
-  min-height: 52px; padding: 0 22px; border-radius: 999px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+  position: fixed; right: var(--pv-col-edge); bottom: calc(env(safe-area-inset-bottom) + 20px);
+  min-height: 52px; padding: 0 22px; border-radius: 999px; box-shadow: 0 6px 20px rgb(var(--pv-photo-scrim) / 0.18);
 }
 
 /* AI intake (S10): a value the AI proposed but may have wrong. The note says why; editing the value clears it. */
-.flagged .input, .input.flagged { border: 1px dashed var(--warn-line); background: color-mix(in srgb, var(--field) 70%, var(--warn-soft)); }
+.flagged .input, .flagged .field, .input.flagged, .field.flagged { border: 1px dashed rgb(var(--flag-line)); background: rgb(var(--flag)); box-shadow: none; }
+.flagged .input:focus, .flagged .field:focus, .input.flagged:focus, .field.flagged:focus { box-shadow: 0 0 0 2px rgb(var(--accent)); border-color: transparent; }
 .flag-note {
   display: inline-flex; align-items: baseline; gap: 6px; width: fit-content; padding: 2px 8px; border-radius: 6px;
-  font-size: 0.8rem; font-weight: 500; color: var(--text); background: var(--warn-soft); border: 1px solid var(--warn-line);
+  font-size: 0.8rem; font-weight: 500; color: rgb(var(--text)); background: rgb(var(--flag)); border: 1px solid rgb(var(--flag-line));
 }
 .flag-note::before { content: '?'; font-weight: 700; }
 
-/* A segmented choice: radio buttons drawn as one control, each at least 44 px tall. */
-.seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--field); }
-.seg.flagged { border: 1px dashed var(--warn-line); }
-.seg label { position: relative; display: grid; place-items: center; min-height: var(--tap); padding: 0 12px; cursor: pointer; font-size: 0.95rem; white-space: nowrap; }
-.seg label + label { border-left: 1px solid var(--line); }
-.seg input { position: absolute; opacity: 0; pointer-events: none; }
-.seg label:has(input:checked) { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
-
-/* One-tap answers. */
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip {
-  min-height: var(--tap); padding: 0 16px; border-radius: 999px; border: 1px solid var(--line);
-  background: var(--surface); color: var(--text); font: 500 15px var(--font-ui); cursor: pointer;
-}
-.chip:hover { background: var(--surface-2); }
-.chip:active { transform: scale(0.98); }
-
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+@tailwind utilities;
+
+/* Skeleton's shimmer: a faint light band passes over the grey outline while it waits. */
+@keyframes pv-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+/* Reduced motion stops everything that moves: the shimmer, the progress bar's fill, the switch's knob, the press. */
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }

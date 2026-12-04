@@ -1,13 +1,13 @@
 <template>
-  <div class="app">
+  <div class="app" :class="{ wide: route.meta.wide }">
     <header v-if="auth.user" class="topbar">
-      <RouterLink to="/" class="brand">Provenance</RouterLink>
+      <RouterLink to="/" class="brand"><BellJar :size="24" />Provenance</RouterLink>
       <nav class="nav">
         <RouterLink to="/about" class="btn btn-quiet btn-sm">About</RouterLink>
         <button class="btn btn-quiet btn-sm" @click="leave">Sign out</button>
       </nav>
     </header>
-    <main class="page" :class="{ wide: route.meta.wide }">
+    <main :class="route.meta.wide ? 'page-col-wide' : 'page-col'">
       <RouterView />
     </main>
   </div>
@@ -15,6 +15,7 @@
 
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
+import BellJar from './components/ui/BellJar.vue'
 import { auth, signOut } from './lib/auth'
 
 const router = useRouter()

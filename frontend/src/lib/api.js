@@ -164,6 +164,8 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     listPhotos: (itemId) => request('GET', `/items/${enc(itemId)}/photos`),
     uploadPhoto: (itemId, file, onProgress) => upload(`/items/${enc(itemId)}/photos`, file, onProgress),
     deletePhoto: (photoId) => request('DELETE', `/photos/${enc(photoId)}`),
+    /** For "Add photo" on a review card: deletes the photo only while it is on no item and in no job (409 otherwise). */
+    deleteUnattachedPhoto: (photoId) => request('DELETE', `/photos/${enc(photoId)}/unattached`),
     /** A photo with no item yet, for intake. */
     uploadIntakePhoto: (file, onProgress) => upload('/photos', file, onProgress),
 
@@ -173,25 +175,38 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     /** `open: true` lists only jobs still waiting on the AI or on you. */
     listIntakeJobs: ({ open = false, limit = 50 } = {}) => request('GET', `/intake/jobs?${new URLSearchParams({ open: String(open), limit: String(limit) })}`),
     getIntakeJob: (id) => request('GET', `/intake/jobs/${enc(id)}`),
-    /** `barcode`: one photo of one item whose barcode the catalog didn't know; the job keeps the code. */
-    createIntakeJobs: (photoIds, mode, occasionId = null, barcode = null) =>
+    /**
+     * One job per stack: each a list of 1 to 4 photo ids of one item, in order (the first is the main one); a photo on
+     * its own is a stack of one. `barcode`: one item whose barcode the catalog didn't know; the job keeps the code.
+     */
+    createIntakeStacks: (stacks, mode, occasionId = null, barcode = null) =>
       request('POST', '/intake/jobs', {
-        photo_ids: photoIds, mode, ...(occasionId ? { occasion_id: occasionId } : {}), ...(barcode ? { barcode } : {}),
+        stacks, mode, ...(occasionId ? { occasion_id: occasionId } : {}), ...(barcode ? { barcode } : {}),
       }),
 
     /** {status: found | not_found | unavailable, barcode, release, hints, message}. 422 for a code that isn't valid. */
     lookupBarcode: (code) => request('POST', '/barcodes/lookup', { code }),
     /** {status: ok | skipped | unavailable, step, strength: strong | weak, candidates, sources, message}. */
-    searchCatalog: ({ title, kind, year = null, isbn = null }) =>
-      request('POST', '/catalog/search', { title, kind, ...(year ? { year } : {}), ...(isbn ? { isbn } : {}) }),
+    /** `collection`: the AI's card says it is a box set, so TMDB's collections are searched too (F5). */
+    searchCatalog: ({ title, kind, year = null, isbn = null, collection = false }) =>
+      request('POST', '/catalog/search', { title, kind, ...(year ? { year } : {}), ...(isbn ? { isbn } : {}),
+        ...(collection ? { collection: true } : {}) }),
     /** A shared release from approved catalog facts. {status: created | existing | similar | unavailable, release, similar}. */
     createRelease: (body) => request('POST', '/releases', body),
     /** The title a new shared work would take: {title}, null when no work would be made. */
     workTitle: (title, kind) => request('POST', '/releases/work-title', { title, kind }),
-    /** Links a release that has no work yet. {linked, work}: a release that has one keeps it. */
-    linkReleaseWork: (releaseId, ref) => request('POST', `/releases/${enc(releaseId)}/work`, { ref }),
+    /** Links a release that has no work yet: `pick` is {ref} or a set's {refs}. {linked, work, works}: a release that
+     * has works keeps them. */
+    linkReleaseWork: (releaseId, pick) => request('POST', `/releases/${enc(releaseId)}/work`,
+      typeof pick === 'string' ? { ref: pick } : pick),
+    /** A shared release and its works in order (a box set lists every film). */
+    getRelease: (id) => request('GET', `/releases/${enc(id)}`),
     /** 409 if already saved (another tab, a double tap): the error body's detail.job lists what was saved. */
-    confirmIntakeJob: (id, items) => request('POST', `/intake/jobs/${enc(id)}/confirm`, { items }),
+    /** `mainPhotoId`: the photo to show first on the item; `extraPhotoIds`: photos added on the card (the AI didn't read them). */
+    confirmIntakeJob: (id, items, { mainPhotoId = null, extraPhotoIds = [] } = {}) =>
+      request('POST', `/intake/jobs/${enc(id)}/confirm`, {
+        items, ...(mainPhotoId ? { main_photo_id: mainPhotoId } : {}), ...(extraPhotoIds.length ? { extra_photo_ids: extraPhotoIds } : {}),
+      }),
     discardIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/discard`),
     retryIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/retry`),
   }

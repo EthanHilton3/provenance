@@ -13,21 +13,21 @@
 <template>
   <div class="stack">
     <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things">‹ Back</RouterLink>
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />Back</RouterLink>
     </div>
-    <h1>{{ phase === 'found' ? 'Check the card' : 'Scan a barcode' }}</h1>
+    <h1 class="page-title">{{ phase === 'found' ? 'Check the card' : 'Scan a barcode' }}</h1>
 
-    <p v-if="saved" class="notice notice-info" role="status">
+    <Message v-if="saved" tone="info" live="status">
       Saved <RouterLink :to="`/items/${saved.id}`">{{ saved.name }}</RouterLink>. Scan the next one.
       <span v-if="saved.note" class="block">{{ saved.note }}</span>
-    </p>
+    </Message>
 
     <!-- finding the code -->
     <section v-if="phase !== 'found'" class="card card-pad stack">
       <BarcodeScanner :disabled="phase === 'looking'" @code="lookup" />
 
       <form class="typed" @submit.prevent="lookup(typed)">
-        <label class="field">
+        <label class="form-row">
           <span>Or type the number under the barcode</span>
           <input v-model="typed" class="input" inputmode="numeric" autocomplete="off" enterkeyhint="search"
             maxlength="20" placeholder="e.g. 883929704736" :disabled="phase === 'looking'" aria-describedby="code-error" />
@@ -36,12 +36,12 @@
       </form>
 
       <label class="btn btn-soft btn-block photo">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4 16 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <Icon name="photos" :size="20" />
         {{ reading ? 'Reading the photo…' : 'Pick a photo of the barcode' }}
         <input class="sr-only" type="file" accept="image/*" :disabled="phase === 'looking' || reading" @change="fromPhoto" />
       </label>
 
-      <p v-if="codeError" id="code-error" class="notice notice-error" role="alert">{{ codeError }}</p>
+      <Message v-if="codeError" tone="stop" id="code-error">{{ codeError }}</Message>
       <p v-if="phase === 'looking'" class="muted" aria-busy="true">Looking up {{ shown }}…</p>
     </section>
 
@@ -63,7 +63,7 @@
         <p class="muted small">Barcode {{ shown }}<span v-if="result.release.publisher"> · {{ result.release.publisher }}</span></p>
       </section>
 
-      <p v-if="!ready" class="muted" aria-busy="true">Preparing the card…</p>
+      <Skeleton v-if="!ready" variant="card" label="Preparing the card" />
       <template v-else>
         <FollowUps :questions="questions" @answer="onAnswer" />
         <fieldset class="card card-pad stack" :disabled="busy">
@@ -71,8 +71,8 @@
           <OccasionPicker :model-value="draft.occasion_id" @update:model-value="onDraft({ ...draft, occasion_id: $event })" />
         </fieldset>
         <CatalogMatch v-if="searchable(kind) || result.release.work" v-model="catalog" :query="query" :kind="kind"
-          :linked-work="result.release.work" />
-        <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
+          :linked-work="result.release.work" :linked-works="result.release.works" />
+        <Message v-if="error" tone="stop">{{ error }}</Message>
         <div class="two">
           <button type="button" class="btn btn-soft" :disabled="busy" @click="reset">Scan another</button>
           <button type="button" class="btn btn-primary" :disabled="busy || !canSave" @click="save">{{ busy ? 'Saving…' : 'Save item' }}</button>
@@ -83,6 +83,9 @@
 </template>
 
 <script setup>
+import Skeleton from '../components/ui/Skeleton.vue'
+import Message from '../components/ui/Message.vue'
+import Icon from '../components/ui/Icon.vue'
 import { computed, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import CatalogMatch from '../components/CatalogMatch.vue'
@@ -91,7 +94,7 @@ import ItemForm from '../components/ItemForm.vue'
 import OccasionPicker from '../components/OccasionPicker.vue'
 import { api } from '../lib/backend'
 import { categoryForKind, displayBarcode, editionQuestion, lookupToDraft, missText, parseBarcode } from '../lib/barcode'
-import { candidateLine, isbnOf, searchable } from '../lib/catalog'
+import { candidateLine, isSet, isbnOf, searchable, workPick } from '../lib/catalog'
 import { categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, clearFlags, confirmItem, followUps } from '../lib/intake'
 import { loadOccasions } from '../lib/occasions'
@@ -203,14 +206,16 @@ async function save() {
   }
 }
 
-/** Links the release to the picked work, if it has none. A failure doesn't stop the save: it's said after. */
+/** Links the release to the picked work (or a set's ticked films), if it has none. A failure doesn't stop the save. */
 async function linkWork() {
   const ref_ = catalog.value?.choice
   const release = result.value.release
   if (release.work || !ref_ || ref_ === 'none') return ''
+  if (isSet(ref_) && !catalog.value.parts?.length) return 'Not linked to the catalog: no film of the set was ticked.'
   try {
-    const r = await api.linkReleaseWork(release.id, ref_)
-    return r.linked ? '' : `Someone already linked this release to ${candidateLine(r.work)}; it stays that way.`
+    const r = await api.linkReleaseWork(release.id, workPick(ref_, catalog.value.parts))
+    const had = (r.works?.length ?? 0) > 1 ? `a set of ${r.works.length} films` : candidateLine(r.work)
+    return r.linked ? '' : `Someone already linked this release to ${had}; it stays that way.`
   } catch (e) {
     return `Not linked to the catalog: ${e.message}`
   }
@@ -229,11 +234,11 @@ function reset({ keepSaved = false } = {}) {
 </script>
 
 <style scoped>
-.back { margin-left: -12px; }
-fieldset { border: 1px solid var(--line); margin: 0; min-width: 0; }
+.back { margin-left: -18px; }
+fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow (style.css) */
 .typed { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .photo { position: relative; }
-.photo:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.photo:focus-within { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .release { display: grid; gap: 4px; }
 .release .title { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }

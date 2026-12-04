@@ -169,6 +169,11 @@ time and could link only one; his collection has several sets, and D1's import s
 The card must let him pick the whole set (all its films) as one choice, and never choose it for him. Until F5, save a
 set with "None of these" and the shared-catalog box unticked, so no set-word title is shared.*
 
+*2026-12-03: built in batch run B ([record](../progress/f5-film-sets.md)). Migration `20261203220000_release_sets.sql`
+(local only); `release_works` was already the join table, so the migration adds the functions around it. The set is one
+choice whose films are ticked by default and can be unticked (TMDB has one collection per franchise). Prompt unchanged.
+Live TMDB for the 3 S13 sets is Ethan's check; `/code-review high` by the batch's fresh reviewer.*
+
 Causes found: `Tmdb.search()` in `backend/app/catalog.py` searches `/search/movie` and `/search/tv` only; a set's title
 matches no single film. `REF_RE` has no `tmdb_collection`, though the card schema lists that catalog. A release has one
 `work_id`.

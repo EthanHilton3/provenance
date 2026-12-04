@@ -1,0 +1,493 @@
+{
+ "_note": "Replies shaped like TMDB's real /search/collection and /collection/{id} answers (the fields TMDB documents), written by hand for F5: no live TMDB call was allowed. The Lord of the Rings collection (119) and its three films (120, 121, 122) carry their real TMDB ids, titles and dates; the Pokémon ids (collections and films), the announced films and the popularity numbers are made up. Ethan's live check (PROGRESS.md) confirms the real answers.",
+ "search_collection": {
+  "The Lord of the Rings": {
+   "page": 1,
+   "results": [
+    {
+     "adult": false,
+     "backdrop_path": "/c119.jpg",
+     "id": 119,
+     "name": "The Lord of the Rings Collection",
+     "original_language": "en",
+     "original_name": "The Lord of the Rings Collection",
+     "overview": "",
+     "poster_path": "/cp119.jpg"
+    }
+   ],
+   "total_pages": 1,
+   "total_results": 1
+  },
+  "Pokémon Diamond and Pearl": {
+   "page": 1,
+   "results": [],
+   "total_pages": 1,
+   "total_results": 0
+  },
+  "Pokémon": {
+   "page": 1,
+   "results": [
+    {
+     "adult": false,
+     "backdrop_path": "/c34055.jpg",
+     "id": 34055,
+     "name": "Pokémon Collection",
+     "original_language": "en",
+     "original_name": "Pokémon Collection",
+     "overview": "",
+     "poster_path": "/cp34055.jpg"
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/c900200.jpg",
+     "id": 900200,
+     "name": "Pokémon: Mewtwo Collection",
+     "original_language": "en",
+     "original_name": "Pokémon: Mewtwo Collection",
+     "overview": "",
+     "poster_path": "/cp900200.jpg"
+    }
+   ],
+   "total_pages": 1,
+   "total_results": 2
+  }
+ },
+ "collection": {
+  "119": {
+   "adult": false,
+   "backdrop_path": "/c119.jpg",
+   "id": 119,
+   "name": "The Lord of the Rings Collection",
+   "original_language": "en",
+   "original_name": "The Lord of the Rings Collection",
+   "overview": "",
+   "poster_path": "/cp119.jpg",
+   "parts": [
+    {
+     "adult": false,
+     "backdrop_path": "/b122.jpg",
+     "id": 122,
+     "title": "The Lord of the Rings: The Return of the King",
+     "original_title": "The Lord of the Rings: The Return of the King",
+     "overview": "",
+     "poster_path": "/p122.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 95.1,
+     "release_date": "2003-12-17",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b120.jpg",
+     "id": 120,
+     "title": "The Lord of the Rings: The Fellowship of the Ring",
+     "original_title": "The Lord of the Rings: The Fellowship of the Ring",
+     "overview": "",
+     "poster_path": "/p120.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 120.4,
+     "release_date": "2001-12-18",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b1250000.jpg",
+     "id": 1250000,
+     "title": "The Lord of the Rings: The Hunt for Gollum",
+     "original_title": "The Lord of the Rings: The Hunt for Gollum",
+     "overview": "",
+     "poster_path": "/p1250000.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 12.0,
+     "release_date": "2027-12-17",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b121.jpg",
+     "id": 121,
+     "title": "The Lord of the Rings: The Two Towers",
+     "original_title": "The Lord of the Rings: The Two Towers",
+     "overview": "",
+     "poster_path": "/p121.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 101.7,
+     "release_date": "2002-12-18",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    }
+   ]
+  },
+  "34055": {
+   "adult": false,
+   "backdrop_path": "/c34055.jpg",
+   "id": 34055,
+   "name": "Pokémon Collection",
+   "original_language": "en",
+   "original_name": "Pokémon Collection",
+   "overview": "",
+   "poster_path": "/cp34055.jpg",
+   "parts": [
+    {
+     "adult": false,
+     "backdrop_path": "/b900013.jpg",
+     "id": 900013,
+     "title": "Pokémon: Zoroark: Master of Illusions",
+     "original_title": "Pokémon: Zoroark: Master of Illusions",
+     "overview": "",
+     "poster_path": "/p900013.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 18.0,
+     "release_date": "2010-07-10",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900012.jpg",
+     "id": 900012,
+     "title": "Pokémon: Arceus and the Jewel of Life",
+     "original_title": "Pokémon: Arceus and the Jewel of Life",
+     "overview": "",
+     "poster_path": "/p900012.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 19.0,
+     "release_date": "2009-07-18",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900011.jpg",
+     "id": 900011,
+     "title": "Pokémon: Giratina and the Sky Warrior",
+     "original_title": "Pokémon: Giratina and the Sky Warrior",
+     "overview": "",
+     "poster_path": "/p900011.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 20.0,
+     "release_date": "2008-07-19",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900010.jpg",
+     "id": 900010,
+     "title": "Pokémon: The Rise of Darkrai",
+     "original_title": "Pokémon: The Rise of Darkrai",
+     "overview": "",
+     "poster_path": "/p900010.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 21.0,
+     "release_date": "2007-07-14",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900009.jpg",
+     "id": 900009,
+     "title": "Pokémon Ranger and the Temple of the Sea",
+     "original_title": "Pokémon Ranger and the Temple of the Sea",
+     "overview": "",
+     "poster_path": "/p900009.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 22.0,
+     "release_date": "2006-07-15",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900008.jpg",
+     "id": 900008,
+     "title": "Pokémon: Lucario and the Mystery of Mew",
+     "original_title": "Pokémon: Lucario and the Mystery of Mew",
+     "overview": "",
+     "poster_path": "/p900008.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 23.0,
+     "release_date": "2005-07-16",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900007.jpg",
+     "id": 900007,
+     "title": "Pokémon: Destiny Deoxys",
+     "original_title": "Pokémon: Destiny Deoxys",
+     "overview": "",
+     "poster_path": "/p900007.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 24.0,
+     "release_date": "2004-07-17",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900006.jpg",
+     "id": 900006,
+     "title": "Pokémon: Jirachi Wish Maker",
+     "original_title": "Pokémon: Jirachi Wish Maker",
+     "overview": "",
+     "poster_path": "/p900006.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 25.0,
+     "release_date": "2003-07-19",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900005.jpg",
+     "id": 900005,
+     "title": "Pokémon Heroes",
+     "original_title": "Pokémon Heroes",
+     "overview": "",
+     "poster_path": "/p900005.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 26.0,
+     "release_date": "2002-07-13",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900004.jpg",
+     "id": 900004,
+     "title": "Pokémon 4Ever",
+     "original_title": "Pokémon 4Ever",
+     "overview": "",
+     "poster_path": "/p900004.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 27.0,
+     "release_date": "2001-07-07",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900003.jpg",
+     "id": 900003,
+     "title": "Pokémon 3: The Movie",
+     "original_title": "Pokémon 3: The Movie",
+     "overview": "",
+     "poster_path": "/p900003.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 28.0,
+     "release_date": "2000-07-08",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900002.jpg",
+     "id": 900002,
+     "title": "Pokémon: The Movie 2000",
+     "original_title": "Pokémon: The Movie 2000",
+     "overview": "",
+     "poster_path": "/p900002.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 29.0,
+     "release_date": "1999-07-17",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900001.jpg",
+     "id": 900001,
+     "title": "Pokémon: The First Movie",
+     "original_title": "Pokémon: The First Movie",
+     "overview": "",
+     "poster_path": "/p900001.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 30.0,
+     "release_date": "1998-07-18",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900099.jpg",
+     "id": 900099,
+     "title": "Pokémon: an announced film",
+     "original_title": "Pokémon: an announced film",
+     "overview": "",
+     "poster_path": "/p900099.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 1.0,
+     "release_date": "",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    }
+   ]
+  },
+  "900200": {
+   "adult": false,
+   "backdrop_path": "/c900200.jpg",
+   "id": 900200,
+   "name": "Pokémon: Mewtwo Collection",
+   "original_language": "en",
+   "original_name": "Pokémon: Mewtwo Collection",
+   "overview": "",
+   "poster_path": "/cp900200.jpg",
+   "parts": [
+    {
+     "adult": false,
+     "backdrop_path": "/b900300.jpg",
+     "id": 900300,
+     "title": "Mewtwo Strikes Back: Evolution",
+     "original_title": "Mewtwo Strikes Back: Evolution",
+     "overview": "",
+     "poster_path": "/p900300.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 15.0,
+     "release_date": "2019-07-12",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    },
+    {
+     "adult": false,
+     "backdrop_path": "/b900001.jpg",
+     "id": 900001,
+     "title": "Pokémon: The First Movie",
+     "original_title": "Pokémon: The First Movie",
+     "overview": "",
+     "poster_path": "/p900001.jpg",
+     "media_type": "movie",
+     "original_language": "en",
+     "genre_ids": [
+      12,
+      14
+     ],
+     "popularity": 30.0,
+     "release_date": "1998-07-18",
+     "video": false,
+     "vote_average": 7.0,
+     "vote_count": 100
+    }
+   ]
+  }
+ }
+}

@@ -175,3 +175,38 @@ test('a 422 with field errors says so in one line; other errors keep their own m
   const api2 = createApi({ getToken: async () => 't', fetch: fakeFetch(422, { detail: 'bad cursor' }) })
   await assert.rejects(api2.createItem({}), (e) => e.message === 'bad cursor')
 })
+
+test('stacks go to the intake jobs route as lists, and confirm sends the main and added photos only when set', async () => {
+  const fetch = fakeFetch(200, {})
+  const api = createApi({ getToken: async () => 't', fetch })
+  await api.createIntakeStacks([['p2', 'p1'], ['p3']], 'single', null, null)
+  assert.deepEqual(JSON.parse(fetch.calls[0].init.body), { stacks: [['p2', 'p1'], ['p3']], mode: 'single' })
+  await api.confirmIntakeJob('j1', [{ name: 'x' }])
+  assert.deepEqual(JSON.parse(fetch.calls[1].init.body), { items: [{ name: 'x' }] })
+  await api.confirmIntakeJob('j1', [{ name: 'x' }], { mainPhotoId: 'p2', extraPhotoIds: ['x1'] })
+  assert.deepEqual(JSON.parse(fetch.calls[2].init.body), { items: [{ name: 'x' }], main_photo_id: 'p2', extra_photo_ids: ['x1'] })
+})
+
+test('an added photo is deleted through the unattached-only route', async () => {
+  const fetch = fakeFetch(204)
+  await createApi({ getToken: async () => 't', fetch }).deleteUnattachedPhoto('x1')
+  assert.equal(fetch.calls[0].url, '/api/photos/x1/unattached')
+  assert.equal(fetch.calls[0].init.method, 'DELETE')
+})
+
+test('F5: the set hint, a set linked by its films, and a release read with its works', async () => {
+  const fetch = fakeFetch(200, {})
+  const api = createApi({ getToken: async () => 't', fetch })
+  await api.searchCatalog({ title: 'LOTR trilogy', kind: 'movie', collection: true })
+  await api.searchCatalog({ title: 'Spirited Away', kind: 'movie' })
+  await api.linkReleaseWork('r1', { refs: ['tmdb_movie:120', 'tmdb_movie:121'] })
+  await api.linkReleaseWork('r1', 'tmdb_movie:120')
+  await api.getRelease('r 1')
+  const [set, film, linkSet, linkOne, get] = fetch.calls
+  assert.deepEqual(JSON.parse(set.init.body), { title: 'LOTR trilogy', kind: 'movie', collection: true })
+  assert.deepEqual(JSON.parse(film.init.body), { title: 'Spirited Away', kind: 'movie' })   // no new field unless set
+  assert.deepEqual(JSON.parse(linkSet.init.body), { refs: ['tmdb_movie:120', 'tmdb_movie:121'] })
+  assert.deepEqual(JSON.parse(linkOne.init.body), { ref: 'tmdb_movie:120' })
+  assert.equal(get.url, '/api/releases/r%201')
+  assert.equal(get.init.method, 'GET')
+})

@@ -1,46 +1,44 @@
 <template>
   <div class="stack">
     <div class="head">
-      <h1>My things</h1>
-      <p v-if="items.length" class="muted small">
+      <h1 class="page-title">My things</h1>
+      <p v-if="items.length" class="page-lede">
         {{ items.length }} {{ items.length === 1 ? 'item' : 'items' }}{{ next ? ' loaded so far' : '' }}
         in {{ groups.length }} {{ groups.length === 1 ? 'category' : 'categories' }}
       </p>
     </div>
 
-    <RouterLink to="/intake" class="intake card" :class="{ pending: toReview }">
+    <RouterLink to="/intake" class="intake card" :class="{ pending: toReview, 'lit-accent': toReview }">
       <span class="ic" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <Icon name="camera" :size="22" />
       </span>
       <span class="text">
         <span class="name">Add from photos</span>
         <span class="sub">{{ toReview ? `${toReview} ${toReview === 1 ? 'photo' : 'photos'} waiting for you` : 'The AI fills in the card; you check it' }}</span>
       </span>
-      <span class="chev" aria-hidden="true">›</span>
+      <Icon name="chevron-right" :size="20" class="chev" />
     </RouterLink>
 
     <RouterLink to="/scan" class="intake card">
       <span class="ic" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 9v6M10 9v6M13 9v6M16 9v6"/></svg>
+        <Icon name="barcode" :size="22" />
       </span>
       <span class="text">
         <span class="name">Scan a barcode</span>
         <span class="sub">Movies, games and books: the card appears at once</span>
       </span>
-      <span class="chev" aria-hidden="true">›</span>
+      <Icon name="chevron-right" :size="20" class="chev" />
     </RouterLink>
 
-    <p v-if="error" class="notice notice-error" role="alert">
-      {{ error }} <button class="btn btn-quiet btn-sm" @click="reload">Try again</button>
-    </p>
+    <Message v-if="error" tone="stop">
+      {{ error }}
+      <template #action><button class="btn btn-quiet btn-sm" @click="reload">Try again</button></template>
+    </Message>
 
-    <div v-if="loading && !items.length" class="muted" aria-busy="true">Loading your items…</div>
+    <section v-if="loading && !items.length" class="card px-4 py-1"><Skeleton variant="thumb-row" :count="4" label="Loading your items" /></section>
 
     <section v-else-if="!items.length && !error" class="empty card card-pad">
-      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
-        <rect x="8" y="14" width="40" height="32" rx="6" fill="none" stroke="currentColor" stroke-width="2" />
-        <path d="M8 24h40M22 14v-4h12v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-      </svg>
+      <Icon name="box" :size="56" :stroke="1" class="text-faint" />
       <h2>Nothing catalogued yet</h2>
       <p class="muted">Start with one thing you'd hate to lose track of: a game, a book, a gift. Add a photo so you'll know it at a glance.</p>
       <RouterLink to="/items/new" class="btn btn-primary">Add your first item</RouterLink>
@@ -48,36 +46,34 @@
 
     <section v-for="g in groups" :key="g.id" class="group card">
       <button class="group-head" :aria-expanded="!collapsed.has(g.id)" :aria-controls="`g-${g.id}`" @click="toggle(g.id)">
-        <span class="chev" :class="{ open: !collapsed.has(g.id) }" aria-hidden="true">›</span>
+        <Icon name="chevron-right" :size="18" class="chev" :class="{ open: !collapsed.has(g.id) }" />
         <span class="gname">
-          <span v-if="g.parent" class="parent">{{ g.parent }} ›</span>
+          <span v-if="g.parent" class="parent">{{ g.parent }}<Icon name="chevron-right" :size="14" class="sep" /></span>
           {{ g.name }}
         </span>
         <span class="count">{{ g.items.length }}</span>
       </button>
       <ul v-show="!collapsed.has(g.id)" :id="`g-${g.id}`" class="list">
-        <li v-for="it in g.items" :key="it.id">
-          <RouterLink :to="`/items/${it.id}`" class="item" v-visible="() => wantCover(it.id)">
-            <img v-if="covers[it.id]" :src="covers[it.id]" alt="" class="thumb" loading="lazy" />
-            <span v-else class="thumb blank" aria-hidden="true">{{ initial(it.name) }}</span>
-            <span class="text">
-              <span class="name">{{ it.name }}</span>
-              <span v-if="subline(it)" class="sub">{{ subline(it) }}</span>
-            </span>
-          </RouterLink>
-        </li>
+        <ListRow v-for="it in g.items" :key="it.id" :to="`/items/${it.id}`" :title="it.name" v-visible="() => wantCover(it.id)">
+          <template #leading><Thumb :src="covers[it.id]" :name="it.name" /></template>
+          <template v-if="subline(it)">{{ subline(it) }}</template>
+        </ListRow>
       </ul>
     </section>
 
-    <button v-if="next" class="btn btn-soft btn-block" :disabled="loading" @click="loadMore">
-      {{ loading ? 'Loading…' : 'Load more' }}
-    </button>
+    <Button v-if="next" variant="soft" block :busy="loading" @click="loadMore">Load more</Button>
 
     <RouterLink v-if="items.length" to="/items/new" class="btn btn-primary fab">+ Add item</RouterLink>
   </div>
 </template>
 
 <script setup>
+import Skeleton from '../components/ui/Skeleton.vue'
+import Button from '../components/ui/Button.vue'
+import Message from '../components/ui/Message.vue'
+import Icon from '../components/ui/Icon.vue'
+import ListRow from '../components/ui/ListRow.vue'
+import Thumb from '../components/ui/Thumb.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../lib/backend'
 import { categories, loadCategories } from '../lib/categories'
@@ -140,7 +136,6 @@ function toggle(id) {
   try { localStorage.setItem(KEY, JSON.stringify([...collapsed])) } catch { /* private mode */ }
 }
 
-const initial = (name) => (name || '?').trim().charAt(0).toUpperCase()
 function subline(it) {
   return [it.condition_grade && display('condition_grade', it.condition_grade), it.sealed && 'Sealed', it.source]
     .filter(Boolean).join(' · ')
@@ -170,35 +165,30 @@ const vVisible = {
 <style scoped>
 .head { display: grid; gap: 4px; }
 .intake { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; color: inherit; text-decoration: none; }
-.intake:hover { background: var(--surface-2); }
-.intake.pending { border-color: var(--accent); }
-.intake.pending .sub { color: var(--accent); font-weight: 600; }
-.ic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
-.empty { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 32px 20px; color: var(--muted); }
-.empty h2 { color: var(--text); font-family: var(--font-title); font-size: 1.25rem; }
+.intake:hover { background: rgb(var(--raised)); }
+.intake.pending .sub { color: rgb(var(--accent)); font-weight: 600; }
+.ic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: rgb(var(--accent) / 0.12); color: rgb(var(--accent)); }
+.empty { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 32px 20px; color: rgb(var(--muted)); }
+.empty h2 { color: rgb(var(--text)); font-family: var(--pv-font-display); font-size: 1.25rem; }
 .empty p { max-width: 34ch; }
 
 .group { overflow: hidden; }
 .group-head {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 16px;
-  border: 0; background: transparent; color: var(--text); font: 600 1rem var(--font-ui); text-align: left; cursor: pointer;
+  border: 0; background: transparent; color: rgb(var(--text)); font: 600 1rem var(--pv-font-ui); text-align: left; cursor: pointer;
 }
-.chev { display: inline-block; width: 12px; color: var(--muted); font-size: 1.3rem; line-height: 1; transition: transform 0.15s; }
+.chev { color: rgb(var(--muted)); transition: transform 0.15s; }
+.sep { display: inline-block; vertical-align: -2px; margin: 0 2px; }
 .chev.open { transform: rotate(90deg); }
 .gname { flex: 1; min-width: 0; }
-.parent { color: var(--muted); font-weight: 500; }
+.parent { color: rgb(var(--muted)); font-weight: 500; }
 .count {
-  min-width: 28px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2);
-  color: var(--muted); font-size: 0.85rem; text-align: center;
+  min-width: 28px; padding: 2px 8px; border-radius: 999px; background: rgb(var(--chip));
+  color: rgb(var(--muted)); font-size: 0.85rem; text-align: center;
 }
 
-.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.list li + li { border-top: 1px solid var(--line); }
-.item { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; color: inherit; text-decoration: none; }
-.item:hover { background: var(--surface-2); }
-.thumb { width: 48px; height: 48px; flex: none; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
-.blank { display: grid; place-items: center; color: var(--faint); font-family: var(--font-title); font-size: 1.2rem; }
+.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
 .text { display: grid; min-width: 0; }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sub { color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { color: rgb(var(--muted)); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

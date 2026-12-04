@@ -1,49 +1,59 @@
 <template>
   <div class="stack">
-    <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things">‹ My things</RouterLink>
+    <div class="row flex items-center justify-between">
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />My things</RouterLink>
+      <Menu v-if="item && !editing && !loading" :items="MENU" :label="`Options for ${item.name}`" @select="onMenu" />
     </div>
 
-    <div v-if="loading" class="muted" aria-busy="true">Loading…</div>
+    <div v-if="loading" class="stack">
+      <Skeleton variant="block" height="h-48" label="Loading this item" />
+      <Skeleton variant="line" :count="3" label="Loading this item" aria-hidden="true" />
+    </div>
 
     <section v-else-if="notFound" class="card card-pad stack">
-      <h1>Item not found</h1>
+      <h1 class="page-title">Item not found</h1>
       <p class="muted">It may have been deleted on another device.</p>
       <RouterLink to="/" class="btn btn-soft">Back to my things</RouterLink>
     </section>
 
-    <p v-else-if="error" class="notice notice-error" role="alert">
-      {{ error }} <button class="btn btn-quiet btn-sm" @click="load">Try again</button>
-    </p>
+    <Message v-else-if="error" tone="stop">
+      {{ error }}
+      <template #action><button class="btn btn-quiet btn-sm" @click="load">Try again</button></template>
+    </Message>
 
     <!-- Reading -->
     <template v-else-if="item && !editing">
-      <p v-if="notice" class="notice notice-info" role="status">{{ notice }}</p>
+      <Message v-if="notice" tone="info" live="status">{{ notice }}</Message>
 
       <header class="title">
         <p class="muted small">{{ categoryPath(item.category_id) }}</p>
-        <h1>{{ item.name }}</h1>
+        <h1 class="page-title">{{ item.name }}</h1>
       </header>
 
-      <section class="card card-pad">
+      <section class="card card-pad stack">
         <CategoryFields :category-id="item.category_id" :model-value="item.attributes || {}" @fields="learnLabels" />
-        <dl class="rows">
-          <div v-for="r in basics" :key="r.label" class="r">
-            <dt>{{ r.label }}</dt>
-            <dd>{{ r.value }}</dd>
-          </div>
-        </dl>
+        <DetailList v-if="basics.length">
+          <DetailRow v-for="r in basics" :key="r.label" read-only :label="r.label" :value="r.value" />
+        </DetailList>
         <p v-if="!basics.length && !Object.keys(item.attributes || {}).length" class="muted small">
           No details yet. Tap Edit to add some.
         </p>
+        <!-- The shared release's works (F5): a box set lists every film in it, in order. -->
+        <div v-if="works.length" class="in-box">
+          <p class="label">{{ works.length > 1 ? `In this box · ${works.length} films` : workLabel }}</p>
+          <ol v-if="works.length > 1" class="films">
+            <li v-for="w in works" :key="w.id">{{ candidateLine(w) }}</li>
+          </ol>
+          <p v-else class="one">{{ candidateLine(works[0]) }}</p>
+        </div>
       </section>
 
       <section class="stack">
         <h2>Photos <span v-if="photos.length" class="muted small">{{ photos.length }}</span></h2>
-        <p v-if="photoError" class="notice notice-error small">{{ photoError }}</p>
+        <Message v-if="photoError" tone="stop" live="none">{{ photoError }}</Message>
         <ul v-if="photos.length" class="photos">
           <li v-for="p in photos" :key="p.id">
-            <button class="ph" :aria-label="`Open photo ${photos.indexOf(p) + 1}`" @click="viewing = p">
+            <button class="ph" :data-photo-id="p.id" :aria-label="`Open photo ${photos.indexOf(p) + 1}`" @click="viewing = p">
               <img v-if="p.url" :src="p.url" alt="" loading="lazy" />
               <span v-else class="missing small">Missing</span>
             </button>
@@ -55,21 +65,20 @@
       </section>
 
       <div class="actions">
-        <button class="btn btn-danger-quiet" @click="askDelete = true">Delete</button>
         <button class="btn btn-primary" @click="startEdit">Edit</button>
       </div>
     </template>
 
     <!-- Editing -->
     <form v-else-if="item && editing" class="stack" @submit.prevent="save()">
-      <h1>Edit</h1>
+      <h1 class="page-title">Edit</h1>
       <div class="card card-pad">
         <ItemForm v-model:draft="draft" :errors="fieldErrors" />
       </div>
 
       <ConflictPanel v-if="conflict" :base="base" :current="conflict" :draft="draft" :label-for="(k) => labels[k]"
         :busy="saving" @reload="useTheirs" @overwrite="save(conflict)" />
-      <p v-if="saveError" class="notice notice-error" role="alert">{{ saveError }}</p>
+      <Message v-if="saveError" tone="stop">{{ saveError }}</Message>
 
       <div v-if="!conflict" class="actions sticky">
         <button type="button" class="btn btn-soft" :disabled="saving" @click="cancelEdit">Cancel</button>
@@ -79,22 +88,21 @@
       </div>
     </form>
 
-    <ConfirmSheet :open="askDelete" :title="`Delete “${item?.name}”?`" :busy="deleting" :error="deleteError"
-      @cancel="askDelete = false; deleteError = ''" @confirm="remove">
-      The item and its {{ photos.length }} {{ photos.length === 1 ? 'photo' : 'photos' }} will be gone for good.
-    </ConfirmSheet>
+    <ConfirmSheet :model-value="askDelete" confirm-label="Delete" :title="`Delete “${item?.name}”?`" :busy="deleting" :error="deleteError"
+      @cancel="askDelete = false; deleteError = ''" @confirm="remove"
+      danger :message="`The item and its ${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} will be gone for good.`" />
 
-    <ConfirmSheet :open="!!photoToDelete" title="Delete this photo?" :busy="deleting" :error="deleteError"
-      @cancel="photoToDelete = null; deleteError = ''" @confirm="removePhoto">
-      It can't be brought back.
-    </ConfirmSheet>
+    <ConfirmSheet :model-value="!!photoToDelete" title="Delete this photo?" confirm-label="Delete" :busy="deleting" :error="deleteError"
+      :return-focus="photoFocusTarget"
+      @cancel="photoToDelete = null; deleteError = ''" @confirm="removePhoto"
+      danger message="It can't be brought back." />
 
     <Teleport to="body">
       <div v-if="viewing" class="viewer" role="dialog" aria-modal="true" aria-label="Photo" @click.self="viewing = null"
         @keydown.esc="viewing = null">
         <img :src="viewing.url" alt="" />
         <div class="viewer-bar">
-          <button class="btn btn-soft" @click="photoToDelete = viewing; viewing = null">Delete photo</button>
+          <button class="btn btn-soft" @click="photoToDelete = viewing; photoOpenerId = viewing.id; viewing = null">Delete photo</button>
           <button ref="closeBtn" class="btn btn-primary" @click="viewing = null">Close</button>
         </div>
       </div>
@@ -103,16 +111,23 @@
 </template>
 
 <script setup>
+import Skeleton from '../components/ui/Skeleton.vue'
+import Message from '../components/ui/Message.vue'
+import Icon from '../components/ui/Icon.vue'
+import Menu from '../components/ui/Menu.vue'
+import DetailList from '../components/ui/DetailList.vue'
+import DetailRow from '../components/ui/DetailRow.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CategoryFields from '../components/CategoryFields.vue'
-import ConfirmSheet from '../components/ConfirmSheet.vue'
+import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
 import ConflictPanel from '../components/ConflictPanel.vue'
 import ItemForm from '../components/ItemForm.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'
 import UploadList from '../components/UploadList.vue'
 import { ConflictError } from '../lib/api'
 import { api } from '../lib/backend'
+import { candidateLine } from '../lib/catalog'
 import { categoryFields, categoryPath, cleanDraft, loadCategories } from '../lib/categories'
 import { buildPatch, display, draftFrom } from '../lib/item'
 import { forgetCover, setCover } from '../lib/photos'
@@ -130,20 +145,37 @@ const notice = ref('')
 const photoError = ref('')
 
 async function load() {
+  const id = props.id
   loading.value = true
   error.value = ''
   notFound.value = false
   try {
-    const [it] = await Promise.all([api.getItem(props.id), loadCategories()])
+    const [it] = await Promise.all([api.getItem(id), loadCategories()])
+    if (id !== props.id) return // another item was opened meanwhile: its own load shows it
     item.value = it
-    await loadPhotos()
+    await Promise.all([loadPhotos(), loadRelease(it.release_id)])
   } catch (e) {
+    if (id !== props.id) return
     if (e.status === 404) notFound.value = true
     else error.value = e.message
   } finally {
-    loading.value = false
+    if (id === props.id) loading.value = false
   }
 }
+// The release's works, read once with the item: one film, or a box set's films in order. Nothing shows if it fails.
+const works = ref([])
+async function loadRelease(releaseId) {
+  const id = props.id
+  works.value = []
+  if (!releaseId) return
+  try {
+    const got = (await api.getRelease(releaseId)).works || []
+    if (id === props.id) works.value = got // a late answer for an item no longer open is dropped
+  } catch { /* the item still shows; the catalog line is extra */ }
+}
+const WORK_LABEL = { movie: 'Film', tv: 'Show', book: 'Book', game: 'Game' }
+const workLabel = computed(() => WORK_LABEL[works.value[0]?.kind] || 'In the shared catalog')
+
 async function loadPhotos() {
   photoError.value = ''
   try {
@@ -259,7 +291,20 @@ const closeBtn = ref(null)
 watch(viewing, async (v) => { if (v) { await nextTick(); closeBtn.value?.focus() } })
 
 const photoToDelete = ref(null)
+// The photo viewer's Delete button is gone by the time its confirm closes, so focus goes back to the photo's thumbnail (or the first one).
+let photoOpenerId = null
+const photoFocusTarget = () => document.querySelector(`[data-photo-id="${photoOpenerId}"]`) || document.querySelector('.photos .ph')
 const askDelete = ref(false)
+
+// The More menu on the back row (VISUAL_DIRECTION section 7, the item page): Edit, and Delete last under a line.
+const MENU = [
+  { id: 'edit', label: 'Edit', icon: 'pencil' },
+  { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
+]
+function onMenu(id) {
+  if (id === 'edit') startEdit()
+  else if (id === 'delete') askDelete.value = true
+}
 const deleting = ref(false)
 const deleteError = ref('')
 
@@ -295,31 +340,30 @@ async function remove() {
 </script>
 
 <style scoped>
-.back { margin-left: -12px; }
+.back { margin-left: -18px; }
 .title { display: grid; gap: 4px; }
 .title h1 { overflow-wrap: anywhere; }
-.rows { margin: 0; display: grid; }
-.r { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
-dt { color: var(--muted); }
-dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.card > .rows:first-child .r:first-child { border-top: 0; }
 h2 { display: flex; gap: 8px; align-items: baseline; }
+.in-box { display: grid; gap: 4px; padding: 10px 0 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
+.films { list-style: decimal; margin: 0; padding-left: 22px; display: grid; gap: 2px; }
+.films li, .one { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 
 .photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.ph { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; }
+.ph { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: rgb(var(--chip)); cursor: zoom-in; }
 .ph img { width: 100%; height: 100%; object-fit: cover; }
-.missing { display: grid; place-items: center; height: 100%; color: var(--faint); }
+.missing { display: grid; place-items: center; height: 100%; color: rgb(var(--faint)); }
 
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.actions > .btn:only-child { grid-column: 1 / -1; }
 .sticky {
   position: sticky; bottom: 0; padding: 12px 0 calc(env(safe-area-inset-bottom) + 12px);
-  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  background: linear-gradient(to top, rgb(var(--ground)) 70%, transparent);
 }
 
 .viewer {
   position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: 1fr auto; gap: 12px;
   padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);
-  background: rgb(0 0 0 / 0.92);
+  background: rgb(var(--pv-photo-scrim) / 0.92);
 }
 .viewer img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
 .viewer-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 520px; width: 100%; margin: 0 auto; }

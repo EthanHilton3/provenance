@@ -9,7 +9,7 @@
   flow, not floating over it, so on a phone it stays above the keyboard and scrolls.
 -->
 <template>
-  <div class="field picker">
+  <div class="form-row picker">
     <label :for="inputId" class="label">Category</label>
     <input :id="inputId" ref="input" class="input" type="text" role="combobox" autocomplete="off" autocapitalize="off"
       spellcheck="false" enterkeyhint="search" aria-autocomplete="list" aria-required="true"
@@ -20,7 +20,7 @@
     <p v-if="!open && selected?.holds" class="muted small hint">{{ selected.holds }}</p>
 
     <div v-if="open" class="results">
-      <p v-if="!categories.loaded" class="muted small pad">Loading categories…</p>
+      <div v-if="!categories.loaded" class="pad"><Skeleton variant="line" :count="3" label="Loading categories" /></div>
       <p v-else-if="noMatch" class="muted small pad" role="status">
         Nothing matches “{{ query.trim() }}”. Try another word, or use Other.
       </p>
@@ -29,7 +29,7 @@
           :class="{ active: i === active, current: r.id === modelValue, child: r.depth > 0 }"
           @mousedown.prevent @mousemove="active = i" @click="choose(r)">
           <span class="path">
-            <span v-if="r.parentPath" class="parent">{{ r.parentPath }} ›</span>
+            <span v-if="r.parentPath" class="parent">{{ r.parentPath }}<Icon name="chevron-right" :size="14" class="sep" /></span>
             {{ r.name }}<span v-if="r.general" class="general"> (general)</span>
           </span>
           <span v-if="r.holds" class="desc" :class="{ one: browsing }">{{ r.holds }}</span>
@@ -40,6 +40,8 @@
 </template>
 
 <script setup>
+import Skeleton from './ui/Skeleton.vue'
+import Icon from './ui/Icon.vue'
 import { computed, nextTick, ref } from 'vue'
 import { categories } from '../lib/categories'
 import { searchCategories } from '../lib/categorySearch'
@@ -118,18 +120,18 @@ function onKey(e) {
 .picker { position: relative; }
 .hint { margin: 0; }
 .results {
-  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden;
+  border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-radius: 10px; background: rgb(var(--card)); overflow: hidden;
 }
 .pad { margin: 0; padding: 10px 12px; }
 .list { list-style: none; margin: 0; padding: 4px 0; max-height: min(55vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
 .list li { display: grid; gap: 2px; padding: 10px 12px; min-height: 44px; cursor: pointer; }
 .list li.child { padding-left: 24px; }
-.list li.active { background: var(--surface-2); }
+.list li.active { background: rgb(var(--raised)); }
 .list li.current .path { font-weight: 700; }
 .path { overflow-wrap: anywhere; }
-.parent, .general { color: var(--muted); font-weight: 500; }
+.parent, .general { color: rgb(var(--muted)); font-weight: 500; }
 .desc {
-  color: var(--muted); font-size: 0.85rem; line-height: 1.35;
+  color: rgb(var(--muted)); font-size: 0.85rem; line-height: 1.35;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
 }
 .desc.one { -webkit-line-clamp: 1; line-clamp: 1; }

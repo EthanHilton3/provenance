@@ -112,6 +112,26 @@ async def list_item_photos(item_id: UUID, db: Rest = Depends(db_for), storage: S
     return [{**_public(r), 'url': urls.get(r['storage_path']), 'url_expires_in': SIGNED_URL_SECONDS} for r in rows]
 
 
+@router.delete('/photos/{photo_id}/unattached', status_code=204)
+async def delete_unattached_photo(photo_id: UUID, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
+    """For photos added on a review card ("Add photo", P1) that were never saved: deletes the photo only while it is on
+    no item and in no job; 409 otherwise (another tab saved it onto an item), 404 if it is not yours or gone.
+
+    Row first, here: the delete is conditional (item_id and intake_job_id null) and atomic, so a confirm that attaches
+    the photo at the same moment either wins (the delete matches nothing: 409, the file stays) or loses (the photo is
+    gone before confirm locks it: confirm's 404). If the file step fails after the row is gone, it is logged."""
+    rows = await db.delete('photos', {'id': f'eq.{photo_id}', 'item_id': 'is.null', 'intake_job_id': 'is.null',
+                                      'select': 'id,storage_path'})
+    if not rows:
+        if await db.select('photos', {'select': 'id', 'id': f'eq.{photo_id}'}):
+            raise HTTPException(409, detail={'message': 'This photo is saved on an item or in a job; it was not deleted'})
+        raise HTTPException(404, 'No such photo')
+    try:
+        await storage.remove([rows[0]['storage_path']])
+    except StorageError as e:
+        logger.error('Deleted the row of unattached photo %s but not its file %s: %s', photo_id, rows[0]['storage_path'], e)
+
+
 @router.delete('/photos/{photo_id}', status_code=204)
 async def delete_photo(photo_id: UUID, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
     rows = await db.select('photos', {'select': 'id,storage_path', 'id': f'eq.{photo_id}'})

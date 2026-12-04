@@ -1,0 +1,90 @@
+/* Provenance's colour roles: the sister of Continuity's src/theme/themes.css. The same role names, the same R G B format
+   (Tailwind reads them as rgb(var(--role) / <alpha-value>), so bg-accent/15 works), and the same rule: components name
+   a role, never a colour. scripts/check_colors.mjs checks both schemes set every role and every text pair reaches 4.5:1.
+   Light ("paper") is the default; dark ("ledger") follows the system, unless data-scheme on <html> says otherwise.
+   The values are docs/sister-app/03-design-system.md section 5.3 (the palette called Ledger). */
+
+/* ---------- Light ---------- */
+:root,
+:root[data-scheme='light'] {
+  --accent:       47 107 87;    /* #2F6B57 ledger green */
+  --accent-hi:    39 90 73;     /* #275A49 */
+  --accent-deep:  31 74 59;     /* #1F4A3B */
+  --accent-dim:   85 127 112;   /* #557F70 */
+  --on-accent:    255 255 255;
+  --accent-glint: 217 236 227;  /* #D9ECE3 */
+  --good:         45 91 166;    /* #2D5BA6 blue: never the accent's green */
+  --warn:         181 67 43;    /* #B5432B */
+  --warn-text:    163 58 36;    /* #A33A24 */
+  --on-warn:      255 255 255;
+  --flag:         251 241 220;  /* #FBF1DC the AI isn't sure (fill) */
+  --flag-line:    201 165 90;   /* #C9A55A the AI isn't sure (dashed edge) */
+  --ground:       245 243 238;  /* #F5F3EE paper */
+  --side:         238 235 228;  /* #EEEBE4 */
+  --card:         255 253 249;  /* #FFFDF9 */
+  --field:        255 255 255;
+  --chip:         236 233 226;  /* #ECE9E2 */
+  --raised:       227 223 214;  /* #E3DFD6 */
+  --mark-body:    227 223 214;
+  --text:         29 33 31;     /* #1D211F */
+  --muted:        84 91 86;     /* #545B56 */
+  --faint:        97 103 95;    /* #61675F */
+  --line:         29 33 31;     /* ink, always used at a fade */
+  --pv-hairline-a: 0.12;
+  --pv-photo-scrim: 0 0 0;      /* the full-screen photo viewer and camera: black in both schemes */
+  --pv-photo-ink:   255 255 255; /* a fixed white: on photos (tags, the viewer's text) and the jar's glint; the same in both schemes */
+  --pv-jar-edge:    0.3;        /* the bell jar's 1 px glass edge (line at this fade): paper hides the glass, so light draws it */
+
+  /* Elevation on paper: a light top edge doesn't show, so a hairline ring and a soft shadow. */
+  --pv-shadow-lit:   0 0 0 1px rgb(var(--line) / 0.08), 0 1px 2px rgb(var(--line) / 0.06);
+  --pv-shadow-top:   0 1px 2px rgb(var(--line) / 0.06);   /* a lit card's top edge, for the ringed ones (accent, warn) */
+  --pv-shadow-lift:  0 0 0 1px rgb(var(--line) / 0.12), 0 8px 24px rgb(var(--line) / 0.10);
+  --pv-shadow-pop:   0 0 0 1px rgb(var(--line) / 0.08), 0 18px 40px rgb(var(--line) / 0.16);
+  --pv-shadow-thumb: 0 4px 12px rgb(var(--line) / 0.14);
+  --pv-btn-glint:    0 0 #0000;
+  --pv-scrim:        rgb(var(--text) / 0.35);
+  color-scheme: light;
+}
+
+/* ---------- Dark: the system setting, unless the page forces light ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-scheme='light']) {
+    --accent:       124 196 164;  /* #7CC4A4 */
+    --accent-hi:    155 212 186;  /* #9BD4BA */
+    --accent-deep:  62 143 110;   /* #3E8F6E */
+    --accent-dim:   95 154 131;   /* #5F9A83 */
+    --on-accent:    6 32 26;      /* #06201A */
+    --accent-glint: 230 247 238;  /* #E6F7EE */
+    --good:         168 198 255;  /* #A8C6FF, Continuity's Seafoam good */
+    --warn:         255 138 107;  /* #FF8A6B, as Continuity */
+    --warn-text:    255 157 130;  /* #FF9D82, as Continuity */
+    --on-warn:      42 15 7;
+    --flag:         44 37 22;     /* #2C2516 */
+    --flag-line:    138 110 46;   /* #8A6E2E */
+    --ground:       11 13 12;     /* #0B0D0C */
+    --side:         15 18 16;     /* #0F1210 */
+    --card:         22 26 23;     /* #161A17 */
+    --field:        28 33 29;     /* #1C211D */
+    --chip:         34 40 35;     /* #222823 */
+    --raised:       41 48 42;     /* #29302A */
+    --mark-body:    42 50 44;     /* #2A322C */
+    --text:         238 234 226;  /* #EEEAE2, as Continuity */
+    --muted:        165 163 174;  /* #A5A3AE, as Continuity */
+    --faint:        142 140 152;  /* #8E8C98, as Continuity */
+    --line:         255 255 255;
+    --pv-hairline-a: 0.09;
+    --pv-jar-edge:   0;
+
+    /* Continuity's recipes, unchanged. */
+    --pv-shadow-lit:   inset 0 1px 0 rgb(var(--line) / 0.06), 0 0 0 1px rgb(var(--line) / 0.05);
+    --pv-shadow-top:   inset 0 1px 0 rgb(var(--line) / 0.06);
+    --pv-shadow-lift:  inset 0 1px 0 rgb(var(--line) / 0.08), 0 0 0 1px rgb(var(--line) / 0.12), 0 10px 30px rgb(var(--ground) / 0.7);
+    --pv-shadow-pop:   inset 0 1px 0 rgb(var(--line) / 0.08), 0 18px 40px rgb(var(--ground) / 0.75);
+    --pv-shadow-thumb: 0 8px 20px rgb(var(--ground) / 0.7);
+    --pv-btn-glint:    inset 0 1px 0 rgb(var(--accent-glint) / 0.4);
+    --pv-scrim:        rgb(var(--ground) / 0.7);
+    color-scheme: dark;
+  }
+}
+/* A forced dark scheme (only if a Light / Dark / System setting is added): the same block under :root[data-scheme='dark'].
+   The colour check compares the two dark blocks so they can't drift. */

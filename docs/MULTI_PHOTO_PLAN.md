@@ -3,6 +3,9 @@
 *Written 2026-12-03 for Ethan, after the F6/F3/D1 batch run. Status: decided by Ethan (A with B always available, as
 soon as possible). Changes are dated lines here, not rewrites.*
 
+*2026-12-03: built as P1 in batch run B ([record](../progress/p1-multi-photo.md)). The daily limit counts photos; the
+worker's photo read, not the claim, returns a job's photos in order; "Add photo" attaches on confirm.*
+
 **Goal:** the front and back of a book, film or game go to the AI together, so it can read the back too (barcode,
 ISBN, format logos, edition), and they become one item with every photo on it. Today one photo is one job is one card,
 and extra photos can only be added by hand after saving, so the AI never sees the back.
