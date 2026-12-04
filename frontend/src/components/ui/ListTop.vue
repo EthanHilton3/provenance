@@ -2,7 +2,8 @@
   <!-- The top of every list page (docs/VISUAL_DIRECTION.md section 6.1): the title in Fraunces with a lede, or a stat row for
        a collection or a set; the page's add button beside the title (the `action` slot: the laptop's labelled button, used at
        every width until U1 brings the floating +); the search field and the square filter button beside it, which carries an
-       accent badge with how many filters are on; and one quiet line. Items puts its grouping switch in the `between` slot.
+       accent badge with how many filters are on; and one quiet line. Items puts its grouping switch in the `between` slot,
+       and its Fold all / Open all button in the quiet line's `quiet-after` slot.
        The filter button opens Filter and sort (the `filter` slot): a pull-up sheet on a phone, a panel under the button from
        1024 px, with Reset at the left and "Show N ..." at the bottom. -->
   <header class="grid gap-4" data-list-top>
@@ -53,7 +54,7 @@
     <slot name="between" />
 
     <p v-if="quiet" class="m-0 text-[13px] text-muted" data-quiet-line>
-      {{ quiet.lead }} <span class="font-semibold text-text">{{ quiet.value }}</span><template v-if="quiet.after"> · {{ quiet.after }}</template>
+      {{ quiet.lead }} <span class="font-semibold text-text">{{ quiet.value }}</span><template v-if="quiet.after"> · {{ quiet.after }}</template><template v-if="$slots['quiet-after']"> · <slot name="quiet-after" /></template>
     </p>
 
     <!-- Under 1024 px: a pull-up sheet. -->

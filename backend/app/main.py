@@ -15,6 +15,7 @@ from .db import DbError
 from .intake import router as intake_router
 from .items import router as items_router
 from .occasions import router as occasions_router
+from .people import router as people_router
 from .photos import router as photos_router
 from .releases import router as releases_router
 
@@ -59,6 +60,7 @@ def create_app() -> FastAPI:
     app.include_router(photos_router, prefix='/api')
     app.include_router(intake_router, prefix='/api')
     app.include_router(occasions_router, prefix='/api')
+    app.include_router(people_router, prefix='/api')
     app.include_router(barcodes_router, prefix='/api')
     app.include_router(catalog_router, prefix='/api')
     app.include_router(releases_router, prefix='/api')

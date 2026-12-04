@@ -1,12 +1,23 @@
 <template>
+  <!-- Items (docs/VISUAL_DIRECTION.md section 7 "Items"): the list top (section 6.1) with the Category · Occasion · Person
+       switch between the search and the quiet line, then the groups, which fold (section 6.3); the folded set is kept per
+       grouping on this device. Things with no occasion or no giver are the last group. An occasion's or a person's group
+       has an Open link to its page. Until U1 and U2, Add item sits beside the title and the two intake cards stay. -->
   <div class="stack">
-    <div class="head">
-      <h1 class="page-title">My things</h1>
-      <p v-if="items.length" class="page-lede">
-        {{ items.length }} {{ items.length === 1 ? 'item' : 'items' }}{{ next ? ' loaded so far' : '' }}
-        in {{ groups.length }} {{ groups.length === 1 ? 'category' : 'categories' }}
-      </p>
-    </div>
+    <ListTop v-model="query" title="Items" :lede="lede" search-label="Search your things" :show-label="showLabel"
+             :quiet="{ lead: 'Sorted by', value: sortWords(THING_SORTS, sort) }" @reset="sort = 'newest'">
+      <template #action><Button to="/items/new" data-add>Add item</Button></template>
+      <template #filter>
+        <div class="form-row">
+          <span id="item-sort">Sort things</span>
+          <Segmented v-model="sort" :options="THING_SORTS" labelledby="item-sort" />
+        </div>
+      </template>
+      <template #between><Segmented v-model="by" :options="GROUPINGS" label="Group by" data-grouping /></template>
+      <template v-if="groups.length" #quiet-after>
+        <button type="button" class="fold-all" data-fold-all @click="foldAll">{{ foldAllWord(groups, folded) }}</button>
+      </template>
+    </ListTop>
 
     <RouterLink to="/intake" class="intake card" :class="{ pending: toReview, 'lit-accent': toReview }">
       <span class="ic" aria-hidden="true">
@@ -48,16 +59,24 @@
       <RouterLink to="/items/new" class="btn btn-primary">Add your first item</RouterLink>
     </section>
 
-    <section v-for="g in groups" :key="g.id" class="group card">
-      <button class="group-head" :aria-expanded="!collapsed.has(g.id)" :aria-controls="`g-${g.id}`" @click="toggle(g.id)">
-        <Icon name="chevron-right" :size="18" class="chev" :class="{ open: !collapsed.has(g.id) }" />
-        <span class="gname">
-          <span v-if="g.parent" class="parent">{{ g.parent }}<Icon name="chevron-right" :size="14" class="sep" /></span>
-          {{ g.name }}
-        </span>
-        <span class="count">{{ g.items.length }}</span>
-      </button>
-      <ul v-show="!collapsed.has(g.id)" :id="`g-${g.id}`" class="list">
+    <p v-if="query && items.length && !groups.length" class="m-0 text-[15px] text-muted">Nothing {{ next ? 'loaded yet ' : '' }}called “{{ query.trim() }}”.</p>
+
+    <section v-for="g in groups" :key="`${by}:${g.id}`" class="group card" :data-group="g.id">
+      <div class="flex items-center pr-1.5">
+        <button class="group-head" :aria-expanded="!folded.has(g.id)" :aria-controls="`g-${g.id}`" @click="toggle(g.id)">
+          <Icon name="chevron-right" :size="18" class="chev" :class="{ open: !folded.has(g.id) }" />
+          <span class="gname">
+            <span v-if="g.parent" class="parent">{{ g.parent }}<Icon name="chevron-right" :size="14" class="sep" /></span>
+            {{ g.name }}
+          </span>
+          <span class="count tabular-nums">{{ g.items.length }}</span>
+          <span v-if="folded.has(g.id)" v-visible="() => g.items.slice(0, 3).forEach((it) => wantCover(it.id))" class="peek" aria-hidden="true" data-peek>
+            <Thumb v-for="it in g.items.slice(0, 3)" :key="it.id" :src="covers[it.id]" :name="it.name" :size="30" />
+          </span>
+        </button>
+        <RouterLink v-if="g.to" :to="g.to" class="btn btn-quiet btn-sm shrink-0" :aria-label="`Open ${g.name}`" data-open-group>Open</RouterLink>
+      </div>
+      <ul v-show="!folded.has(g.id)" :id="`g-${g.id}`" class="list">
         <ListRow v-for="it in g.items" :key="it.id" :to="`/items/${it.id}`" :title="it.name" v-visible="() => wantCover(it.id)">
           <template #leading><Thumb :src="covers[it.id]" :name="it.name" /></template>
           <template v-if="subline(it)">{{ subline(it) }}</template>
@@ -66,8 +85,6 @@
     </section>
 
     <Button v-if="next" variant="soft" block :busy="loading" @click="loadMore">Load more</Button>
-
-    <RouterLink v-if="items.length" to="/items/new" class="btn btn-primary fab">+ Add item</RouterLink>
   </div>
 </template>
 
@@ -77,20 +94,29 @@ import Button from '../components/ui/Button.vue'
 import Message from '../components/ui/Message.vue'
 import Icon from '../components/ui/Icon.vue'
 import ListRow from '../components/ui/ListRow.vue'
+import ListTop from '../components/ui/ListTop.vue'
+import Segmented from '../components/ui/Segmented.vue'
 import Thumb from '../components/ui/Thumb.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { api } from '../lib/backend'
 import { BARCODE_HINT, ENOUGH_HINT } from '../lib/hints'
 import { categories, loadCategories } from '../lib/categories'
+import { THING_SORTS, matches, plural, sortThings, sortWords } from '../lib/collections'
+import { GROUPINGS, foldAllWord, groupItems, readFolded, writeFolded } from '../lib/groupings'
+import { loadOccasions, occasions } from '../lib/occasions'
+import { loadPeople, people } from '../lib/people'
 import { covers, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
 import { atLimit, lookupsBlocked, lookupsLine, photosLine } from '../lib/limits'
+import { vVisible } from '../lib/visible'
 
 const PAGE = 50
 const items = ref([])
 const next = ref(null)
 const loading = ref(false)
 const error = ref('')
+const query = ref('')
+const sort = ref('newest')
 
 async function fetchPage(cursor) {
   loading.value = true
@@ -121,60 +147,51 @@ const limits = ref(null)
 async function loadLimits() {
   try { limits.value = await api.limitsToday() } catch { /* the buttons work without them */ }
 }
-onMounted(() => { reload(); countIntake(); loadLimits() })
+// The occasions' and people's names for those groupings, asked again each visit (a page may have renamed or merged one).
+onMounted(() => { reload(); countIntake(); loadLimits(); loadOccasions({ fresh: true }); loadPeople({ fresh: true }) })
 
-const groups = computed(() => {
-  const byCat = new Map()
-  for (const it of items.value) {
-    if (!byCat.has(it.category_id)) byCat.set(it.category_id, [])
-    byCat.get(it.category_id).push(it)
-  }
-  return [...byCat].map(([id, list]) => {
-    const c = categories.byId[id]
-    const parent = c?.parent_id ? categories.byId[c.parent_id]?.name : null
-    return { id, name: c?.name ?? 'Unknown category', parent, sort: `${parent ?? c?.name ?? '~'} ${parent ? c.name : ''}`, items: list }
-  }).sort((a, b) => a.sort.localeCompare(b.sort))
-})
+const lede = computed(() => (items.value.length ? `${plural(items.value.length, 'thing')}${next.value ? ' loaded so far' : ''}` : ''))
 
-// Which groups are folded away, remembered on this device.
-const KEY = 'provenance.collapsed'
-const collapsed = reactive(new Set(readCollapsed()))
-function readCollapsed() {
-  try { return JSON.parse(localStorage.getItem(KEY) || '[]') } catch { return [] }
+// The grouping, kept on this device like the folds.
+const BY_KEY = 'provenance.items.grouping'
+const by = ref(readBy())
+function readBy() {
+  try {
+    const v = localStorage.getItem(BY_KEY)
+    return GROUPINGS.some((g) => g.value === v) ? v : 'category'
+  } catch { return 'category' }
 }
+
+const groups = computed(() => groupItems(
+  sortThings(items.value.filter((it) => matches(it.name, query.value)), sort.value),
+  by.value, { categoryById: categories.byId, occasions: occasions.list, people: people.list },
+))
+const showLabel = computed(() => `Show ${plural(groups.value.reduce((n, g) => n + g.items.length, 0), 'thing')}`)
+
+// Which groups are folded away, per grouping, on this device.
+const folded = reactive(new Set(readFolded(by.value)))
+watch(by, (v) => {
+  try { localStorage.setItem(BY_KEY, v) } catch { /* private mode */ }
+  folded.clear()
+  for (const id of readFolded(v)) folded.add(id)
+})
 function toggle(id) {
-  collapsed.has(id) ? collapsed.delete(id) : collapsed.add(id)
-  try { localStorage.setItem(KEY, JSON.stringify([...collapsed])) } catch { /* private mode */ }
+  folded.has(id) ? folded.delete(id) : folded.add(id)
+  writeFolded(by.value, folded)
+}
+function foldAll() {
+  const open = foldAllWord(groups.value, folded) === 'Open all'
+  for (const g of groups.value) open ? folded.delete(g.id) : folded.add(g.id)
+  writeFolded(by.value, folded)
 }
 
 function subline(it) {
   return [it.condition_grade && display('condition_grade', it.condition_grade), it.sealed && 'Sealed', it.source]
     .filter(Boolean).join(' · ')
 }
-
-// Ask for an item's thumbnail only once its row is on screen (collapsed groups never ask).
-const observer = typeof IntersectionObserver !== 'undefined'
-  ? new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) {
-          e.target._onVisible?.()
-          observer.unobserve(e.target)
-        }
-      }
-    }, { rootMargin: '200px' })
-  : null
-const vVisible = {
-  mounted(el, { value }) {
-    if (!observer) return value()
-    el._onVisible = value
-    observer.observe(el)
-  },
-  unmounted(el) { observer?.unobserve(el) },
-}
 </script>
 
 <style scoped>
-.head { display: grid; gap: 4px; }
 .intake { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; color: inherit; text-decoration: none; }
 .intake:hover { background: rgb(var(--raised)); }
 .intake.pending .sub { color: rgb(var(--accent)); font-weight: 600; }
@@ -184,18 +201,24 @@ const vVisible = {
 .empty p { max-width: 34ch; }
 
 .group { overflow: hidden; }
+/* Section 6.3: a 48 px heading button, the chevron turning 90 degrees in 150 ms, the name 17 px 600, the count 13 px muted. */
 .group-head {
-  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 16px;
-  border: 0; background: transparent; color: rgb(var(--text)); font: 600 1rem var(--pv-font-ui); text-align: left; cursor: pointer;
+  display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; min-height: 48px; padding: 0 10px 0 16px;
+  border: 0; background: transparent; color: rgb(var(--text)); font: 600 17px var(--pv-font-ui); text-align: left; cursor: pointer;
 }
 .chev { color: rgb(var(--muted)); transition: transform 0.15s; }
 .sep { display: inline-block; vertical-align: -2px; margin: 0 2px; }
 .chev.open { transform: rotate(90deg); }
 .gname { flex: 1; min-width: 0; }
 .parent { color: rgb(var(--muted)); font-weight: 500; }
-.count {
-  min-width: 28px; padding: 2px 8px; border-radius: 999px; background: rgb(var(--chip));
-  color: rgb(var(--muted)); font-size: 0.85rem; text-align: center;
+.count { color: rgb(var(--muted)); font-size: 13px; font-weight: 400; }
+/* A folded group's three small photos, overlapping, at the right of its heading. */
+.peek { display: flex; flex: none; margin-left: auto; }
+.peek > * + * { margin-left: -10px; }
+.peek > * { box-shadow: 0 0 0 2px rgb(var(--card)); }
+.fold-all {
+  display: inline-flex; min-height: 44px; align-items: center; margin: -14px 0; padding: 0 2px; border: 0; background: none;
+  color: rgb(var(--text)); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
 }
 
 .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }

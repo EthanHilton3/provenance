@@ -1,7 +1,7 @@
 <template>
   <form class="stack" @submit.prevent="save">
     <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />Back</RouterLink>
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to Items"><Icon name="chevron-left" :size="18" />Back</RouterLink>
     </div>
     <h1 class="page-title">Add an item</h1>
     <Message v-if="barcode" tone="info">Barcode {{ displayBarcode(barcode) }} is saved with this item.</Message>

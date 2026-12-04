@@ -28,6 +28,13 @@ Current state only. Session records are in [progress/](progress/), linked from [
   order for moves (through `move_collection()`), a collection of hundreds of things opens, the shared page refreshes
   expired photo links. Migrations `20261204120000_nested_collections.sql` and
   `20261204130000_collections_review_fixes.sql` (local only). $0.
+- **S14b built** (batch run C part 2, branch `s14-occasions-people`; [record](progress/s14b-occasions-people.md)); with it
+  **S14 is done**. Items groups by Category · Occasion · Person (the shared list top, groups that fold, kept per grouping
+  on the device; "No occasion" and "Not a gift" last); an occasion's and a person's page (`/occasions/<id>`,
+  `/people/<id>`, from each group's Open link) with its things as tiles, Rename, Merge into… and Delete (the things are
+  kept); "Thank-yous to send · N" ticks save through the item's version check. People have an API now. Merging runs in
+  one database function per kind (both rows locked, another owner's refused, never into itself). Migration
+  `20261204140000_occasions_people.sql` (local only). $0. No screen sets a giver yet (D1's import and the API do).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).

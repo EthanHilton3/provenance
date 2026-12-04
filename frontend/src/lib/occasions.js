@@ -5,8 +5,9 @@ import { api } from './backend'
 export const occasions = reactive({ list: [], loaded: false, error: '' })
 let loading = null
 
-export function loadOccasions() {
-  if (occasions.loaded) return Promise.resolve(occasions)
+/** `fresh`: ask again even if loaded (Items does, since a rename, merge or delete elsewhere changes the list). */
+export function loadOccasions({ fresh = false } = {}) {
+  if (occasions.loaded && !fresh) return Promise.resolve(occasions)
   loading ??= api.listOccasions()
     .then((rows) => { occasions.list = rows; occasions.loaded = true; occasions.error = '' })
     .catch((e) => { occasions.error = e.message })
@@ -21,4 +22,9 @@ export function remember(o) {
 
 export function occasionName(id) {
   return occasions.list.find((o) => o.id === id)?.name || ''
+}
+
+/** After a rename, merge or delete: the next load asks the server again. */
+export function forgetOccasions() {
+  occasions.loaded = false
 }
