@@ -561,11 +561,13 @@ class Catalog:
         sets, failed = await self._sets(clean, kind)
         films = [Candidate(**{k: v for k, v in c.items()}) for c in found['candidates']]
         if not sets and failed and not films:
-            return found if found['status'] == 'unavailable' else result('unavailable', 'none', [], None)
-        if not sets and not films:
-            return found
-        # Looked like a set: never preselect, whether the answer is a collection or one of the films.
-        return result('ok', found['step'] if films else 'set', sets + films, 'weak')
+            out = found if found['status'] == 'unavailable' else result('unavailable', 'none', [], None)
+        elif not sets and not films:
+            out = found
+        else:   # looked like a set: never preselect, whether the answer is a collection or one of the films
+            out = result('ok', found['step'] if films else 'set', sets + films, 'weak')
+        # F7: the card knows it is a box set, so "None of these" lists the box's films and shares no work.
+        return {**out, 'sets': True}
 
     async def _search(self, title: str, kind: Kind | None, year: int | None = None, isbn: str | None = None) -> dict:
         if kind not in ('movie', 'tv', 'screen', 'book'):
@@ -632,7 +634,7 @@ class Catalog:
 def result(status: str, step: Step, cands: list[Candidate], strong: str | None) -> dict:
     cands = ([c for c in cands if c.kind == 'collection'][:MAX_SETS]
              + [c for c in cands if c.kind != 'collection'][:MAX_CANDIDATES])
-    return {'status': status, 'step': step, 'strength': strong,
+    return {'status': status, 'step': step, 'strength': strong, 'sets': False,
             'candidates': [{k: v for k, v in asdict(c).items() if k != 'popularity' and not (k == 'parts' and v is None)}
                            for c in cands],
             'sources': sorted({c.source for c in cands}),
@@ -657,5 +659,7 @@ class Search(BaseModel):
 async def search(body: Search, catalog: Catalog = Depends(catalog_for)):
     """status: ok (with candidates, maybe none), skipped (this kind has no catalog), unavailable (can't ask now).
     strength: strong (preselect it) or weak (show, preselect nothing). step: which fallback answered ('set': only
-    collections). A candidate of kind 'collection' is a box set: `parts` lists its films, and picking it links them all."""
+    collections). A candidate of kind 'collection' is a box set: `parts` lists its films, and picking it links them all.
+    sets: the title looked like a box set, so TMDB's collections were searched too (F7: the card then never makes a
+    new work for it)."""
     return await catalog.search(body.title, body.kind, body.year, body.isbn, body.collection)

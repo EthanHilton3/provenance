@@ -47,6 +47,11 @@ Current state only. Session records are in [progress/](progress/), linked from [
   release, all its films in order (`release_works`); the item page, the barcode lookup, "use it?" and the D1 manifest
   (`works: [...]`) handle several. Migration `20261203220000_release_sets.sql` (local only). Prompt unchanged (v4), $0.
   Checked against TMDB-shaped fixtures; the live TMDB check is Ethan's. **Next: D1's import.**
+- **F7 built** (a box set's films from the box, in batch run B2; [record](progress/f7-set-films.md)). The films printed on
+  the box (`bundle_contents`) decide them: picking a TMDB collection ticks only the films the box lists (no list or no
+  match: nothing ticked); with no collection, or "None of these", **Films in this box** looks each one up alone (strong
+  ticked, weak a Not sure question with Skip, Add a film). "None of these" on a box of films never makes a work (card and
+  API); the release is still shared, with its ticked films or none. No migration, prompt unchanged (v4), $0; fakes only.
 - **T1 built** (Tailwind and the base of the Ledger look, in batch run B; [record](progress/t1-tailwind.md)). Tailwind 3.4
   with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
   CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in
@@ -117,6 +122,9 @@ catch-up, S9 to S12).
 
 - F5: live TMDB for the three S13 sets (the Lord of the Rings trilogy, the two Pokémon 4-film sets: their collection
   offered first, nothing chosen), then a set saved with a film unticked ([record](progress/f5-film-sets.md#for-ethan-to-check)).
+
+- F7: the yellow and purple fake photos (DEMO "Box sets from the box"), then a real box's back with the real model and
+  live TMDB: are its films listed and the right ones ticked? ([record](progress/f7-set-films.md#for-ethan-to-check)).
 
 - P1: the camera's "+ Another photo of this item" on the phone, "Same item" and unstack, a real front-and-back stack
   with the real model, Add photo and Make main on a card ([record](progress/p1-multi-photo.md#for-ethan-to-check)).

@@ -339,7 +339,7 @@ S12 demo: no cost. Photos: **yellow** = a 4K Lord of the Rings trilogy box set (
 1. **The set, not chosen.** Add from photos, a yellow photo, Review. "Which film is this?" starts with **The Lord of
    the Rings Collection · Whole set · 3 films, 2001 to 2003**, then the single films and None of these. Nothing is
    chosen. *Point out: the 2027 film is a single choice but not in the set: only films already out are in a box.*
-2. **Pick it.** Its three films appear, all ticked; untick any not in your box (Untick all, then Save, says "Tick the
+2. **Pick it.** Its three films appear, ticked because the box lists them (F7); untick any not in your box (Untick all, then Save, says "Tick the
    films in your box"). Save.
 3. **What it made.** Open the item (My things): "In this box · 3 films" and the three titles in order. One shared
    release, three works.
@@ -351,7 +351,38 @@ S12 demo: no cost. Photos: **yellow** = a 4K Lord of the Rings trilogy box set (
 ## Known rough edges
 
 - **Checked against TMDB-shaped replies, not live TMDB.** Whether real TMDB finds each of Ethan's sets is his check.
-- **TMDB has one collection per franchise** (every Pokémon film), so a 4-film box means unticking the rest.
-- **"None of these" on a set** still shares the cleaned franchise title ("The Lord of the Rings") as a new work (F2).
+- **TMDB has one collection per franchise** (every Pokémon film): since F7 only the films the box lists are ticked
+  (below).
+- **"None of these" on a set** shares no work since F7 (it shared the cleaned franchise title before).
 - **Not covered:** linking a set to a barcode release on the scan page (unit tests only), a real phone, the cloud
   (migration not pushed).
+
+# Box sets from the box demo (F7)
+
+About three minutes, on the F5 setup (local Supabase, the fake worker, the fake TMDB, `EMBEDDINGS_FAKE=true`; no cost).
+Photos: **yellow** = the 4K Lord of the Rings trilogy box (the box lists its three films), **purple** = a Studio Ghibli
+4-film box TMDB has no collection for (four films, one misread as "Princess Mononoki", plus its discs and booklet).
+
+## Steps
+
+1. **The films from the box.** A yellow photo, Review. Pick "The Lord of the Rings Collection": its three films are
+   ticked because the box lists them ("Ticked from what the box lists"). *Point out: with a franchise collection, only the
+   box's films would be ticked, not all twenty.*
+2. **None of these.** Pick None of these: **Films in this box** lists the three, each looked up alone, with "On the box:
+   ..." under it. The line under sharing says the box's own name is not added as a title. Pick the collection again and
+   Save (on "use it?", either answer).
+3. **No collection.** A purple photo: Films in this box straight away. Three films ticked; "Princess Mononoki" is **Not
+   sure**, with Princess Mononoke and Skip; the discs and booklet are not listed. Save: held, "Some films on the box are
+   marked Not sure". Pick Princess Mononoke. **Add a film** "Castle in the Sky": not found, not linked. Save.
+4. **What it made.** Open each item: "In this box · 3 films" and "In this box · 4 films", in the box's order.
+5. **A box with no films.** Another yellow photo, None of these, Untick all: "No film ticked: the release is shared with
+   no films." Save: one shared release with no films and no new title.
+
+## Known rough edges
+
+- **The real model** may leave `bundle_contents` empty on a real box: then nothing is ticked and the box list is empty
+  (Add a film still works). Not measured; no eval in batch B2.
+- **No list on the box ticks nothing,** on the scan page too (it has no box list).
+- **With no collection, the single films the box's name found are not shown;** Add a film finds a single film.
+- **Not covered:** live TMDB, a real phone, the scan page with a collection.
+

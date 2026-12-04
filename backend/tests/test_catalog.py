@@ -231,7 +231,8 @@ def test_a_wrong_year_falls_back_to_no_year(client):
 def test_other_kinds_skip_the_catalog(client, kind):
     w = world()
     r = search(client, title='The Legend of Zelda: Tears of the Kingdom', kind=kind)
-    assert r == {'status': 'skipped', 'step': 'none', 'strength': None, 'candidates': [], 'sources': [], 'message': None}
+    assert r == {'status': 'skipped', 'step': 'none', 'strength': None, 'sets': False, 'candidates': [], 'sources': [],
+                 'message': None}
     assert w.requests == [] and w.calls == []
 
 
