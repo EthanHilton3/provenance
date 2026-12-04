@@ -3,7 +3,8 @@
 Branch `s14-collections`, from main at be9c557. Builds [docs/BATCH_C_PLAN.md](../docs/BATCH_C_PLAN.md) "S14a" (batch
 run C, part 1 of 5), to [VISUAL_DIRECTION](../docs/VISUAL_DIRECTION.md) §4, §6.1, §6.2, §7 "Collections" and "A
 collection", §8.
-Migration: `20261204120000_nested_collections.sql` (local only; waits for the batch's dry run and Ethan's yes).
+Migrations: `20261204120000_nested_collections.sql` and `20261204130000_collections_review_fixes.sql` (the review's
+fixes; both local only, waiting for the batch's dry run and Ethan's yes).
 Intake prompt: unchanged (v4). Commit: see the branch.
 
 ### What was built
@@ -61,6 +62,19 @@ Intake prompt: unchanged (v4). Commit: see the branch.
 - **The six tints moved to `lib/thumb.js`** so `Thumb` and `Tile` draw the same ones.
 - **Spec text fixed:** VISUAL_DIRECTION §7 "Collections" said "the tick list (§7.8)", a section that doesn't exist; it now
   names `TickList` and what it is (the lead's note).
+- **Spec text fixed after the review, for Ethan to confirm:** §7 "A collection" now lists "share by link" in More, and
+  has a short entry for the public shared page (the front door's bar, the name, its things' tiles, each collection inside
+  as a group), as built.
+- **One lock order for collections (review):** moves, deletes and things in or out go through functions that take the
+  owner's lock before any row; `authenticated` lost the privilege to update `parent_id` directly, so `move_collection()`
+  is security definer and checks the owner itself (the same-owner key still refuses another owner's parent). Rename and
+  Stop sharing stay plain updates. The API's PATCH takes a rename or a move, not both at once.
+- **A shared page's failed photo fetches fresh links** only when the ones shown are at least a minute old: a batch of
+  expired links fetches once, and a photo that is really broken doesn't fetch again and again.
+- **The 1,000-thing note** says the same in New collection and Add things: "Showing your newest 1,000 things; older ones
+  can't be picked here yet." (It used to promise the collection page, which has the same cap.)
+- **The narrow top bar** keeps the 19 px wordmark and 14 px links, and takes the room from the links' padding (7 px a side
+  under 480 px). It fits from 390 px; at 360 px it still scrolls about 23 px sideways until U1 replaces the bar.
 
 ### Where it differs from the plan
 
@@ -69,6 +83,8 @@ Intake prompt: unchanged (v4). Commit: see the branch.
 
 ### Checks
 
+- After the review: DB 268 passed, backend 645 passed and 15 skipped, frontend 319 passed; `npm run build` passes (each
+  fix's tests are listed under Review below). The counts that follow are from before the review.
 - DB 262 passed (19 new in `tests/db/test_collections.py`: depth 0 to 2, depth 3 on insert and on move, a dragged
   subtree, loops, another owner's parent, two moves at once, counts at every level, mine only, mosaic order and covers,
   covers unique and from its own things, create in one step, delete keeps things, recently changed up the tree, the share
@@ -91,9 +107,41 @@ Intake prompt: unchanged (v4). Commit: see the branch.
   collection's blank mosaic; the cover sheet's order now matches the page.
 - Paid runs: none ($0).
 
-### Review
+### Review (`/code-review` high): 10 findings, 10 fixed
 
-(lead adds after review)
+1. **A collection with a few hundred things wouldn't open, and removing many failed** (`item_id=in.(...)` in a GET URL;
+   about 210 ids pass 8 KB, so the request got a 414). Fixed: `collection_things(id)` returns its own things with their
+   main photo paths in one call, and removing goes through `remove_collection_items()` with the ids in the body.
+   Tested: backend, a fake PostgREST that refuses any GET URL over 8 KB opens a collection of 300 things and removes 300;
+   DB, `collection_things` with 300 items and the first photo of each.
+2. **The 1,000-thing cap:** Add things now shows the same note as New collection, and New collection no longer promises
+   the collection page. Tested: frontend, both sheets show `moreThings()` and neither says "from the collection's page".
+3. **Deadlock (reviewer verified):** a plain update of `parent_id` took the row's lock and then waited for the owner's
+   lock in the trigger, while a collection made inside it held that lock and waited for the row. Fixed: moves, deletes
+   and things in or out go through functions that take the owner's lock first, and `parent_id` can no longer be updated
+   directly. Tested: DB, the reviewer's case with two connections (no 40P01, one after the other, P ends under Q with its
+   child two deep), a plain update of `parent_id` refused, every move test through `move_collection()`, and the API's
+   PATCH calls the function.
+4. **Spec text:** §7 "A collection" More list gains "share by link", and the shared page gets a short entry. In "Decided
+   here" for Ethan to confirm. Tested: by reading it.
+5. **The wordmark shrank to 17 px and the links to 13 px under 480 px.** Fixed: 19 px and btn-sm's 14 px stay, and the
+   links' padding gives the room. Tested: frontend, the narrow rule sets no font size and doesn't touch `.brand`; browser,
+   the bar fits at 390 px (wordmark 19 px, links 14 px).
+6. **Deleting a collection inside another didn't change the ones above it.** Fixed: an after-delete trigger touches the
+   old parent's chain. Tested: DB, deleting Trigun freshens Manga and Anime and manga, not Shelf.
+7. **A shared page's lazy photos could outlive their ten-minute links.** Fixed: a tile's failed photo says so
+   (`photo-error`), and the page fetches fresh links once a batch, when the ones shown are a minute old. Tested: frontend,
+   the staleness rule and the wiring; browser, a photo broken within the first minute fetched nothing, and one broken
+   after it fetched once and the earlier broken photo came back.
+8. **A tile's failed mosaic slots stayed failed when its mosaic changed.** Fixed: they are cleared when the mosaic
+   changes. Tested: frontend.
+9. **Move could show the last choices while the new ones loaded.** Fixed: they are cleared before the fetch, and a failed
+   fetch shows its error instead of "nowhere else it can go". Tested: frontend.
+10. **The shared page offered Log in to someone signed in.** Fixed: "Open Provenance" (to Collections) when signed in.
+    Tested: frontend; browser, signed in it shows Open Provenance.
+
+Kept as they are, by the lead: the shared page's signed URLs (the reviewer found the owner's id in the path harmless: a
+random UUID that opens nothing), and no "Remove from this collection" button (Ethan's question below).
 
 ### Not checked, and not done
 
@@ -101,6 +149,11 @@ Intake prompt: unchanged (v4). Commit: see the branch.
   walk (the API itself was checked signed out with `curl`).
 - Sets counts are 0 everywhere in the walk (no shared sets locally); the DB tests cover them.
 - Remove things from a collection has no button yet.
+- The top bar at 360 px still scrolls about 23 px sideways (fits from 390 px, the spec's phone); U1 replaces the bar.
+- The deadlock fix covers everything the app does; a thing deleted at the same moment its collection is deleted can still
+  meet a deadlock, which Postgres detects and aborts (one of the two is refused and can be retried).
+- Re-walk after the review: the shared page signed in (Open Provenance, the photo refresh), a 300-thing collection only
+  in tests, Move to the top level through the new function, the top bar at 390 px. Add things' 1,000 note only in tests.
 
 ### For Ethan to check
 
@@ -108,9 +161,10 @@ Intake prompt: unchanged (v4). Commit: see the branch.
 2. Share a collection, open the link in a private window on your phone: names, photos and catalog details only.
 3. Stop sharing and reload the link: "This link doesn't work any more".
 4. **Your choice:** the shared page's photo URLs are Supabase signed URLs, whose path starts with your account's id (a
-   random UUID; nothing can be done with it). Hiding it would mean the backend passing the photo bytes through itself.
-   Fine as is, or proxy them?
+   random UUID; nothing can be done with it, and the review found it harmless). Hiding it would mean the backend passing
+   the photo bytes through itself. Fine as is, or proxy them?
 5. **Your choice:** where "Remove from this collection" goes (S15b's item page "In collections", or on the collection page too).
+6. **Confirm the spec text** added to VISUAL_DIRECTION §7 "A collection" (share by link in More; the shared page).
 
 ### Later
 

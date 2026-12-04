@@ -460,6 +460,8 @@ made up.
 - **"Save without sharing"** (when the duplicate check can't run) says a typed full price isn't saved.
 - **The full price is added after the item is saved;** if that step fails, the item is still saved and the note says
   to try again from Edit.
+- **The old top bar fits from 390 px** (the spec's phone); on a 360 px phone it still scrolls sideways a little until
+  U1 replaces it.
 - **Not covered:** a real phone, the real model, the cloud (the migration is local until Ethan's yes), a group photo's
   rows (they have no release, so no Full price).
 
@@ -489,6 +491,8 @@ first for a local walk).
 - **No IGDB credit** until video games have a catalog (Ethan, 2026-12-04); the board had one.
 - **The pictures are made-up stand-ins** (gradients in the scheme's colours, not photos), and the words are the board's first drafts.
 - **No "show password"** and no "How it works" link in the bar yet (Continuity has both; not in the board).
+- **The old top bar fits from 390 px** (the spec's phone); on a 360 px phone it still scrolls sideways a little until
+  U1 replaces it.
 - **Not covered:** a real phone, the cloud project, the Home Screen install and motion (U6's polish stays open).
 
 # Collections demo (S14a)
@@ -513,7 +517,8 @@ most with a photo.
    three deep). Move it and back.
 7. **Share by link:** Manga's More → Share by link says what is shared, then **Make the link and copy it**. Open the link
    in a private window: the front door's bar, "Manga", its things with their photos, and Trigun as a group. No prices,
-   places, notes or givers. **Stop sharing**, reload the link: "This link doesn't work any more".
+   places, notes or givers. In the signed-in window the bar's button is **Open Provenance** instead of Log in.
+   **Stop sharing**, reload the link: "This link doesn't work any more".
 8. **Delete the middle one:** Manga's More → Delete starts on Cancel and says "The collection inside it goes too. Your
    things are kept". Delete: you land on Anime and manga; Trigun is gone; Items still has every thing.
 
@@ -523,6 +528,9 @@ most with a photo.
   S15b's item page "In collections" is where the button goes.
 - **Covers come from the collection's own things**, so a collection whose things are all in collections inside it
   can't pick covers (it shows the newest three from below).
-- **The shared page's photos last ten minutes**; a page left open longer shows tints until it is reloaded.
+- **The shared page's photos last ten minutes**; a photo that fails after that fetches fresh links once (at most once a
+  minute), so a page left open mostly heals itself; one that fails again within the minute keeps its tint.
+- **The old top bar fits from 390 px** (the spec's phone); on a 360 px phone it still scrolls sideways a little until
+  U1 replaces it.
 - **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), the frame U1 brings (tab bar,
   floating +).

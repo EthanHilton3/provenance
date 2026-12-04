@@ -7,7 +7,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   COLLECTION_SORTS, MAX_DEPTH, SHARE_SAYS, THING_SORTS, addLabel, addMenu, allItems, canHoldCollections, collectionMeta,
-  coverLabel, deleteMessage, descendantsOf, heightOf, insideChoices, makeLabel, matches, mosaicSlots, moveChoices, pathName,
+  coverLabel, deleteMessage, descendantsOf, heightOf, insideChoices, makeLabel, matches, moreThings, mosaicSlots, moveChoices,
+  pathName, photosStale, REFRESH_GAP_MS,
   setMeta, shareLink, sortCollections, sortThings, sortWords, statRow, thingMeta, toggleTick, treeOrder,
 } from './collections.js'
 
@@ -227,7 +228,62 @@ test('a collection page: back row, stat row, search by name, More\'s five, and d
 test('the share page: the front door\'s bar, and the same words for any link that doesn\'t work', () => {
   const t = template('views/SharedCollectionView.vue')
   assert.match(t, /<Wordmark\b/)
-  assert.match(t, /<Button to="\/login"[^>]*>Log in</)
+  assert.match(t, /<Button v-else to="\/login"[^>]*>Log in</)
   assert.match(t, /This link doesn't work any more/)
   for (const field of ['price', 'location', 'notes', 'giver', 'occasion']) assert.doesNotMatch(t, new RegExp(field))
+})
+
+// ---- review fixes (S14a, code review high) ----
+
+test('review 2: both tick lists say when only the newest 1,000 things are shown, and promise nothing else', () => {
+  assert.equal(moreThings(), "Showing your newest 1,000 things; older ones can't be picked here yet.")
+  for (const f of ['components/NewCollectionSheet.vue', 'views/CollectionView.vue']) {
+    assert.match(template(f), /<p v-if="(more|myThingsMore)"[^>]*data-more-things>\{\{ moreThings\(\) \}\}<\/p>/, f)
+    assert.doesNotMatch(read(f), /from the collection's page/, f)
+  }
+  assert.match(read('views/CollectionView.vue'), /myThingsMore\.value = page\.more/)
+})
+
+test("review 5: under 480 px the top bar keeps the 19 px wordmark and btn-sm's 14 px links", () => {
+  const css = read('style.css')
+  assert.match(css, /\.brand \{[^}]*font-size: 19px/)
+  const narrow = [...css.matchAll(/@media \(max-width: 479px\) \{([^@]*?)\}\s*\}/g)].map((m) => m[1]).join(' ')
+  assert.ok(narrow.includes('.nav .btn'), 'the narrow rule is there')
+  assert.doesNotMatch(narrow, /\.brand/)
+  assert.doesNotMatch(narrow, /font-size/)
+})
+
+test('review 7: a shared page refetches its photos once a batch, when the ones shown are a minute old', () => {
+  assert.equal(photosStale(0, REFRESH_GAP_MS - 1), false)
+  assert.equal(photosStale(0, REFRESH_GAP_MS), true)
+  assert.equal(photosStale(1000, 1000 + 11 * 60_000), true)           // past the ten minutes the URLs last
+  const t = template('views/SharedCollectionView.vue')
+  assert.equal((t.match(/@photo-error="refreshPhotos"/g) ?? []).length, 2)
+  const s = read('views/SharedCollectionView.vue')
+  assert.match(s, /if \(refreshing \|\| !shared\.value \|\| !photosStale\(loadedAt\)\) return/)
+  assert.match(s, /finally \{\s*loadedAt = Date\.now\(\)/)                // a failed refetch still waits a minute
+  const tile = read('components/ui/Tile.vue')
+  assert.match(tile, /defineEmits\(\['photo-error'\]\)/)
+  assert.match(tile, /@error="failed = true; emit\('photo-error'\)"/)
+  assert.match(tile, /@error="broken\[i\] = true; emit\('photo-error'\)"/)
+})
+
+test("review 8: a tile's failed mosaic slots get a fresh try when its mosaic changes", () => {
+  assert.match(read('components/ui/Tile.vue'), /watch\(\(\) => props\.mosaic, \(\) => \{ for \(const k of Object\.keys\(broken\)\) delete broken\[k\] \}\)/)
+})
+
+test('review 9: Move never shows the last choices while the new ones load', () => {
+  const s = read('views/CollectionView.vue')
+  const move = s.slice(s.indexOf("} else if (id === 'move') {"), s.indexOf("} else if (id === 'share')"))
+  assert.ok(move.indexOf('moveTo.value = []') < move.indexOf('await api.listCollections'))
+  assert.ok(move.indexOf('moveTarget.value = null') < move.indexOf('await api.listCollections'))
+  // A failed load shows the error, not "nowhere else it can go", and no empty picker.
+  assert.match(template('views/CollectionView.vue'), /v-else-if="!moveTo\.length && !sheetError"/)
+  assert.match(template('views/CollectionView.vue'), /<label v-else-if="moveTo\.length"/)
+})
+
+test("review 10: signed in, the shared page's bar opens Provenance instead of Log in", () => {
+  const t = template('views/SharedCollectionView.vue')
+  assert.match(t, /<Button v-if="auth\.user" to="\/collections"[^>]*>Open Provenance<\/Button>\s*<Button v-else to="\/login"/)
+  assert.match(read('views/SharedCollectionView.vue'), /import \{ auth \} from '\.\.\/lib\/auth'/)
 })

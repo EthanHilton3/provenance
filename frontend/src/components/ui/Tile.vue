@@ -8,7 +8,8 @@
            collection or a set;
          - `progress` (0 to 1) adds the set's 5 px bar under the meta line;
          - `missing`: a set's missing piece, no photo, a dashed edge, its number in Fraunces and its name, centred.
-       With `to` it is a link; the whole tile is one target, named by its name and meta. -->
+       With `to` it is a link; the whole tile is one target, named by its name and meta. A photo that fails to load
+       shows the tint and says so (`photo-error`), so a page whose signed URLs have run out can fetch fresh ones. -->
   <component :is="to ? RouterLink : 'div'" v-bind="to ? { to } : {}" class="tile group relative block aspect-[4/5] overflow-hidden rounded-[16px] text-left no-underline"
              :class="missing ? 'missing' : 'bg-field lift'" :data-tile="variant">
     <template v-if="missing">
@@ -23,12 +24,12 @@
       <!-- The picture: one photo, a mosaic, or the tint. -->
       <div v-if="mosaic" class="mosaic absolute inset-0 grid gap-[3px]" aria-hidden="true">
         <div v-for="(p, i) in slots" :key="i" class="relative overflow-hidden" :class="[i === 0 ? 'row-span-2' : '', TINTS[tintFor(p?.name ?? name)]]">
-          <img v-if="p?.url && !broken[i]" :src="p.url" alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="broken[i] = true" />
+          <img v-if="p?.url && !broken[i]" :src="p.url" alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="broken[i] = true; emit('photo-error')" />
         </div>
       </div>
       <template v-else>
         <div class="absolute inset-0" :class="[TINTS[tintFor(name)], src && !failed ? 'opacity-[.35]' : '']" aria-hidden="true" />
-        <img v-if="src && !failed" :src="src" :alt="''" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="failed = true" />
+        <img v-if="src && !failed" :src="src" :alt="''" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="failed = true; emit('photo-error')" />
       </template>
 
       <span v-if="tag" class="photo-tag absolute left-2 top-2 inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-semibold">{{ tag }}</span>
@@ -68,9 +69,13 @@ const props = defineProps({
   to: { type: [String, Object], default: undefined },
 })
 
+const emit = defineEmits(['photo-error'])
+
 const failed = ref(false)
 watch(() => props.src, () => { failed.value = false })
+// Which mosaic slots failed. New photos (a refreshed list, or a tile reused for another collection) get a fresh try.
 const broken = reactive({})
+watch(() => props.mosaic, () => { for (const k of Object.keys(broken)) delete broken[k] })
 const slots = computed(() => mosaicSlots(props.mosaic ?? []))
 const hasPicture = computed(() => Boolean(props.mosaic) || Boolean(props.src && !failed.value))
 const variant = computed(() => (props.missing ? 'missing' : props.progress !== null ? 'set' : props.mosaic ? 'mosaic' : props.src ? 'photo' : 'no-photo'))

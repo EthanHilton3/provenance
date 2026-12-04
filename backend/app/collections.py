@@ -29,7 +29,7 @@ MAX_THINGS = 1000              # things picked in one go (New collection, Add th
 SHARED_PHOTO_SECONDS = 600     # a shared page's photos are signed for ten minutes
 LINK_GONE = "This link doesn't work any more"
 TOKEN_SHAPE = re.compile(r'^[A-Za-z0-9_-]{22,64}$')
-ITEM_COLUMNS = 'id,name,category_id,release_id,condition_grade,sealed,created_at'
+THING_COLUMNS = ('name', 'category_id', 'release_id', 'condition_grade', 'sealed', 'created_at', 'added_at', 'cover_rank')
 
 # What the database's refusals mean, in plain words (the trigger's own message says the same; these are the fallback).
 REASONS = {
@@ -50,7 +50,9 @@ class CollectionCreate(BaseModel):
 
 
 class CollectionUpdate(BaseModel):
-    """Rename, or move (`parent_id`; an explicit null is the top level). Only what was sent changes."""
+    """Rename, or move (`parent_id`; an explicit null is the top level), one at a time. A move goes through
+    move_collection(), which takes the owner's lock before any row (the database no longer lets parent_id be updated
+    directly)."""
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
 
     name: str | None = Field(default=None, min_length=1, max_length=MAX_NAME)
@@ -62,6 +64,8 @@ class CollectionUpdate(BaseModel):
             raise ValueError('nothing to update')
         if 'name' in self.model_fields_set and self.name is None:
             raise ValueError('name cannot be null')
+        if self.model_fields_set >= {'name', 'parent_id'}:
+            raise ValueError('rename and move one at a time')
         return self
 
 
@@ -137,18 +141,6 @@ async def list_collections(scope: str = 'top', db: Rest = Depends(db_for), stora
     return [_summary(r, urls) for r in top]
 
 
-async def _main_photos(db: Rest, item_ids: list[str]) -> dict[str, str]:
-    """Each item's main photo path (its first, as the item page orders them)."""
-    if not item_ids:
-        return {}
-    rows = await db.select('photos', {'select': 'item_id,storage_path', 'item_id': f'in.({",".join(item_ids)})',
-                                      'order': 'item_id,position.asc,created_at.asc'})
-    out: dict[str, str] = {}
-    for r in rows:
-        out.setdefault(r['item_id'], r['storage_path'])
-    return out
-
-
 @router.get('/collections/{collection_id}')
 async def get_collection(collection_id: UUID, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
     """One collection: its counts, the way back up (`path`, top first), the collections directly inside it with their
@@ -163,13 +155,13 @@ async def get_collection(collection_id: UUID, db: Rest = Depends(db_for), storag
         path.insert(0, {'id': at, 'name': by_id[at]['name']})
         at = by_id[at]['parent_id']
     children = [r for r in rows if r['parent_id'] == me['id']]
-    links = await db.select('collection_items', {'select': f'item_id,added_at,cover_rank,item:items({ITEM_COLUMNS})',
-                                                 'collection_id': f'eq.{collection_id}', 'order': 'added_at.desc,item_id'})
+    # Its own things with their main photo paths in one call (a body, not ids in a URL, however many it holds).
+    own = await db.rpc('collection_things', {'p_collection_id': str(collection_id)})
     token = await db.select('collections', {'select': 'share_token', 'id': f'eq.{collection_id}'})
-    photos = await _main_photos(db, [l['item_id'] for l in links])
-    urls = await _sign(storage, [p for r in [me, *children] for p in r['mosaic_paths']] + list(photos.values()))
-    things = [{**l['item'], 'added_at': l['added_at'], 'cover_rank': l['cover_rank'],
-               'photo_url': urls.get(photos.get(l['item_id'], ''))} for l in links if l.get('item')]
+    urls = await _sign(storage, [p for r in [me, *children] for p in r['mosaic_paths']]
+                       + [t['storage_path'] for t in own if t.get('storage_path')])
+    things = [{'id': t['item_id'], **{k: t[k] for k in THING_COLUMNS},
+               'photo_url': urls.get(t['storage_path']) if t.get('storage_path') else None} for t in own]
     share = token[0]['share_token'] if token else None
     return {
         'collection': _summary(me, urls),
@@ -191,6 +183,9 @@ async def create_collection(body: CollectionCreate, db: Rest = Depends(db_for)):
 @router.patch('/collections/{collection_id}')
 async def update_collection(collection_id: UUID, body: CollectionUpdate, db: Rest = Depends(db_for)):
     values = body.model_dump(mode='json', exclude_unset=True)
+    if 'parent_id' in values:
+        await _db(db.rpc('move_collection', {'p_collection_id': str(collection_id), 'p_parent_id': values['parent_id']}))
+        return {'id': str(collection_id), 'parent_id': values['parent_id']}
     rows = await _db(db.update('collections', {'id': f'eq.{collection_id}', 'select': 'id,name,parent_id,updated_at'}, values))
     if not rows:
         raise HTTPException(404, detail={'message': 'That collection isn\'t there any more.'})
@@ -200,9 +195,7 @@ async def update_collection(collection_id: UUID, body: CollectionUpdate, db: Res
 @router.delete('/collections/{collection_id}', status_code=204)
 async def delete_collection(collection_id: UUID, db: Rest = Depends(db_for)):
     """The collections inside it go too; the things in them are never deleted."""
-    rows = await db.delete('collections', {'id': f'eq.{collection_id}', 'select': 'id'})
-    if not rows:
-        raise HTTPException(404, detail={'message': 'That collection isn\'t there any more.'})
+    await _db(db.rpc('delete_collection', {'p_collection_id': str(collection_id)}))
 
 
 @router.post('/collections/{collection_id}/items')
@@ -215,12 +208,9 @@ async def add_things(collection_id: UUID, body: ItemIds, db: Rest = Depends(db_f
 @router.post('/collections/{collection_id}/items/remove')
 async def remove_things(collection_id: UUID, body: ItemIds, db: Rest = Depends(db_for)):
     """Takes things out of this collection only; the things themselves are kept."""
-    rows = await db.delete('collection_items', {'collection_id': f'eq.{collection_id}',
-                                                'item_id': f'in.({",".join(str(i) for i in body.item_ids)})',
-                                                'select': 'item_id'})
-    if not rows and not await db.select('collections', {'select': 'id', 'id': f'eq.{collection_id}'}):
-        raise HTTPException(404, detail={'message': 'That collection isn\'t there any more.'})
-    return {'removed': len(rows)}
+    removed = await _db(db.rpc('remove_collection_items', {'p_collection_id': str(collection_id),
+                                                           'p_item_ids': [str(i) for i in body.item_ids]}))
+    return {'removed': removed}
 
 
 @router.put('/collections/{collection_id}/covers', status_code=204)

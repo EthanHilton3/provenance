@@ -93,6 +93,7 @@
     <!-- Add things -->
     <Sheet v-model="addingThings" title="Add things" :dismissible="!busy">
       <TickList v-model="picked" :items="myThings" :locked="ownIds" :loading="myThingsLoading" :line="(t) => categoryPath(t.category_id)" />
+      <p v-if="myThingsMore" class="m-0 text-[13px] text-muted" data-more-things>{{ moreThings() }}</p>
       <Message v-if="sheetError" tone="stop">{{ sheetError }}</Message>
       <template #footer><Button block :busy="busy" :disabled="!picked.length" data-add-things @click="addThings">{{ addLabel(picked.length) }}</Button></template>
     </Sheet>
@@ -119,8 +120,8 @@
     <!-- Move -->
     <Sheet v-model="moving" title="Move" :dismissible="!busy" :description="`Where should “${c?.name}” go?`">
       <Skeleton v-if="moveLoading" variant="line" :count="2" label="Loading your collections" />
-      <p v-else-if="!moveTo.length" class="m-0 text-[15px] text-muted">There's nowhere else it can go: collections nest at most two deep, and this one {{ c?.subcollections ? 'has collections inside it' : 'would be too deep anywhere else' }}.</p>
-      <label v-else class="form-row"><span>Inside</span>
+      <p v-else-if="!moveTo.length && !sheetError" class="m-0 text-[15px] text-muted">There's nowhere else it can go: collections nest at most two deep, and this one {{ c?.subcollections ? 'has collections inside it' : 'would be too deep anywhere else' }}.</p>
+      <label v-else-if="moveTo.length" class="form-row"><span>Inside</span>
         <select v-model="moveTarget" class="field">
           <option v-for="o in moveTo" :key="o.id ?? 'top'" :value="o.id">{{ o.label }}</option>
         </select></label>
@@ -175,7 +176,7 @@ import { api } from '../lib/backend'
 import { categories, categoryPath, loadCategories } from '../lib/categories'
 import {
   SHARE_SAYS, THING_SORTS, addLabel, addMenu, allItems, canHoldCollections, collectionMeta, coverLabel, deleteMessage,
-  matches, moveChoices, plural, shareLink, sortThings, sortWords, statRow, thingMeta,
+  matches, moreThings, moveChoices, plural, shareLink, sortThings, sortWords, statRow, thingMeta,
 } from '../lib/collections'
 
 const props = defineProps({ id: { type: String, required: true } })
@@ -258,13 +259,16 @@ function chooseAdd(id) {
 const picked = ref([])
 const myThings = ref([])
 const myThingsLoading = ref(false)
+const myThingsMore = ref(false)
 async function openAddThings() {
   picked.value = []
   sheetError.value = ''
   addingThings.value = true
   myThingsLoading.value = true
   try {
-    myThings.value = (await allItems(api)).items
+    const page = await allItems(api)
+    myThings.value = page.items
+    myThingsMore.value = page.more
   } catch (e) {
     sheetError.value = e.message
   } finally {
@@ -299,6 +303,8 @@ async function onMore(id) {
     coverPicks.value = data.value.things.filter((t) => t.cover_rank).sort((a, b) => a.cover_rank - b.cover_rank).map((t) => t.id)
     coverOpen.value = true
   } else if (id === 'move') {
+    moveTo.value = []           // never the last time's choices (or another collection's) while these load
+    moveTarget.value = null
     moving.value = true
     moveLoading.value = true
     try {

@@ -230,7 +230,8 @@ Built from the parts above; the phone board's numbers in brackets.
 
 ### A collection [3, 4, 5]
 
-- Back row "‹ Collections" (or "‹ parent name") and More (rename, change the cover photos, move, delete).
+- Back row "‹ Collections" (or "‹ parent name") and More (rename, change the cover photos, move, share by link,
+  delete).
 - Title; **stat row: Subcollections · Things · Sets**, each **counting every level below** (Anime and manga: 2, 9, 2).
   "Sets" counts the sets that any of those things belongs to.
 - List top ("Search Anime and manga", "Sorted by newest first").
@@ -239,6 +240,11 @@ Built from the parts above; the phone board's numbers in brackets.
 - **+ → a menu sheet:** "Add things to this collection" (badged box) and "New collection inside" (badged cabinet).
   **Nesting stops at two deep** (Anime and manga › Manga › Trigun): inside a collection two deep, the second choice is
   gone and the + goes straight to adding things.
+- **Shared by link** (`/s/<token>`, public, read-only; text fixed 2026-12-04 in S14a, Ethan to confirm): the front
+  door's top bar (the jar and wordmark left, Log in right, or Open Provenance when signed in), the eyebrow "Shared
+  collection", its name in Fraunces and "N things · N collections inside", its things as plain tiles, then each
+  collection inside it as a group (its name; "In ‹parent›" over one two deep) with its things' tiles. Names, photos and
+  catalog details only; a link that doesn't work says "This link doesn't work any more".
 
 ### Items [7, 8]
 

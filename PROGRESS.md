@@ -24,8 +24,10 @@ Current state only. Session records are in [progress/](progress/), linked from [
   two deep (a trigger refuses a third level and a loop, under a per-owner lock), their counts (Subcollections · Things ·
   Sets, every level below) and mosaic come from one query, and Collections (a top-bar link until U1), a collection's
   page (Add menu, More: Rename, cover photos, Move, Share by link, Delete) and the public `/s/<link>` page are built with
-  the shared `ListTop`, `Tile`, `TileGrid` and `TickList`. Migration `20261204120000_nested_collections.sql` (local
-  only). $0.
+  the shared `ListTop`, `Tile`, `TileGrid` and `TickList`. Its review (high) found 10, all fixed with tests: one lock
+  order for moves (through `move_collection()`), a collection of hundreds of things opens, the shared page refreshes
+  expired photo links. Migrations `20261204120000_nested_collections.sql` and
+  `20261204130000_collections_review_fixes.sql` (local only). $0.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).

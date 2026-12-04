@@ -15,6 +15,11 @@ def make(conn, name, parent=None):
     return conn.execute('insert into collections (name, parent_id) values (%s, %s) returning id', (name, parent)).fetchone()[0]
 
 
+def move(conn, collection, parent):
+    """Moves go through move_collection(), which takes the owner's lock before any row (a plain update is refused)."""
+    conn.execute('select move_collection(%s, %s)', (collection, parent))
+
+
 def thing(conn, category_id, name, release=None):
     return conn.execute('insert into items (name, category_id, release_id, price_paid, location, notes) '
                         "values (%s, %s, %s, 12.50, 'hall closet', 'from the garage') returning id",
@@ -83,7 +88,7 @@ def test_a_third_level_is_refused_on_move(owner, tree):
     with connect() as conn:
         with pytest.raises(psycopg.Error) as exc:
             with as_role(conn, 'authenticated', owner):
-                conn.execute('update collections set parent_id = %s where id = %s', (tree['low'], tree['shelf']))
+                move(conn, tree['shelf'], tree['low'])
     assert refused('too_deep')(exc)
 
 
@@ -93,11 +98,11 @@ def test_a_move_that_drags_its_subtree_too_deep_is_refused(owner, tree):
     with connect() as conn:
         with pytest.raises(psycopg.Error) as exc:
             with as_role(conn, 'authenticated', owner):
-                conn.execute('update collections set parent_id = %s where id = %s', (tree['shelf'], tree['top']))
+                move(conn, tree['top'], tree['shelf'])
         assert refused('too_deep')(exc)
         assert 'inside it' in exc.value.diag.message_primary
         with as_role(conn, 'authenticated', owner):
-            conn.execute('update collections set parent_id = %s where id = %s', (tree['shelf'], tree['mid']))
+            move(conn, tree['mid'], tree['shelf'])
             rows = summaries(conn)
     assert (rows['Manga']['depth'], rows['Trigun']['depth']) == (1, 2)
 
@@ -107,11 +112,11 @@ def test_a_loop_is_refused(owner, tree):
         for target in (tree['low'], tree['mid']):
             with pytest.raises(psycopg.Error) as exc:
                 with as_role(conn, 'authenticated', owner):
-                    conn.execute('update collections set parent_id = %s where id = %s', (target, tree['top']))
+                    move(conn, tree['top'], target)
             assert refused('loop')(exc)
         with pytest.raises(psycopg.Error) as exc:   # inside itself: the trigger says so before the check constraint
             with as_role(conn, 'authenticated', owner):
-                conn.execute('update collections set parent_id = id where id = %s', (tree['shelf'],))
+                move(conn, tree['shelf'], tree['shelf'])
         assert refused('loop')(exc)
 
 
@@ -125,9 +130,11 @@ def test_another_owners_parent_is_refused(owner, make_user, tree):
             mine = make(conn, 'Mine')
         with pytest.raises(errors.ForeignKeyViolation):
             with as_role(conn, 'authenticated', other):
-                conn.execute('update collections set parent_id = %s where id = %s', (tree['shelf'], mine))
-        with as_role(conn, 'authenticated', other):  # and they can't see or move the owner's
-            assert conn.execute('update collections set parent_id = null where id = %s', (tree['mid'],)).rowcount == 0
+                move(conn, mine, tree['shelf'])
+        with pytest.raises(psycopg.Error) as exc:   # and they can't see or move the owner's
+            with as_role(conn, 'authenticated', other):
+                move(conn, tree['mid'], None)
+        assert exc.value.diag.sqlstate == 'PT404'
 
 
 def test_two_moves_at_once_cant_make_depth_three(owner, make_user):
@@ -144,14 +151,14 @@ def test_two_moves_at_once_cant_make_depth_three(owner, make_user):
         with first.transaction():
             first.execute('set local role authenticated')
             first.execute("select set_config('request.jwt.claims', %s, true)", (f'{{"role":"authenticated","sub":"{owner}"}}',))
-            first.execute('update collections set parent_id = %s where id = %s', (b, a))
+            move(first, a, b)
 
             def other():
                 try:
                     with second.transaction():
                         second.execute('set local role authenticated')
                         second.execute("select set_config('request.jwt.claims', %s, true)", (f'{{"role":"authenticated","sub":"{owner}"}}',))
-                        second.execute('update collections set parent_id = %s where id = %s', (a, c))
+                        move(second, c, a)
                 except psycopg.Error as e:
                     errors_seen.append(e)
             t = threading.Thread(target=other)
@@ -285,7 +292,7 @@ def test_create_with_things_is_one_step_and_refuses_others_things(owner, make_us
 
 def test_delete_takes_the_collections_inside_and_keeps_the_things(owner, tree, stocked):
     with connect() as conn, as_role(conn, 'authenticated', owner):
-        conn.execute('delete from collections where id = %s', (tree['mid'],))
+        conn.execute('select delete_collection(%s)', (tree['mid'],))
         left = {r[0] for r in conn.execute('select name from collections')}
         assert left == {'Anime and manga', 'Shelf'}
         assert conn.execute('select count(*) from items where id = any(%s)', (list(stocked.values()),)).fetchone()[0] == 4
@@ -300,6 +307,114 @@ def test_recently_changed_moves_up_the_tree(owner, tree, stocked, admin):
     rows = dict(admin.execute("select name, updated_at > now() - interval '1 hour' from collections where id = any(%s)",
                               (list(tree.values()),)).fetchall())
     assert rows == {'Anime and manga': True, 'Manga': True, 'Trigun': True, 'Shelf': False}
+
+
+def backdate(admin, tree):
+    with admin.transaction():   # past the touch trigger, to start from yesterday
+        admin.execute('set local session_replication_role = replica')
+        admin.execute("update collections set updated_at = now() - interval '1 day' where id = any(%s)", (list(tree.values()),))
+
+
+def fresh(admin, ids):
+    return dict(admin.execute("select name, updated_at > now() - interval '1 hour' from collections where id = any(%s)",
+                              (list(ids),)).fetchall())
+
+
+def test_deleting_one_inside_changes_the_ones_above(owner, tree, admin):
+    """Review fix 6: deleting Trigun changes Manga and Anime and manga, as making it did."""
+    backdate(admin, tree)
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        conn.execute('select delete_collection(%s)', (tree['low'],))
+    assert fresh(admin, tree.values()) == {'Anime and manga': True, 'Manga': True, 'Shelf': False}
+
+
+def test_a_moved_out_or_deleted_collection_is_refused_plainly(owner, make_user, tree):
+    other = make_user('other')
+    with connect() as conn:
+        for sql, args in (('select delete_collection(%s)', (tree['mid'],)),
+                          ('select remove_collection_items(%s, %s)', (tree['mid'], []))):
+            with pytest.raises(psycopg.Error) as exc:
+                with as_role(conn, 'authenticated', other):
+                    conn.execute(sql, args)
+            assert exc.value.diag.sqlstate == 'PT404'
+
+
+def test_a_plain_update_of_parent_id_is_refused(owner, tree):
+    """Review fix 3: a move goes through move_collection(), which takes the owner's lock before any row; renaming and
+    stopping sharing still work directly."""
+    with connect() as conn:
+        with pytest.raises(errors.InsufficientPrivilege):
+            with as_role(conn, 'authenticated', owner):
+                conn.execute('update collections set parent_id = %s where id = %s', (tree['shelf'], tree['mid']))
+        with as_role(conn, 'authenticated', owner):
+            conn.execute("update collections set name = 'Comics', share_token = null where id = %s", (tree['mid'],))
+            assert conn.execute('select name from collections where id = %s', (tree['mid'],)).fetchone()[0] == 'Comics'
+
+
+def test_a_move_and_a_collection_made_inside_at_once_dont_deadlock(owner):
+    """Review fix 3, the reviewer's case: one transaction holds the owner's lock and makes a collection inside P (its
+    touch updates P's row) while another moves P under Q. Before, the move took P's row lock and then waited for the
+    owner's lock: a deadlock (40P01). Now the move waits for the owner's lock before touching P, and they run one after
+    the other."""
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        p = make(conn, 'P')
+        q = make(conn, 'Q')
+    claims = f'{{"role":"authenticated","sub":"{owner}"}}'
+    making, moving = connect(), connect()
+    seen = {}
+    try:
+        with making.transaction():
+            making.execute('set local role authenticated')
+            making.execute("select set_config('request.jwt.claims', %s, true)", (claims,))
+            making.execute("select pg_advisory_xact_lock(hashtextextended('provenance.collections.' || %s, 0))", (str(owner),))
+
+            def mover():
+                try:
+                    with moving.transaction():
+                        moving.execute('set local role authenticated')
+                        moving.execute("select set_config('request.jwt.claims', %s, true)", (claims,))
+                        move(moving, p, q)
+                    seen['move'] = 'ok'
+                except psycopg.Error as e:
+                    seen['move'] = e.diag.sqlstate
+            t = threading.Thread(target=mover)
+            t.start()
+            t.join(0.7)
+            assert t.is_alive(), 'the move should wait for the owner\'s lock'
+            making.execute("select create_collection('Child', %s)", (p,))
+        t.join(10)
+        assert not t.is_alive()
+    finally:
+        making.close()
+        moving.close()
+    assert seen == {'move': 'ok'}
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        rows = summaries(conn)
+    assert (rows['P']['parent_id'], rows['P']['depth'], rows['Child']['depth']) == (q, 1, 2)
+
+
+def test_collection_things_gives_each_things_main_photo_in_one_call(owner, tree, category_id, admin):
+    """Review fix 1: a collection with 300 things opens in one call (no ids in a URL), each with its first photo."""
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        ids = [r[0] for r in conn.execute(
+            'insert into items (name, category_id) select %s || g, %s from generate_series(1, 300) g returning id',
+            ('Card ', category_id)).fetchall()]
+        conn.execute('select add_collection_items(%s, %s)', (tree['low'], ids))
+        second = photo(conn, owner, ids[0], position=1)
+        first = photo(conn, owner, ids[0], position=0)
+        rows = conn.execute('select item_id, storage_path from collection_things(%s)', (tree['low'],)).fetchall()
+        assert conn.execute('select count(*) from collection_things(%s)', (tree['mid'],)).fetchone()[0] == 0
+    try:
+        assert len(rows) == 300 and dict(rows)[ids[0]] == first and second not in dict(rows).values()
+    finally:
+        admin.execute('delete from items where id = any(%s)', (ids,))
+
+
+def test_remove_takes_things_out_and_keeps_them(owner, tree, stocked):
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        n = conn.execute('select remove_collection_items(%s, %s)', (tree['low'], [stocked['t1'], stocked['poster']])).fetchone()[0]
+        assert n == 1
+        assert conn.execute('select count(*) from items where id = %s', (stocked['t1'],)).fetchone()[0] == 1
 
 
 # --- sharing --------------------------------------------------------------------------------------------------------
@@ -374,7 +489,10 @@ def test_photo_paths_only_for_the_service_role_and_only_for_shared_things(owner,
 def test_collection_functions_are_not_for_anon():
     with connect() as conn:
         for sql in ("select create_collection('x')", 'select add_collection_items(gen_random_uuid(), \'{}\')',
-                    "select set_collection_covers(gen_random_uuid(), '{}')", 'select share_collection(gen_random_uuid())'):
+                    "select set_collection_covers(gen_random_uuid(), '{}')", 'select share_collection(gen_random_uuid())',
+                    'select move_collection(gen_random_uuid(), null)', 'select delete_collection(gen_random_uuid())',
+                    "select remove_collection_items(gen_random_uuid(), '{}')",
+                    'select * from collection_things(gen_random_uuid())'):
             with pytest.raises(errors.InsufficientPrivilege):
                 with as_role(conn, 'anon'):
                     conn.execute(sql)

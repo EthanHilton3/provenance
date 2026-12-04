@@ -2,6 +2,8 @@
 share page (no sign-in, the same answer for every bad link, photos signed only for the things the token listed)."""
 import json
 
+import httpx
+
 import pytest
 
 from test_api import AUTH, USER_A, FakeSupabase, client, use  # noqa: F401 (fixture)
@@ -11,6 +13,11 @@ KID = '55555555-5555-4555-8555-555555555555'
 ITEM = '33333333-3333-4333-8333-333333333333'
 ITEM2 = '66666666-6666-4666-8666-666666666666'
 TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWx'
+
+
+def own_thing(id_, name, path=None):
+    return {'item_id': id_, 'added_at': 't', 'cover_rank': None, 'name': name, 'category_id': 'c', 'release_id': None,
+            'condition_grade': None, 'sealed': None, 'created_at': 't', 'storage_path': path}
 
 
 def summary(id_, name, parent=None, depth=0, paths=(), ids=(), names=()):
@@ -57,12 +64,8 @@ def test_one_collection_with_its_path_children_things_and_link(client):
     p_thing, p_kid = f'{USER_A}/t.jpg', f'{USER_A}/k.jpg'
     rows = [summary('top', 'Anime and manga'), summary(COL, 'Manga', parent='top', depth=1),
             summary(KID, 'Trigun', parent=COL, depth=2, paths=[p_kid], ids=[ITEM], names=['Trigun 1'])]
-    link = {'item_id': ITEM, 'added_at': 't', 'cover_rank': None,
-            'item': {'id': ITEM, 'name': 'Trigun 1', 'category_id': 'c', 'release_id': None, 'condition_grade': None,
-                     'sealed': None, 'created_at': 't'}}
     fake = use(client, FakeSupabase([
-        (200, rows), (200, [link]), (200, [{'share_token': TOKEN}]),
-        (200, [{'item_id': ITEM, 'storage_path': p_thing}, {'item_id': ITEM, 'storage_path': f'{USER_A}/second.jpg'}]),
+        (200, rows), (200, [own_thing(ITEM, 'Trigun 1', p_thing)]), (200, [{'share_token': TOKEN}]),
         signed(p_kid, p_thing),
     ]))
     out = client.get(f'/api/collections/{COL}', headers=AUTH).json()
@@ -70,8 +73,40 @@ def test_one_collection_with_its_path_children_things_and_link(client):
     assert [c['name'] for c in out['children']] == ['Trigun'] and out['children'][0]['mosaic'][0]['url']
     assert out['things'][0]['name'] == 'Trigun 1' and out['things'][0]['photo_url'].endswith(f'{p_thing}?token=t')
     assert out['share'] == {'token': TOKEN}
-    assert fake.calls[1].url.params['collection_id'] == f'eq.{COL}'
-    assert fake.calls[3].url.params['item_id'] == f'in.({ITEM})'
+    assert fake.calls[1].url.path == '/rest/v1/rpc/collection_things' and body(fake.calls[1]) == {'p_collection_id': COL}
+    assert 'storage_path' not in json.dumps(out['things'])
+
+
+class ShortUrls(FakeSupabase):
+    """A PostgREST in front of a proxy that refuses a GET whose URL is over 8 KB (414), as real ones do."""
+
+    def client(self):
+        inner = super().client()
+        handler = inner._transport.handler
+
+        def limited(request):
+            if request.method == 'GET' and len(str(request.url)) > 8192:
+                return httpx.Response(414, text='URI Too Long')
+            return handler(request)
+        return httpx.AsyncClient(transport=httpx.MockTransport(limited))
+
+
+def test_a_collection_with_300_things_opens(client):
+    """Review fix 1: the things and their photos come from one RPC with a body, so no URL grows with the count."""
+    ids = [f'{n:08d}-0000-4000-8000-000000000000' for n in range(300)]
+    paths = [f'{USER_A}/{i}.jpg' for i in ids]
+    fake = use(client, ShortUrls([
+        (200, [summary(COL, 'Cards')]), (200, [own_thing(i, f'Card {n}', p) for n, (i, p) in enumerate(zip(ids, paths))]),
+        (200, [{'share_token': None}]), signed(*paths),
+    ]))
+    r = client.get(f'/api/collections/{COL}', headers=AUTH)
+    assert r.status_code == 200 and len(r.json()['things']) == 300
+    assert all(t['photo_url'] for t in r.json()['things'])
+    assert all(len(str(c.url)) < 8192 for c in fake.calls)
+    # Removing 300 at once goes in a body too.
+    fake.rest_replies = [(200, 300)]
+    r = client.post(f'/api/collections/{COL}/items/remove', headers=AUTH, json={'item_ids': ids})
+    assert r.status_code == 200 and r.json() == {'removed': 300}
 
 
 def test_a_collection_that_isnt_mine_is_404(client):
@@ -116,31 +151,35 @@ def test_another_owners_parent_or_thing_is_a_plain_404(client):
 
 
 def test_rename_and_move_send_only_what_changed(client):
-    fake = use(client, FakeSupabase([(200, [{'id': COL}]), (200, [{'id': COL}]), (200, [])]))
+    fake = use(client, FakeSupabase([(200, [{'id': COL}]), (200, None), (200, []),
+                                     (400, {'code': 'PT404', 'message': 'No such collection'})]))
     assert client.patch(f'/api/collections/{COL}', headers=AUTH, json={'name': 'Comics'}).status_code == 200
-    assert body(fake.calls[0]) == {'name': 'Comics'}
+    assert body(fake.calls[0]) == {'name': 'Comics'} and fake.calls[0].method == 'PATCH'
+    # A move goes through move_collection() (the owner's lock first), never a plain update of parent_id.
     assert client.patch(f'/api/collections/{COL}', headers=AUTH, json={'parent_id': None}).status_code == 200
-    assert body(fake.calls[1]) == {'parent_id': None}                 # the top level
+    assert fake.calls[1].url.path == '/rest/v1/rpc/move_collection'
+    assert body(fake.calls[1]) == {'p_collection_id': COL, 'p_parent_id': None}   # the top level
     assert client.patch(f'/api/collections/{COL}', headers=AUTH, json={'name': 'x'}).status_code == 404
-    for bad in ({}, {'name': None}, {'share_token': 'x'}, {'owner_id': USER_A}):
+    assert client.patch(f'/api/collections/{COL}', headers=AUTH, json={'parent_id': KID}).status_code == 404
+    for bad in ({}, {'name': None}, {'share_token': 'x'}, {'owner_id': USER_A}, {'name': 'x', 'parent_id': KID}):
         assert client.patch(f'/api/collections/{COL}', headers=AUTH, json=bad).status_code == 422
 
 
 def test_delete(client):
-    fake = use(client, FakeSupabase([(200, [{'id': COL}]), (200, [])]))
+    fake = use(client, FakeSupabase([(200, None), (400, {'code': 'PT404', 'message': 'No such collection'})]))
     assert client.delete(f'/api/collections/{COL}', headers=AUTH).status_code == 204
-    assert fake.calls[0].method == 'DELETE' and fake.calls[0].url.params['id'] == f'eq.{COL}'
+    assert fake.calls[0].url.path == '/rest/v1/rpc/delete_collection' and body(fake.calls[0]) == {'p_collection_id': COL}
     assert client.delete(f'/api/collections/{COL}', headers=AUTH).status_code == 404
 
 
 def test_add_and_remove_things(client):
-    fake = use(client, FakeSupabase([(200, 2), (200, [{'item_id': ITEM}]), (200, []), (200, [])]))
+    fake = use(client, FakeSupabase([(200, 2), (200, 1), (400, {'code': 'PT404', 'message': 'No such collection'})]))
     assert client.post(f'/api/collections/{COL}/items', headers=AUTH, json={'item_ids': [ITEM, ITEM2]}).json() == {'added': 2}
     assert body(fake.calls[0]) == {'p_collection_id': COL, 'p_item_ids': [ITEM, ITEM2]}
     r = client.post(f'/api/collections/{COL}/items/remove', headers=AUTH, json={'item_ids': [ITEM]})
-    assert r.json() == {'removed': 1} and fake.calls[1].method == 'DELETE'
-    assert fake.calls[1].url.path == '/rest/v1/collection_items' and fake.calls[1].url.params['item_id'] == f'in.({ITEM})'
-    # Nothing removed and no such collection: 404.
+    assert r.json() == {'removed': 1} and fake.calls[1].url.path == '/rest/v1/rpc/remove_collection_items'
+    assert body(fake.calls[1]) == {'p_collection_id': COL, 'p_item_ids': [ITEM]}
+    # No such collection: 404.
     assert client.post(f'/api/collections/{COL}/items/remove', headers=AUTH, json={'item_ids': [ITEM]}).status_code == 404
     assert client.post(f'/api/collections/{COL}/items', headers=AUTH, json={'item_ids': []}).status_code == 422
 

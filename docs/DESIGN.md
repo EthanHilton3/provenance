@@ -208,7 +208,11 @@ and a loop, on insert and on a move that carries a subtree, under a per-owner ad
 collection's Subcollections, Things and Sets counted over every level below, and its three mosaic photos.
 `get_shared_collection(token)` now returns the shared collection and the ones inside it, catalog-safe fields only, for
 anon; `shared_collection_photos(token)` gives the main photos' paths of exactly those things to the service role, which
-signs them for ten minutes.
+signs them for ten minutes. After the review (`20261204130000_collections_review_fixes.sql`), every change to a
+collection's place or contents takes the owner's lock before any row: moves go through `move_collection()` (the column
+privilege to update `parent_id` directly is gone), deletes through `delete_collection()`, and things in and out through
+`add_collection_items()` and `remove_collection_items()`; deleting one inside another touches the ones above it; and
+`collection_things(id)` gives a collection's own things with their main photo paths in one call.
 
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 

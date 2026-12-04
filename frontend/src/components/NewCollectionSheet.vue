@@ -17,7 +17,7 @@
       <span id="pick-things">Pick things</span>
       <TickList v-model="picked" :items="things" :loading="thingsLoading" label="Pick things" :line="line"
                 empty-text="Nothing catalogued yet. You can add things to it later." aria-labelledby="pick-things" />
-      <p v-if="more" class="m-0 text-[13px] text-muted">Showing your newest 1,000 things; add the rest from the collection's page.</p>
+      <p v-if="more" class="m-0 text-[13px] text-muted" data-more-things>{{ moreThings() }}</p>
     </div>
     <Message v-if="error" tone="stop">{{ error }}</Message>
     <template #footer>
@@ -34,7 +34,7 @@ import Sheet from './ui/Sheet.vue'
 import TickList from './ui/TickList.vue'
 import { api } from '../lib/backend'
 import { categoryPath, loadCategories } from '../lib/categories'
-import { allItems, insideChoices, makeLabel } from '../lib/collections'
+import { allItems, insideChoices, makeLabel, moreThings } from '../lib/collections'
 
 const props = defineProps({
   modelValue: Boolean,

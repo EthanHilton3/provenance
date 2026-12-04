@@ -182,6 +182,14 @@ export const addLabel = (n) => (n ? `Add ${plural(n, 'thing')}` : 'Add things')
 /** The cover photos sheet's action. */
 export const coverLabel = (n) => (n ? `Use ${n === 1 ? 'this photo' : `these ${n} photos`}` : 'Use the newest three')
 
+/**
+ * A shared page's photos are signed for ten minutes, and its tiles load lazily, so one scrolled to later can find its
+ * URL gone. A photo that fails asks for fresh URLs, but only if the ones shown are at least a minute old: a batch of
+ * failures fetches once, and a photo that is really broken doesn't fetch again and again.
+ */
+export const REFRESH_GAP_MS = 60_000
+export const photosStale = (loadedAt, now = Date.now()) => now - loadedAt >= REFRESH_GAP_MS
+
 /** The public link to a shared collection. */
 export const shareLink = (token, origin = globalThis.location?.origin ?? '') => `${origin}/s/${token}`
 
@@ -208,6 +216,12 @@ export async function allItems(api, cap = 1000) {
   } while (cursor && items.length < cap)
   return { items: items.slice(0, cap), more: Boolean(cursor) || items.length > cap }
 }
+
+/**
+ * What a tick list says when it holds only the newest `cap` things: the same in New collection and Add things, and
+ * honest that older ones can't be picked from either yet (the item's own page will add to a collection, S15b).
+ */
+export const moreThings = (cap = 1000) => `Showing your newest ${cap.toLocaleString('en-US')} things; older ones can't be picked here yet.`
 
 /** A tick list's choice after a tap: added at the end (the order is the cover order), or taken out. `max` caps it. */
 export function toggleTick(chosen, id, max = Infinity) {
