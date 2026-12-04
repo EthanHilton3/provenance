@@ -246,3 +246,27 @@ These answer RDB2's questions, so **RDB2 is done** and the order below changes (
 RDB2 is answered, so RDB1, RDB3 and RDB4 can run as one batch, with RDB6's mockups drafted at the end and the batch
 stopping for Ethan's pick and his read of the design. RDB5 (first import: films and TV) and RDB7 (corrections) follow
 in a second batch, once the design is agreed.
+
+### RDB1, 2026-12-04 (rdb1-sources)
+
+Sources and licences, read on the web 2026-12-04: `docs/RELEASE_DB_SOURCES.md` (ranked list, full table, A3, B8, D1
+to D3, D6, E2, F3, "Ask a lawyer"). The verdicts that change the plan:
+
+- **No open source of film and TV releases with barcodes exists.** Wikidata (CC0) covers the works (292,790 TMDB
+  movie IDs, 68,791 TMDB TV IDs) but holds only 3,157 barcodes (on 2,853 items) in all. Film and TV releases keep
+  coming from users' cards and barcode look-ups.
+- **Wikidata becomes the source of record for film and TV works**; TMDB stays a look-up only. TMDB's terms forbid
+  commercial use without a written agreement and caching anything over 6 months, yet `work_from_catalog()` keeps
+  TMDB titles and years on shared works for good (the oldest pass 6 months in May 2027). A TMDB agreement is needed
+  before any user pays.
+- **Open Library is ruled in for import** (public domain catalog, monthly dumps); its covers are look-up only.
+- **Ruled out:** IMDb datasets (non-commercial), TVmaze (CC BY-SA), Open Products Facts imports (ODbL), Google Books
+  (no fees to users), Best Buy and Amazon (72-hour and 24-hour caches, sales only), GS1 US (personal,
+  non-commercial), Blu-ray.com (no crawling without written consent), Redump, No-Intro, GameTDB (no licence found).
+- **Barcode look-ups:** Barcode Lookup's answers must be deleted when the subscription ends (look-up only).
+  UPCitemdb's terms are silent on storing, yet today a hit becomes a shared release: ask UPCitemdb in writing and
+  a lawyer.
+- **Games:** IGDB is free only for non-commercial use; a commercial partnership is needed.
+- **No source gives cover art we may keep**; show TMDB and Open Library images by their URLs, credited, never stored.
+- **Unverified** (pages refused or did not load): dvdcompare, ISBNdb, MobyGames, GameTDB, Redump, Discogs API terms,
+  Verified by GS1 terms, Go-UPC terms, Open Icecat's licence, the Twitch developer agreement's text.

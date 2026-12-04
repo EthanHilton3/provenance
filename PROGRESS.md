@@ -271,6 +271,9 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
   users suggest edits, risky ones wait for Ethan as reviewer; editors private; catalog closed for now with contributor
   terms that allow opening it later; 80% of his barcodes found as the target. RDB2 is done. All after Dec 10; next is
   one batch of RDB1, RDB3 and RDB4 with RDB6's mockups.
+  - **RDB1 sources (2026-12-04, [record](progress/rdb1-sources.md)):** no open source has film and TV releases with
+    barcodes; Wikidata (CC0) for works, TMDB look-up only and needs a commercial agreement, UPCitemdb storing to ask;
+    [RELEASE_DB_SOURCES.md](docs/RELEASE_DB_SOURCES.md).
 - Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
 
 ## Decisions still in force
