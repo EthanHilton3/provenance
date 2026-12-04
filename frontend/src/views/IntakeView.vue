@@ -2,7 +2,9 @@
   Add from photos: pick or take photos, say whether each shows one item or many, optionally one occasion for the
   whole batch, upload. Photos of one item (front and back) can be stacked, 2 to 4 of them, so the AI reads them
   together and gives one card (P1): "+ Another photo of this item" after a camera shot, or select photos and tap
-  "Same item". Nothing is stacked for you. Below, every photo still waiting on the AI or on you, from this visit or an earlier one (the
+  "Same item". Nothing is stacked for you. P2: a barcode is read off each photo on this device as it is added (the scan
+  page's decoder, no network, no AI); a stack takes the first code read off its photos and its tile says "Barcode
+  read". The worker looks it up before the AI reads the photos, and a hit is offered on the card. Below, every photo still waiting on the AI or on you, from this visit or an earlier one (the
   jobs live on the server, so you can leave and come back). The list polls only while the AI still has work, slows
   down while nothing changes, and pauses while the tab is hidden.
 -->
@@ -48,7 +50,7 @@
       <OccasionPicker v-model="occasionId" label="All from an occasion" none-label="No occasion" :disabled="busy" />
 
       <IntakeStacks :list="uploads.state.list" :selected="selected" :can-stack="mode === 'single'" :disabled="busy"
-        @toggle="toggle" @unstack="doUnstack" @remove="removeStack" />
+        :codes="carried" @toggle="toggle" @unstack="doUnstack" @remove="removeStack" />
       <div v-if="mode === 'single' && (selected.length || stackError)" class="row stack-acts">
         <button v-if="selected.length" type="button" class="btn btn-soft" :disabled="busy || selected.length < 2" @click="sameItem">
           Same item{{ selected.length > 1 ? ` (${selected.length})` : '' }}
@@ -138,10 +140,12 @@ import { hasPending, jobsKey, nextDelay, statusText } from '../lib/intake'
 import { forgetDraft, loadDraft } from '../lib/intakeDrafts'
 import { loadOccasions, occasionName } from '../lib/occasions'
 import {
-  MAX_STACK, addedIds, canAddTo, stackSize, countText, dropAddedPhotos, followMerge, newStack, placeInStack, readyStacks, stackLabel,
-  stackTogether, stacksOf, unstack,
+  MAX_STACK, addedIds, canAddTo, stackSize, countText, dropAddedPhotos, followMerge, newStack, placeInStack, readyCodes,
+  readyStacks, stackCodes, stackLabel, stackTogether, stacksOf, unstack,
 } from '../lib/stacks'
 import { useUploads } from '../lib/uploads'
+import { codeReader } from '../lib/photoCodes'
+import { decodePhoto } from '../lib/scanner'
 
 const route = useRoute()
 const router = useRouter()
@@ -165,10 +169,19 @@ const cameraStack = ref(null) // the item the last camera shot started, for "+ A
 const hasStacks = computed(() => stacksOf(uploads.state.list).some((g) => g.length > 1))
 const itemCount = computed(() => stacksOf(uploads.state.list).length)
 
+// --- barcodes read off the photos (P2): entry key -> 'reading' | {code, kind} | null ---
+
+const codes = reactive({})
+const reader = codeReader(decodePhoto, codes)
+// stack id -> the code it carries: none in "Many items" mode, none while a scanned barcode is kept
+const carried = computed(() => stackCodes(uploads.state.list, codes, { mode: mode.value, scanned: barcode.value }))
+const readAll = (entries) => entries.forEach((e) => reader.read(e.key, e.file))
+
 function onFiles(files, source) {
   stackError.value = ''
   const stacks = files.map(() => newStack())
   uploads.add(files, (i) => ({ stack: stacks[i] }))
+  readAll(uploads.state.list.slice(-files.length))
   cameraStack.value = source === 'camera' ? stacks[0] : null
 }
 
@@ -184,7 +197,9 @@ function anotherShot(e) {
   uploads.add(files.slice(0, 1), { stack: cameraStack.value })
   // Right after the stack's last photo, so the order is the order shot.
   const list = [...uploads.state.list]
-  uploads.state.list = placeInStack(list, list.pop())
+  const shot = list.pop()
+  readAll([shot])
+  uploads.state.list = placeInStack(list, shot)
 }
 
 function toggle(stack) {
@@ -232,11 +247,14 @@ async function start() {
 }
 
 async function queue() {
-  const stacks = unqueued.value
-  if (!stacks.length) return
+  if (!unqueued.value.length) return
   busy.value = true
+  await reader.settled() // every photo's code is read (or given up on) before the jobs are made
+  const stacks = unqueued.value
+  // One code per stack, in the same order; a scanned barcode (scan miss) goes instead, with the one item.
+  const stackBarcodes = barcode.value ? null : readyCodes(uploads.state.list, codes, { mode: mode.value })
   try {
-    const created = await api.createIntakeStacks(stacks, mode.value, occasionId.value || null, barcode.value || null)
+    const created = await api.createIntakeStacks(stacks, mode.value, occasionId.value || null, barcode.value || null, stackBarcodes)
     const sent = new Set(stacks.flat())
     if (barcode.value) dropBarcode() // used: the next upload is an ordinary one
     uploads.removeWhere((e) => sent.has(e.photo?.id))

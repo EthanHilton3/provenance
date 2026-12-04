@@ -387,3 +387,37 @@ Photos: **yellow** = the 4K Lord of the Rings trilogy box (the box lists its thr
 - **With no collection, the single films the box's name found are not shown;** Add a film finds a single film.
 - **Not covered:** live TMDB, a real phone, the scan page with a collection.
 
+
+# Barcodes read off photos demo (P2)
+
+About three minutes, on the S12 setup (local Supabase, the fake worker, the fake UPCitemdb on 8002, the fake catalogs on
+8003, `EMBEDDINGS_FAKE=true`; no cost). Photos: two drawn, made-up box photos in `frontend/src/lib/fixtures/`
+(`make_barcode_photos.py` draws them): **barcode-box.jpg** prints the made-up code 200000001230, which the fake
+UPCitemdb knows as "Test Pattern (Blu-ray)"; **plain-box.jpg** is the same box with no barcode. Both are green, so the
+fake model answers with its film-on-disc card.
+
+The fake worker asks UPCitemdb only when `UPCITEMDB_URL` points at a local stand-in; against the real one it uses only
+the shared catalog and the cache, so a walk never spends the real daily lookups.
+
+## Steps
+
+1. **The counters.** Items: under Add from photos, "Photos read today: 0 of 200"; under Scan a barcode, "Barcode lookups
+   today: 0 of 20".
+2. **Read on the device.** Add from photos, Choose photos: both. The barcode photo's tile says **Barcode read** at once;
+   the plain one says nothing. Tap "Many items": the label goes (a shelf photo never takes a code). Back to One item,
+   Upload and read 2 photos. *Point out: no network and no AI read the code; it is the scan page's decoder.*
+3. **The card.** Review the barcode photo: "Found by barcode 200000001230, read off the photo", **Test Pattern
+   (Blu-ray)**, Made-up Studio, and "Which edition is yours?" on top. The rest of the card is the AI's. Which film:
+   pick one (nothing is linked unless picked). Save: the item is your copy of that release, with the barcode.
+4. **No code, no change.** The plain photo's card is exactly as before (no barcode, the share box).
+5. **The counters moved.** Items: "Photos read today: 2 of 200", "Barcode lookups today: 1 of 20".
+6. **Free the second time.** Upload the barcode photo again: the shared catalog answers (the worker's log says "found in
+   releases") and the lookups counter stays at 1. On its card, **Not this one**: the release and the barcode go, and the
+   share box is back; Undo brings them back.
+
+## Known rough edges
+
+- **A code read off two items** stays with the first; the second tile shows no label and sends no code.
+- **"Barcode read" is the device's reading only;** whether the catalog knows it shows on the card.
+- **The counters are the last 24 hours,** as the limits count them, called "today".
+- **Not covered:** an iPhone decoding a 12 MP photo (the ponyfill), real UPCitemdb, the real model, the cloud.
