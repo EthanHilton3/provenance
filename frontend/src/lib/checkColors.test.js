@@ -62,7 +62,7 @@ test('fails when a role is missing from a scheme', () => {
 })
 
 test('fails when faint is dimmed in dark', () => {
-  const r = run({}, schemes.replace('--faint:        142 140 152;', '--faint:        90 90 95;'))
+  const r = run({}, schemes.replace('--faint:        151 149 161;', '--faint:        90 90 95;'))
   assert.equal(r.code, 1)
   assert.match(r.out, /dark faint on ground/)
 })

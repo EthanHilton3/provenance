@@ -23,7 +23,7 @@
     </Message>
 
     <section class="card card-pad stack">
-      <p v-if="mode === 'single'" class="muted small explain">Each photo is its own item. Front and back of one thing? Stack them.</p>
+      <p v-if="mode === 'single'" class="muted small explain">Each photo is its own item. Front and back of one thing? Stack them. {{ ENOUGH_HINT }}</p>
       <PhotoPicker :disabled="busy" @files="onFiles" />
 
       <div v-if="cameraStack && mode === 'single'" class="row next-shot">
@@ -31,7 +31,8 @@
           + Another photo of this item
           <input class="sr-only" type="file" accept="image/*" capture="environment" :disabled="busy" @change="anotherShot" />
         </label>
-        <span v-else class="muted small">That's 4 photos, the most for one item.</span>
+        <span v-if="canAddTo(uploads.state.list, cameraStack)" class="muted small">{{ stackHint(stackSize(uploads.state.list, cameraStack)) }}</span>
+        <span v-else class="muted small">That's {{ MAX_STACK }} photos, the most for one item.</span>
         <button type="button" class="btn btn-quiet" :disabled="busy" @click="cameraStack = null">Next item</button>
       </div>
 
@@ -132,11 +133,12 @@ import IntakeStacks from '../components/IntakeStacks.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'
 import { api } from '../lib/backend'
 import { displayBarcode, parseBarcode } from '../lib/barcode'
+import { ENOUGH_HINT, stackHint } from '../lib/hints'
 import { hasPending, jobsKey, nextDelay, statusText } from '../lib/intake'
 import { forgetDraft, loadDraft } from '../lib/intakeDrafts'
 import { loadOccasions, occasionName } from '../lib/occasions'
 import {
-  addedIds, canAddTo, countText, dropAddedPhotos, followMerge, newStack, placeInStack, readyStacks, stackLabel,
+  MAX_STACK, addedIds, canAddTo, stackSize, countText, dropAddedPhotos, followMerge, newStack, placeInStack, readyStacks, stackLabel,
   stackTogether, stacksOf, unstack,
 } from '../lib/stacks'
 import { useUploads } from '../lib/uploads'

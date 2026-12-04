@@ -13,7 +13,7 @@ Commit: see the branch. PR: none yet.
   closes **only the top** sheet (one shared stack), focus goes back to the opener, the page behind is locked. A tap outside or a
   swipe down on the handle and header closes it: **110 px, or 40 px or more at 0.6 px/ms**; less springs back, and a parent that
   declines to close ("Discard changes?") sees it spring back instead of hang off the screen. `dismissible` off (saving) turns
-  off Escape, the outside tap, the swipe and Cancel; `closeWith="escape"` leaves only Escape. From **1024 px** it is a 560 px
+  off Escape, the outside tap, the swipe and the close button; `closeWith="escape"` leaves only Escape. From **1024 px** it is a 560 px
   centred dialog (no handle, no swipe). `variant="panel"` is what U3's Edit needs: from 1024 px a 480 px panel at the right
   edge, full height, sliding in from the side. Motion is the 03 §1.7 table (250 ms up, 200 ms on a laptop) and stops under
   reduced motion.
@@ -41,9 +41,9 @@ Commit: see the branch. PR: none yet.
 
 ### Decided here (tell me if you want it the other way)
 
-- **Sheet's header is the spec's: Cancel at the left, the title centred** (§5.1), not Continuity's title-left with a round close
-  button (kept as `header="plain"`). ConfirmSheet uses `plain` without the close button (its own Cancel is right below). See the
-  question below.
+- **Sheet's header was the spec's then: Cancel at the left, the title centred** (§5.1), with Continuity's title-left and round close
+  button kept as `header="plain"`. **Changed in T5 (Ethan, 2026-12-03): the header is Continuity's;** `header`, `closeLabel` and the
+  bar are gone, and ConfirmSheet just leaves the close button off (`show-close` false: its own Cancel is right below).
 - **Thumb's radius is 10, not 6.** `rounded-thumb` in the shared preset is Continuity's poster radius; Provenance overrides it
   in `tailwind.config.js` (§2.3). Nothing else used it.
 - **ConfirmSheet's buttons are stacked, the yes on top and Cancel below,** as Continuity's (the old one was side by side, Cancel
@@ -68,7 +68,7 @@ Commit: see the branch. PR: none yet.
 ### Where it differs from the plan
 
 - 03 S23 says `rounded-thumb` (6 in the preset); the spec's 10 wins (03 §1.5 and S23 now say so).
-- 03 S23 says copy Continuity's Sheet; the header is the spec's Cancel-left, title-centred (03's S23 text now says so).
+- 03 S23 says copy Continuity's Sheet; the header was the spec's Cancel-left, title-centred then (changed to Continuity's in T5; 03's S23 text says so).
 - 03 S23 says to add a `leading` slot to ListRow; Continuity's already has one. Added `to` (a link) so the Items swap is plain.
 - 03 S23 says "check the poster tints in light mode": checked (below).
 - Not built, because they are other sessions': the top bar, tabs, rail, floating +, list top and foldable groups (U1, U4), the
@@ -142,12 +142,12 @@ a defect. Frontend `npm test` 191 passed (186 + 5 new), build passes.
 ### For Ethan to check
 
 1. `Set-Location frontend; npm run dev`, open http://localhost:5174/kit in light and dark: thumbnails (the tints), rows,
-   the menu (arrow keys, Escape), then each sheet. **Question: is Cancel at the left with the title centred the look you
-   want (the spec says so), or Continuity's title left and a round close button?**
+   the menu (arrow keys, Escape), then each sheet. (Answered after this check: Continuity's title left and a round close
+   button, built in T5.)
 2. Open an item: the ⋯ menu, Delete (it starts on Cancel; Enter on it cancels), Edit. On a phone, swipe a sheet's handle down
    (a short drag springs back).
 3. Items: the rows are 58 px thumbnails with the tinted name when there is no photo.
-4. Question: the Edit panel blurs the page behind it (like the dialog). Keep it, or keep the page sharp beside the panel?
+4. (Answered after this check: the Edit panel keeps the blur and dim, as built.)
 
 ### Later
 

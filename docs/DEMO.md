@@ -302,7 +302,7 @@ not what the real model gets from a back photo.
 
 ## Steps
 
-1. **The line.** Add from photos: "Each photo is its own item. Front and back of one thing? Stack them." *Point out:
+1. **The line.** Add from photos: "Each photo is its own item. Front and back of one thing? Stack them. Front and back is enough to identify it. Add detail photos later, on the card." (the last two sentences added in T5; after a camera shot the count reads "1 of 4 · front and back is enough") *Point out:
    nothing is grouped for you.*
 2. **Stack from the library.** Choose 3 red photos and a blue one. Tap two red tiles (a tick on each), then **Same item**:
    one tile with "2 photos". Tap that tile: two tiles again. Stack all three red: "Upload and read 2 items (4 photos)".

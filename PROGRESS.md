@@ -53,6 +53,12 @@ Current state only. Session records are in [progress/](progress/), linked from [
   in this box** looks each one up alone (strong ticked, weak a Not sure question with Skip, Add a film). "None of these"
   on a box of films never makes a work (card and API); the release is still shared, with its ticked films or none. No
   migration, prompt unchanged (v4), $0; fakes only.
+- **T5 built** (the look picks, in batch run B2; [record](progress/t5-look-picks.md)). Every sheet's header is Continuity's:
+  the title at the left, a round 44 px close button at the right, no "Cancel" in the header (a confirm keeps its two bottom
+  buttons); the Edit panel's blur and dim, already built, are now the spec's words. `faint` has more contrast (light a touch darker, `#5E645C`; dark a touch lighter, `#9795A1`)
+  and the colour check no longer exempts faint on `raised`. New hints: Add from photos says front and back is enough, the
+  camera shows "2 of 4 · front and back is enough", a review card's Add photo slot says those photos are not sent to the AI,
+  and Scan a barcode says "Most exact, if it has one." No migration, $0.
 - **T1 built** (Tailwind and the base of the Ledger look, in batch run B; [record](progress/t1-tailwind.md)). Tailwind 3.4
   with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
   CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in
@@ -69,7 +75,7 @@ Current state only. Session records are in [progress/](progress/), linked from [
   photo shows") and `Switch` (in `/kit` only) exist; the legacy `.notice*`, `.seg*` and `.chip*` rules are gone; reduced motion
   stops the shimmer and the bar fill. No migration.
 - **T4 built** (sheets, menus and rows, stacked on T3 in batch run B; [record](progress/t4-sheets.md)). `Sheet` (a pull-up sheet
-  with Cancel left and the title centred, becoming Continuity's title left and round close in T5; a 560 px centred dialog from 1024 px; an Edit panel variant for U3; Tab trapped, one
+  with the title left and a round close button (as Continuity's; T4 first built Cancel left and the title centred, changed in T5); a 560 px centred dialog from 1024 px; an Edit panel variant for U3; Tab trapped, one
   Escape stack, focus back to the opener, swipe at 110 px or a flick), `ConfirmSheet` (replaces the old one; a delete starts on
   Cancel; its error is a stop message in the body), `Menu` (the item page's More: Edit, Delete), `ListRow`, `DetailList` and
   `DetailRow` (the item page's fields), `Thumb` (58 px, radius 10, tinted fallback; Items' rows use it); all in `/kit`. No
@@ -118,8 +124,11 @@ catch-up, S9 to S12).
   too-long name on Add item and a stack with "Many items" chosen: each shows a message with an icon
   ([record](progress/t3-feedback.md#for-ethan-to-check)).
 - T4: `/kit` (sheets, menu, rows, thumbnails; both schemes), then an item: the ⋯ menu (Edit, Delete), Delete starts on Cancel, a
-  swipe down on the sheet's handle on a phone, and Escape. Say whether Cancel-left with the title centred is the look you want
-  ([record](progress/t4-sheets.md#for-ethan-to-check)).
+  swipe down on the sheet's handle on a phone, and Escape
+  ([record](progress/t4-sheets.md#for-ethan-to-check)). Its Cancel-left question is answered: the header is Continuity's (T5).
+- T5: `/kit` sheets (title left, round close, none on the saving or Escape-only sheet), an item's Delete confirm (starts on
+  Cancel), Add from photos (the new line, and after a camera shot "1 of 4 · front and back is enough"), Items' Scan a
+  barcode card, and the palest grey text in light and dark on your phone ([record](progress/t5-look-picks.md#for-ethan-to-check)).
 
 - F5: live TMDB for the three S13 sets (the Lord of the Rings trilogy, the two Pokémon 4-film sets: their collection
   offered first, nothing chosen), then a set saved with a film unticked ([record](progress/f5-film-sets.md#for-ethan-to-check)).
