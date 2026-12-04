@@ -5,13 +5,20 @@
   Games have no catalog yet and other categories never get here.
 
   F5: a box set is offered as one choice (a TMDB collection: "Whole set · 3 films, 2001 to 2003"), first, never
-  preselected. Picking it lists its films, all ticked; untick any that are not in the box. Saving links every ticked
-  film to the one release.
+  preselected. Picking it lists its films; untick any that are not in the box. Saving links every ticked film to the
+  one release.
+
+  F7: the films are right from what is printed on the box (`contents`, the card's bundle_contents without extras).
+  Picking a collection ticks only the films the box lists (lib/catalog.js matchParts; none matched: nothing ticked;
+  no list at all, as on the scan page: every film, as F5 did). A box of films with no collection, or with "None of
+  these" picked, shows Films in this box (BoxFilms): each film the box lists looked up alone. A box of films never
+  preselects a single film, and never shares a work named after the set.
 
   With `allowShare`, a box to add the release to the shared catalog, saying what is shared and what stays private, and
   (when no catalog entry will be linked) the title the new shared work takes. `name` is the item's name, used when
   there is no search title. A game's title follows the query, since it has no search box.
-  v-model: {choice: a candidate's ref | 'none' | null, parts: a set's ticked film refs, share, query: {title, year}, result}.
+  v-model: {choice: a candidate's ref | 'none' | null, parts: a set's ticked film refs, share, query: {title, year}, result,
+  set: a box of films (F7), box: Films in this box's {refs, open, loading} while it is shown, else null}.
 -->
 <template>
   <section class="card card-pad stack catalog" aria-label="Catalog match">
@@ -30,7 +37,7 @@
     <template v-else-if="searchable(kind)">
       <Skeleton v-if="loading" variant="block" height="h-14" :count="2" :label="`Searching ${kind === 'book' ? 'Open Library' : 'TMDB'}`" />
       <Message v-else-if="result?.status === 'unavailable'" tone="warn">{{ result.message }}</Message>
-      <fieldset v-else-if="result" class="choices">
+      <fieldset v-else-if="result && !(boxMode && !hasCollection)" class="choices">
         <legend class="sr-only">Pick the matching title</legend>
         <template v-for="(c, i) in result.candidates" :key="c.ref">
           <label class="choice">
@@ -52,6 +59,7 @@
               <button type="button" class="btn btn-quiet btn-sm" @click="parts = []">Untick all</button>
             </div>
             <p v-if="!parts.length" class="muted small">Tick the films in your box, or pick another choice.</p>
+            <p v-else-if="contents.length" class="muted small">Ticked from what the box lists. Tick or untick to match your box; each ticked film is linked.</p>
             <p v-else class="muted small">Untick any film that isn't in your box. Each ticked film is linked.</p>
           </fieldset>
         </template>
@@ -61,7 +69,11 @@
           <span class="text"><span class="title">None of these</span></span>
         </label>
       </fieldset>
-      <p v-if="result?.strength === 'weak' && !choice" class="muted small">Not sure which one this is: pick it, or None of these. Nothing is linked until you choose.</p>
+      <p v-if="result?.strength === 'weak' && !choice && !boxMode" class="muted small">Not sure which one this is: pick it, or None of these. Nothing is linked until you choose.</p>
+
+      <KeepAlive>
+        <BoxFilms v-if="boxMode" :contents="contents" @update="box = $event" />
+      </KeepAlive>
 
       <form class="again" @submit.prevent="search(again)">
         <label class="form-row">
@@ -84,7 +96,8 @@
         <span>Add this release to the shared catalog</span>
       </label>
       <p v-if="share" class="muted small">Shared with everyone: {{ SHARED_TEXT }}. {{ PRIVATE_TEXT }}</p>
-      <p v-if="sharedAs" class="small shared-as" role="status">Shared as a new title: <strong>{{ sharedAs }}</strong></p>
+      <p v-if="share && setCard && !linkedWork && !linkedSet" class="muted small">The box's own name is not added as a title: only the release and its ticked films.</p>
+      <p v-else-if="sharedAs" class="small shared-as" role="status">Shared as a new title: <strong>{{ sharedAs }}</strong></p>
       <p v-else-if="sharedAs === null" class="muted small" role="status">No title is added for it, only the release.</p>
     </template>
   </section>
@@ -94,10 +107,11 @@
 import Skeleton from './ui/Skeleton.vue'
 import StatusChip from './ui/StatusChip.vue'
 import Message from './ui/Message.vue'
+import BoxFilms from './BoxFilms.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api } from '../lib/backend'
-import { PRIVATE_TEXT, SHARED_TEXT, SOURCE_LABEL, candidateLine, isSet, makesNewWork, newWorkTitle, searchable,
-  setFilms, typedQuery, workKind } from '../lib/catalog'
+import { PRIVATE_TEXT, SHARED_TEXT, SOURCE_LABEL, candidateLine, isSet, isSetCard, makesNewWork, matchParts, newWorkTitle,
+  searchable, setFilms, typedQuery, workKind } from '../lib/catalog'
 
 const KIND_LABEL = { tv: 'TV', movie: 'Film', book: 'Book', collection: 'Whole set' }
 
@@ -108,6 +122,7 @@ const props = defineProps({
   linkedWorks: { type: Array, default: null },     // every work of the release, in order (a set's films)
   allowShare: { type: Boolean, default: false },
   name: { type: String, default: '' },
+  contents: { type: Array, default: () => [] },  // the films printed on the box (lib/catalog.js filmTitles), F7
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -119,11 +134,18 @@ const parts = ref([])        // a set's ticked films
 const share = ref(props.allowShare)
 const linkedSet = computed(() => (props.linkedWorks?.length ?? 0) > 1)
 
-// Picking a set ticks all its films; picking anything else clears them.
+// Picking a set ticks the films the box lists (F7); picking anything else clears them.
 watch(choice, (c) => {
   const cand = isSet(c) ? result.value?.candidates?.find((x) => x.ref === c) : null
-  parts.value = cand ? cand.parts.map((p) => p.ref) : []
+  parts.value = cand ? matchParts(cand.parts, props.contents) : []
 })
+
+// F7: a box of films. With no collection found, or "None of these" picked, its films come from the box.
+const setCard = computed(() => props.allowShare && isSetCard({ kind: props.kind, result: result.value, contents: props.contents }))
+const hasCollection = computed(() => (result.value?.candidates || []).some((c) => c.kind === 'collection'))
+const boxMode = computed(() => setCard.value && result.value?.status === 'ok' && !loading.value
+  && (!hasCollection.value || choice.value === 'none'))
+const box = ref(null)        // BoxFilms' {refs, open, loading}
 const again = ref(props.query.title || '')
 const asked = ref({ title: props.query.title, year: props.query.year })
 
@@ -145,7 +167,8 @@ async function search(title) {
   } finally {
     loading.value = false
   }
-  if (result.value.strength === 'strong') choice.value = result.value.candidates[0].ref
+  // A box of films never preselects one film: its films come from the box (F7).
+  if (result.value.strength === 'strong' && !setCard.value) choice.value = result.value.candidates[0].ref
 }
 
 onMounted(() => {
@@ -157,7 +180,7 @@ watch(() => props.query, (q) => { if (!searchable(props.kind)) asked.value = { t
 // --- the new work's title, as the server will clean it ---
 
 const source = computed(() => (props.allowShare && share.value && !props.linkedWork && !linkedSet.value
-  && makesNewWork({ kind: props.kind, choice: choice.value, result: result.value, loading: loading.value })
+  && makesNewWork({ kind: props.kind, choice: choice.value, result: result.value, loading: loading.value, set: setCard.value })
   ? newWorkTitle(asked.value, props.name) : ''))
 const sharedAs = ref(undefined)   // undefined: nothing to say; null: no work would be made
 let timer = null
@@ -175,10 +198,10 @@ watch(source, (title) => {
 }, { immediate: true })
 onUnmounted(() => clearTimeout(timer))
 
-watch([choice, parts, share, result, asked], () => {
+watch([choice, parts, share, result, asked, setCard, boxMode, box], () => {
   const cand = isSet(choice.value) ? result.value?.candidates?.find((x) => x.ref === choice.value) : null
   emit('update:modelValue', { choice: choice.value, parts: setFilms(cand, parts.value), share: share.value,
-    query: asked.value, result: result.value })
+    query: asked.value, result: result.value, set: setCard.value, box: boxMode.value ? box.value : null })
 }, { immediate: true })
 </script>
 

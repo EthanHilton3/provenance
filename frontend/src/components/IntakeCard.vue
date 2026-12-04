@@ -59,7 +59,7 @@
       </template>
 
       <CatalogMatch v-if="ready && shareable(kind) && !already" :key="kind" v-model="catalog" :query="query" :kind="kind"
-        :name="draft.name" allow-share />
+        :name="draft.name" :contents="boxContents" allow-share />
 
       <DuplicatePrompt v-if="similar" :similar="similar" :busy="locked" @use="useExisting" @different="notMine"
         @cancel="similar = null" />
@@ -102,7 +102,7 @@ import IntakePhoto from './IntakePhoto.vue'
 import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'
 import { api } from '../lib/backend'
-import { catalogKind, catalogQuery, isSet, needsChoice, releaseBody, resolveRelease, shareable } from '../lib/catalog'
+import { catalogKind, catalogQuery, choiceMessage, filmTitles, needsChoice, releaseBody, resolveRelease, shareable } from '../lib/catalog'
 import { categories, categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, cardToDraft, clearFlags, confirmItem, followUps, itemErrors } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
@@ -226,7 +226,8 @@ const query = ref({})
 watch([kind, () => (kind.value === 'game' ? draft.value?.name : null)], ([k]) => {
   query.value = catalogQuery({ card: card.value, draft: draft.value, kind: k, barcode: props.job.barcode })
 })
-const catalog = ref(null)       // {choice, share, query, result} from CatalogMatch
+const catalog = ref(null)       // {choice, parts, share, query, result, set, box} from CatalogMatch
+const boxContents = computed(() => filmTitles(card.value?.bundle_contents))   // F7: the films printed on the box
 const similar = ref(null)
 const declined = ref([])
 const unshared = ref('')
@@ -240,9 +241,8 @@ async function save() {
   if (!canSave.value || locked.value) return
   const c = catalog.value
   const sharing = shareable(kind.value) && c?.share
-  if (sharing && needsChoice({ share: true, kind: kind.value, choice: c.choice, result: c.result, parts: c.parts })) {
-    error.value = isSet(c.choice) ? 'Tick the films in your box, or pick another choice.'
-      : 'Pick the matching title, or None of these, so the shared catalog gets the right one.'
+  if (sharing && needsChoice({ share: true, kind: kind.value, choice: c.choice, result: c.result, parts: c.parts, box: c.box })) {
+    error.value = choiceMessage(c)
     return
   }
   if (!sharing) return saveItem(null)
@@ -251,7 +251,7 @@ async function save() {
   unshared.value = ''
   try {
     const body = releaseBody(draft.value, { choice: c.choice, parts: c.parts, query: c.query, kind: kind.value, barcode: props.job.barcode,
-      declined: declined.value })
+      declined: declined.value, set: c.set, box: c.box })
     const r = await resolveRelease(api, body)
     if (r.similar) similar.value = r.similar
     else if (r.message) unshared.value = r.message
