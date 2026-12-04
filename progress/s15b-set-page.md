@@ -184,4 +184,4 @@ page is a spec gap for Ethan; the two "which sets count" rules disagree today (s
 - Reorder pieces; "Remove from this collection" (when Ethan says where); U3 moves In sets and In collections into the new item
   page (they are components); a "Show: All, Have, Missing" filter on a set's page if Ethan wants one.
 
-**Model:** Sonnet (builder). **Hours:** pending (lead measures). **OpenAI spend:** $0.
+**Model:** Sonnet (builder). **Hours:** 0.75: 16:13 to 16:55 MST on 2026-12-04, builder, review and fixes, unattended agent time (session timestamps), rounded up; Ethan's review of the batch report is added here when he gives it. **OpenAI spend:** $0.

@@ -16,10 +16,10 @@ Current state only. Session records are in [progress/](progress/), linked from [
   `u6-front-door`, with Ethan's answers to its questions on the last; [plan](docs/BATCH_B2_PLAN.md),
   [answers](progress/b2-answers.md)): merge in order. Batch run B's twelve questions are
   [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b).
-- **Batch run C is planned** ([plan](docs/BATCH_C_PLAN.md)): five stacked parts, S14a (nested collections, the list
-  top and tile, sharing by link), S14b (occasions and people on Items, thank-yous), AO (Already own it?), S15a (private
-  sets, the Sets tab, New set) and S15b (a set's page, the item page's sections, the load test). $0 cap, fakes only,
-  migrations local only. After it: Ethan's checks, the cloud dry run, and the close-name threshold Eval after D1's import.
+- **Batch run C is built** ([plan](docs/BATCH_C_PLAN.md)), in five stacked PRs to merge in order: `s14-collections`,
+  `s14-occasions-people`, `already-own-it`, `s15-sets`, `s15-set-page` (each part below). $0, fakes only. Its seven
+  migrations (`20261204120000` to `20261204180000`) are local only and wait for a dry run and Ethan's yes. Next: Ethan's
+  checks and choices (below), the cloud dry run, and the close-name threshold Eval after D1's import.
 - **S14a built** (batch run C part 1, branch `s14-collections`; [record](progress/s14a-collections.md)). Collections nest
   two deep (a trigger refuses a third level and a loop, under a per-owner lock), their counts (Subcollections · Things ·
   Sets, every level below) and mosaic come from one query, and Collections (a top-bar link until U1), a collection's
@@ -33,8 +33,9 @@ Current state only. Session records are in [progress/](progress/), linked from [
   on the device; "No occasion" and "Not a gift" last); an occasion's and a person's page (`/occasions/<id>`,
   `/people/<id>`, from each group's Open link) with its things as tiles, Rename, Merge into… and Delete (the things are
   kept); "Thank-yous to send · N" ticks save through the item's version check. People have an API now. Merging runs in
-  one database function per kind (both rows locked, another owner's refused, never into itself). Migration
-  `20261204140000_occasions_people.sql` (local only). $0. No screen sets a giver yet (D1's import and the API do).
+  one database function per kind (both rows locked, another owner's refused, never into itself). Its review (high) found 6, all fixed with tests: a merge no longer stalls against a save or a card confirm in another
+  tab. Migrations `20261204140000_occasions_people.sql` and `20261204150000_occasions_people_review_fixes.sql` (local
+  only). $0. No screen sets a giver yet (D1's import and the API do).
 - **Already own it? built** (batch run C part 3, branch `already-own-it`; [record](progress/already-own-it.md)). Before
   saving, the photo card, the barcode card (right after the scan), each group grid row ("You have this", the row stays
   ticked) and add by hand ask "You have this already: ‹name›, ‹how›" (the same release or barcode, the same film in
