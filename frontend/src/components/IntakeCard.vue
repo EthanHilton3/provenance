@@ -14,6 +14,9 @@
   release with no film or book yet asks which one (Catalog match, nothing linked unless picked). The rest of the card
   is the AI's. "Not this one" drops the release and the barcode (it was on something else in the photo). A failed
   job with a hit opens the scan page's card instead of a blank one.
+  R1: "Full price" beside "Price paid" when the item will have a shared release (a barcode hit, or sharing it): typed
+  while the release has none, read-only when it has one. It fills the release's price on save, only if it has none;
+  when the release kept its own, the saved note says so.
 -->
 <template>
   <div class="review">
@@ -73,7 +76,8 @@
         <FollowUps :ai-question="question" :questions="questions" @answer="onAnswer" />
 
         <fieldset class="card card-pad stack" :disabled="busy || !!already">
-          <ItemForm :draft="draft" :errors="errors" :flags="flags" @update:draft="onDraft" @fields="fields = $event" />
+          <ItemForm :draft="draft" :errors="errors" :flags="flags" :release="cardRelease" @update:draft="onDraft"
+            @fields="fields = $event" />
           <OccasionPicker :model-value="draft.occasion_id" @update:model-value="onDraft({ ...draft, occasion_id: $event })" />
         </fieldset>
       </template>
@@ -131,6 +135,7 @@ import { catalogKind, catalogQuery, choiceMessage, filmTitles, hitMatcherShown, 
 import { categories, categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, cardToDraft, clearFlags, confirmItem, followUps, itemErrors } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
+import { fullPriceNote } from '../lib/money'
 import { canAddPhoto, cardLocked, cardPhotos, dropAddedPhotos, photoChoice } from '../lib/stacks'
 
 const props = defineProps({ job: { type: Object, required: true } })
@@ -281,6 +286,13 @@ const catalog = ref(null)       // {choice, parts, share, query, result, set, bo
 const boxContents = computed(() => filmTitles(card.value?.bundle_contents))   // F7: the films printed on the box
 const similar = ref(null)
 const declined = ref([])
+// R1: the release the item will be saved with, for the Full price field: the barcode hit's (with its price, if it has
+// one), a new or chosen shared release when sharing (its price is only known after the save), or none.
+const cardRelease = computed(() => {
+  if (offer.value) return offer.value.release
+  if (shareable(kind.value) && catalog.value?.share) return { msrp: null, msrp_currency: null }
+  return null
+})
 const unshared = ref('')
 
 const busy = ref(false)
@@ -345,10 +357,12 @@ async function saveItem(releaseId, note = '') {
   error.value = ''
   errors.value = {}
   try {
-    const item = confirmItem(await cleanDraft({ ...draft.value, release_id: releaseId }))
+    // A release that already shows its full price (read-only) is sent none.
+    const priced = cardRelease.value?.msrp !== null && cardRelease.value?.msrp !== undefined
+    const item = confirmItem(await cleanDraft({ ...draft.value, release_id: releaseId, ...(priced ? { full_price: '' } : {}) }))
     const { items } = await api.confirmIntakeJob(props.job.id, [item], photoChoice(props.job.photos, added.value, mainId.value))
     forgetDraft(props.job.id)
-    emit('finished', { saved: items.length, items, note })
+    emit('finished', { saved: items.length, items, note: [note, fullPriceNote(items[0]?.full_price)].filter(Boolean).join(' ') })
   } catch (e) {
     if (e.status === 409 && e.body?.detail?.job?.status === 'done') {
       await dropAdded() // saved elsewhere: photos added here that it did not take are deleted, its own are kept

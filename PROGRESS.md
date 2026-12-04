@@ -10,7 +10,8 @@ Current state only. Session records are in [progress/](progress/), linked from [
 - **Cloud database:** 11 migrations applied, through F5's `20261203220000_release_sets.sql` (P1's and F5's pushed on the
   evening of 2026-12-03 after a dry run and Ethan's yes; `npx supabase migration list --remote`). A worker on prompt v4
   can run against the cloud. D2 still looks for releases shared before F6 from combo text, which a combo save now
-  twins. The app is not deployed (S16).
+  twins. Batch run B2's migrations (P2's two and R1's `20261204000000_release_msrp.sql`) are local only: they wait for
+  a dry run and Ethan's yes. The app is not deployed (S16).
 - **Batch run B is in PRs [#25](https://github.com/EthanHilton3/provenance/pull/25) to
   [#30](https://github.com/EthanHilton3/provenance/pull/30)** (P1, F5, T1, T2, T3, T4), stacked: merge in order. Ethan's
   answers to its twelve questions are [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b) and
@@ -69,6 +70,15 @@ Current state only. Session records are in [progress/](progress/), linked from [
   when lookups are paused for everyone. Review: 9 findings, 9 fixed (a busy minute is asked again, the link's note
   shown, the release's format taken, a capped wait). Migrations `20261203230000_barcode_photos.sql` and
   `20261203233000_stack_barcodes_guard.sql` (local only). Prompt unchanged (v4), $0; fakes only.
+- **R1 built** (full price on the shared release, and the tag and gift icons, in batch run B2;
+  [record](progress/r1-full-price.md)). A release has a full price (`msrp`, `msrp_currency`, ISO 4217, both or
+  neither): a catalog fact every signed-in user reads, written only by the service-role `set_release_msrp()`, which
+  fills it once and keeps it (`create_user_release()` takes it too). The review card, the scan page and the item's Edit
+  have "Price paid" (private) and, when the item has a release, "Full price" beside it, read-only once the release has
+  one ("$59.99, from the shared catalog"); a save that finds a price already there says it was kept. The item page shows
+  Price paid, Full price and "You paid $39.99 · $20.00 off (33%)" in `good` with the tag icon, and "From" (giver and
+  occasion) and "Thank-you" with the gift icon. Migration `20261204000000_release_msrp.sql` (local only). Prompt
+  unchanged (v4), $0; fakes only. Review pending.
 - **T1 built** (Tailwind and the base of the Ledger look, in batch run B; [record](progress/t1-tailwind.md)). Tailwind 3.4
   with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
   CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in
@@ -149,6 +159,9 @@ catch-up, S9 to S12).
 - P2: on the phone, Add from photos with a real disc's back (barcode showing): the tile says "Barcode read" quickly
   (the iPhone decodes with the ponyfill: how long does a 12 MP photo take?), and the card offers the release
   ([record](progress/p2-barcode-photos.md#for-ethan-to-check)).
+
+- R1: save a card with both prices, open the item (tag rows and the saving line, gift rows once it has a giver), then
+  Edit another item of the same release: Full price is read-only ([record](progress/r1-full-price.md#for-ethan-to-check)).
 
 - P1: the camera's "+ Another photo of this item" on the phone, "Same item" and unstack, a real front-and-back stack
   with the real model, Add photo and Make main on a card ([record](progress/p1-multi-photo.md#for-ethan-to-check)).

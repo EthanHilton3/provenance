@@ -32,8 +32,16 @@
 
       <section class="card card-pad stack">
         <CategoryFields :category-id="item.category_id" :model-value="item.attributes || {}" @fields="learnLabels" />
+        <!-- R1: prices carry the tag icon (and the saving line, in good); "From" and the thank-you row the gift icon. -->
         <DetailList v-if="basics.length">
-          <DetailRow v-for="r in basics" :key="r.label" read-only :label="r.label" :value="r.value" />
+          <template v-for="r in basics" :key="r.label || r.value">
+            <li v-if="r.tone === 'good'" class="flex min-h-[52px] items-center gap-3 px-3.5 py-1 text-[15px] font-semibold text-good"
+              data-saving>
+              <Icon :name="r.icon" :size="16" />
+              <span class="min-w-0 break-words py-2">{{ r.value }}</span>
+            </li>
+            <DetailRow v-else read-only :label="r.label" :value="r.value" :icon="r.icon" />
+          </template>
         </DetailList>
         <p v-if="!basics.length && !Object.keys(item.attributes || {}).length" class="muted small">
           No details yet. Tap Edit to add some.
@@ -73,7 +81,7 @@
     <form v-else-if="item && editing" class="stack" @submit.prevent="save()">
       <h1 class="page-title">Edit</h1>
       <div class="card card-pad">
-        <ItemForm v-model:draft="draft" :errors="fieldErrors" />
+        <ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" />
       </div>
 
       <ConflictPanel v-if="conflict" :base="base" :current="conflict" :draft="draft" :label-for="(k) => labels[k]"
@@ -129,7 +137,8 @@ import { ConflictError } from '../lib/api'
 import { api } from '../lib/backend'
 import { candidateLine } from '../lib/catalog'
 import { categoryFields, categoryPath, cleanDraft, loadCategories } from '../lib/categories'
-import { buildPatch, display, draftFrom } from '../lib/item'
+import { buildPatch, detailRows, draftFrom, keepNames } from '../lib/item'
+import { fullPriceNote } from '../lib/money'
 import { forgetCover, setCover } from '../lib/photos'
 import { useUploads } from '../lib/uploads'
 
@@ -163,15 +172,20 @@ async function load() {
   }
 }
 // The release's works, read once with the item: one film, or a box set's films in order. Nothing shows if it fails.
+// R1: and its full price (`release`: {msrp, msrp_currency}), for the price rows and the edit form's Full price.
 const works = ref([])
+const release = ref(null)
 async function loadRelease(releaseId) {
   const id = props.id
   works.value = []
+  release.value = null
   if (!releaseId) return
   try {
-    const got = (await api.getRelease(releaseId)).works || []
-    if (id === props.id) works.value = got // a late answer for an item no longer open is dropped
-  } catch { /* the item still shows; the catalog line is extra */ }
+    const got = await api.getRelease(releaseId)
+    if (id !== props.id) return // a late answer for an item no longer open is dropped
+    works.value = got.works || []
+    release.value = { id: got.id, msrp: got.msrp ?? null, msrp_currency: got.msrp_currency ?? null }
+  } catch { /* the item still shows; the catalog line and the full price are extra */ }
 }
 const WORK_LABEL = { movie: 'Film', tv: 'Show', book: 'Book', game: 'Game' }
 const workLabel = computed(() => WORK_LABEL[works.value[0]?.kind] || 'In the shared catalog')
@@ -187,17 +201,7 @@ async function loadPhotos() {
 }
 watch(() => props.id, load, { immediate: true })
 
-const basics = computed(() => {
-  const it = item.value
-  if (!it) return []
-  const rows = [
-    ['Franchise / series', 'franchise'], ['Brand / maker', 'brand'], ['Signed by', 'signed_by'],
-    ['Condition', 'condition_grade'], ['Sealed', 'sealed'], ['Acquired', 'acquired_on'], ['Where from', 'source'], ['Notes', 'notes'],
-  ]
-  return rows
-    .filter(([, k]) => (k === 'sealed' ? it.sealed != null : it[k]))
-    .map(([label, k]) => ({ label, value: display(k, it[k]) }))
-})
+const basics = computed(() => detailRows(item.value, release.value))
 
 // Field labels for the conflict panel, from every category this item has been in during the edit.
 const labels = ref({})
@@ -236,17 +240,21 @@ async function save(onto) {
   fieldErrors.value = {}
   const patch = buildPatch(base.value, await cleanDraft(draft.value), onto || base.value)
   if (!patch) {
-    if (onto) item.value = onto
+    if (onto) item.value = keepNames(onto, item.value)
     editing.value = false
     conflict.value = null
     return
   }
   saving.value = true
   try {
-    item.value = await api.updateItem(props.id, patch)
+    const { full_price: fp, ...row } = await api.updateItem(props.id, patch)
+    item.value = keepNames(row, item.value) // the save's row has no occasion or giver names
+    if (fp && fp.msrp !== null && fp.msrp !== undefined && release.value) {
+      release.value = { ...release.value, msrp: fp.msrp, msrp_currency: fp.msrp_currency }
+    }
     editing.value = false
     conflict.value = null
-    notice.value = 'Saved.'
+    notice.value = ['Saved.', fullPriceNote(fp)].filter(Boolean).join(' ')
     window.scrollTo({ top: 0 })
   } catch (e) {
     if (e instanceof ConflictError) {
@@ -270,7 +278,7 @@ async function save(onto) {
 }
 
 function useTheirs() {
-  item.value = conflict.value
+  item.value = keepNames(conflict.value, item.value)
   conflict.value = null
   editing.value = false
   notice.value = 'Showing the latest saved version. Your edits were discarded.'

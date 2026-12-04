@@ -33,7 +33,8 @@ router = APIRouter()
 PROVIDER = 'upcitemdb'
 HIT_TTL = timedelta(days=30)
 MISS_TTL = timedelta(days=7)
-RELEASE_COLUMNS = 'id,barcode,title,edition,format,publisher,release_year,verified,attributes'
+# R1: msrp and msrp_currency, the release's full price (a catalog fact; null until someone gives it one).
+RELEASE_COLUMNS = 'id,barcode,title,edition,format,publisher,release_year,verified,attributes,msrp,msrp_currency'
 # S12: the release's work, if it has one, so the card shows it instead of searching the catalog.
 RELEASE_SELECT = RELEASE_COLUMNS + ',release_works(position,works(id,title,year,kind,catalog_ref))'
 

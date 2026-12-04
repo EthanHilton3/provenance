@@ -67,7 +67,8 @@
       <template v-else>
         <FollowUps :questions="questions" @answer="onAnswer" />
         <fieldset class="card card-pad stack" :disabled="busy">
-          <ItemForm :draft="draft" :errors="errors" :flags="flags" @update:draft="onDraft" @fields="fields = $event" />
+          <ItemForm :draft="draft" :errors="errors" :flags="flags" :release="result.release" @update:draft="onDraft"
+            @fields="fields = $event" />
           <OccasionPicker :model-value="draft.occasion_id" @update:model-value="onDraft({ ...draft, occasion_id: $event })" />
         </fieldset>
         <CatalogMatch v-if="searchable(kind) || result.release.work" v-model="catalog" :query="query" :kind="kind"
@@ -97,6 +98,7 @@ import { categoryForKind, displayBarcode, editionQuestion, lookupToDraft, missTe
 import { isbnOf, linkPickedWork, searchable } from '../lib/catalog'
 import { categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, clearFlags, confirmItem, followUps } from '../lib/intake'
+import { fullPriceNote } from '../lib/money'
 import { loadOccasions } from '../lib/occasions'
 import { decodePhoto } from '../lib/scanner'
 
@@ -195,8 +197,10 @@ async function save() {
   errors.value = {}
   try {
     const note = await linkWork()
-    const item = await api.createItem(confirmItem(await cleanDraft(draft.value)))
-    saved.value = { id: item.id, name: item.name, note }
+    // R1: a release that already shows its full price (read-only) is sent none.
+    const priced = result.value.release?.msrp !== null && result.value.release?.msrp !== undefined
+    const item = await api.createItem(confirmItem(await cleanDraft({ ...draft.value, ...(priced ? { full_price: '' } : {}) })))
+    saved.value = { id: item.id, name: item.name, note: [note, fullPriceNote(item.full_price)].filter(Boolean).join(' ') }
     reset({ keepSaved: true })
   } catch (e) {
     error.value = e.message

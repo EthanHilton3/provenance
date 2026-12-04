@@ -3,7 +3,8 @@
 POST /api/releases: when the owner confirms a card and chooses to share it, this makes the shared release (and its
 work) from the catalog facts they approved, before the item is saved with its release_id. What is shared is fixed by
 the request model, which accepts nothing else: the release's title, format and edition, the barcode if there is one,
-and the work (a catalog entry, or "none of these": title, year and kind). Notes, photos, occasions, people, price,
+the work (a catalog entry, or "none of these": title, year and kind), and its full price (R1: MSRP, kept if the
+release already has one). Notes, photos, occasions, people, price,
 location and condition stay on the private item. The shared rows record who created them (created_by), which only the
 backend can read.
 
@@ -41,11 +42,13 @@ from .catalog import FILM_REF_RE, REF_RE, Catalog, Unavailable, set_without_work
 from .config import Settings, get_settings
 from .db import Rest, service_db
 from .embeddings import EmbeddingError, FakeEmbeddings, OpenAIEmbeddings, canonical_text, embed_release_text, norm_format
+from .items import FullPrice
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-RELEASE_FIELDS = ('id', 'barcode', 'title', 'edition', 'format', 'publisher', 'release_year', 'verified')
+RELEASE_FIELDS = ('id', 'barcode', 'title', 'edition', 'format', 'publisher', 'release_year', 'verified', 'msrp',
+                  'msrp_currency')   # R1: the full price, a catalog fact like the rest
 WORK_FIELDS = ('id', 'title', 'year', 'kind', 'catalog_ref')
 SIMILAR_FIELDS = ('id', 'barcode', 'title', 'edition', 'format', 'release_year', 'work_title', 'work_year', 'work_titles')
 
@@ -103,6 +106,7 @@ class ReleaseCreate(BaseModel):
     barcode: str | None = Field(default=None, max_length=40)
     work: WorkPick | None = None
     declined: list[UUID] = Field(default_factory=list, max_length=20)
+    full_price: FullPrice | None = None   # R1: a new release starts with it; an existing one keeps its own
 
     @model_validator(mode='after')
     def _barcode(self):
@@ -230,6 +234,8 @@ async def create_release(body: ReleaseCreate, request: Request, user: AuthUser =
         'p_created_by': user.id, 'p_max_distance': settings.duplicate_max_distance,
         'p_declined': [str(d) for d in body.declined],
         'p_work_ids': [w['id'] for w in works] if len(works) > 1 else None,
+        'p_msrp': str(body.full_price.amount) if body.full_price else None,
+        'p_msrp_currency': body.full_price.currency if body.full_price else 'USD',
     })
     return {'status': out['status'], 'release': pick(out.get('release'), RELEASE_FIELDS), **works_out(works),
             'similar': [{**pick(s, SIMILAR_FIELDS), 'distance': round(s['distance'], 4)} for s in out.get('similar') or []],
