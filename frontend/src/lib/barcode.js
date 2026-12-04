@@ -149,6 +149,18 @@ export function lookupToDraft(lookup, fields = [], { categoryId = '', occasionId
 }
 
 /**
+ * Where a barcode read off a photo stands on its review card (P2; Ethan, 2026-12-04: offered, never linked until the
+ * owner taps "Use it"): 'none' (no hit), 'pending' (offered; saving waits for Use it or Not this one), 'used' (saving
+ * makes the item a copy of that release) or 'declined' (not linked, and the barcode isn't kept).
+ */
+export function hitState(hit, { used = false, declined = false } = {}) {
+  if (!hit) return 'none'
+  if (declined) return 'declined'
+  return used ? 'used' : 'pending'
+}
+export const HIT_PENDING_HINT = 'Nothing is linked until you tap Use it. Saving waits for Use it or Not this one.'
+
+/**
  * A release's own edition and format (set when it was shared, S12) are facts, not guesses, and win over the listing's
  * words or the AI's reading: the scan page's card and a photo's card with a barcode hit (P2) both take them. Only into
  * the category's own fields; their "check it" marks go. Returns {draft, flags}, new objects.

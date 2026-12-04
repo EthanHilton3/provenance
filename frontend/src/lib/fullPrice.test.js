@@ -24,7 +24,9 @@ test("amounts use the reader's own currency formatting", () => {
   assert.equal(formatMoney(null), '')
   assert.equal(formatMoney(''), '')
   assert.equal(MY_CURRENCY, 'USD')
-  assert.equal(CURRENCIES[0], 'USD')
+  assert.deepEqual(CURRENCIES, ['USD'], 'USD only for now (Ethan, 2026-12-04)')
+  const form = readFileSync(new URL('../components/ItemForm.vue', import.meta.url), 'utf8')
+  assert.doesNotMatch(form, /aria-label="Currency"/, 'no currency picker')
 })
 
 test('the saving line: what you paid, how much off and the percent, rounded', () => {
@@ -46,7 +48,7 @@ test('no saving line when there is no saving, or the two prices cannot be compar
 test('typed amounts: plain numbers with up to two decimals', () => {
   for (const ok of ['', '39', '39.9', '39.99', ' $59.99 ', '0']) assert.equal(amountError(ok), '', ok)
   for (const bad of ['39.999', '-5', 'abc', '39,99', '1e3']) assert.equal(amountError(bad), 'Use an amount like 39.99.', bad)
-  assert.deepEqual(fullPriceOf({ full_price: ' $59.99', full_price_currency: 'CAD' }), { amount: '59.99', currency: 'CAD' })
+  assert.deepEqual(fullPriceOf({ full_price: ' $59.99', full_price_currency: 'CAD' }), { amount: '59.99', currency: 'USD' }, 'USD only for now (Ethan, 2026-12-04)')
   assert.deepEqual(fullPriceOf({ full_price: '20', full_price_currency: 'XXX' }), { amount: '20', currency: 'USD' })
   assert.equal(fullPriceOf({ full_price: '' }), null)
   assert.equal(fullPriceOf({ full_price: 'abc' }), null)
@@ -79,8 +81,8 @@ test('an edit sends the full price on its own, and an unchanged price paid not a
   assert.equal(d.price_paid, '40.00')
   assert.equal(d.full_price, '')
   assert.equal(buildPatch(loaded, d), null, '"40.00" is the 40 that was loaded')
-  assert.deepEqual(buildPatch(loaded, { ...d, full_price: '59.99', full_price_currency: 'GBP' }),
-    { full_price: { amount: '59.99', currency: 'GBP' }, version: 2 })
+  assert.deepEqual(buildPatch(loaded, { ...d, full_price: '59.99' }),
+    { full_price: { amount: '59.99', currency: 'USD' }, version: 2 })
   assert.deepEqual(buildPatch(loaded, { ...d, price_paid: '35' }), { price_paid: '35', version: 2 })
   assert.deepEqual(buildPatch(loaded, { ...d, price_paid: '' }), { price_paid: null, version: 2 })
   assert.deepEqual(differences(loaded, { ...loaded, price_paid: 35 }).map((r) => r.label), ['Price paid'])

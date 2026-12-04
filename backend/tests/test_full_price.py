@@ -58,7 +58,9 @@ def test_a_full_price_without_a_release_is_ignored(client):
 
 @pytest.mark.parametrize('price', [
     {'amount': -1}, {'amount': '1.234'}, {'amount': '123456789.00'}, {'amount': 5, 'currency': 'usd'},
-    {'amount': 5, 'currency': 'US'}, {'amount': 5, 'currency': 'EURO'}, {'amount': 5, 'extra': 1}, {'currency': 'USD'},
+    {'amount': 5, 'currency': 'US'}, {'amount': 5, 'currency': 'EURO'},
+    {'amount': 5, 'extra': 1}, {'currency': 'USD'},
+    {'amount': 5, 'currency': 'CAD'}, {'amount': 5, 'currency': 'GBP'},   # USD only for now (Ethan, 2026-12-04)
     {'amount': 0}, {'amount': '0.00'}, {'amount': '1000000.01'},     # R1 review: more than 0, at most 1,000,000
 ])
 def test_bad_full_prices_are_refused_before_anything_is_saved(client, price):
@@ -146,13 +148,13 @@ def test_confirm_with_a_full_price_fills_the_release_after_the_save(client):
     fake = use(client, FakeSupabase([(200, [job_row()]), (200, [{'id': 'i1', 'release_id': REL}]), (200, KEPT),
                                      (200, [done]), SIGNED]))
     r = client.post(f'/api/intake/jobs/{JOB}/confirm', headers=AUTH,
-                    json={'items': [item(release_id=REL, price_paid='39.99', full_price={'amount': '19.99', 'currency': 'CAD'})]})
+                    json={'items': [item(release_id=REL, price_paid='39.99', full_price={'amount': '19.99', 'currency': 'USD'})]})
     assert r.status_code == 200, r.text
     sent = rpc_body(fake, 'confirm_intake_job')[0]['p_items'][0]
     assert 'full_price' not in sent and sent['price_paid'] == '39.99'
     paths = [c.url.path.rsplit('/', 1)[-1] for c in fake.calls]
     assert paths.index('confirm_intake_job') < paths.index('set_release_msrp')
-    assert rpc_body(fake, 'set_release_msrp') == [{'p_release_id': REL, 'p_amount': '19.99', 'p_currency': 'CAD'}]
+    assert rpc_body(fake, 'set_release_msrp') == [{'p_release_id': REL, 'p_amount': '19.99', 'p_currency': 'USD'}]
     # The release had one already: kept, and the reply says which.
     assert r.json()['items'][0]['full_price'] == {'status': 'kept', 'msrp': 59.99, 'msrp_currency': 'USD'}
 
@@ -182,14 +184,14 @@ def test_release_replies_carry_the_full_price():
 
 def test_a_new_shared_release_can_start_with_its_full_price(client):
     made = {'status': 'created', 'similar': [],
-            'release': {'id': REL, 'title': 'Spirited Away', 'barcode': None, 'msrp': 24.99, 'msrp_currency': 'GBP'}}
+            'release': {'id': REL, 'title': 'Spirited Away', 'barcode': None, 'msrp': 24.99, 'msrp_currency': 'USD'}}
     w = world(openai=[embedding_reply()], create=made)
     r = create(client, title='Spirited Away', format='Blu-ray', work={'new': {'title': 'Spirited Away', 'kind': 'movie'}},
-               full_price={'amount': '24.99', 'currency': 'GBP'})
+               full_price={'amount': '24.99', 'currency': 'USD'})
     assert r.status_code == 200, r.text
     sent = w.rpc_args['create_user_release'][0]
-    assert sent['p_msrp'] == '24.99' and sent['p_msrp_currency'] == 'GBP'
-    assert r.json()['release']['msrp'] == 24.99 and r.json()['release']['msrp_currency'] == 'GBP'
+    assert sent['p_msrp'] == '24.99' and sent['p_msrp_currency'] == 'USD'
+    assert r.json()['release']['msrp'] == 24.99 and r.json()['release']['msrp_currency'] == 'USD'
     assert create(client, title='x', full_price={'amount': -2}).status_code == 422
 
 

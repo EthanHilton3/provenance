@@ -47,7 +47,8 @@ Commit: see the branch (one commit). PR: none yet.
 
 - **No migration.** `create_user_release()` already made a release with no work (S12, a title of nothing but copy
   words); the new DB tests pin that down for a set.
-- **With no list from the box at all, picking a collection ticks every film, as F5 did** (the batch lead's decision
+- *(Changed 2026-12-04 by Ethan: no list ticks no film, and the scan page says a photo of the back ticks them;
+  [b2-answers](b2-answers.md).)* **With no list from the box at all, picking a collection ticks every film, as F5 did** (the batch lead's decision
   after the review: there is nothing to match against, as on the scan page). With a list and no match, nothing is
   ticked and the card says "Tick the films in your box", as the plan says.
 - **With no collection found, the single films the box's name found are not listed;** Films in this box takes their

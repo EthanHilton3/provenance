@@ -382,8 +382,9 @@ Photos: **yellow** = the 4K Lord of the Rings trilogy box (the box lists its thr
 
 - **The real model** may leave `bundle_contents` empty on a real box: then a picked collection has every film ticked
   and the box list is empty (Add a film still works). Not measured; no eval in batch B2.
-- **No list from the box at all** (the scan page, or a card the model left empty) ticks every film of a collection, as
-  in F5; a list with no match ticks nothing.
+- **No list from the box at all** (the scan page, or a card the model left empty) ticks no film of a collection, as a
+  list with no match does (Ethan, 2026-12-04); the scan page says a photo of the back gets them ticked. A release that
+  already has films keeps them.
 - **With no collection, the single films the box's name found are not shown;** Add a film finds a single film.
 - **Not covered:** live TMDB, a real phone, the scan page with a collection.
 
@@ -406,14 +407,16 @@ the shared catalog and the cache, so a walk never spends the real daily lookups.
 2. **Read on the device.** Add from photos, Choose photos: both. The barcode photo's tile says **Barcode read** at once;
    the plain one says nothing. Tap "Many items": the label goes (a shelf photo never takes a code). Back to One item,
    Upload and read 2 photos. *Point out: no network and no AI read the code; it is the scan page's decoder.*
-3. **The card.** Review the barcode photo: "Found by barcode 200000001230, read off the photo", **Test Pattern
-   (Blu-ray)**, Made-up Studio, and "Which edition is yours?" on top. The rest of the card is the AI's. Which film:
-   pick one (nothing is linked unless picked). Save: the item is your copy of that release, with the barcode.
+3. **The card.** Review the barcode photo: "Found by barcode 200000001230, read off the photo", **Test Pattern**,
+   Made-up Studio, with **Use it** and **Not this one**; nothing is linked yet and Save waits for one of them. Tap Use
+   it: the release's format and edition go in and "Which edition is yours?" is on top. The rest of the card is the
+   AI's. Which film: pick one (nothing is linked unless picked). Save: the item is your copy of that release, with the
+   barcode.
 4. **No code, no change.** The plain photo's card is exactly as before (no barcode, the share box).
 5. **The counters moved.** Items: "Photos read today: 2 of 200", "Barcode lookups today: 1 of 20".
 6. **Free the second time.** Upload the barcode photo again: the shared catalog answers (the worker's log says "found in
    releases") and the lookups counter stays at 1. On its card, **Not this one**: the release and the barcode go, and the
-   share box is back; Undo brings them back.
+   share box is back; Undo offers them again (Use it or Not this one).
 
 ## Known rough edges
 
@@ -435,8 +438,8 @@ made up.
 ## Steps
 
 1. **Both prices on a card.** Review the first green photo: answer Format (Blu-ray). Under Acquired and Where from:
-   **Price paid** ("Only you see this.") and, because the card shares the release, **Full price** with a currency
-   (USD first). Type 39.99 and 59.99, Save. *Point out: what you paid stays on your item; the full price goes on the
+   **Price paid** ("Only you see this.") and, because the card shares the release, **Full price** (US dollars only for
+   now, Ethan 2026-12-04). Type 39.99 and 59.99, Save. *Point out: what you paid stays on your item; the full price goes on the
    shared release, once.*
 2. **Kept, and said so.** The second green photo: Blu-ray, Price paid 30, Full price 49.99, Save, then **Use this one**
    on "This looks like a release that's already in the shared catalog". The saved line says "The shared catalog already
@@ -483,8 +486,7 @@ first for a local walk).
 
 ## Known rough edges
 
-- **IGDB is credited in the footer ("Game details come from IGDB") though video games have no catalog yet.** It is the
-  board's wording; change it if you don't want to say so before the catalog exists.
+- **No IGDB credit** until video games have a catalog (Ethan, 2026-12-04); the board had one.
 - **The pictures are made-up stand-ins** (gradients in the scheme's colours, not photos), and the words are the board's first drafts.
 - **No "show password"** and no "How it works" link in the bar yet (Continuity has both; not in the board).
 - **Not covered:** a real phone, the cloud project, the Home Screen install and motion (U6's polish stays open).

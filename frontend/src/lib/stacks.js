@@ -76,7 +76,7 @@ export const stackSize = (list, stackId) => list.filter((e) => e.stack === stack
 export const canAddTo = (list, stackId) => stackSize(list, stackId) < MAX_STACK
 
 /** Photos a review card can take beyond the ones the AI read (its "Add photo" slot); the backend's MAX_EXTRA is the same. */
-export const MAX_ADDED = 10
+export const MAX_ADDED = 15   // Ethan, 2026-12-04 (was 10)
 /** True while a card has room for another added photo. */
 export const canAddPhoto = (added) => added.length < MAX_ADDED
 

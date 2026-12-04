@@ -46,7 +46,7 @@ COLUMNS = ('id,mode,status,card,error,attempts,max_attempts,occasion_id,barcode,
 # A job's photos in order: the first is the main one, the one the AI was told is photo 1.
 PHOTO_ORDER = {'photos.order': 'position.asc,created_at.asc'}
 MAX_STACK = 4      # photos of one item in one AI call; create_intake_jobs() holds the same cap
-MAX_EXTRA = 10     # photos added on a card ("Add photo"); confirm_intake_job() holds the same cap
+MAX_EXTRA = 15     # photos added on a card ("Add photo"); confirm_intake_job() holds the same cap (15 from 2026-12-04)
 Status = Literal['queued', 'processing', 'needs_review', 'done', 'failed', 'discarded']
 OPEN = ('queued', 'processing', 'needs_review', 'failed')  # still needs something from the worker or the owner
 HAS_CARD = {'needs_review', 'done'}

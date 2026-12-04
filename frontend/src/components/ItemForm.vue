@@ -88,12 +88,8 @@
         <div class="money">
           <input :id="`${uid}-full`" class="input" :value="draft.full_price ?? ''" inputmode="decimal" maxlength="14"
             placeholder="e.g. 59.99" :aria-invalid="!!fullError" @input="patch({ full_price: $event.target.value })" />
-          <select class="input" aria-label="Currency" :value="draft.full_price_currency || MY_CURRENCY"
-            @change="patch({ full_price_currency: $event.target.value })">
-            <option v-for="c in CURRENCIES" :key="c" :value="c">{{ c }}</option>
-          </select>
         </div>
-        <span class="muted small">The price new, shared with everyone who has this release.</span>
+        <span class="muted small">The price new, in US dollars, shared with everyone who has this release.</span>
         <span v-if="fullError" class="field-error" role="alert">{{ fullError }}</span>
       </div>
     </div>
@@ -111,7 +107,7 @@ import Segmented from './ui/Segmented.vue'
 import Icon from './ui/Icon.vue'
 import { computed, ref } from 'vue'
 import { CONDITIONS, MORE_DETAILS } from '../lib/item'
-import { CURRENCIES, MY_CURRENCY, amountError, formatMoney, fullAmountError } from '../lib/money'
+import { amountError, formatMoney, fullAmountError } from '../lib/money'
 import CategoryFields from './CategoryFields.vue'
 import CategoryPicker from './CategoryPicker.vue'
 
@@ -148,7 +144,7 @@ const moreOpen = ref(MORE_DETAILS.some((k) => String(props.draft[k] ?? '').trim(
 .more-body { padding: 4px 0 16px; }
 .with-icon { display: inline-flex; align-items: center; gap: 6px; }
 .faint-icon { color: rgb(var(--faint)); }
-.money { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 8px; }
+.money { display: grid; }
 .ro { margin: 0; min-height: 44px; display: flex; align-items: center; color: rgb(var(--muted)); overflow-wrap: anywhere; }
 /* Side by side only when there is room: a phone's date picker is wider than half the screen.
    minmax(0, 1fr) lets a column shrink below its content instead of spilling into the next one. */

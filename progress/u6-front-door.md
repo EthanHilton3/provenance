@@ -114,9 +114,8 @@ Commit: see the branch. PR: none yet.
 
 ### Questions for Ethan
 
-- **IGDB:** the footer says "Game details come from IGDB" (the plan and the board ask for it), but video games have no catalog yet.
-  Keep it now, or add it when the catalog lands?
-- **A private page signed out:** `/login` with a way back (chosen), or always the front page?
+Answered 2026-12-04 ([b2-answers](b2-answers.md)): **no IGDB credit** until video games have a catalog; a signed-out
+private page goes to **/login and back** (kept).
 
 ### For Ethan to check
 

@@ -53,7 +53,7 @@ Commit: see the branch (one commit). PR: none yet.
 
 ### Decided here (tell me if you want it the other way)
 
-- **A hit is linked unless you say "Not this one",** rather than waiting for a tap to accept it. That is how the scan
+- *(Changed 2026-12-04 by Ethan: a hit now waits for **Use it**; [b2-answers](b2-answers.md).)* **A hit is linked unless you say "Not this one",** rather than waiting for a tap to accept it. That is how the scan
   page treats a hit (the code is exact); the edition and the film stay questions. Declining also drops the barcode, on
   the view that it was printed on something else in the photo.
 - **The card's other fields stay the AI's,** including the name (the release's listing title shows above it). On the
@@ -173,9 +173,9 @@ A fresh Opus reviewer: no security or RLS problems. Each fix has a test.
 
 ### Questions for Ethan
 
-1. **Should a photo's barcode hit be linked unless declined (built), or wait for a tap ("Use it")?** Built like the
-   scan page, with "Not this one". Waiting for a tap is safer if a stray barcode in a photo (a receipt, a sticker) turns
-   out common; it costs every real hit a tap.
+Answered 2026-12-04 ([b2-answers](b2-answers.md)): **wait for a tap.** A photo's hit is offered with **Use it** and
+**Not this one**; nothing is linked, and Save waits, until one is tapped. A scan is deliberate; a barcode in a photo can
+be on something else in the picture. A failed job's card is the hit's and still uses it.
 
 ### Later
 

@@ -69,6 +69,7 @@ films in this box, the typo as a question); save both and open the item page ("I
    - The camera after a shot, beside "+ Another photo of this item": "2 of 4 · front and back is enough" (the count
      and the cap of 4).
    - The review card's Add photo slot: "Add as many as you like. These are for you; they aren't sent to the AI."
+     (Changed 2026-12-04: a card holds 15, so "Add up to 15. …")
    - Wherever "Scan a barcode" is offered: a second line "Most exact, if it has one."
 5. **Thumbnails stay 58 px** (T4 already made Items' rows 58 px, matching the skeleton). No change.
 
@@ -144,7 +145,8 @@ deleting the legacy CSS": only the front door moves up; the legacy CSS waits.
    **to the right of the words** on a laptop (about 300 px), over a soft accent glow.
 4. **Log in page:** the wordmark top left (back to `/welcome`), the jar (80 px) over "Welcome back", the form; Create
    account stays here as today's Segmented tab. On a laptop, a panel with the big jar and the headline beside the form.
-5. **Credits:** TMDB's attribution as its terms require, Open Library and IGDB, in the footer.
+5. **Credits:** TMDB's attribution as its terms require, Open Library and IGDB, in the footer. (Changed 2026-12-04:
+   no IGDB until video games have a catalog.)
 
 **Tests:** the redirect rules, the page's sections, one Log in style, no network calls from `/welcome`. **Walk:** 390
 and 1280 px, light and dark, scroll (the bar stays), Log in from the top and the bottom, sign in, sign out lands on

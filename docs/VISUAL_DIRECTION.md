@@ -252,8 +252,8 @@ Built from the parts above; the phone board's numbers in brackets.
   Added 2026-12-03: under Take a photo, "Front and back is enough to identify it. Add detail photos later, on the
   card."; under Scan a barcode, "Most exact, if it has one."; and under each, today's count ("Photos read today: 150 of
   200", "Barcode lookups today: 10 of 20"). A barcode is also read off photos when one shows. While stacking, the
-  camera says "2 of 4 · front and back is enough"; a review card's Add photo slot says "Add as many as you like. These
-  are for you; they aren't sent to the AI."
+  camera says "2 of 4 · front and back is enough"; a review card's Add photo slot says "Add up to 15. These
+  are for you; they aren't sent to the AI." (Changed 2026-12-04: a card holds 15 added photos, so the hint gives the number.)
 
 ### Sets [10, 11, 12, 13]
 

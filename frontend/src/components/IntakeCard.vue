@@ -10,10 +10,12 @@
   Plain controls on today's look, after VISUAL_DIRECTION §7 "The item page" (58 px thumbnails, the shown one ringed in
   accent, a dashed add slot, Make main); U5 restyles them.
   P2: a barcode read off the photos that the worker found in the shared catalog (job.barcode_hit) is offered the way
-  the scan page treats a hit: saving makes the item my copy of that release, the edition stays a question, and a
-  release with no film or book yet asks which one (Catalog match, nothing linked unless picked). The rest of the card
-  is the AI's. "Not this one" drops the release and the barcode (it was on something else in the photo). A failed
-  job with a hit opens the scan page's card instead of a blank one.
+  the scan page treats a hit, except that it waits for "Use it" (Ethan, 2026-12-04: a barcode in a photo can be on
+  something else in the picture; saving waits for Use it or Not this one). Once used, saving makes the item my copy of
+  that release, its own format and edition go in, the edition stays a question, and a release with no film or book
+  yet asks which one (Catalog match, nothing linked unless picked). The rest of the card is the AI's. "Not this one"
+  drops the release and the barcode. A failed job with a hit opens the scan page's card (it uses the hit) instead of
+  a blank one.
   R1: "Full price" beside "Price paid" when the item will have a shared release (a barcode hit, or sharing it): typed
   while the release has none, read-only when it has one. It fills the release's price on save, only if it has none;
   when the release kept its own, the saved note says so.
@@ -53,13 +55,14 @@
         The AI couldn't read this photo<span v-if="job.error">: {{ job.error.replace(/\.\s*$/, '') }}</span>. Fill in what it is and save it with its photo.
       </Message>
       <p v-else-if="card" class="muted small">{{ sureness }}</p>
-      <section v-if="offer" class="card card-pad release" aria-label="Found by barcode">
-        <p class="muted small">Found by barcode {{ displayBarcode(offer.barcode) }}, read off the photo</p>
-        <p class="title">{{ offer.release.title }}</p>
-        <p v-if="offer.release.publisher" class="muted small">{{ offer.release.publisher }}</p>
+      <section v-if="offer || pending" class="card card-pad release" aria-label="Found by barcode">
+        <p class="muted small">Found by barcode {{ displayBarcode((offer || pending).barcode) }}, read off the photo</p>
+        <p class="title">{{ (offer || pending).release.title }}</p>
+        <p v-if="(offer || pending).release.publisher" class="muted small">{{ (offer || pending).release.publisher }}</p>
         <div class="row offer-acts">
-          <span class="muted small">Saving makes this your copy of it.</span>
+          <span class="muted small">{{ offer ? 'Saving makes this your copy of it.' : HIT_PENDING_HINT }}</span>
           <span class="spacer" />
+          <button v-if="pending" type="button" class="btn btn-primary btn-sm" :disabled="!ready || locked || !!already" @click="useHit">Use it</button>
           <button type="button" class="btn btn-quiet btn-sm" :disabled="!ready || locked || !!already" @click="setDeclined(true)">Not this one</button>
         </div>
       </section>
@@ -84,7 +87,7 @@
 
       <CatalogMatch v-if="ready && offer && hitMatcherShown(kind, offer.release) && !already" :key="`hit-${kind}`"
         v-model="catalog" :query="query" :kind="kind" :linked-work="offer.release.work" :linked-works="offer.release.works" />
-      <CatalogMatch v-else-if="ready && !offer && shareable(kind) && !already" :key="kind" v-model="catalog" :query="query" :kind="kind"
+      <CatalogMatch v-else-if="ready && !offer && !pending && shareable(kind) && !already" :key="kind" v-model="catalog" :query="query" :kind="kind"
         :name="draft.name" :contents="boxContents" allow-share />
 
       <DuplicatePrompt v-if="similar" :similar="similar" :busy="locked" @use="useExisting" @different="notMine"
@@ -131,7 +134,7 @@ import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'
 import { api } from '../lib/backend'
 import { ADDED_FULL_HINT, ADDED_PHOTO_HINT } from '../lib/hints'
-import { categoryForKind, displayBarcode, editionQuestion, lookupToDraft, releaseFacts } from '../lib/barcode'
+import { HIT_PENDING_HINT, categoryForKind, displayBarcode, editionQuestion, hitState, lookupToDraft, releaseFacts } from '../lib/barcode'
 import { catalogKind, catalogQuery, choiceMessage, filmTitles, hitMatcherShown, hitPick, linkPickedWork, needsChoice, releaseBody,
   resolveRelease, shareable } from '../lib/catalog'
 import { categories, categoryFields, cleanDraft, loadCategories } from '../lib/categories'
@@ -150,16 +153,28 @@ const question = ref('')
 const fields = ref([])
 const ready = ref(false)
 
-// P2: the release a barcode read off the photos found, offered until the owner says it isn't this item.
+// P2: the release a barcode read off the photos found. Ethan (2026-12-04): offered, and linked only once the owner taps
+// "Use it"; "Not this one" drops it and the barcode (it was on something else in the photo). lib/barcode.js hitState.
 const hit = computed(() => (props.job.barcode_hit?.release?.id ? props.job.barcode_hit : null))
+const hitUsed = ref(false)
 const hitDeclined = ref(false)
-const offer = computed(() => (hit.value && !hitDeclined.value ? hit.value : null))
-const barcode = computed(() => (hit.value && hitDeclined.value ? null : props.job.barcode || null))
+const hitNow = computed(() => hitState(hit.value, { used: hitUsed.value, declined: hitDeclined.value }))
+const offer = computed(() => (hitNow.value === 'used' ? hit.value : null))       // the release the item is saved with
+const pending = computed(() => (hitNow.value === 'pending' ? hit.value : null))  // offered, waiting for an answer
+const barcode = computed(() => (hitNow.value === 'declined' ? null : props.job.barcode || null))
 
 function setDeclined(value) {
   hitDeclined.value = value
+  hitUsed.value = false   // Undo goes back to offered, not to used
   const { barcode: _, ...rest } = draft.value.attributes || {}
   onDraft({ ...draft.value, attributes: value || !props.job.barcode ? rest : { ...rest, barcode: props.job.barcode } })
+}
+
+/** "Use it": the item becomes a copy of that release, whose own format and edition win over the AI's reading. */
+function useHit() {
+  hitUsed.value = true
+  hitDeclined.value = false
+  ;({ draft: draft.value, flags: flags.value } = releaseFacts(draft.value, flags.value, hit.value.release, fields.value))
 }
 
 onMounted(async () => {
@@ -168,6 +183,8 @@ onMounted(async () => {
   hitDeclined.value = !!kept?.hitDeclined
   // A failed job with a hit gets the scan page's card (the release's title, its category by kind) instead of a blank one.
   const fromHit = !card.value && hit.value && !kept?.draft
+  // The AI read nothing on a failed job, so its card is the hit's and uses it (there is nothing else to choose between).
+  hitUsed.value = !!kept?.hitUsed || !!fromHit
   const catId = kept?.draft?.category_id || card.value?.category_id
     || (fromHit ? categoryForKind(hit.value.hints?.kind, cats ? Object.values(cats.byId) : []) : '')
   fields.value = catId ? await categoryFields(catId).catch(() => []) : []
@@ -185,8 +202,7 @@ onMounted(async () => {
     // The job's barcode (a scan miss, or read off the photos) goes on the item, unless it was declined.
     if (barcode.value) draft.value.attributes = { ...draft.value.attributes, barcode: props.job.barcode }
     flags.value = made.flags
-    // A hit's release states its own format and edition (if it was shared with them): those win over the AI's reading.
-    if (hit.value && !fromHit) ({ draft: draft.value, flags: flags.value } = releaseFacts(draft.value, flags.value, hit.value.release, fields.value))
+    // A hit's own format and edition go in when the owner taps Use it (useHit), not before.
     question.value = made.question
   }
   ready.value = true
@@ -246,10 +262,11 @@ async function dropAdded() {
   added.value = []
 }
 
-watch([draft, flags, added, mainId, hitDeclined], () => {
+watch([draft, flags, added, mainId, hitUsed, hitDeclined], () => {
   if (ready.value) {
     saveDraft(props.job.id, { kind: 'single', draft: draft.value, flags: flags.value, question: question.value,
-      photos: { mainId: mainId.value, added: added.value.map((p) => ({ id: p.id })) }, hitDeclined: hitDeclined.value })
+      photos: { mainId: mainId.value, added: added.value.map((p) => ({ id: p.id })) }, hitUsed: hitUsed.value,
+      hitDeclined: hitDeclined.value })
   }
 }, { deep: true })
 
@@ -267,7 +284,7 @@ const questions = computed(() => {
 })
 // R1 review: a price that can't be saved (its field shows why) holds the save, so it is never dropped silently.
 const canSave = computed(() => draft.value && draft.value.name.trim() && draft.value.category_id
-  && !priceProblem(draft.value, cardRelease.value))
+  && hitNow.value !== 'pending' && !priceProblem(draft.value, cardRelease.value))
 // Save and Discard wait for a photo being added (it would otherwise land after the save, on no item).
 const locked = computed(() => cardLocked({ busy: busy.value, adding: adding.value }))
 

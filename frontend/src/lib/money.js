@@ -9,8 +9,8 @@
  */
 
 export const MY_CURRENCY = 'USD'
-/** The currencies the full price field offers, the default first. */
-export const CURRENCIES = ['USD', 'CAD', 'EUR', 'GBP', 'AUD']
+/** The currencies a full price can be in: USD only for now (Ethan, 2026-12-04), so the form shows no picker. */
+export const CURRENCIES = ['USD']
 
 const AMOUNT = /^\d{1,8}(\.\d{1,2})?$/
 /** A full price is more than 0 and at most this (R1 review: a typo sticks for every owner, so 0 and absurd ones are refused). */

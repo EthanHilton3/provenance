@@ -9,8 +9,8 @@
   one release.
 
   F7: the films are right from what is printed on the box (`contents`, the card's bundle_contents without extras).
-  Picking a collection ticks only the films the box lists (lib/catalog.js matchParts; none matched: nothing ticked;
-  no list at all, as on the scan page: every film, as F5 did). A box of films with no collection, or with "None of
+  Picking a collection ticks only the films the box lists (lib/catalog.js matchParts; none matched, or no list at
+  all as on the scan page: nothing ticked, and the scan page says a photo of the back ticks them). A box of films with no collection, or with "None of
   these" picked, shows Films in this box (BoxFilms): each film the box lists looked up alone. A box of films never
   preselects a single film, and never shares a work named after the set.
 
@@ -58,7 +58,7 @@
               <button type="button" class="btn btn-quiet btn-sm" @click="parts = c.parts.map((p) => p.ref)">Tick all</button>
               <button type="button" class="btn btn-quiet btn-sm" @click="parts = []">Untick all</button>
             </div>
-            <p v-if="!parts.length" class="muted small">Tick the films in your box, or pick another choice.</p>
+            <p v-if="!parts.length" class="muted small">{{ scan ? SCAN_SET_HINT : 'Tick the films in your box, or pick another choice.' }}</p>
             <p v-else-if="contents.length" class="muted small">Ticked from what the box lists. Tick or untick to match your box; each ticked film is linked.</p>
             <p v-else class="muted small">Untick any film that isn't in your box. Each ticked film is linked.</p>
           </fieldset>
@@ -110,7 +110,7 @@ import Message from './ui/Message.vue'
 import BoxFilms from './BoxFilms.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api } from '../lib/backend'
-import { PRIVATE_TEXT, SHARED_TEXT, SOURCE_LABEL, candidateLine, isSet, isSetCard, makesNewWork, matchParts, newWorkTitle,
+import { PRIVATE_TEXT, SCAN_SET_HINT, SHARED_TEXT, SOURCE_LABEL, candidateLine, isSet, isSetCard, makesNewWork, matchParts, newWorkTitle,
   searchable, setFilms, typedQuery, workKind } from '../lib/catalog'
 
 const KIND_LABEL = { tv: 'TV', movie: 'Film', book: 'Book', collection: 'Whole set' }
@@ -123,6 +123,7 @@ const props = defineProps({
   allowShare: { type: Boolean, default: false },
   name: { type: String, default: '' },
   contents: { type: Array, default: () => [] },  // the films printed on the box (lib/catalog.js filmTitles), F7
+  scan: { type: Boolean, default: false },        // on the scan page: no photo, so no list from the box
 })
 const emit = defineEmits(['update:modelValue'])
 

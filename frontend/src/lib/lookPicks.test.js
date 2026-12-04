@@ -47,7 +47,7 @@ test('03 section 5.3 gives the two new faint values, marked as changed 2026-12-0
 
 test('the hints say what the plan says', () => {
   assert.equal(ENOUGH_HINT, 'Front and back is enough to identify it. Add detail photos later, on the card.')
-  assert.equal(ADDED_PHOTO_HINT, "Add as many as you like. These are for you; they aren't sent to the AI.")
+  assert.equal(ADDED_PHOTO_HINT, "Add up to 15. These are for you; they aren't sent to the AI.")   // Ethan, 2026-12-04
   assert.equal(BARCODE_HINT, 'Most exact, if it has one.')
   assert.equal(stackHint(2), '2 of 4 · front and back is enough')
   assert.equal(stackHint(4), '4 of 4 · front and back is enough')
@@ -75,15 +75,16 @@ test('no screen that offers a barcode scan leaves out its second line', () => {
   assert.deepEqual(offers, ['views/ItemsView.vue'])
 })
 
-test('a review card takes at most 10 added photos, the same as the backend, and says so at the cap (review 1)', async () => {
+test('a review card takes at most 15 added photos (Ethan, 2026-12-04), the same as the backend, and says so', async () => {
   const { MAX_ADDED, canAddPhoto } = await import('./stacks.js')
   const { ADDED_FULL_HINT } = await import('./hints.js')
   const backend = readFileSync(join(src, '..', '..', 'backend', 'app', 'intake.py'), 'utf8')
   assert.equal(MAX_ADDED, Number(backend.match(/^MAX_EXTRA = (\d+)/m)[1]), 'the client cap is the backend\'s MAX_EXTRA')
-  const ten = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}` }))
-  assert.equal(canAddPhoto(ten.slice(0, 9)), true)
-  assert.equal(canAddPhoto(ten), false, 'an 11th is refused')
-  assert.equal(ADDED_FULL_HINT, "That's 10 photos, the most for one card.")
+  assert.equal(MAX_ADDED, 15)
+  const full = Array.from({ length: 15 }, (_, i) => ({ id: `p${i}` }))
+  assert.equal(canAddPhoto(full.slice(0, 14)), true)
+  assert.equal(canAddPhoto(full), false, 'a 16th is refused')
+  assert.equal(ADDED_FULL_HINT, "That's 15 photos, the most for one card.")
   const card = read('components', 'IntakeCard.vue')
   assert.match(card, /<li v-if="canAddPhoto\(added\)">/, 'the slot goes at the cap')
   assert.match(card, /canAddPhoto\(added\) \? ADDED_PHOTO_HINT : ADDED_FULL_HINT/)

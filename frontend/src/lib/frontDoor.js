@@ -50,10 +50,12 @@ export const PRIVATE = {
 
 export const CLOSING = 'Ready when you are.'
 
-/** Credits under the closing line. TMDB's notice and logo are the TmdbCredit component (its terms ask for both). */
+/**
+ * Credits under the closing line. TMDB's notice and logo are the TmdbCredit component (its terms ask for both). No IGDB
+ * line until video games have a catalog (Ethan, 2026-12-04): a credit names only a source the app uses.
+ */
 export const CREDITS = [
   { name: 'Open Library', href: 'https://openlibrary.org', lead: 'Book details come from' },
-  { name: 'IGDB', href: 'https://www.igdb.com', lead: 'Game details come from' },
 ]
 
 export const LOG_IN = { headline: 'Welcome back', line: 'Log in to see your collection.' }

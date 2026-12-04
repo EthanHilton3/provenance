@@ -89,12 +89,13 @@ test('the pictures show the board\'s sample: a barcode read, a box set with its 
   assert.match(template('components', 'welcome', 'StepScan.vue'), /name="barcode"/)
 })
 
-test('the credits: TMDB with its logo and notice, Open Library and IGDB', () => {
+test('the credits: TMDB with its logo and notice, and Open Library (no IGDB until games have a catalog, Ethan 2026-12-04)', () => {
   const tmdb = template('components', 'TmdbCredit.vue')
   assert.match(tmdb, /src="\/tmdb\.svg" alt="TMDB"/)
   assert.match(tmdb, /not endorsed,\s+certified, or otherwise approved by TMDB/)
   assert.match(page, /<TmdbCredit\b/)
-  assert.deepEqual(CREDITS.map((c) => c.name), ['Open Library', 'IGDB'])
+  assert.deepEqual(CREDITS.map((c) => c.name), ['Open Library'])
+  assert.doesNotMatch(page, /IGDB/)
   assert.match(page, /v-for="c in CREDITS"/)
   // The About page shows the same one, not its own copy.
   assert.match(template('views', 'AboutView.vue'), /<TmdbCredit\b/)

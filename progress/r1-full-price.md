@@ -39,7 +39,7 @@ Commit: see the branch (one commit). PR: none yet.
 
 - **Price paid has no currency of its own; it is taken as USD.** So the saving line shows only when the full price is
   in USD too. The other way: a currency column on items (a migration).
-- **The form offers USD, CAD, EUR, GBP and AUD,** USD first and the default. Any ISO code is accepted by the API and
+- *(Changed 2026-12-04 by Ethan: USD only, no picker; [b2-answers](b2-answers.md).)* **The form offers USD, CAD, EUR, GBP and AUD,** USD first and the default. Any ISO code is accepted by the API and
   the database.
 - **The percent is rounded to the nearest whole number;** a saving under 1% reads "under 1%", and anything short of free
   reads at most 99% (review finding 6).
@@ -146,10 +146,9 @@ Commit: see the branch (one commit). PR: none yet.
 
 ### Questions for Ethan
 
-1. **Should price paid get its own currency** (a column on items), or is "price paid is USD" right for now? Until
-   then, a full price in another currency shows no saving line.
-2. **A full price, once set, can't be corrected by anyone.** Want a correction path (e.g. owner of the first item, or a
-   report), or is fill-once fine for now? (For now a full price must be more than 0 and at most 1,000,000.)
+Answered 2026-12-04 ([b2-answers](b2-answers.md)): **USD only for now** (the form has no currency picker and the API
+refuses any other; the database still takes any ISO code). **Fill-once stays** for now; later, users suggest edits and
+corrections to every release (PROGRESS.md "Later").
 
 ### Later
 

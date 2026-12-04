@@ -64,15 +64,15 @@ Current state only. Session records are in [progress/](progress/), linked from [
   Add from photos reads a barcode off each photo on the device (the scan page's decoder, no network, no AI); a stack
   takes the first code its photos show and its tile says "Barcode read" ("Many items" never takes one; one code per
   stack). The worker looks the code up first, through the scan page's own lookup and budgets, as the job's owner, once
-  per job; a hit is offered on the card ("Found by barcode ... read off the photo", the edition a question, "Not this
-  one" drops it), a miss or a spent budget changes nothing; a scan miss is never looked up again. Items shows "Photos
+  per job; a hit is offered on the card ("Found by barcode ... read off the photo") and linked only on **Use it**
+  ("Not this one" drops it; Save waits for one of them; Ethan, 2026-12-04), a miss or a spent budget changes nothing; a scan miss is never looked up again. Items shows "Photos
   read today: N of 200" and "Barcode lookups today: N of 20" under the two buttons, when one frees up at the limit, and
   when lookups are paused for everyone. Review: 9 findings, 9 fixed (a busy minute is asked again, the link's note
   shown, the release's format taken, a capped wait). Migrations `20261203230000_barcode_photos.sql` and
   `20261203233000_stack_barcodes_guard.sql` (local only). Prompt unchanged (v4), $0; fakes only.
 - **R1 built** (full price on the shared release, and the tag and gift icons, in batch run B2;
   [record](progress/r1-full-price.md)). A release has a full price (`msrp`, `msrp_currency`, ISO 4217, both or
-  neither): a catalog fact every signed-in user reads, written only by the service-role `set_release_msrp()`, which
+  neither; the app sends USD only for now): a catalog fact every signed-in user reads, written only by the service-role `set_release_msrp()`, which
   fills it once and keeps it (`create_user_release()` takes it too). The review card, the scan page and the item's Edit
   have "Price paid" (private) and, when the item has a release, "Full price" beside it, read-only once the release has
   one ("$59.99, from the shared catalog"); a save that finds a price already there says it was kept. The item page shows
@@ -84,7 +84,7 @@ Current state only. Session records are in [progress/](progress/), linked from [
   A signed-out visitor to `/` lands on **/welcome** (Continuity's order: a top bar that stays put with the jar, the
   wordmark and a green **Log in**; the hero with the big bell jar, above the headline on a phone and 300 px to its right
   on a laptop; "How it works" in three steps with sample pictures; the three tab cards; "Private by default."; a closing
-  Log in with TMDB's logo and notice, Open Library and IGDB). Fixed sample data, no server calls. Any other private page
+  Log in with TMDB's logo and notice, and Open Library; no IGDB until games have a catalog). Fixed sample data, no server calls. Any other private page
   signed out goes to **/login** and back; signed in, /welcome and /login go to Items; sign out lands on /welcome.
   The log-in page has the wordmark back to the front page, an 80 px jar over "Welcome back" (a panel with the big jar
   from 1024 px) and the Log in | Create account switch. One green Log in button everywhere. `/signin` redirects to `/login`.
@@ -172,7 +172,10 @@ catch-up, S9 to S12).
 
 - U6: signed out, open the app on the phone and on the laptop, light and dark: the front page, scroll (the bar stays),
   Log in from the top and the bottom, log in, sign out ([record](progress/u6-front-door.md#for-ethan-to-check)).
-  Say if the words, the sample pictures or the IGDB line should change.
+  Say if the words or the sample pictures should change.
+- B2 answers: a barcode photo's card waits for **Use it**, a card's photo hint says up to 15, Edit's full price has no
+  currency picker, the scan page's box set ticks nothing and points to a photo of the back
+  ([record](progress/b2-answers.md#for-ethan-to-check)).
 
 - R1: save a card with both prices, open the item (tag rows and the saving line, gift rows once it has a giver), then
   Edit another item of the same release: Full price is read-only ([record](progress/r1-full-price.md#for-ethan-to-check)).
@@ -242,12 +245,13 @@ Known rough edges:
 ## Still for Ethan to decide
 
 - Sets someone makes: shared like other catalog facts, or private? Blocks S15 (its first step).
-- Batch run B2's other questions (each in its record's "Questions for Ethan" or "Decided here"): F7, a box whose list
-  matches no film ticks none, and no collection hides the single films; T5, a card's 10 added photos (raise it, or reword
-  "as many as you like"); P2, a photo's barcode hit linked unless declined, or wait for "Use it"; U6, the IGDB credit
-  before games have a catalog, and a signed-out private page going to log-in (with a way back) rather than the front page.
-- R1: price paid's own currency (today taken as USD), and a way to correct a shared full price (today filled once;
-  [record](progress/r1-full-price.md#questions-for-ethan)).
+- Still open from batch run B2: where "Most exact, if it has one." sits on Items' Scan a barcode card (a third line, as
+  built, or in place of its second line); Ethan decides in the manual check.
+
+Answered 2026-12-04 ([record](progress/b2-answers.md)): a box with no list from it ticks no film, and the scan page
+says a photo of the back ticks them; no collection hides the single films (kept); a card takes 15 added photos; a
+photo's barcode hit waits for **Use it**; full price is USD only; a shared full price stays fill-once for now; no IGDB
+credit yet; a signed-out private page goes to log-in and back (kept).
 
 Decided 2026-12-03 in V2 ([list](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-in-v2)): the Showcase look in
 Ledger, the bell jar with a gem, tabs Collections · Items · Sets with a floating +, Edit as a sheet. These replace the
@@ -260,6 +264,14 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - Catalog cover art as an optional extra picture on an item (TMDB posters, Open Library covers), never replacing the
   owner's own photo; check each source's terms first (from V1).
 - TMDB needs a separate agreement before commercial use ([DEMO S12](docs/DEMO.md#known-rough-edges-2)).
+- **Provenance's own release database** (Ethan, 2026-12-04): every release in the world, films, TV, books and video
+  games, built by its users: anyone can suggest an edit or a correction to a shared release (including a full price,
+  today filled once) and the catalog is made by everyone together, as Discogs and MusicBrainz are. Where the data comes
+  from: users' confirmed cards (already), open data that may be imported in bulk (check each licence), APIs for
+  look-ups only within their terms (TMDB, IGDB, UPCitemdb), an AI web search only as a suggestion a person confirms,
+  never scraping a site that forbids it. **First step: a Plan session that plans the planning** (the questions to
+  answer, the sources to check, what to read), after Dec 10.
+- Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
 
 ## Decisions still in force
 
