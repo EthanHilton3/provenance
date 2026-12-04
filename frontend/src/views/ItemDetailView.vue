@@ -4,7 +4,10 @@
       <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />My things</RouterLink>
     </div>
 
-    <div v-if="loading" class="muted" aria-busy="true">Loading…</div>
+    <div v-if="loading" class="stack">
+      <Skeleton variant="block" height="h-48" label="Loading this item" />
+      <Skeleton variant="line" :count="3" label="Loading this item" aria-hidden="true" />
+    </div>
 
     <section v-else-if="notFound" class="card card-pad stack">
       <h1 class="page-title">Item not found</h1>
@@ -12,13 +15,14 @@
       <RouterLink to="/" class="btn btn-soft">Back to my things</RouterLink>
     </section>
 
-    <p v-else-if="error" class="notice notice-error" role="alert">
-      {{ error }} <button class="btn btn-quiet btn-sm" @click="load">Try again</button>
-    </p>
+    <Message v-else-if="error" tone="stop">
+      {{ error }}
+      <template #action><button class="btn btn-quiet btn-sm" @click="load">Try again</button></template>
+    </Message>
 
     <!-- Reading -->
     <template v-else-if="item && !editing">
-      <p v-if="notice" class="notice notice-info" role="status">{{ notice }}</p>
+      <Message v-if="notice" tone="info" live="status">{{ notice }}</Message>
 
       <header class="title">
         <p class="muted small">{{ categoryPath(item.category_id) }}</p>
@@ -48,7 +52,7 @@
 
       <section class="stack">
         <h2>Photos <span v-if="photos.length" class="muted small">{{ photos.length }}</span></h2>
-        <p v-if="photoError" class="notice notice-error small">{{ photoError }}</p>
+        <Message v-if="photoError" tone="stop" live="none">{{ photoError }}</Message>
         <ul v-if="photos.length" class="photos">
           <li v-for="p in photos" :key="p.id">
             <button class="ph" :aria-label="`Open photo ${photos.indexOf(p) + 1}`" @click="viewing = p">
@@ -77,7 +81,7 @@
 
       <ConflictPanel v-if="conflict" :base="base" :current="conflict" :draft="draft" :label-for="(k) => labels[k]"
         :busy="saving" @reload="useTheirs" @overwrite="save(conflict)" />
-      <p v-if="saveError" class="notice notice-error" role="alert">{{ saveError }}</p>
+      <Message v-if="saveError" tone="stop">{{ saveError }}</Message>
 
       <div v-if="!conflict" class="actions sticky">
         <button type="button" class="btn btn-soft" :disabled="saving" @click="cancelEdit">Cancel</button>
@@ -111,6 +115,8 @@
 </template>
 
 <script setup>
+import Skeleton from '../components/ui/Skeleton.vue'
+import Message from '../components/ui/Message.vue'
 import Icon from '../components/ui/Icon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'

@@ -13,14 +13,14 @@
     </div>
     <h1 class="page-title">Add from photos</h1>
 
-    <p v-if="barcode" class="notice notice-info small" role="status">
+    <Message v-if="barcode" tone="info" live="status">
       Barcode {{ displayBarcode(barcode) }} isn't in the catalog. Take a photo of the front of the box (and the back, stacked,
       if you like); the barcode is kept with that item. <button type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="dropBarcode">Don't keep it</button>
-    </p>
+    </Message>
 
-    <p v-if="route.query.saved" class="notice notice-info" role="status">
+    <Message v-if="route.query.saved" tone="info" live="status">
       Saved {{ route.query.saved }} {{ route.query.saved === '1' ? 'item' : 'items' }}. <RouterLink to="/">See my things</RouterLink>
-    </p>
+    </Message>
 
     <section class="card card-pad stack">
       <p v-if="mode === 'single'" class="muted small explain">Each photo is its own item. Front and back of one thing? Stack them.</p>
@@ -35,12 +35,10 @@
         <button type="button" class="btn btn-quiet" :disabled="busy" @click="cameraStack = null">Next item</button>
       </div>
 
-      <div class="form-row" role="radiogroup" aria-labelledby="mode-label">
+      <div class="form-row">
         <span id="mode-label" class="label">Each photo shows</span>
-        <div class="seg mode">
-          <label><input v-model="mode" type="radio" value="single" :disabled="busy || !!barcode" /> One item</label>
-          <label><input v-model="mode" type="radio" value="group" :disabled="busy || !!barcode" /> Many items</label>
-        </div>
+        <Segmented v-model="mode" labelledby="mode-label" :disabled="busy || !!barcode"
+          :options="[{ value: 'single', label: 'One item' }, { value: 'group', label: 'Many items' }]" />
         <span class="muted small">{{ mode === 'single'
           ? 'One card per photo, or per stack. Best for a single thing, front on.'
           : 'A shelf, stack or display: one list per photo to tick through. Slower (about 30 s) and about 3¢ a photo.' }}</span>
@@ -60,13 +58,15 @@
       </div>
       <p v-if="hasStacks" class="muted small">Tap a stack to unstack it.</p>
 
-      <p v-if="error" class="notice notice-error" role="alert">
+      <Message v-if="error" tone="stop">
         {{ error }}
-        <button v-if="unqueued.length" type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="queue">Try again</button>
-      </p>
+        <template v-if="unqueued.length" #action>
+          <button type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="queue">Try again</button>
+        </template>
+      </Message>
 
-      <p v-if="barcode && itemCount > 1" class="field-error" role="alert">One item goes with a barcode. Stack or remove the others, or tap "Don't keep it".</p>
-      <p v-if="mode === 'group' && hasStacks" class="field-error" role="alert">Only photos of one item stack. Unstack them, or choose "One item".</p>
+      <Message v-if="barcode && itemCount > 1" tone="stop">One item goes with a barcode. Stack or remove the others, or tap "Don't keep it".</Message>
+      <Message v-if="mode === 'group' && hasStacks" tone="stop">Only photos of one item stack. Unstack them, or choose "One item".</Message>
       <button type="button" class="btn btn-primary btn-block" :disabled="busy || !toSend || (!!barcode && itemCount > 1) || (mode === 'group' && hasStacks)" @click="start">
         {{ busy ? 'Uploading…' : toSend ? `Upload and read ${countText(uploads.state.list)}` : 'Choose photos first' }}
       </button>
@@ -78,9 +78,10 @@
         <span class="spacer" />
         <span v-if="polling" class="muted small" aria-live="polite">Checking…</span>
       </div>
-      <p v-if="loadError" class="notice notice-error" role="alert">
-        {{ loadError }} <button class="btn btn-quiet btn-sm" @click="refresh">Try again</button>
-      </p>
+      <Message v-if="loadError" tone="stop">
+        {{ loadError }}
+        <template #action><button class="btn btn-quiet btn-sm" @click="refresh">Try again</button></template>
+      </Message>
       <p v-else-if="loaded && !jobs.length" class="muted">Nothing waiting. Photos you upload show up here until you save or discard them.</p>
 
       <ul class="jobs">
@@ -89,9 +90,9 @@
           <span v-else class="thumb blank" aria-hidden="true">IMG</span>
           <div class="body">
             <p class="what">
-              <span v-if="j.mode === 'group'" class="tag">Many items</span>
-              <span v-if="stackLabel(j)" class="tag">{{ stackLabel(j) }}</span>
-              <span v-if="j.occasion_id && occasionName(j.occasion_id)" class="tag">{{ occasionName(j.occasion_id) }}</span>
+              <StatusChip v-if="j.mode === 'group'" tone="neutral">Many items</StatusChip>
+              <StatusChip v-if="stackLabel(j)" tone="neutral">{{ stackLabel(j) }}</StatusChip>
+              <StatusChip v-if="j.occasion_id && occasionName(j.occasion_id)" tone="neutral">{{ occasionName(j.occasion_id) }}</StatusChip>
             </p>
             <p class="status small" :class="{ err: j.status === 'failed' }">
               <span v-if="j.status === 'queued' || j.status === 'processing'" class="dot" aria-hidden="true" />
@@ -120,6 +121,9 @@
 </template>
 
 <script setup>
+import StatusChip from '../components/ui/StatusChip.vue'
+import Segmented from '../components/ui/Segmented.vue'
+import Message from '../components/ui/Message.vue'
 import Icon from '../components/ui/Icon.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -352,7 +356,6 @@ async function discard() {
 
 <style scoped>
 .back { margin-left: -18px; }
-.mode { width: 100%; }
 .explain { margin: 0; }
 .next-shot, .stack-acts { flex-wrap: wrap; }
 .next-shot .btn { flex: 1 1 200px; position: relative; }
@@ -366,7 +369,6 @@ async function discard() {
 .body { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .what { display: flex; flex-wrap: wrap; gap: 6px; }
 .what:empty { display: none; }
-.tag { padding: 2px 8px; border-radius: 999px; background: rgb(var(--chip)); color: rgb(var(--muted)); font-size: 0.8rem; }
 .status { color: rgb(var(--text)); overflow-wrap: anywhere; }
 .status.err { color: rgb(var(--warn-text)); }
 .dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: rgb(var(--accent)); animation: pulse 1.2s ease-in-out infinite; }

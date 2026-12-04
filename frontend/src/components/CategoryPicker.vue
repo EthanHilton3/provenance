@@ -20,7 +20,7 @@
     <p v-if="!open && selected?.holds" class="muted small hint">{{ selected.holds }}</p>
 
     <div v-if="open" class="results">
-      <p v-if="!categories.loaded" class="muted small pad">Loading categories…</p>
+      <div v-if="!categories.loaded" class="pad"><Skeleton variant="line" :count="3" label="Loading categories" /></div>
       <p v-else-if="noMatch" class="muted small pad" role="status">
         Nothing matches “{{ query.trim() }}”. Try another word, or use Other.
       </p>
@@ -40,6 +40,7 @@
 </template>
 
 <script setup>
+import Skeleton from './ui/Skeleton.vue'
 import Icon from './ui/Icon.vue'
 import { computed, nextTick, ref } from 'vue'
 import { categories } from '../lib/categories'

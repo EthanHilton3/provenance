@@ -17,7 +17,7 @@
 -->
 <template>
   <div class="cf">
-    <p v-if="error" class="notice notice-error small">Could not load this category's fields. {{ error }}</p>
+    <Message v-if="error" tone="stop" live="none">Could not load this category's fields. {{ error }}</Message>
 
     <template v-if="editable">
       <template v-for="f in shown" :key="f.key">
@@ -68,6 +68,7 @@
 </template>
 
 <script setup>
+import Message from './ui/Message.vue'
 import { computed, ref, watch } from 'vue'
 import { categoryFields } from '../lib/categories'
 import { visibleFields } from '../lib/fields'

@@ -5,10 +5,10 @@
       <div v-else class="thumb blank" aria-hidden="true">IMG</div>
       <div class="body">
         <p class="name">{{ e.name }}</p>
-        <div v-if="e.status === 'uploading' || e.status === 'processing'" class="upload-bar" role="progressbar"
-          :aria-valuenow="Math.round(e.progress * 100)" aria-valuemin="0" aria-valuemax="100">
-          <span :style="{ width: `${Math.round(e.progress * 100)}%` }" />
-        </div>
+        <ProgressBar v-if="e.status === 'uploading' || e.status === 'processing'" :value="Math.round(e.progress * 100)"
+          :label="`${e.status === 'processing' ? 'Processing' : 'Uploading'} ${e.name}`"
+          :value-text="e.status === 'processing' ? 'Processing' : `${Math.round(e.progress * 100)}%`"
+          :class="{ 'animate-pulse motion-reduce:animate-none': e.status === 'processing' }" />
         <p class="status small" :class="{ err: e.status === 'error' }" aria-live="polite">{{ statusText(e) }}</p>
       </div>
       <button v-if="e.status === 'waiting' || e.status === 'error'" type="button" class="btn btn-quiet btn-sm"
@@ -19,6 +19,7 @@
 
 <script setup>
 import Icon from './ui/Icon.vue'
+import ProgressBar from './ui/ProgressBar.vue'
 const props = defineProps({ list: { type: Array, required: true }, waitingText: { type: String, default: 'Uploads after you save' } })
 defineEmits(['remove'])
 
@@ -44,8 +45,4 @@ function statusText(e) {
 .status { color: rgb(var(--muted)); }
 .status.err { color: rgb(var(--warn-text)); }
 .done .status { color: rgb(var(--accent)); }
-.upload-bar { height: 6px; border-radius: 3px; background: rgb(var(--chip)); overflow: hidden; }
-.upload-bar span { display: block; height: 100%; background: rgb(var(--accent)); transition: width 0.15s; }
-.processing .upload-bar span { animation: pulse 1.2s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: 0.45; } }
 </style>

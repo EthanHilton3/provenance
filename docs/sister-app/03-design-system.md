@@ -978,6 +978,9 @@ themes) and 3 (foundations).
   Move the upload bar to `<ProgressBar>`. Change the sign-in tabs and `.seg` to `<Segmented>`, or keep native radios
   styled with utilities where a form needs them. Replace legacy `.chip` with `<Chip mode="single">` in a `radiogroup`,
   then delete the legacy `.notice*`, `.chip*` and `.seg*` rules.
+  *As built (T3):* the info Message's icon is `info`; Segmented's track is `field` (it sits on cards) with `flagged`, `disabled` and
+  `labelledby`; the photo overlay tags stay photo tags (VISUAL_DIRECTION §2); the tickable films and candidate choices stay native;
+  Switch is in `/kit` only.
 - **Acceptance:** no `.notice` or "Loading…" text left; every Message has an icon; stop messages are alerts; chips
   report checked state; all in `/kit` in both schemes; reduced motion stops the shimmer and the bar fill.
 

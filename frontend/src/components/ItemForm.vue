@@ -48,14 +48,10 @@
     </label>
 
     <!-- Three answers, because "not recorded" is real: the AI often can't tell, and a guess must not become a fact. -->
-    <div class="form-row" role="radiogroup" :aria-labelledby="`${uid}-sealed`">
+    <div class="form-row">
       <span :id="`${uid}-sealed`" class="label">Sealed?</span>
-      <div class="seg" :class="{ flagged: flags.sealed }">
-        <label v-for="[v, label] in SEALED" :key="label">
-          <input type="radio" :name="`${uid}-sealed`" :checked="draft.sealed === v" @change="patch({ sealed: v })" />
-          {{ label }}
-        </label>
-      </div>
+      <Segmented :model-value="sealedChoice" :labelledby="`${uid}-sealed`" :flagged="!!flags.sealed" :options="SEALED"
+        @update:model-value="patch({ sealed: SEALED_VALUE[$event] })" />
       <span v-if="flags.sealed" class="flag-note">{{ flags.sealed }}</span>
     </div>
 
@@ -81,8 +77,9 @@
 </template>
 
 <script setup>
+import Segmented from './ui/Segmented.vue'
 import Icon from './ui/Icon.vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { CONDITIONS, MORE_DETAILS } from '../lib/item'
 import CategoryFields from './CategoryFields.vue'
 import CategoryPicker from './CategoryPicker.vue'
@@ -96,7 +93,9 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:draft', 'fields'])
 const uid = `if${Math.random().toString(36).slice(2, 8)}`
-const SEALED = [[null, 'Not recorded'], [true, 'Sealed'], [false, 'Opened']]
+const SEALED = [{ value: 'unknown', label: 'Not recorded' }, { value: 'sealed', label: 'Sealed' }, { value: 'opened', label: 'Opened' }]
+const SEALED_VALUE = { unknown: null, sealed: true, opened: false }
+const sealedChoice = computed(() => (props.draft.sealed === true ? 'sealed' : props.draft.sealed === false ? 'opened' : 'unknown'))
 const patch = (changes) => emit('update:draft', { ...props.draft, ...changes })
 
 const moreOpen = ref(MORE_DETAILS.some((k) => String(props.draft[k] ?? '').trim()))

@@ -30,11 +30,12 @@
       <Icon name="chevron-right" :size="20" class="chev" />
     </RouterLink>
 
-    <p v-if="error" class="notice notice-error" role="alert">
-      {{ error }} <button class="btn btn-quiet btn-sm" @click="reload">Try again</button>
-    </p>
+    <Message v-if="error" tone="stop">
+      {{ error }}
+      <template #action><button class="btn btn-quiet btn-sm" @click="reload">Try again</button></template>
+    </Message>
 
-    <div v-if="loading && !items.length" class="muted" aria-busy="true">Loading your items…</div>
+    <section v-if="loading && !items.length" class="card px-4 py-1"><Skeleton variant="thumb-row" :count="4" label="Loading your items" /></section>
 
     <section v-else-if="!items.length && !error" class="empty card card-pad">
       <Icon name="box" :size="56" :stroke="1" class="text-faint" />
@@ -66,15 +67,16 @@
       </ul>
     </section>
 
-    <button v-if="next" class="btn btn-soft btn-block" :disabled="loading" @click="loadMore">
-      {{ loading ? 'Loading…' : 'Load more' }}
-    </button>
+    <Button v-if="next" variant="soft" block :busy="loading" @click="loadMore">Load more</Button>
 
     <RouterLink v-if="items.length" to="/items/new" class="btn btn-primary fab">+ Add item</RouterLink>
   </div>
 </template>
 
 <script setup>
+import Skeleton from '../components/ui/Skeleton.vue'
+import Button from '../components/ui/Button.vue'
+import Message from '../components/ui/Message.vue'
 import Icon from '../components/ui/Icon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../lib/backend'
