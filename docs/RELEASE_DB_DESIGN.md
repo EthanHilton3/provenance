@@ -18,8 +18,8 @@ barcodes, ISBNs and other databases' IDs move to one **identifiers** table (seve
 splits never move anyone's item but ask its owner. Editors stay private: no signed-in user can read who made an edit
 except the reviewer. Users never write shared tables: the backend calls service-role functions, as today. Film and TV
 works come from Wikidata (CC0); TMDB keeps only its IDs on shared rows (its facts at most 6 months, question 9). At
-1 million releases the catalog is about 3.3 GB, which fits Supabase Pro's included disk; embeddings are kept only where
-the duplicate check needs them.
+1 million releases the catalog is about 4.3 GB (per-row sizes measured by RDB4), which fits Supabase Pro's included
+disk; embeddings are kept only where the duplicate check needs them.
 
 ### Decided here (tell Ethan if he wants it the other way)
 
@@ -533,16 +533,18 @@ create table public.catalog_takedowns (          -- hidden; Ethan only
 
 ## 4. Size (B10)
 
-**Assumed per-row sizes** (heap plus indexes, estimated; RDB4 measures them):
+**Per-row sizes** (heap plus indexes). RDB4 measured the first five lines on the local database on 2026-12-04
+(section "Numbers from RDB4"); the last three are still assumed. The first draft's figures were 0.6, +4.4, 0.5, 0.18
+and 0.15 KB; `works` was off by more than half, so the table and the totals below were revised:
 
 | Table | Per row | Rows per release (or per work) |
 |---|---|---|
-| `releases` without an embedding | 0.6 KB | 1 |
-| `releases` embedding (vector 2.1 KB plus HNSW about 2.3 KB) | +4.4 KB | only embedded releases |
-| `works` | 0.5 KB | per work |
+| `releases` without an embedding | 0.89 KB | 1 |
+| `releases` embedding (vector 2.8 KB in TOAST, three to a page, plus HNSW 2.7 KB) | +5.5 KB | only embedded releases |
+| `works` | 0.76 KB | per work |
 | `release_works` | 0.2 KB | about 1 per release |
-| `catalog_identifiers` | 0.18 KB | 2 per release, 3 per work |
-| `catalog_fact_sources` | 0.15 KB | 2 per release, 1 per work |
+| `catalog_identifiers` | 0.25 KB | 2 per release, 3 per work |
+| `catalog_fact_sources` | 0.17 KB | 2 per release, 1 per work |
 | `catalog_edits` | 0.25 KB | 1 per user-made release, 0.2 corrections per release |
 | `catalog_edit_changes` | 0.2 KB | 1 per user-made release, 0.4 per release for corrections |
 
@@ -552,14 +554,14 @@ IDs), growing to 1 million and 4 million as books and games arrive. User-made sh
 
 | Table | 10k releases | 1M releases | 10M releases |
 |---|---|---|---|
-| releases (with embeddings where kept) | 50 MB | 1.0 GB | 8.2 GB |
-| works | 0.18 GB | 0.5 GB | 2.0 GB |
+| releases (with embeddings where kept) | 64 MB | 1.4 GB | 11.7 GB |
+| works | 0.27 GB | 0.76 GB | 3.0 GB |
 | release_works | 2 MB | 0.2 GB | 2.0 GB |
-| catalog_identifiers | 0.20 GB | 0.9 GB | 5.8 GB |
-| catalog_fact_sources | 0.06 GB | 0.45 GB | 3.6 GB |
+| catalog_identifiers | 0.28 GB | 1.25 GB | 8.0 GB |
+| catalog_fact_sources | 0.07 GB | 0.51 GB | 4.1 GB |
 | catalog_edits and changes | 6 MB | 0.18 GB | 1.5 GB |
-| **Total** | **about 0.5 GB** | **about 3.3 GB** | **about 23 GB** |
-| If every release were embedded | 0.5 GB | 7.2 GB | 65 GB |
+| **Total** | **about 0.7 GB** | **about 4.3 GB** | **about 30 GB** |
+| If every release were embedded | 0.7 GB | 9.3 GB | 83 GB |
 
 **Embedding money.** S12 measured 1,484 tokens for 62 texts, about 24 tokens a release. At text-embedding-3-small's
 list price of **$0.02 per million tokens (assumed; to be confirmed on OpenAI's pricing page)**: 10k releases $0.005,
@@ -569,21 +571,49 @@ list price of **$0.02 per million tokens (assumed; to be confirmed on OpenAI's p
 which the repo does not record): Free plan, 500 MB database; Pro, $25 a month with 8 GB of disk included and about
 $0.125 per GB a month beyond, on the smallest compute (about 1 GB of memory).
 
-- **10k releases:** about 0.5 GB, almost all of it the Wikidata works and their identifiers. It **does not fit the
+- **10k releases:** about 0.7 GB, almost all of it the Wikidata works and their identifiers. It **does not fit the
   Free plan** beside today's data. Either Pro before RDB5's import, or import works lazily (only those someone links).
-- **1M releases:** 3.3 GB fits Pro's included disk. The HNSW index over 100k embedded releases is about 0.23 GB and
+- **1M releases:** 4.3 GB fits Pro's included disk. The HNSW index over 100k embedded releases is about 0.27 GB and
   stays in memory.
-- **10M releases:** about 23 GB, about $2 a month of extra disk. The HNSW index over 500k embedded releases (about
-  1.2 GB) no longer fits the smallest compute's memory, so the duplicate check needs a bigger compute or a partial
-  index per format. Embedding every release would make it 23 GB of index: hence decision 11.
+- **10M releases:** about 30 GB, about $3 a month of extra disk. The HNSW index over 500k embedded releases (about
+  1.4 GB) no longer fits the smallest compute's memory, so the duplicate check needs a bigger compute or a partial
+  index per format. Embedding every release would make it 27 GB of index (and 5.5 KB a row for every release against
+  0.9 KB without): hence decision 11.
 
 ### Numbers from RDB4
 
-> **To be filled by RDB4** (`docs/RELEASE_DB_COVERAGE.md`): the measurements listed in section 10, "What RDB4 must
-> measure for this design" (bytes per row from `pg_total_relation_size` on the local database, tokens per text, the
-> barcode share, the duplicate threshold, the AI look-up cost). Where a measured number differs from the tables above
-> by more than half, this section is revised. The per-row sizes above are estimates only; `catalog_identifiers` at
-> 0.18 KB is likely low (four indexes; 0.2 to 0.25 KB is as plausible).
+Measured 2026-12-04 by RDB4 ([`RELEASE_DB_COVERAGE.md`](RELEASE_DB_COVERAGE.md), scripts in `scripts/rdb4_coverage/`), $0
+spent. Bytes are from `pg_total_relation_size` (heap, TOAST and indexes) in a throwaway schema of the local database
+(Postgres 17.12, pgvector 0.8.2, 512-number vectors), with tables shaped like today's `releases` and `works` and like
+the sketches in 3.1 and 3.3. The titles are 998 real Wikidata film titles; the vectors are random (only their size
+matters), so the trigram index sizes are right for titles of about 35 characters and will move with real ones.
+
+| What | Assumed | Measured | Note |
+|---|---|---|---|
+| `releases` row without an embedding | 0.6 KB | **0.89 KB** (heap 0.28, indexes 0.60) | The title trigram index is 0.52 KB of it; the barcode index 34 B, the key 44 B |
+| `releases` embedding | +4.4 KB | **+5.5 KB** | The 512-number vector is 2,056 bytes, just over Postgres's inline limit, so it goes to TOAST, three to an 8 KB page: 2.8 KB a row. The HNSW index adds 2.7 KB a row (5.5 MB for 2,000 vectors) |
+| `works` row | 0.5 KB | **0.76 KB** at 10,000 rows (0.94 KB at 1,000) | Heap 0.14 KB; indexes 0.61 KB (title trigram, key, `catalog_ref`). **Off by 52%: revised** |
+| `catalog_identifiers` row | 0.18 KB | **0.25 KB** (0.24 per work-side row, 0.25 per release-side row) | Five indexes, three partial; the doc guessed 0.2 to 0.25 |
+| `catalog_fact_sources` row | 0.15 KB | **0.17 KB** | Four indexes |
+| `release_works`, `catalog_edits`, `catalog_edit_changes` | 0.2, 0.25, 0.2 KB | not measured | Small tables; the assumptions stand |
+| Tokens in one canonical text | 24 | 24 (S12's 1,484 tokens over 62 real texts); `tiktoken` is not installed, and characters over 4 gives 18 on 998 film-title texts (mean 72 characters), about a quarter below S12's 24 (different texts, so a rough comparison only) | The embedding money in this section stands |
+| TMDB IDs that Wikidata also holds | not known | **20 of 27 (74%)**: 16 of 22 movies, 4 of 5 TV shows | The 27 are the TMDB matches the S13 intake run found for the labelled set; the local database holds no works yet. A small sample of well-known titles |
+| Barcode share (A5) | 80% target | **86%** of 28 items with a barcode (95% interval 69 to 94%), found only through UPCitemdb; **14%** from sources the catalog may keep | See the coverage doc. 35 of 64 items carry no barcode in their photos |
+| Duplicate threshold on imported rows (E4) | to measure | **not measured**: needs paid embeddings | Expected cost about $0.0005 for 1,000 rows (24 tokens each at $0.02 per million) |
+| One AI web-search look-up (C5) | $0.01 to $0.03 | **$0.011 (cheap model) to $0.032 (strong model)** | $0.01 for the search call plus an assumed 8,000 content tokens and 600 output tokens at the app's own model rates; the token counts are an assumption, not a measurement |
+
+Three consequences for this design:
+
+- **Disk.** The totals above are revised (0.7, 4.3 and 30 GB). The 1M scenario still fits Pro's included 8 GB; the 10k
+  scenario still does not fit Free. Vectors cost more than assumed (5.5 KB against 0.9 KB for a row without one), which
+  supports decision 11 (embed only user-made releases and those with no barcode). A half-precision column (`halfvec`,
+  1,032 bytes, inline) would cut the TOAST part; not measured.
+- **Question 10 (UPCitemdb titles).** UPCitemdb alone found the right release for 86% of the barcodes; every source the
+  catalog may keep found 14%. Blanking UPCitemdb's unconfirmed titles (option B) would leave about 6 in 7 scanned
+  barcodes with no title until a card names them, so the proposal (option A, keep, marked, purge-ready) stands, with the
+  written question to UPCitemdb as the next step.
+- **Question 9 (TMDB facts with no Wikidata match).** About a quarter of TMDB IDs (7 of 27 here) had no Wikidata item;
+  those works keep their TMDB facts, flagged, until TMDB answers.
 
 ## 5. Editing and moderation
 

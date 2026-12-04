@@ -65,4 +65,4 @@ The doc's "Decided here" list has 16 items; the ones with most reach:
 1. Answer the 11 questions in `RELEASE_DB_DESIGN.md` section 10 (question 7, the Supabase plan, decides RDB5's shape).
 2. Read the draft contributor terms (section 8) before a lawyer does.
 
-**Model:** Opus (building and review agents). **Hours:** 0.5 (12:22 to 12:41). **OpenAI spend:** $0.
+**Model:** Opus (building and review agents). **Hours:** 0.5 (12:22 to 12:39). **OpenAI spend:** $0.

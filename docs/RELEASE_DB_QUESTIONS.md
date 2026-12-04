@@ -297,3 +297,21 @@ RDB5 and RDB7. The contributor terms' draft (section 8) waits for a lawyer.
    those services answer in writing.
 9. Two owners linking a release without a correction makes it verified.
 10. AI-sourced suggestions always wait for review.
+
+### RDB4, 2026-12-04 (rdb4-coverage)
+
+Coverage eval on Ethan's 64 labelled items, $0 spent: `docs/RELEASE_DB_COVERAGE.md`. In short:
+
+- **A5 (80% of barcodes find their release): met, by one source.** 28 items show a retail barcode; UPCitemdb's free
+  trial found the right release for 24 (86%, 95% interval 69 to 94%). Every source the catalog may keep (Open Library,
+  Wikidata) found 4 (14%), all books. Open Products Facts, measured only, found none. 35 of the 64 items show no barcode
+  at all, so the barcode path reaches 24 of 64 for the whole collection.
+- **Consequence for question 10 (UPCitemdb titles):** blanking them would leave about 6 in 7 scanned barcodes untitled,
+  so keep them marked and purge-ready, and ask UPCitemdb and a lawyer. **For RDB5:** Wikidata film and TV works first
+  (74% of 27 sampled TMDB IDs have a Wikidata item), Open Library second (books); no free source finds film, game, toy
+  or goods barcodes.
+- **B10 sizes measured:** a release row is 0.89 KB, an embedding adds 5.5 KB, a work 0.76 KB, an identifier 0.25 KB, a
+  fact source 0.17 KB. `works` was off by more than half, so the design's totals are revised to 0.7, 4.3 and 30 GB (was
+  0.5, 3.3, 23); the Wikidata film and TV works alone are about 0.6 GB (the RDB3 answer 6 said 0.5).
+- **C5:** one AI web-search look-up is about $0.011 to $0.032. **E4:** the duplicate threshold on imported rows is
+  deferred, as it needs paid embeddings (about $0.0005 for 1,000 rows).
