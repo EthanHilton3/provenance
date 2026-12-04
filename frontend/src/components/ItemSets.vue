@@ -20,14 +20,19 @@
           </div>
           <SetStrip :set="s" />
           <p v-if="boxLine(s.cells)" class="m-0 text-[13px] leading-snug text-muted" data-box-line>{{ boxLine(s.cells) }}</p>
+          <!-- Only where this thing fills a piece by hand: the way back out (a piece held by the thing's film isn't a choice). -->
+          <Button v-if="s.hand?.length" variant="quiet" size="sm" class="justify-self-start" data-take-out @click="askTakeOut(s)">{{ TAKE_OUT }}</Button>
         </li>
       </ul>
+      <p v-if="more" class="m-0 text-[13px] text-muted" data-more-sets>{{ moreSets(more) }}</p>
       <Button variant="soft" size="sm" class="justify-self-start" data-add-to-set @click="adding = true">
         <Icon name="plus" :size="18" :stroke="2.2" />Add to a set
       </Button>
     </template>
 
     <AddToSetSheet v-model="adding" :item-id="itemId" :item-name="itemName" @done="load" />
+    <ConfirmSheet v-model="takingOut" :title="outSet ? takeOutTitle(outSet, itemName) : ''" :message="outSet ? takeOutMessage(outSet) : ''"
+                  confirm-label="Take it out" danger :busy="busy" :error="outError" @confirm="takeOut" />
   </section>
 </template>
 
@@ -35,13 +40,14 @@
 import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from './ui/Button.vue'
+import ConfirmSheet from './ui/ConfirmSheet.vue'
 import Icon from './ui/Icon.vue'
 import Message from './ui/Message.vue'
 import Skeleton from './ui/Skeleton.vue'
 import AddToSetSheet from './AddToSetSheet.vue'
 import SetStrip from './SetStrip.vue'
 import { api } from '../lib/backend'
-import { boxLine, setCount } from '../lib/sets'
+import { TAKE_OUT, boxLine, moreSets, setCount, takeOutMessage, takeOutTitle } from '../lib/sets'
 
 const props = defineProps({
   itemId: { type: String, required: true },
@@ -49,6 +55,7 @@ const props = defineProps({
 })
 
 const sets = ref([])
+const more = ref(0)
 const loading = ref(false)
 const error = ref('')
 const adding = ref(false)
@@ -59,12 +66,37 @@ async function load() {
   error.value = ''
   try {
     const out = await api.itemSets(id)
-    if (id === props.itemId) sets.value = out
+    if (id === props.itemId) { sets.value = out.sets; more.value = out.more }
   } catch (e) {
     if (id === props.itemId) error.value = e.message
   } finally {
     if (id === props.itemId) loading.value = false
   }
 }
-watch(() => props.itemId, () => { sets.value = []; load() }, { immediate: true })
+watch(() => props.itemId, () => { sets.value = []; more.value = 0; load() }, { immediate: true })
+
+// ---- Take it out of this set: empties the pieces this thing fills by hand (a ConfirmSheet that starts on Cancel) ----
+const takingOut = ref(false)
+const outSet = ref(null)
+const outError = ref('')
+const busy = ref(false)
+function askTakeOut(s) {
+  outSet.value = s
+  outError.value = ''
+  takingOut.value = true
+}
+async function takeOut() {
+  busy.value = true
+  outError.value = ''
+  try {
+    for (const position of outSet.value.hand) await api.fillPiece(outSet.value.id, position, null)
+    takingOut.value = false
+    await load()
+  } catch (e) {
+    outError.value = e.message
+    await load()   // some pieces may have been emptied before the failure
+  } finally {
+    busy.value = false
+  }
+}
 </script>

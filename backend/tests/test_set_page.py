@@ -52,6 +52,7 @@ class World:
         self.write_rows = write_rows            # what an update or delete answers (None: one row)
         self.write_errors = list(write_errors)  # (status, body) for the next writes
         self.set_progress_calls: list[dict] = []
+        self.signed: list[str] = []             # every storage path asked to be signed
         self.calls: list[tuple[str, str, dict | None, str]] = []
 
     def handler(self, req: httpx.Request) -> httpx.Response:
@@ -60,6 +61,7 @@ class World:
         body = json.loads(req.content) if req.content else None
         key = 'service' if req.headers['apikey'] == 'service-test' else 'user'
         if req.url.path.startswith('/storage/v1/object/sign/'):
+            self.signed += body['paths']
             return httpx.Response(200, json=[{'path': p, 'signedURL': f'/object/sign/photos/{p}?token=t'} for p in body['paths']])
         path, q = req.url.path.removeprefix('/rest/v1/'), req.url.params
         self.calls.append((req.method, str(req.url), body, key))
@@ -68,6 +70,8 @@ class World:
             ids = body['p_set_ids']
             return httpx.Response(200, json=[r for r in self.progress if ids is None or r['id'] in ids])
         if path == 'rpc/collection_summaries':
+            raise AssertionError('a path needs only id, name and parent: select the collections table, not the summaries function')
+        if req.method == 'GET' and path == 'collections':
             return httpx.Response(200, json=self.collections)
         if req.method == 'GET' and path == 'set_members':
             return httpx.Response(200, json=self.members)
@@ -309,7 +313,9 @@ def test_in_sets_has_the_strip_with_this_things_pieces_other_owned_ones_and_gaps
               members=box_members(), fills=[{'position': 5, 'item_id': ITEM}])
     r = client.get(f'/api/items/{ITEM}/sets', headers=AUTH)
     assert r.status_code == 200, r.text
-    (s,) = r.json()
+    assert r.json()['more'] == 0
+    (s,) = r.json()['sets']
+    assert s['hand'] == [5]    # this thing fills piece 5 by hand: the page can offer to take it out
     assert (s['name'], s['have'], s['total'], s['need'], s['done']) == ('Ghibli', 3, 5, 2, 60)
     assert [(c['position'], c['state']) for c in s['cells']] == [
         (1, 'gap'), (2, 'owned'), (3, 'this'), (4, 'this'), (5, 'this')]
@@ -322,12 +328,12 @@ def test_in_sets_has_the_strip_with_this_things_pieces_other_owned_ones_and_gaps
 def test_in_sets_counts_only_sets_on_my_tab(client):
     # the set holds this thing's film but set_progress (my tab only) says nothing about it
     world(item={'id': ITEM, 'release_id': RELEASE}, release_films=[{'works': {'set_members': [{'set_id': OTHER_SET}]}}], progress=[])
-    assert client.get(f'/api/items/{ITEM}/sets', headers=AUTH).json() == []
+    assert client.get(f'/api/items/{ITEM}/sets', headers=AUTH).json() == {'sets': [], 'more': 0}
 
 
 def test_in_sets_for_a_thing_in_no_set_asks_nothing_about_progress(client):
     w = world(item={'id': ITEM, 'release_id': None})
-    assert client.get(f'/api/items/{ITEM}/sets', headers=AUTH).json() == []
+    assert client.get(f'/api/items/{ITEM}/sets', headers=AUTH).json() == {'sets': [], 'more': 0}
     assert w.set_progress_calls == []
 
 
@@ -340,7 +346,7 @@ def test_in_sets_is_by_name_and_a_thing_filled_by_hand_is_in_a_set_with_no_film(
     world(item={'id': ITEM, 'release_id': None}, hand=[{'set_id': SET_ID}, {'set_id': OTHER_SET}],
           progress=[progress_row(name='Zeta'), progress_row(id=OTHER_SET, name='alpha')],
           members=[{'position': 1, 'name': 'One', 'work_id': None, 'works': None}], fills=[{'position': 1, 'item_id': ITEM}])
-    out = client.get(f'/api/items/{ITEM}/sets', headers=AUTH).json()
+    out = client.get(f'/api/items/{ITEM}/sets', headers=AUTH).json()['sets']
     assert [s['name'] for s in out] == ['alpha', 'Zeta'] and out[0]['cells'] == [{'position': 1, 'name': 'One', 'state': 'this'}]
 
 
@@ -368,3 +374,67 @@ def test_in_collections_gives_each_collection_with_its_full_path_by_path(client)
 def test_in_collections_for_a_thing_that_is_not_mine_is_404(client):
     world(item=None)
     assert client.get(f'/api/items/{ITEM}/collections', headers=AUTH).status_code == 404
+
+
+# --- the review's fixes (S15b, code-review medium) ---------------------------------------------------------------------
+
+def test_a_cell_filled_by_hand_is_held_by_that_thing_alone_not_by_the_film():
+    """A piece I filled by hand is held by that thing only (piece_things' rule): a film-only item is `owned`, not `this`,
+    and the thing filling it by hand is `this`."""
+    film_only = {'id': ITEM}
+    members = [{'position': 1, 'name': 'Film', 'work_id': 'a', 'works': {'title': 'Film', **film(film_only)}}]
+    assert strip_cells(members, [{'position': 1, 'item_id': ITEM_B}], ITEM)[0]['state'] == 'owned'
+    assert strip_cells(members, [{'position': 1, 'item_id': ITEM_B}], ITEM_B)[0]['state'] == 'this'
+    assert strip_cells(members, [], ITEM)[0]['state'] == 'this'
+
+
+def test_in_sets_cuts_to_twenty_by_name_and_says_how_many_more(client):
+    ids = [f'90000000-0000-4000-8000-{n:012d}' for n in range(21)]
+    names = [f'Set {n:02d}' for n in range(21)]
+    rows = [progress_row(id=i, name=n) for i, n in zip(reversed(ids), reversed(names))]   # not in name order
+    w = world(item={'id': ITEM, 'release_id': None}, hand=[{'set_id': i} for i in ids], progress=rows,
+              members=[{'position': 1, 'name': 'One', 'work_id': None, 'works': None}], fills=[])
+    out = client.get(f'/api/items/{ITEM}/sets', headers=AUTH).json()
+    assert [s['name'] for s in out['sets']] == names[:20]      # the first twenty by name, the same ones every time
+    assert out['more'] == 1
+    assert len([1 for m, u, _, _ in w.calls if m == 'GET' and '/set_members' in u]) == 20   # cells for the shown only
+
+
+def test_a_set_page_signs_only_the_photo_of_the_copy_it_shows(client):
+    first = item_row(ITEM, 'First copy', created='2026-01-01T00:00:00+00:00', photos=[PATH])
+    second = item_row(ITEM_B, 'Second copy', created='2026-02-01T00:00:00+00:00', photos=[f'{USER_A}/other.jpg'])
+    members = [{'position': 1, 'name': None, 'work_id': 'w1', 'works': {'title': 'Film', **film(second, first)}}]
+    w = world(progress=[progress_row(total=1, have=1, need=0, done=100)], members=members)
+    out = client.get(f'/api/sets/{SET_ID}', headers=AUTH).json()
+    assert out['pieces'][0]['thing']['id'] == ITEM
+    assert w.signed == [PATH]     # one path signed, not both copies'
+
+
+def test_deleting_a_set_or_emptying_a_piece_maps_a_database_refusal_to_plain_words(client):
+    w = world(write_errors=[(409, {'code': '23503', 'message': 'violates foreign key'})])
+    r = client.delete(f'/api/sets/{SET_ID}', headers=AUTH)
+    assert r.status_code == 404 and "isn't there any more" in r.json()['detail']['message']
+    assert 'foreign key' not in r.text
+    world(write_errors=[(409, {'code': '23503', 'message': 'violates foreign key'})])
+    r = client.put(f'/api/sets/{SET_ID}/pieces/2', headers=AUTH, json={'item_id': None})
+    assert r.status_code == 404 and 'foreign key' not in r.text
+    world(write_errors=[(409, {'code': '23503', 'message': 'violates foreign key'})])
+    r = client.delete(f'/api/sets/{SET_ID}/tab', headers=AUTH)
+    assert r.status_code == 404 and 'foreign key' not in r.text
+
+
+def test_collection_paths_reads_the_collections_table_not_the_summaries_function(client):
+    """The mock refuses rpc/collection_summaries, so this passing means id, name and parent came from one light select."""
+    w = world(item={'id': ITEM, 'release_id': None}, collection_items=[{'collection_id': COLL_LEAF}],
+              collections=[collection_row(COLL_TOP, 'Anime and manga'), collection_row(COLL_LEAF, 'Trigun', COLL_TOP)])
+    assert client.get(f'/api/items/{ITEM}/collections', headers=AUTH).status_code == 200
+    (url, _, _), = w.calls_to('GET', 'collections')
+    assert 'select=id%2Cname%2Cparent_id' in url or 'select=id,name,parent_id' in url
+    assert not [1 for _, u, _, _ in w.calls if 'collection_summaries' in u]
+
+
+def test_a_hand_filled_piece_can_be_emptied_from_the_item_pages_route(client):
+    """The item page's 'Take it out of this set' is this same PUT with a null item (the film-held pieces stay held)."""
+    w = world()
+    assert client.put(f'/api/sets/{SET_ID}/pieces/2', headers=AUTH, json={'item_id': None}).json() == {'filled': False, 'cleared': True}
+    assert w.calls_to('DELETE', 'set_piece_items') and not w.calls_to('PATCH', 'set_piece_items')

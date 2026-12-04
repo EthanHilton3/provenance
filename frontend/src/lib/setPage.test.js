@@ -8,8 +8,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   CELL_STATES, FILL_TITLE, SET_QUIET, boxLine, cellName, chipParts, chipWords, collectionsLine, collectionsToAdd, deleteSetMessage,
-  fillLabel, fillLine, filterPieces, missingLabel, missingPieces, noPieces, numberWords, pieceTiles, removeSetMessage, setCount,
-  setMenu, setStats, stripLabel, thingTileMeta,
+  TAKE_OUT, fillLabel, fillLine, filterPieces, missingLabel, missingPieces, moreSets, noPieces, numberWords, pieceTiles,
+  removeSetMessage, setCount, setMenu, setStats, stripLabel, takeOutMessage, takeOutTitle, thingTileMeta,
 } from './sets.js'
 import { createApi } from './api.js'
 
@@ -211,9 +211,9 @@ test('A set: back to Sets and More, the stat row, Search this set, no add button
   const t = template('views/SetView.vue')
   assert.match(t, /<RouterLink to="\/sets"[^>]*data-back>[\s\S]*?<span class="truncate">Sets<\/span>/)
   assert.match(t, /<Menu v-if="data" :items="setMenu\(s\)"/)
-  assert.match(t, /<ListTop v-model="query" :title="s\.name" :stats="setStats\(s\)" search-label="Search this set" :quiet="SET_QUIET"/)
+  assert.match(t, /<ListTop v-model="query" :title="s\.name" :stats="setStats\(s\)" search-label="Search this set" :quiet="SET_QUIET">/)
   assert.doesNotMatch(t, /<template #filter>/)                               // no filter on a set's page: search and number order only
-  assert.doesNotMatch(t.match(/<ListTop[\s\S]*?\/>/)[0], /#action/)                // No +: nothing beside the title
+  assert.doesNotMatch(t.match(/<ListTop[\s\S]*?<\/ListTop>/)[0], /#action/)          // No +: nothing beside the title
   assert.doesNotMatch(t, /data-add|New set|Add things|Add an item/)
   assert.match(t, /In your collections:/)
   assert.match(t, /<Tile v-if="t\.kind === 'thing'" :to="`\/items\/\$\{t\.thing\.id\}`"[^>]*:meta="thingTileMeta\(t\)"/)
@@ -238,11 +238,11 @@ test('the missing-piece tile is a button with a dashed edge, its number in Fraun
   assert.match(tile, /text-\[12px\][^"]*text-muted/)
 })
 
-test('Fill this piece is the one-choice tick list with the piece named, and a hand fill can be emptied', () => {
+test('Fill this piece is the one-choice tick list with the piece named (it opens only from a missing tile, so no Empty it)', () => {
   const t = template('components/FillPieceSheet.vue')
   assert.match(t, /:title="FILL_TITLE" :description="piece \? fillLine\(piece\) : ''"/)
   assert.match(t, /<TickList v-model="pick"[^>]*:max="1"/)
-  assert.match(t, /v-if="piece\?\.filled"[^>]*@click="save\(null\)">Empty it/)
+  assert.doesNotMatch(t, /Empty it|data-fill-clear|save\(null\)/)                 // was dead code: a hand-filled piece is an item tile
   assert.match(read('components/FillPieceSheet.vue'), /api\.fillPiece\(props\.setId, props\.piece\.position, itemId\)/)
 })
 
@@ -282,5 +282,64 @@ test('the backend sends no id list in a URL and decides which sets count in one 
   const py = backend('sets.py')
   assert.doesNotMatch(py, /['"]in\.\(|=in\.|in\.%28/)
   assert.equal((py.match(/async def sets_that_count/g) || []).length, 1)
-  assert.match(py, /rows = \(await sets_that_count\(db, candidates\)\)/)
+  assert.match(py, /await sets_that_count\(db, candidates\)/)
+  assert.equal((py.match(/await sets_that_count\(db/g) || []).length, 1)
+})
+
+
+// ---- The review's fixes (S15b, code-review medium) ----
+
+test('"In your collections" sits right after the stat row, before the search and "In number order" (section 7, "A set")', () => {
+  const list = template('components/ui/ListTop.vue')
+  assert.ok(list.indexOf('data-stat-row') < list.indexOf('<slot name="after-stats" />'))
+  assert.ok(list.indexOf('<slot name="after-stats" />') < list.indexOf('<input :value="modelValue"'))
+  assert.ok(list.indexOf('<input :value="modelValue"') < list.indexOf('data-quiet-line'))            // number order comes after
+  const t = template('views/SetView.vue')
+  const top = t.match(/<ListTop[\s\S]*?<\/ListTop>/)[0]
+  assert.match(top, /<template #after-stats>[\s\S]*data-in-your-collections[\s\S]*In your collections:/)
+  assert.doesNotMatch(t.replace(top, ''), /In your collections:/)                                      // and not again below it
+})
+
+test('a hand-filled piece has a way out: In sets offers "Take it out of this set" where this thing fills a piece by hand', () => {
+  const t = template('components/ItemSets.vue')
+  assert.match(t, /<Button v-if="s\.hand\?\.length" variant="quiet"[^>]*data-take-out @click="askTakeOut\(s\)">\{\{ TAKE_OUT \}\}<\/Button>/)
+  assert.match(t, /<ConfirmSheet v-model="takingOut"[^>]*confirm-label="Take it out" danger/)            // danger: it starts on Cancel
+  assert.match(read('components/ui/ConfirmSheet.vue'), /:data-autofocus="danger \? '' : undefined"/)
+  assert.match(read('components/ItemSets.vue'), /for \(const position of outSet\.value\.hand\) await api\.fillPiece\(outSet\.value\.id, position, null\)/)
+  assert.equal(TAKE_OUT, 'Take it out of this set')
+  assert.equal(takeOutTitle({ name: 'Trigun manga' }, 'Volume 2'), 'Take “Volume 2” out of “Trigun manga”?')
+  assert.match(takeOutMessage({ hand: [4] }), /^Piece #4 goes back to missing unless another of your things is that film\./)
+  assert.match(takeOutMessage({ hand: [4, 5] }), /^Pieces #4 and #5 go back/)
+  assert.match(takeOutMessage({ hand: [2] }), /The thing itself stays in your things\.$/)
+})
+
+test('the empty call is the existing PUT with a null item', async () => {
+  const calls = []
+  const api = createApi({ getToken: async () => 't', fetch: async (url, init) => {
+    calls.push({ url, init })
+    return { ok: true, status: 200, json: async () => ({ filled: false, cleared: true }) }
+  } })
+  await api.fillPiece('s1', 4, null)
+  assert.equal(calls[0].init.method, 'PUT')
+  assert.match(calls[0].url, /\/sets\/s1\/pieces\/4$/)
+  assert.deepEqual(JSON.parse(calls[0].init.body), { item_id: null })
+})
+
+test('a number in "Search this set" is a piece number only: "5" and "#5" do not find 15 or "Volume 15"', () => {
+  const pieces = [1, 5, 15, 50].map((n) => ({ position: n, name: `Volume ${n}`, thing: n === 1 ? { id: 'x', name: 'Box 5 of 5' } : null }))
+  const nums = (q) => filterPieces(pieces, q).map((p) => p.position)
+  assert.deepEqual(nums('5'), [5])
+  assert.deepEqual(nums('#5'), [5])
+  assert.deepEqual(nums(' #15 '), [15])
+  assert.deepEqual(nums('volume 1'), [1, 15])       // words still match names (and the thing's name)
+  assert.deepEqual(nums('box'), [1])
+  assert.deepEqual(nums('#'), [1, 5, 15, 50])        // a lone # is no search
+})
+
+test('a long In sets list says how many it left out', () => {
+  assert.equal(moreSets(1), 'and 1 more set')
+  assert.equal(moreSets(3), 'and 3 more sets')
+  const t = template('components/ItemSets.vue')
+  assert.match(t, /<p v-if="more"[^>]*data-more-sets>\{\{ moreSets\(more\) \}\}<\/p>/)
+  assert.match(read('components/ItemSets.vue'), /sets\.value = out\.sets; more\.value = out\.more/)
 })

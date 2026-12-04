@@ -22,6 +22,9 @@
       </div>
     </dl>
 
+    <!-- A line right under the stat row, before the search (a set's "In your collections: ..."). -->
+    <slot name="after-stats" />
+
     <div class="relative flex items-center gap-2.5">
       <label class="relative min-w-0 flex-1">
         <span class="sr-only">{{ searchLabel }}</span>

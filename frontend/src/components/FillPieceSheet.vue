@@ -1,7 +1,8 @@
 <template>
   <!-- Fill this piece (a set's page, from a missing tile): the tick list of my things, one choice (a tap on another thing
-       moves the tick). "Fill piece 4" puts it in by hand; a piece that is filled by hand can also be emptied. Written
-       through the API under RLS: only my things, only a set on my tab. -->
+       moves the tick). "Fill piece 4" puts it in by hand. It opens only from a missing tile, so the piece is empty; taking
+       a hand-filled thing back out is on the item page's In sets ("Take it out of this set"). Written through the API
+       under RLS: only my things, only a set on my tab. -->
   <Sheet :model-value="modelValue" :title="FILL_TITLE" :description="piece ? fillLine(piece) : ''" :dismissible="!busy"
          @update:model-value="emit('update:modelValue', $event)">
     <TickList v-model="pick" :items="things" :loading="loading" :max="1" label="Your things" :line="line"
@@ -9,10 +10,7 @@
     <p v-if="more" class="m-0 text-[13px] text-muted">{{ moreThings() }}</p>
     <Message v-if="error" tone="stop">{{ error }}</Message>
     <template #footer>
-      <div class="flex items-center gap-2">
-        <Button v-if="piece?.filled" variant="quiet" :disabled="busy" data-fill-clear @click="save(null)">Empty it</Button>
-        <Button class="flex-1" :busy="busy" :disabled="!pick.length" data-fill-use @click="save(pick[0])">{{ piece ? fillLabel(piece) : 'Fill' }}</Button>
-      </div>
+      <Button block :busy="busy" :disabled="!pick.length" data-fill-use @click="save(pick[0])">{{ piece ? fillLabel(piece) : 'Fill' }}</Button>
     </template>
   </Sheet>
 </template>
@@ -31,7 +29,7 @@ import { FILL_TITLE, fillLabel, fillLine } from '../lib/sets'
 const props = defineProps({
   modelValue: Boolean,
   setId: { type: String, required: true },
-  /** {position, name, filled}: the piece being filled. */
+  /** {position, name}: the piece being filled. */
   piece: { type: Object, default: null },
 })
 const emit = defineEmits(['update:modelValue', 'done'])
@@ -66,7 +64,7 @@ async function save(itemId) {
   try {
     await api.fillPiece(props.setId, props.piece.position, itemId)
     emit('update:modelValue', false)
-    emit('done', { emptied: itemId === null })
+    emit('done')
   } catch (e) {
     error.value = e.message
   } finally {

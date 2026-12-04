@@ -58,6 +58,39 @@ def when(text: str) -> float:
     return datetime.fromisoformat(text.replace('Z', '+00:00')).timestamp()
 
 
+def get_rows(http: httpx.Client, base: str, svc: dict, params: dict) -> list[dict]:
+    """A read of the jobs table; an HTTP error stops the run with its message (never a crash on an error body)."""
+    r = http.get(f'{base}/rest/v1/intake_jobs', headers=svc, params=params)
+    r.raise_for_status()
+    return r.json()
+
+
+def evaluate(rows: list[dict], job_ids: list[str], logs: list[str], workers: int, wall0: float) -> tuple[dict, dict]:
+    """The checks over what the database and the workers' own logs say: (checks, extra report fields). With no rows
+    (every read came back empty, the jobs lost) it reports FAIL rather than crashing on the timing."""
+    by_id = {r['id']: r for r in rows}
+    checks = {}
+    checks['all_jobs_present'] = bool(rows) and set(by_id) == set(job_ids)
+    checks['all_needs_review'] = bool(rows) and all(r['status'] == 'needs_review' for r in rows)
+    checks['all_have_a_card_and_no_error'] = bool(rows) and all(r['card'] and not r['error'] for r in rows)
+    checks['each_claimed_once_attempts_is_1'] = bool(rows) and all(r['attempts'] == 1 for r in rows)
+    checks['none_left_locked'] = bool(rows) and all(r['locked_by'] is None for r in rows)
+    claimed = [re.findall(r'job ([0-9a-f-]{36}): claimed', text) for text in logs]
+    flat = [j for w in claimed for j in w]
+    checks['every_job_claimed_once_in_the_logs'] = sorted(flat) == sorted(job_ids)
+    checks['no_job_claimed_by_two_workers'] = len(flat) == len(set(flat)) and all(not (set(a) & set(b)) for i, a in enumerate(claimed) for b in claimed[i + 1:])
+    text = '\n'.join(logs)
+    checks['no_claim_lost'] = 'claim lost' not in text
+    checks['no_errors_or_tracebacks'] = not re.search(r'Traceback|ERROR', text)
+    checks['workers_were_fake'] = text.count('with the FAKE model') == workers
+    extra: dict = {'claimed_per_worker': [len(w) for w in claimed],
+                   'cards': sorted({(r['card'] or {}).get('name', '?') for r in rows})}
+    finished = sorted(when(r['updated_at']) - wall0 for r in rows if r.get('updated_at'))
+    if finished:
+        extra['finished_after_seconds'] = {'first': round(finished[0], 2), 'median': round(statistics.median(finished), 2), 'last': round(finished[-1], 2)}
+    return checks, extra
+
+
 def cleanup(http: httpx.Client, base: str, svc: dict, uid: str, paths: list[str], email: str) -> None:
     """Deletes the throwaway user (its jobs, photos and rows go with it) and its files. The local auth API's own delete
     answered 500 on this stack even for a bare user, so the database is asked directly when psycopg is there (it is in
@@ -146,7 +179,7 @@ def main() -> int:
         deadline = t0 + args.timeout
         done_at = None
         while time.monotonic() < deadline:
-            rows = http.get(f'{base}/rest/v1/intake_jobs', headers=svc, params={'select': 'status', 'owner_id': f'eq.{uid}'}).json()
+            rows = get_rows(http, base, svc, {'select': 'status', 'owner_id': f'eq.{uid}', 'limit': args.photos})
             left = sum(1 for r in rows if r['status'] in ('queued', 'processing'))
             if not left:
                 done_at = time.monotonic()
@@ -161,27 +194,10 @@ def main() -> int:
         report['jobs_per_second'] = round(args.photos / report['seconds'], 1) if report['seconds'] else None
 
         # 4. the checks
-        rows = http.get(f'{base}/rest/v1/intake_jobs', headers=svc,
-                        params={'select': 'id,status,attempts,error,card,locked_by,updated_at', 'owner_id': f'eq.{uid}', 'limit': 1000}).json()
-        by_id = {r['id']: r for r in rows}
-        checks = {}
-        checks['all_jobs_present'] = set(by_id) == set(job_ids)
-        checks['all_needs_review'] = all(r['status'] == 'needs_review' for r in rows)
-        checks['all_have_a_card_and_no_error'] = all(r['card'] and not r['error'] for r in rows)
-        checks['each_claimed_once_attempts_is_1'] = all(r['attempts'] == 1 for r in rows)
-        checks['none_left_locked'] = all(r['locked_by'] is None for r in rows)
-        claimed = [[m for m in re.findall(r'job ([0-9a-f-]{36}): claimed', p.read_text(encoding='utf-8'))] for p in logs]
-        flat = [j for w in claimed for j in w]
-        checks['every_job_claimed_once_in_the_logs'] = sorted(flat) == sorted(job_ids)
-        checks['no_job_claimed_by_two_workers'] = len(flat) == len(set(flat)) and all(not (set(a) & set(b)) for i, a in enumerate(claimed) for b in claimed[i + 1:])
-        text = '\n'.join(p.read_text(encoding='utf-8') for p in logs)
-        checks['no_claim_lost'] = 'claim lost' not in text
-        checks['no_errors_or_tracebacks'] = not re.search(r'Traceback|ERROR', text)
-        checks['workers_were_fake'] = text.count('with the FAKE model') == args.workers
-        report['claimed_per_worker'] = [len(w) for w in claimed]
-        report['cards'] = sorted({(r['card'] or {}).get('name', '?') for r in rows})
-        finished = sorted(when(r['updated_at']) - wall0 for r in rows)
-        report['finished_after_seconds'] = {'first': round(finished[0], 2), 'median': round(statistics.median(finished), 2), 'last': round(finished[-1], 2)}
+        rows = get_rows(http, base, svc, {'select': 'id,status,attempts,error,card,locked_by,updated_at', 'owner_id': f'eq.{uid}',
+                                          'limit': args.photos})
+        checks, extra = evaluate(rows, job_ids, [p.read_text(encoding='utf-8') for p in logs], args.workers, wall0)
+        report.update(extra)
         report['checks'] = checks
         ok = all(checks.values())
         report['result'] = 'PASS' if ok else 'FAIL'

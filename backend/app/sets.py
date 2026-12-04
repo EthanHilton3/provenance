@@ -286,7 +286,7 @@ async def get_set(set_id: UUID, db: Rest = Depends(db_for), storage: Storage = D
     fills = await db.select('set_piece_items', {'select': FILLS_SELECT, 'set_id': f'eq.{set_id}'})
     pieces = piece_things(members, fills)
     names = await collection_paths(db)
-    paths = [p for pc in pieces for t in pc['things'] for p in [_main_photo(t)] if p]
+    paths = [_main_photo(pc['things'][0]) for pc in pieces if pc['things']]   # only the copy each tile shows
     urls = await _sign(storage, paths)
     held = {t['id']: t for pc in pieces for t in pc['all_things']}.values()
     return {
@@ -310,7 +310,7 @@ async def rename_set(set_id: UUID, body: Rename, db: Rest = Depends(db_for)):
 @router.delete('/sets/{set_id}', status_code=204)
 async def delete_set(set_id: UUID, db: Rest = Depends(db_for)):
     """Deletes my own set with its pieces and fills; the things I filled it with are kept."""
-    rows = await db.delete('sets', {'id': f'eq.{set_id}', 'select': 'id'})
+    rows = await _db(db.delete('sets', {'id': f'eq.{set_id}', 'select': 'id'}))
     if not rows:
         raise HTTPException(404, detail={'message': "That set isn't yours to delete."})
 
@@ -318,7 +318,7 @@ async def delete_set(set_id: UUID, db: Rest = Depends(db_for)):
 @router.delete('/sets/{set_id}/tab', status_code=204)
 async def remove_from_my_sets(set_id: UUID, db: Rest = Depends(db_for)):
     """Takes a catalog set off my tab (with the pieces I filled by hand). My own set is deleted instead (404 here)."""
-    rows = await db.delete('user_sets', {'set_id': f'eq.{set_id}', 'select': 'set_id'})
+    rows = await _db(db.delete('user_sets', {'set_id': f'eq.{set_id}', 'select': 'set_id'}))
     if not rows:
         raise HTTPException(404, detail={'message': "That set isn't a ready-made one on your tab."})
 
@@ -331,7 +331,7 @@ async def fill_piece(set_id: UUID, position: int, body: PieceFill, db: Rest = De
         raise HTTPException(404, detail={'message': "That piece isn't there."})
     key = {'set_id': f'eq.{set_id}', 'position': f'eq.{position}', 'select': 'item_id'}
     if body.item_id is None:
-        rows = await db.delete('set_piece_items', key)
+        rows = await _db(db.delete('set_piece_items', key))
         return {'filled': False, 'cleared': bool(rows)}
     item = str(body.item_id)
     try:
@@ -357,7 +357,7 @@ async def _fill(db: Rest, set_id: UUID, position: int, item: str, key: dict) -> 
 
 # ---- The item page's In sets (S15b) -----------------------------------------------------------------------------
 
-MAX_ITEM_SETS = 20
+MAX_ITEM_SETS = 20   # a thing in more sets than this shows the first 20 by name, and the page says how many more
 CELLS_SELECT = 'position,name,work_id,works(title,release_works(releases(items(id))))'
 
 
@@ -367,9 +367,8 @@ def strip_cells(members: list[dict], fills: list[dict], item_id: str) -> list[di
     filled = {f['position']: f['item_id'] for f in fills}
     cells = []
     for m in sorted(members, key=lambda m: m['position']):
-        holders = {i['id'] for i in _held_by(m)}
-        if m['position'] in filled:
-            holders.add(filled[m['position']])
+        # A piece filled by hand is held by that thing alone (the same rule as piece_things): its film's things don't count.
+        holders = {filled[m['position']]} if m['position'] in filled else {i['id'] for i in _held_by(m)}
         state = 'gap' if not holders else 'this' if item_id in holders else 'owned'
         cells.append({'position': m['position'], 'name': m.get('name') or (m.get('works') or {}).get('title') or '',
                       'state': state})
@@ -388,10 +387,11 @@ async def sets_that_count(db: Rest, candidates: list[str]) -> list[dict]:
 
 @router.get('/items/{item_id}/sets')
 async def item_sets(item_id: UUID, db: Rest = Depends(db_for)):
-    """The sets one of my things is in, for the item page's In sets: [{id, name, mine, total, have, need, done,
-    cells: [{position, name, state: this | owned | gap}]}], by name. A thing is in a set through its release's films
-    (the set's piece is that film) or because I filled a piece with it. Only sets on my Sets tab count (see
-    sets_that_count). A thing that isn't mine or isn't there is 404."""
+    """The sets one of my things is in, for the item page's In sets: {sets: [{id, name, mine, total, have, need, done,
+    cells: [{position, name, state: this | owned | gap}], hand: [positions this thing fills by hand]}], more: N}, by
+    name. At most MAX_ITEM_SETS are shown (the first by name); `more` is how many were left out (0 for none). A thing
+    is in a set through its release's films (the set's piece is that film) or because I filled a piece with it. Only
+    sets on my Sets tab count (see sets_that_count). A thing that isn't mine or isn't there is 404."""
     item = await db.select('items', {'select': 'id,release_id', 'id': f'eq.{item_id}'})
     if not item:
         raise HTTPException(404, detail={'message': "That item isn't there any more."})
@@ -403,11 +403,13 @@ async def item_sets(item_id: UUID, db: Rest = Depends(db_for)):
     hand = await db.select('set_piece_items', {'select': 'set_id', 'item_id': f'eq.{item_id}'})
     candidates += [h['set_id'] for h in hand]
     candidates = list(dict.fromkeys(candidates))
-    rows = (await sets_that_count(db, candidates))[:MAX_ITEM_SETS]
+    found = sorted(await sets_that_count(db, candidates), key=lambda r: (r['name'].lower(), r['id']))
+    rows = found[:MAX_ITEM_SETS]   # by name first, then cut: the same sets every time
     pieces = await asyncio.gather(*(db.select('set_members', {'select': CELLS_SELECT, 'set_id': f"eq.{r['id']}",
                                                               'order': 'position.asc'}) for r in rows))
     fills = await asyncio.gather(*(db.select('set_piece_items', {'select': 'position,item_id', 'set_id': f"eq.{r['id']}"})
                                    for r in rows))
-    out = [{**{k: r[k] for k in SET_FIELDS}, 'cells': strip_cells(m, f, str(item_id))}
-           for r, m, f in zip(rows, pieces, fills)]
-    return sorted(out, key=lambda s: (s['name'].lower(), s['id']))
+    sets = [{**{k: r[k] for k in SET_FIELDS}, 'cells': strip_cells(m, f, str(item_id)),
+             'hand': sorted(x['position'] for x in f if x['item_id'] == str(item_id))}
+            for r, m, f in zip(rows, pieces, fills)]
+    return {'sets': sets, 'more': len(found) - len(rows)}

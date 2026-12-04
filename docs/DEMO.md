@@ -643,14 +643,17 @@ Ghibli-style box saved with its films, and a collection Anime and manga › Mang
    tiles ("#2"), the pieces you lack as dashed tiles with the number big and the name under it. No add button.
 2. **Fill a piece from its missing tile.** Tap the dashed "1 · Volume 1": **Fill this piece**, "#1 · Volume 1", your things
    in a list. Tick one, tick another (the tick moves: it is one choice), "Fill piece 1". The page says "Filled.", the tile is
-   now your thing, and the stat row is 5 · 8 · 38%. Open the piece again to empty it ("Empty it"; the thing is kept).
+   now your thing, and the stat row is 5 · 8 · 38%. To undo it, open that thing's page: under **In sets**, the set shows
+   **Take it out of this set** (only where you filled a piece with it by hand). The sheet starts on Cancel; "Take it out"
+   empties the piece, the stat row goes back to 4 · 9 · 31% and the thing is kept.
 3. **The trilogy with one film.** Sets, "The Lord of the Rings Collection": one photo tile "#1" and two dashed tiles named
    for the missing films. More has only **Remove from my sets** (a ready-made set can't be renamed or deleted; it comes
    off your tab with any pieces you filled by hand).
 4. **An item in two sets.** Open the box item: **In sets** lists "Studio Ghibli films · 4 of 9" with a strip of nine cells (the
    box's four solid, the rest dashed) and "This box is #4 to #7 · still need #1, #2, #3, #8 and #9", and "Trigun manga ·
    5 of 13" if you filled a piece with it ("This is #1 · still need #5, #6, ..."). Another piece you own shows as a paler
-   cell. Tap the set's name to go to its page. "Add to a set": pick a set, then which piece it fills.
+   cell. Tap the set's name to go to its page. "Add to a set": pick a set, then which piece it fills. A set you only
+   have through the thing's film has no "Take it out" (nothing was chosen by hand).
 5. **A nested collection.** Under it, **In collections**: a chip "Anime and manga › Manga › **Trigun**" (the last name in
    bold). "Add to a collection" lists every collection with its full path; pick one and its chip appears.
 6. **Rename and delete.** On your own set: More, Rename (Enter saves); More, Delete: the sheet starts on Cancel and says the

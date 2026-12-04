@@ -129,8 +129,9 @@ async def _summaries(db: Rest) -> list[dict]:
 
 async def collection_paths(db: Rest) -> dict[str, dict]:
     """Every collection of mine as {id, name, path}, the path being the way back up to it ([top, ..., parent]); from the
-    one summaries query. A set's page and the item page name collections with it."""
-    rows = await _summaries(db)
+    one light select of the collections table (no counts or mosaics: the summaries function does far more than a path
+    needs). A set's page and the item page name collections with it."""
+    rows = await db.select('collections', {'select': 'id,name,parent_id'})
     by_id = {r['id']: r for r in rows}
     out = {}
     for r in rows:

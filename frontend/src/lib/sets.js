@@ -204,10 +204,12 @@ export const removeSetMessage = 'It leaves your Sets tab, along with any pieces 
 /** The quiet line under the search: always number order. */
 export const SET_QUIET = { lead: '', value: 'In number order' }
 
-/** "Search this set" matches a piece's name, the name of the thing in it, or its number ("4", "#4"). */
+/** "Search this set" matches a piece's name or the name of the thing in it; a number ("4", "#4") matches that piece only. */
 export function filterPieces(pieces, query = '') {
   const q = String(query).trim().replace(/^#/, '')
   if (!q) return pieces
+  // A number ("5" or "#5") is a piece's number and nothing else: "5" must not find piece 15 or "Volume 15".
+  if (/^\d+$/.test(q)) return pieces.filter((p) => String(p.position) === q)
   return pieces.filter((p) => matches(p.name, q) || matches(p.thing?.name ?? '', q) || String(p.position) === q)
 }
 
@@ -276,6 +278,19 @@ export const fillLine = (piece) => `#${piece.position} · ${piece.name}`
 export const fillLabel = (piece) => `Fill piece ${piece.position}`
 /** The pieces a thing could fill: the ones nothing holds yet (Add to a set), by number. */
 export const missingPieces = (pieces) => pieces.filter((p) => !p.thing).sort((a, b) => a.position - b.position)
+
+// ---- The item page: take a hand-filled thing out of a set --------------------------------------------------------------
+
+export const TAKE_OUT = 'Take it out of this set'
+export const takeOutTitle = (s, itemName) => `Take “${itemName}” out of “${s.name}”?`
+/** `hand` is the pieces this thing fills by hand; the film's own pieces are never touched. */
+export function takeOutMessage(s) {
+  const n = s?.hand?.length ?? 0
+  const which = numberWords(s?.hand ?? [])
+  return `${n === 1 ? 'Piece' : 'Pieces'} ${which} go${n === 1 ? 'es' : ''} back to missing unless another of your things is that film. The thing itself stays in your things.`
+}
+/** After the item page cuts a long list: "and 3 more sets". */
+export const moreSets = (n) => `and ${plural(n, 'more set')}`
 
 // ---- The item page: In sets and In collections ---------------------------------------------------------------------
 

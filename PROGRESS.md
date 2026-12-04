@@ -58,7 +58,8 @@ Current state only. Session records are in [progress/](progress/), linked from [
   Rename and Delete for your own set or Remove from my sets for a ready-made one. The item page now has **In sets** (name,
   "8 of 13", a strip, "This box is #4 to #7 · still need #1, #2, #3, #8 and #9", Add to a set) and **In collections**
   (a chip with the full path, Add to a collection), as components for U3 to move. Only sets on your Sets tab count (one
-  function, for Ethan to confirm). The queue load test (100 photos, 2 fake workers, $0) passed: each job done once, none
+  function, for Ethan to confirm). A thing you filled a piece with by hand can be taken back out from the item page ("Take it
+  out of this set", for Ethan to confirm). The queue load test (100 photos, 2 fake workers, $0) passed: each job done once, none
   lost or claimed twice, about 4 s ([LOAD_TEST](docs/LOAD_TEST.md)). No migration. $0.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),

@@ -32,12 +32,15 @@
     </Message>
 
     <template v-else-if="data">
-      <ListTop v-model="query" :title="s.name" :stats="setStats(s)" search-label="Search this set" :quiet="SET_QUIET" />
-
-      <p v-if="data.collections.length" class="-mt-1 m-0 text-[15px] text-muted" data-in-your-collections>
-        In your collections:
-        <template v-for="(c, i) in data.collections" :key="c.id"><template v-if="i">, </template><RouterLink :to="`/collections/${c.id}`" class="font-semibold text-text">{{ c.name }}</RouterLink></template>
-      </p>
+      <ListTop v-model="query" :title="s.name" :stats="setStats(s)" search-label="Search this set" :quiet="SET_QUIET">
+        <!-- Right after the stat row, before the search and "In number order" (section 7, "A set"). -->
+        <template #after-stats>
+          <p v-if="data.collections.length" class="m-0 text-[15px] text-muted" data-in-your-collections>
+            In your collections:
+            <template v-for="(c, i) in data.collections" :key="c.id"><template v-if="i">, </template><RouterLink :to="`/collections/${c.id}`" class="font-semibold text-text">{{ c.name }}</RouterLink></template>
+          </p>
+        </template>
+      </ListTop>
 
       <Message v-if="notice" tone="good" live="status">{{ notice }}</Message>
       <Message v-if="error" tone="stop">{{ error }}</Message>
@@ -126,8 +129,8 @@ function startFill(piece) {
   fillPiece.value = piece
   filling.value = true
 }
-async function afterFill({ emptied }) {
-  notice.value = emptied ? 'Emptied.' : 'Filled.'
+async function afterFill() {
+  notice.value = 'Filled.'
   await load()
 }
 
