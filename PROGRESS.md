@@ -280,6 +280,9 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
   - **RDB4 coverage ([record](progress/rdb4-coverage.md)):** of 28 of Ethan's items with a barcode, UPCitemdb's free
     trial finds 24 (86%, target 80%, small sample); the sources we may keep find 4, all books;
     [RELEASE_DB_COVERAGE.md](docs/RELEASE_DB_COVERAGE.md).
+  - **RDB6 screens ([record](progress/rdb6-screens.md)):** mockups for suggest a correction, history and the review
+    queue on a private canvas; Ethan picks where the entry point lives (A, B or C), then the spec gets a dated change.
+    Next: Ethan's read of the design (11 questions) and his pick; then batch 2 (RDB5 first import, RDB7 corrections).
 - Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
 
 ## Decisions still in force
