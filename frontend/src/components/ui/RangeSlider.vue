@@ -1,7 +1,7 @@
 <template>
   <!-- A range from 0% to 100% with two handles: Sets' "Done" (docs/VISUAL_DIRECTION.md section 7 "Sets"). Two real range
        inputs on one track, so each handle works with a finger, a mouse and the arrow keys; the handles never cross. The
-       chosen part of the track is accent. -->
+       chosen part of the track is accent. Where the handles meet, the one that can still move is on top (topHandle). -->
   <div class="grid gap-2" role="group" :aria-labelledby="labelId" data-range>
     <div class="flex items-baseline justify-between gap-3">
       <span :id="labelId" class="text-sm font-semibold text-text/85">{{ label }}</span>
@@ -12,7 +12,8 @@
         <div class="absolute inset-y-0 rounded-full bg-accent" :style="{ left: `${modelValue[0]}%`, right: `${100 - modelValue[1]}%` }" />
       </div>
       <input type="range" min="0" max="100" :step="step" :value="modelValue[0]" :aria-label="`${label}: from`"
-             :aria-valuetext="`${modelValue[0]}%`" data-handle="lo" @input="move('lo', $event)" />
+             :aria-valuetext="`${modelValue[0]}%`" data-handle="lo" :class="{ 'on-top': topHandle(modelValue) === 'lo' }"
+             @input="move('lo', $event)" />
       <input type="range" min="0" max="100" :step="step" :value="modelValue[1]" :aria-label="`${label}: to`"
              :aria-valuetext="`${modelValue[1]}%`" data-handle="hi" @input="move('hi', $event)" />
     </div>
@@ -21,7 +22,7 @@
 
 <script setup>
 import { useId } from 'vue'
-import { moveHandle, rangeWords } from '../../lib/sets'
+import { moveHandle, rangeWords, topHandle } from '../../lib/sets'
 
 const props = defineProps({
   /** [from, to], each 0 to 100. */
@@ -42,6 +43,7 @@ function move(which, e) {
 <style scoped>
 .track { background: rgb(var(--chip)); }
 .range input { @apply pointer-events-none absolute inset-0 m-0 h-full w-full appearance-none bg-transparent; }
+.range input.on-top { z-index: 1; }
 .range input::-webkit-slider-runnable-track { background: transparent; }
 .range input::-moz-range-track { background: transparent; }
 .range input::-webkit-slider-thumb {

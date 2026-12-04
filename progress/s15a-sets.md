@@ -56,8 +56,9 @@ Intake prompt: unchanged (v4). Commit: see the branch.
 - **Collection "Sets" counts stay "the sets any of its things belongs to"**, catalog sets included even if not on my
   tab (as S14a built it and the spec words it), plus the sets a thing fills by hand. The other way: count only sets on
   my tab.
-- **A set just added or made shows at once:** the tab switches Show to All after New set (a new catalog set usually has
-  nothing yet, and the default hides sets not started).
+- **A set just added or made shows at once:** after New set the search clears and the filters go to All, the whole
+  range and Any (the sort stays), as "Show all sets" does (a new catalog set usually has nothing yet, and the default
+  hides sets not started).
 - **The filter badge counts filters that differ from the default** (In progress is the default, so no badge at first);
   sorting is not a filter. Reset goes back to In progress, closest to done.
 - **Sort by is a select** (five choices are too many for a segmented row in a 380 px panel). Show is a segmented row.
@@ -65,15 +66,18 @@ Intake prompt: unchanged (v4). Commit: see the branch.
   The steppers' top is the largest set's size.
 - **Done %:** rounded, but never 100 until every piece is there, and never 0 once one is (249 of 250 is 99%).
 - **Closest to done** breaks a tie in share by fewer to go; **Fewest to go** breaks a tie by more done.
-- **Find:** a pause of 450 ms after two letters asks the database; TMDB is asked only from three letters, at most three
-  collections, each read once (cached 30 days), all under the catalog budget. A TMDB collection with no films out yet
-  isn't offered.
+- **Find:** a pause of 450 ms after three letters asks (the server asks TMDB only from three, so a shorter search would
+  miss films; two before the review); at most three TMDB collections, each read once (cached 30 days), all under the
+  catalog budget. A TMDB collection with no films out yet isn't offered.
 - **Picking a set already on the tab** just closes the sheet (nothing is added twice).
 - **Make your own starts with one piece**; Enter in a piece adds the next one; an empty row in the middle stops it
   ("Piece 2 needs a name"), empty rows at the end are dropped; a set holds 1 to 500 pieces.
 - **Top bar under 430 px:** Collections, Sets, About and Sign out no longer fit beside the 19 px wordmark at 390 px, so
   About leaves the bar under 430 px until U1 (`/about` still works, and a catalog card's Credits link opens it). The
-  other way would be a scrolling bar or a smaller wordmark, both against the spec.
+  other way would be a scrolling bar or a smaller wordmark, both against the spec. **U1 must give About a home** on a
+  phone (the account sheet, say); noted in PROGRESS.md "Later".
+- **Fill piece is one choice:** a tap on another thing moves the tick there (the tick list with `max` 1; found in
+  review, and S15b's "Fill this piece" relies on it).
 - **A catalog set made from TMDB keeps its first list of films** (a film TMDB adds later doesn't join it); its name is
   TMDB's collection name.
 
@@ -85,7 +89,7 @@ Intake prompt: unchanged (v4). Commit: see the branch.
 
 ### Checks
 
-- DB 328 passed (25 new in `tests/db/test_sets.py`: a private set invisible to another user with its pieces, fills, tab
+- DB 328 passed (and again after the review fixes) (25 new in `tests/db/test_sets.py`: a private set invisible to another user with its pieces, fills, tab
   row, progress and find, and not writable or addable by them, anon can't read sets; a made set on my tab from the start,
   off it only by deleting; my own pieces and fills writable; made pieces are names and make no works; bad made sets
   refused; another user's items never fill my pieces, nor can they fill mine; a fill needs the set on my tab and a real
@@ -98,7 +102,7 @@ Intake prompt: unchanged (v4). Commit: see the branch.
   private set's fill and not another user's set), after `npx supabase db reset`, and again on the same database (the
   tests use their own collection ids and names: the first full run after the walk failed on the walk's leftover
   Lord of the Rings set, now fixed).
-- Backend 702 passed, 15 skipped (19 new in `backend/tests/test_sets.py`: the tab's one query under RLS with signed
+- Backend 702 passed, 15 skipped, after the review fixes too (19 new in `backend/tests/test_sets.py`: the tab's one query under RLS with signed
   mosaics and no paths; find gives catalog sets then TMDB collections with their pieces (the announced film left out),
   through the budget as the service role, and a second search from the cache with no TMDB call; a collection already
   made offered as that set; TMDB down still gives catalog sets; a short search asks only the database; adding a
@@ -106,7 +110,7 @@ Intake prompt: unchanged (v4). Commit: see the branch.
   adding the same collection twice is one set (no TMDB call, no second set), and a race answered by the database; a
   catalog set by id as the user; bad add bodies refused; make your own sends names in order with fills and makes no
   works; bad sets refused before the database (a `work_id` on a piece too); another user's thing refused in plain words).
-- Frontend 384 passed (21 new in `src/lib/sets.test.js`: the default, Show, the Done range, both steppers, search, the
+- Frontend 389 passed (26 new in `src/lib/sets.test.js`, 5 of them from the review: the default, Show, the Done range, both steppers, search, the
   badge, all five sorts and the tie rule, the quiet line and words, the tile's words, stepping from Any and back, the
   handles never crossing, the find result line, pieces to send (fills, empty rows, a gap), Add a piece's numbering, the
   API client, and the pages read from source: the list top, every filter control, New set's order, the one-choice tick
@@ -124,9 +128,28 @@ Intake prompt: unchanged (v4). Commit: see the branch.
   390 px once Sets was in it (About now leaves it under 430 px). No console errors, no server errors.
 - Paid runs: none ($0). No real TMDB call: the backend's TMDB URL was the fake's.
 
-### Review (`/code-review` high)
+### Review (`/code-review` high): 6 findings, 5 fixed, 1 left for Ethan
 
-(lead adds after review)
+No database, RLS or backend findings.
+
+1. **The Done range stuck at 100% to 100%:** the high handle was always drawn on top and can't go higher, so neither
+   handle could be dragged. Fixed: `topHandle()` puts the low handle on top once it is in the top half (the high one
+   below it), and `RangeSlider.vue` raises it. Tested: `topHandle` for 100/100, 0/0, 40/60 and 70/70, and the source
+   binds it; in the browser, a drag from 100% to 100% moved to 50% to 100%, and from 0% to 0% to 0% to 50%.
+2. **A late search answer could fill an emptied field:** shortening the search or opening the sheet again left a search
+   out, and its answer was used. Fixed: `askCounter()` numbers searches, and `stopFinding()` cancels them (and the
+   spinner) when the field gets short and when the sheet opens. Tested: the counter's unit test and the source's two
+   calls; in the browser, with the answer held 2.5 s, "Lord" then "Lo" left the field's hint and no results.
+3. **A new set could stay hidden after New set** (a search or other filters on): fixed, `onDone` clears the search and
+   sets the filters as Show all sets does (`filtersAfterAdd()`). Tested: the helper keeps a new empty set and the
+   sort, and the source; in the browser, with "zzz" in the search, adding The Lord of the Rings showed its tile under
+   "All sets".
+4. **Find searched from two letters, TMDB only from three:** fixed, `MIN_FIND` is 3. Tested: it equals the backend's
+   `MIN_CATALOG_QUERY`, read from `backend/app/sets.py`; in the browser, "Lo" asked nothing, "Lord" asked once.
+5. **Fill piece couldn't change its choice** (the tick list with `max` 1 waited for the tick to come off): fixed,
+   `toggleTick` with `max` 1 moves the tick, and no row waits. Tested: `toggleTick(['a'], 'b', 1)` is `['b']`, a larger
+   cap still holds, and the source; in the browser, ticking one thing then another left only the second ticked.
+6. **About hidden under 430 px:** left as is for Ethan (below); U1 must give it a home.
 
 ### Not checked, and not done
 
@@ -134,17 +157,26 @@ Intake prompt: unchanged (v4). Commit: see the branch.
 - A set's page, rename, delete, Remove from my sets and filling a piece later: S15b.
 - The 1,000-thing cap of the tick list applies to Fill as in New collection.
 
+### Ethan's choices
+
+- **Collection "Sets" counts.** Built: every set any of the collection's things belongs to, catalog sets included.
+  **The reviewer leans the other way: count only sets on my tab,** since catalog sets are now made by other users'
+  actions (a stranger adding a TMDB collection would raise my count). S15b's "In your collections" and the item page's
+  "In sets" should follow whichever rule Ethan picks.
+- **About off the top bar under 430 px until U1**, and where U1 puts it.
+
 ### For Ethan to check
 
 1. New set, search a film series you own on disc: the collection shows with its piece count; add it, and the tile
    counts the films you own.
 2. Make your own with ten pieces, fill two: the tile says "2 of 10 · 20%". Sign in as another account: the set is not
    there, nor in its search.
-3. **Your choice:** collection "Sets" counts (all sets a thing belongs to, or only sets on your tab).
+3. **Your choice:** collection "Sets" counts (all sets a thing belongs to, or only sets on your tab; the reviewer leans
+   to only sets on your tab).
 4. **Your choice:** About leaving the top bar under 430 px until U1.
 
 ### Later
 
 - Fill a piece from the item page, and reorder pieces (S15b or later).
 
-**Model:** Opus. **Hours:** pending (lead measures): builder 15:19 to 16:00 MST on 2026-12-04. **OpenAI spend:** $0.
+**Model:** Opus. **Hours:** pending (lead measures): builder 15:19 to 15:52 MST on 2026-12-04; review fixes 16:01 to 16:12. **OpenAI spend:** $0.

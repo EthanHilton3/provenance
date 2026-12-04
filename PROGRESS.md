@@ -179,8 +179,8 @@ catch-up, S9 to S12).
 ## Waiting for Ethan's check (by hand)
 
 - S15a: add a film series from New set, make your own set and fill two pieces, check another account can't see it, and
-  two choices: collection Sets counts, and About leaving the narrow top bar until U1
-  ([record](progress/s15a-sets.md#for-ethan-to-check)).
+  two choices: collection Sets counts (the review leans to only sets on my tab), and About leaving the narrow top bar
+  until U1 ([record](progress/s15a-sets.md#for-ethan-to-check)).
 - S14a: a collection two deep with things at each level (the counts), a shared link opened in a private window on the
   phone, Stop sharing, and two choices: the photo URLs on a shared page, and where "Remove from this collection" goes
   ([record](progress/s14a-collections.md#for-ethan-to-check)).
@@ -320,6 +320,7 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - Limited editions in the Items lede ("N things · M limited editions", VISUAL_DIRECTION §7 Items): nothing records one
   yet (S14b review).
 - A "From" picker (who gave it) on the add form, Edit and the review card: no screen sets a giver yet (S14b).
+- U1 must give About a home on a phone (the account sheet, say): it leaves the top bar under 430 px since S15a.
 
 ## Decisions still in force
 

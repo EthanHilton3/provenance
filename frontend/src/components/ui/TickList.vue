@@ -1,7 +1,8 @@
 <template>
   <!-- The tick list (docs/VISUAL_DIRECTION.md section 7, New collection's "Pick things", and Add things): a searchable list of
        my things, a row per thing with its 58 px thumbnail and a tick. The choice is an array of ids in the order they were
-       ticked (the cover photos' order); `max` caps it, and then the unticked rows wait until one is taken out. `locked` ids
+       ticked (the cover photos' order); `max` caps it, and then the unticked rows wait until one is taken out (with `max` 1 it
+       is one choice: a tap on another row moves the tick). `locked` ids
        are shown ticked and can't be changed ("Already in this collection"). The count goes in the sheet's action, which the
        parent draws ("Make it · 3 things"). Thumbnails are asked for as their rows scroll into view. -->
   <div class="grid gap-3" data-tick-list>
@@ -29,7 +30,7 @@
         </label>
       </li>
     </ul>
-    <p v-if="max !== Infinity && modelValue.length >= max" class="m-0 text-[13px] text-muted" aria-live="polite">{{ max }} picked: take one out to pick another.</p>
+    <p v-if="max !== Infinity && max > 1 && modelValue.length >= max" class="m-0 text-[13px] text-muted" aria-live="polite">{{ max }} picked: take one out to pick another.</p>
   </div>
 </template>
 
@@ -65,7 +66,7 @@ const query = ref('')
 const lockedSet = computed(() => new Set(props.locked))
 const shown = computed(() => props.items.filter((t) => matches(t.name, query.value)))
 const isTicked = (id) => lockedSet.value.has(id) || props.modelValue.includes(id)
-const isOff = (id) => lockedSet.value.has(id) || (!props.modelValue.includes(id) && props.modelValue.length >= props.max)
+const isOff = (id) => lockedSet.value.has(id) || (props.max > 1 && !props.modelValue.includes(id) && props.modelValue.length >= props.max)
 const lineFor = (t) => (lockedSet.value.has(t.id) ? 'Already in this collection' : props.line?.(t) ?? '')
 
 function tap(id) {

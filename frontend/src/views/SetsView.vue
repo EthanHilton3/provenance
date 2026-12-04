@@ -75,7 +75,7 @@ import NewSetSheet from '../components/NewSetSheet.vue'
 import { api } from '../lib/backend'
 import { plural } from '../lib/collections'
 import {
-  SET_SORTS, SHOWS, defaultFilters, filterCount, filterSets, nothingShown, quietLine, setProgress, setTileMeta, showLabel,
+  SET_SORTS, SHOWS, defaultFilters, filterCount, filterSets, filtersAfterAdd, nothingShown, quietLine, setProgress, setTileMeta, showLabel,
   sortSets,
 } from '../lib/sets'
 
@@ -94,7 +94,7 @@ function reset() {
   Object.assign(f, defaultFilters())
 }
 function showAll() {
-  Object.assign(f, { ...defaultFilters(), show: 'all', sort: f.sort })
+  Object.assign(f, filtersAfterAdd(f))
 }
 
 async function load() {
@@ -109,11 +109,12 @@ async function load() {
   }
 }
 
-// A set added or made shows on the tab at once, even if the filters would hide it (a new set has nothing yet, and
-// the default shows sets in progress): Show goes to All, so the new tile is there to see.
+// A set added or made shows on the tab at once, whatever the search and filters (a new set has nothing yet, and the
+// default shows sets in progress): the search clears and every filter goes to All, so the new tile is there to see.
 async function onDone() {
   await load()
-  if (f.show !== 'all') f.show = 'all'
+  query.value = ''
+  showAll()
 }
 
 onMounted(load)

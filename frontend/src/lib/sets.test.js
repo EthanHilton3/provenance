@@ -6,11 +6,13 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  SET_SORTS, SHOWS, defaultFilters, filterCount, filterSets, makeSetLabel, moveHandle, newPiece, nextPieceName,
+  MIN_FIND, SET_SORTS, SHOWS, askCounter, defaultFilters, filterCount, filterSets, filtersAfterAdd, makeSetLabel,
+  moveHandle, newPiece, nextPieceName,
   nothingShown, piecesToSend, quietLine, rangeWords, resultLine, setProgress, setTileMeta, showLabel, shows, sortSets,
-  startPieces, stepDown, stepUp, stepWords,
+  startPieces, stepDown, stepUp, stepWords, topHandle,
 } from './sets.js'
 import { createApi } from './api.js'
+import { toggleTick } from './collections.js'
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (...p) => readFileSync(join(src, ...p), 'utf8')
@@ -225,4 +227,64 @@ test('before U1 the top bar fits 390 px with Sets in it: About steps out under 4
   assert.match(css, /@media \(max-width: 429px\) \{ \.nav \[data-nav="about"\] \{ display: none; \} \}/)
   assert.match(template('App.vue'), /to="\/about"[^>]*data-nav="about"/)
   assert.match(template('views/KitView.vue'), /<Stepper v-model="kitHave"[\s\S]*<RangeSlider v-model="kitDone"/)
+})
+
+// ---- S15a review fixes ----
+
+test('where the two handles meet, the one that can still move is on top', () => {
+  assert.equal(topHandle([100, 100]), 'lo')   // the high one can't go higher: the low one takes the drag
+  assert.equal(topHandle([0, 0]), 'hi')       // the low one can't go lower: the high one takes it
+  assert.equal(topHandle([40, 60]), 'hi')
+  assert.equal(topHandle([70, 70]), 'lo')
+  const r = read('components/ui/RangeSlider.vue')
+  assert.match(r, /data-handle="lo" :class="\{ 'on-top': topHandle\(modelValue\) === 'lo' \}"/)
+  assert.match(r, /\.range input\.on-top \{ z-index: 1; \}/)
+})
+
+test('a late search answer is dropped once the field is short or the sheet opens again', () => {
+  const asks = askCounter()
+  const first = asks.next()
+  assert.ok(asks.current(first))
+  asks.cancel()                                // the field got short, or the sheet opened again
+  assert.ok(!asks.current(first))
+  const second = asks.next()
+  assert.ok(asks.current(second) && !asks.current(first))
+  asks.next()
+  assert.ok(!asks.current(second))             // a newer search came after it
+  const s = read('components/NewSetSheet.vue')
+  assert.doesNotMatch(s, /\basked\b/)
+  const stop = s.match(/function stopFinding\(\) \{([\s\S]*?)\r?\n\}/)[1]
+  assert.match(stop, /asks\.cancel\(\)/)
+  assert.match(stop, /finding\.value = false/)
+  assert.match(s, /< MIN_FIND\) \{\s*stopFinding\(\)/)                // the field got short
+  assert.match(s, /if \(!open\) return\s*stopFinding\(\)/)            // the sheet opened again
+  assert.match(s, /if \(!asks\.current\(mine\)\) return/)
+})
+
+test('after New set the new set shows: search cleared, Show all, every filter Any, the sort kept', () => {
+  const f = { show: 'complete', done: [30, 60], haveAtLeast: 4, needAtMost: 0, sort: 'name' }
+  assert.deepEqual(filtersAfterAdd(f), { show: 'all', done: [0, 100], haveAtLeast: null, needAtMost: null, sort: 'name' })
+  const newSet = { id: 'n', name: 'New', have: 0, total: 3, need: 3, done: 0 }
+  assert.deepEqual(filterSets([newSet], filtersAfterAdd(f), ''), [newSet])
+  const s = read('views/SetsView.vue')
+  const done = s.match(/async function onDone\(\) \{([\s\S]*?)\r?\n\}/)[1]
+  assert.match(done, /query\.value = ''/)
+  assert.match(done, /showAll\(\)/)
+  assert.match(s, /function showAll\(\) \{\s*Object\.assign\(f, filtersAfterAdd\(f\)\)/)
+})
+
+test('New set searches from three letters, as the server asks TMDB only from three', () => {
+  assert.equal(MIN_FIND, 3)
+  const backend = readFileSync(join(src, '..', '..', 'backend', 'app', 'sets.py'), 'utf8')
+  assert.equal(Number(backend.match(/^MIN_CATALOG_QUERY = (\d+)/m)[1]), MIN_FIND)
+})
+
+test('a one-choice tick list: a tap on another row moves the tick there (Fill piece)', () => {
+  assert.deepEqual(toggleTick([], 'a', 1), ['a'])
+  assert.deepEqual(toggleTick(['a'], 'b', 1), ['b'])
+  assert.deepEqual(toggleTick(['a'], 'a', 1), [])
+  assert.deepEqual(toggleTick(['a', 'b'], 'c', 2), ['a', 'b'])   // a larger cap still holds
+  const t = read('components/ui/TickList.vue')
+  assert.match(t, /const isOff = \(id\) => lockedSet\.value\.has\(id\) \|\| \(props\.max > 1 &&/)   // no row waits at max 1
+  assert.match(t, /v-if="max !== Infinity && max > 1 && modelValue\.length >= max"/)
 })

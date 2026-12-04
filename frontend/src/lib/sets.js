@@ -71,6 +71,10 @@ export function quietLine(f) {
 
 export const showLabel = (n) => `Show ${plural(n, 'set')}`
 
+/** The filters after New set adds or makes a set: Show all, the whole range, Any for both steppers, the sort kept, so
+ * the new set is on the page whatever the filters were (a new set usually has nothing yet). The search is cleared too. */
+export const filtersAfterAdd = (f) => ({ ...defaultFilters(), show: 'all', sort: f.sort })
+
 /** What the page says when the filters hide every set (the page offers Reset beside it). */
 export function nothingShown(f, query) {
   if (query?.trim()) return `No set called “${query.trim()}”.`
@@ -99,6 +103,9 @@ export function moveHandle([lo, hi], which, to) {
   const v = Math.max(0, Math.min(100, Math.round(Number(to) || 0)))
   return which === 'lo' ? [Math.min(v, hi), hi] : [lo, Math.max(v, lo)]
 }
+/** Which handle is drawn on top. Where the two meet the top one is the one that gets the drag, so near 100% it's the
+ * low one (the high one can't go higher) and near 0% the high one (the low one can't go lower). */
+export const topHandle = ([lo]) => (lo >= 50 ? 'lo' : 'hi')
 export const rangeWords = ([lo, hi]) => (lo === 0 && hi === 100 ? 'Any' : `${lo}% to ${hi}%`)
 
 // ---- Tiles ------------------------------------------------------------------------------------------------------
@@ -109,8 +116,17 @@ export const setProgress = (s) => (s.done ?? 0) / 100
 
 // ---- New set -----------------------------------------------------------------------------------------------------
 
-export const MIN_FIND = 2           // a search waits for two letters
+export const MIN_FIND = 3           // a search waits for three letters (the server asks TMDB only from three: MIN_CATALOG_QUERY)
 export const FIND_DELAY_MS = 450    // and for a pause in typing, so the film catalog is asked once, not per letter
+
+/**
+ * Numbers each search so only the newest answer is used. `cancel()` makes every search still out of date: when the
+ * field gets too short, or the sheet opens again, a late answer must not fill it.
+ */
+export function askCounter() {
+  let n = 0
+  return { next: () => ++n, cancel: () => { n += 1 }, current: (id) => id === n }
+}
 
 /** A find result's grey line: "13 pieces · TMDB", "In your sets". */
 export function resultLine(r) {

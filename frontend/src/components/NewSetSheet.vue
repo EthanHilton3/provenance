@@ -117,7 +117,7 @@ import { categoryPath, loadCategories } from '../lib/categories'
 import { allItems, moreThings } from '../lib/collections'
 import { covers, wantCover } from '../lib/photos'
 import {
-  FIND_DELAY_MS, MIN_FIND, filledCount, makeSetLabel, newPiece, nextPieceName, piecesToSend, resultLine, startPieces,
+  FIND_DELAY_MS, MIN_FIND, askCounter, filledCount, makeSetLabel, newPiece, nextPieceName, piecesToSend, resultLine, startPieces,
 } from '../lib/sets'
 import { vVisible } from '../lib/visible'
 
@@ -142,10 +142,17 @@ const busy = computed(() => saving.value || adding.value !== null)
 // ---- Find ----
 
 let timer = null
-let asked = 0
+const asks = askCounter()
+// Too short to search, or the sheet opened again: no search waits, and one still out can't fill the field.
+function stopFinding() {
+  clearTimeout(timer)
+  asks.cancel()
+  finding.value = false
+}
 watch(query, (q) => {
   clearTimeout(timer)
   if (q.trim().length < MIN_FIND) {
+    stopFinding()
     results.value = []
     searched.value = ''
     status.value = 'ok'
@@ -159,20 +166,20 @@ async function findNow() {
   clearTimeout(timer)
   const q = query.value.trim()
   if (q.length < MIN_FIND || q === searched.value) return
-  const mine = ++asked
+  const mine = asks.next()
   finding.value = true
   error.value = ''
   try {
     const out = await api.findSets(q)
-    if (mine !== asked) return   // a later search answered first, or will
+    if (!asks.current(mine)) return   // a later search, a short field or a reopened sheet came after it
     results.value = out.results
     status.value = out.status
     message.value = out.message ?? ''
     searched.value = q
   } catch (e) {
-    if (mine === asked) error.value = e.message
+    if (asks.current(mine)) error.value = e.message
   } finally {
-    if (mine === asked) finding.value = false
+    if (asks.current(mine)) finding.value = false
   }
 }
 
@@ -267,6 +274,7 @@ function useFill(id) {
 
 watch(() => props.modelValue, (open) => {
   if (!open) return
+  stopFinding()
   stage.value = 'find'
   query.value = ''
   searched.value = ''
