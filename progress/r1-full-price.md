@@ -2,7 +2,8 @@
 
 Branch `r1-full-price`, stacked on `p2-barcode-photos` at bbfb560 (batch run B2, part 4; P2 not merged yet). Builds
 [BATCH_B2_PLAN](../docs/BATCH_B2_PLAN.md) R1.
-Migration: `20261204000000_release_msrp.sql` (local only; waits for a dry run and Ethan's yes). Intake prompt: unchanged (v4).
+Migrations: `20261204000000_release_msrp.sql` and, from the review, `20261204001000_release_msrp_positive.sql` (local
+only; both wait for a dry run and Ethan's yes). Intake prompt: unchanged (v4).
 Commit: see the branch (one commit). PR: none yet.
 
 ### What was built
@@ -40,15 +41,22 @@ Commit: see the branch (one commit). PR: none yet.
   in USD too. The other way: a currency column on items (a migration).
 - **The form offers USD, CAD, EUR, GBP and AUD,** USD first and the default. Any ISO code is accepted by the API and
   the database.
-- **The percent is rounded to the nearest whole number;** a saving under 1% reads "under 1%".
-- **No saving line when you paid the full price or more,** or when the full price is 0. Both price rows still show.
+- **The percent is rounded to the nearest whole number;** a saving under 1% reads "under 1%", and anything short of free
+  reads at most 99% (review finding 6).
+- **A full price is more than 0 and at most 1,000,000** (review finding 2, the batch lead's call for now; reversible):
+  in the table, both functions, the API model (`gt=0, le=1000000`) and the form. 0 is refused because it can't be
+  corrected; the upper bound is a typo guard well above any collectible's list price (the column itself holds up to
+  99,999,999.99). A price paid may still be 0 (a gift).
+- **No saving line when you paid the full price or more.** Both price rows still show.
 - **`'USD'` is the functions' default, not the column's:** a default on the pair would have given every existing release
   a currency with no price and broken the both-or-neither check.
 - **The full price is filled after the item is saved,** not in the same transaction (the item is the user's, the
   release the service role's). If that step fails, the item is saved and the reply says `failed` ("Try again from
   Edit.").
 - **A full price sent with an item that has no release is ignored** (the card can drop its release with "Save without
-  sharing"), not refused.
+  sharing"), not refused; the card says so under "Save without sharing" (review finding 4).
+- **A price that can't be saved holds the save** (the field says why) instead of being dropped (review finding 1). A
+  hidden or read-only Full price never holds it.
 - **Anyone who links an item to a release may fill its empty price,** as anyone may give a release its films (F5). A
   filled price is never changed from the app.
 - **The read-only line is the label "Full price" and "$59.99, from the shared catalog",** not the label twice.
@@ -65,7 +73,11 @@ Commit: see the branch (one commit). PR: none yet.
 
 ### Checks
 
-- DB 236 passed (36 new, `tests/db/test_release_msrp.py`: filled once then kept, the answer says which; USD default and
+- After the review: DB 242 passed (42 new in all), backend 621 passed, 15 skipped (28 new), frontend 270 passed (18
+  new); `npm run build` passes. After the fixes, a quick browser check (local, a throwaway user): Edit on an item whose
+  release has no price, Full price "39.999" shows "Use an amount like 39.99." and Save is disabled; "0" shows "A full
+  price is more than 0."; "19.99" enables Save. The API answers 422 to a full price of 0.
+- Before the review: DB 236 passed (36 new, `tests/db/test_release_msrp.py`: filled once then kept, the answer says which; USD default and
   capitals; 0 counts as filled; bad amounts and currencies refused and nothing set; unknown release 404; the table's
   both-or-neither, non-negative and ISO checks; a new release with its price; an existing barcode release keeps its
   price or gets one; "similar" sets none; two people filling at once give it one; other users read it, anon cannot;
@@ -91,13 +103,39 @@ Commit: see the branch (one commit). PR: none yet.
   line appeared. No server errors.
 - Paid runs: none. $0 of OpenAI.
 
-### Review (`/code-review high`): pending (reviewer)
+### Review (`/code-review high`): 8 findings, 8 fixed
+
+1. **Important:** a full price like "39.999" or "59,99" showed its error but Save still went, without it, and said
+   "Saved.". Save now waits while either price can't be saved (`priceProblem()` in `lib/money.js`, on the card, the scan
+   page and Edit). Tested: "1: a full price that cannot be saved holds the save" (and in the browser: Save disabled).
+2. **Important:** a full price can't be corrected, and 0 was allowed. New migration
+   `20261204001000_release_msrp_positive.sql` (more than 0, at most 1,000,000, in the table and both functions, 22023),
+   `FullPrice` `gt=0, le=1000000`, and the form says why. Tested: `test_a_full_price_of_zero_is_refused`, the new rows in
+   `test_bad_full_prices_are_refused_and_nothing_is_set`, `test_the_table_holds_both_or_neither_and_never_negative`,
+   `test_create_user_release_refuses_a_bad_full_price`; backend `test_bad_full_prices_are_refused_before_anything_is_saved`
+   (0, 0.00, 1000000.01 give 422); frontend "2: a full price is more than 0 and at most 1,000,000". Question below.
+3. (Nit) `fill_full_price()` caught only DbError: no service key (RuntimeError) or a bad reply (KeyError) became a 500
+   after the item was saved. It catches any error, logs it and answers `failed`. Tested:
+   `test_any_failure_filling_the_price_still_answers_201`.
+4. (Nit) "Save without sharing" dropped a typed full price silently, and the field stayed editable for a release that
+   turned out to have a price. The card now says "The full price you typed isn't saved without a shared release."; a
+   release the save resolves to (made, existing, or chosen under "use it?", read with `GET /api/releases/{id}`) shows
+   its own price read-only, is sent none, and the saved note says it was kept. Tested: "4: saving without sharing says
+   ..." (and `resolveRelease` now returns the release, `catalog.test.js`).
+5. (Nit) a price paid typed "$40" over a stored 40 counted as a change; and the new numeric compare made "03" equal 3
+   for every field. The PATCH compares the value as it would be saved, and only `price_paid` compares as a number.
+   Tested: "5: a price typed "$40" is the 40 that was loaded".
+6. (Nit) paying 0.01 of 59.99 read "100%" off. Capped at 99% unless it was free. Tested: "6: a near-free price is 99%
+   off".
+7. (Nit) BATCH_B2_PLAN.md's R1 Tests line contradicted itself about anon; reworded ("other signed-in users read but
+   don't write, anon reads nothing").
+8. (Pre-existing) DESIGN.md's ERD named the items column `given_by`; it is `giver_id`. Fixed.
 
 ### Not checked, and not done
 
 - A real phone, the real model and catalogs, the cloud (the migration is local only).
 - No screen sets a giver or the thank-you yet (S14); the gift rows were walked with a giver set through the API.
-- Fixing a wrong full price: there is no way from the app (the database only).
+- Fixing a wrong full price: there is no way from the app (the database only); question 2 below.
 - A group photo's rows have no Full price (no release).
 
 ### For Ethan to check
@@ -110,6 +148,8 @@ Commit: see the branch (one commit). PR: none yet.
 
 1. **Should price paid get its own currency** (a column on items), or is "price paid is USD" right for now? Until
    then, a full price in another currency shows no saving line.
+2. **A full price, once set, can't be corrected by anyone.** Want a correction path (e.g. owner of the first item, or a
+   report), or is fill-once fine for now? (For now a full price must be more than 0 and at most 1,000,000.)
 
 ### Later
 

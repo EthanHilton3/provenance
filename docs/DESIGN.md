@@ -129,7 +129,7 @@ erDiagram
         uuid release_id FK "null for unique things"
         uuid parent_item_id FK "containment"
         uuid occasion_id FK
-        uuid given_by FK
+        uuid giver_id FK
         decimal price_paid "private: what I paid"
         bool thank_you_sent
         string franchise "every item; indexed"
@@ -190,7 +190,7 @@ ERD note: the picture above predates the category redesign (Nov 25); the text ve
 
 P2 (Dec 3) adds `intake_jobs.barcode_source` (`photo`: read off the job's photos on the device; `scan_miss`: the scan page found nothing, so it is never looked up again) and what the worker's lookup of a photo's code found (`barcode_lookup`, `barcode_release_id`). The hit is only offered on the card; the item links the release when the owner saves. `intake_limits_today()` gives the owner their own photo and barcode-lookup counts for the day.
 
-R1 (Dec 3) puts the full price (MSRP) on the shared release: `releases.msrp` (numeric, not negative) and
+R1 (Dec 3) puts the full price (MSRP) on the shared release: `releases.msrp` (more than 0, at most 1,000,000; R1 review) and
 `msrp_currency` (ISO 4217, both or neither). It is a fact about the product, so every signed-in user reads it like the
 other release facts, and only the service-role `set_release_msrp(release, amount, currency)` writes it, filling it only
 when it is empty (as `link_release_works()` keeps a release's films); `create_user_release(..., p_msrp,

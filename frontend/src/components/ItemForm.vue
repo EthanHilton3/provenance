@@ -111,7 +111,7 @@ import Segmented from './ui/Segmented.vue'
 import Icon from './ui/Icon.vue'
 import { computed, ref } from 'vue'
 import { CONDITIONS, MORE_DETAILS } from '../lib/item'
-import { CURRENCIES, MY_CURRENCY, amountError, formatMoney } from '../lib/money'
+import { CURRENCIES, MY_CURRENCY, amountError, formatMoney, fullAmountError } from '../lib/money'
 import CategoryFields from './CategoryFields.vue'
 import CategoryPicker from './CategoryPicker.vue'
 
@@ -133,7 +133,7 @@ const patch = (changes) => emit('update:draft', { ...props.draft, ...changes })
 
 const hasFullPrice = computed(() => props.release?.msrp !== null && props.release?.msrp !== undefined)
 const paidError = computed(() => amountError(props.draft.price_paid) || props.errors.price_paid || '')
-const fullError = computed(() => amountError(props.draft.full_price) || props.errors.full_price || '')
+const fullError = computed(() => fullAmountError(props.draft.full_price) || props.errors.full_price || '')
 
 const moreOpen = ref(MORE_DETAILS.some((k) => String(props.draft[k] ?? '').trim()))
 </script>

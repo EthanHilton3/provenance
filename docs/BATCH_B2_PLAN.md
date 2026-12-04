@@ -126,8 +126,8 @@ the item (it already exists: `items.price_paid`).
 5. **Never shared:** price paid, giver and occasion stay owner-only (RLS unchanged); only `msrp` is a catalog fact.
    Test fixtures use made-up prices.
 
-**Tests:** DB (fill once, kept after, both-or-neither currency, non-negative, service-role only, anon and other users
-can read but not write; anon reads nothing of releases, as before, as built), API (confirm with and without, kept), the item page's rows and the saving line. **Walk:** save
+**Tests:** DB (fill once, kept after, both-or-neither currency, non-negative, service-role only, other signed-in users
+read but don't write, anon reads nothing), API (confirm with and without, kept), the item page's rows and the saving line. **Walk:** save
 a card with both prices; open the item; edit another item of the same release (full price read-only).
 
 ## U6: the front page and the log-in page (moved before Dec 10)

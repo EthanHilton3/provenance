@@ -4,9 +4,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildPatch, createBody, detailRows, differences, display, draftFrom, emptyDraft, keepNames } from './item.js'
+import { buildPatch, createBody, detailRows, differences, display, draftFrom, emptyDraft, keepNames, same } from './item.js'
 import { confirmItem } from './intake.js'
-import { CURRENCIES, MY_CURRENCY, amountError, formatMoney, fullPriceNote, fullPriceOf, savingLine } from './money.js'
+import { CURRENCIES, MAX_FULL_PRICE, MY_CURRENCY, amountError, formatMoney, fullAmountError, fullPriceNote, fullPriceOf, priceProblem,
+  savingLine } from './money.js'
 import { ICONS } from '../components/ui/icons.js'
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -154,4 +155,61 @@ test('the edit form: Full price beside Price paid, read-only once the release ha
   assert.match(card, /if \(offer\.value\) return offer\.value\.release/)
   assert.match(card, /shareable\(kind\.value\) && catalog\.value\?\.share/)
   assert.match(read('views', 'ScanView.vue'), /:release="result\.release"/)
+})
+
+// --- R1 review fixes (progress/r1-full-price.md "Review"): each test failed before its fix ----------------------------
+
+test('1: a full price that cannot be saved holds the save instead of being dropped', () => {
+  const editable = { msrp: null, msrp_currency: null }
+  assert.equal(priceProblem({ full_price: '39.999' }, editable), 'Use an amount like 39.99.')
+  assert.equal(priceProblem({ full_price: '59,99' }, editable), 'Use an amount like 39.99.')
+  assert.equal(priceProblem({ price_paid: 'abc' }, null), 'Use an amount like 39.99.')
+  assert.equal(priceProblem({ full_price: '39.999' }, null), '', 'a hidden field never holds the save')
+  assert.equal(priceProblem({ full_price: '39.999' }, { msrp: 59.99, msrp_currency: 'USD' }), '', 'read-only: not sent')
+  assert.equal(priceProblem({ full_price: '59.99', price_paid: '39.99' }, editable), '')
+  const card = read('components', 'IntakeCard.vue')
+  assert.match(card, /&& !priceProblem\(draft\.value, cardRelease\.value\)\)/)
+  assert.match(card, /if \(priceProblem\(draft\.value, releaseId \? cardRelease\.value : null\)\) \{/)
+  assert.match(read('views', 'ScanView.vue'), /&& !priceProblem\(draft\.value, result\.value\?\.release\)\)/)
+  const page = read('views', 'ItemDetailView.vue')
+  const save = page.slice(page.indexOf('async function save(onto)'))
+  assert.ok(save.indexOf('priceProblem(draft.value, release.value)') < save.indexOf('api.updateItem('), 'checked before any API call')
+  assert.match(page, /!!priceProblem\(draft, release\)/)
+})
+
+test('2: a full price is more than 0 and at most 1,000,000', () => {
+  assert.equal(fullAmountError('0'), 'A full price is more than 0.')
+  assert.equal(fullAmountError('0.00'), 'A full price is more than 0.')
+  assert.equal(fullAmountError('1000000.01'), 'A full price is at most 1,000,000.')
+  assert.equal(fullAmountError('1000000'), '')
+  assert.equal(fullAmountError('0.01'), '')
+  assert.equal(fullAmountError(''), '')
+  assert.equal(fullPriceOf({ full_price: '0' }), null)
+  assert.equal(MAX_FULL_PRICE, 1000000)
+  assert.equal(amountError('0'), '', 'a price paid of 0 (a gift) is fine')
+  assert.match(read('components', 'ItemForm.vue'), /fullAmountError\(props\.draft\.full_price\)/)
+})
+
+test("4: saving without sharing says the full price isn't kept; a resolved release's own price is read-only", () => {
+  const card = read('components', 'IntakeCard.vue')
+  assert.match(card, /<span v-if="typedFullPrice" class="block">The full price you typed isn't saved without a shared release\.<\/span>/)
+  assert.match(card, /if \(r\.release\) resolved\.value = r\.release/)
+  assert.match(card, /const got = await api\.getRelease\(id\)/)
+  assert.match(card, /return resolved\.value \|\| \{ msrp: null, msrp_currency: null \}/)
+  assert.match(card, /const keptNote = priced && typedFullPrice\.value \? fullPriceNote\(\{ status: 'kept', \.\.\.rel \}\) : ''/)
+})
+
+test('5: a price typed "$40" is the 40 that was loaded; "03" is still not 3 elsewhere', () => {
+  const loaded = { id: 'i1', version: 2, name: 'x', category_id: 'c1', price_paid: 40, attributes: { volume: 3 } }
+  const d = draftFrom(loaded)
+  assert.equal(buildPatch(loaded, { ...d, price_paid: '$40' }), null)
+  assert.equal(buildPatch(loaded, { ...d, price_paid: ' 40.0 ' }), null)
+  assert.equal(same('03', 3), false)
+  assert.equal(same('40.00', 40, 'price_paid'), true)
+  assert.deepEqual(buildPatch(loaded, { ...d, attributes: { volume: '03' } }), { attributes: { volume: '03' }, version: 2 })
+})
+
+test('6: a near-free price is 99% off, never 100%, unless it was free', () => {
+  assert.equal(savingLine(0.01, 59.99, 'USD', US), 'You paid $0.01 · $59.98 off (99%)')
+  assert.equal(savingLine(0, 59.99, 'USD', US), 'You paid $0.00 · $59.99 off (100%)')
 })

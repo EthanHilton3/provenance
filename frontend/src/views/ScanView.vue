@@ -98,7 +98,7 @@ import { categoryForKind, displayBarcode, editionQuestion, lookupToDraft, missTe
 import { isbnOf, linkPickedWork, searchable } from '../lib/catalog'
 import { categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, clearFlags, confirmItem, followUps } from '../lib/intake'
-import { fullPriceNote } from '../lib/money'
+import { fullPriceNote, priceProblem } from '../lib/money'
 import { loadOccasions } from '../lib/occasions'
 import { decodePhoto } from '../lib/scanner'
 
@@ -178,7 +178,9 @@ const questions = computed(() => {
   const ed = editionQuestion(draft.value, fields.value, result.value?.hints)
   return [...(ed ? [ed] : []), ...followUps(draft.value, fields.value)]
 })
-const canSave = computed(() => draft.value && draft.value.name.trim() && draft.value.category_id)
+// R1 review: a price that can't be saved (its field shows why) holds the save.
+const canSave = computed(() => draft.value && draft.value.name.trim() && draft.value.category_id
+  && !priceProblem(draft.value, result.value?.release))
 
 function onDraft(next) {
   flags.value = clearFlags(draft.value, next, flags.value)

@@ -92,6 +92,8 @@
 
       <Message v-if="unshared" tone="warn" live="status">
         {{ unshared }}
+        <!-- R1 review: a full price goes on a shared release, so saving without one drops it; say so. -->
+        <span v-if="typedFullPrice" class="block">The full price you typed isn't saved without a shared release.</span>
         <template #action>
           <button type="button" class="btn btn-soft btn-sm" :disabled="locked" @click="saveItem(null)">Save without sharing</button>
         </template>
@@ -135,7 +137,7 @@ import { catalogKind, catalogQuery, choiceMessage, filmTitles, hitMatcherShown, 
 import { categories, categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, cardToDraft, clearFlags, confirmItem, followUps, itemErrors } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
-import { fullPriceNote } from '../lib/money'
+import { fullPriceNote, fullPriceOf, priceProblem } from '../lib/money'
 import { canAddPhoto, cardLocked, cardPhotos, dropAddedPhotos, photoChoice } from '../lib/stacks'
 
 const props = defineProps({ job: { type: Object, required: true } })
@@ -263,7 +265,9 @@ const questions = computed(() => {
   const ed = offer.value ? editionQuestion(draft.value, fields.value, offer.value.hints) : null
   return [...(ed ? [ed] : []), ...followUps(draft.value, fields.value)]
 })
-const canSave = computed(() => draft.value && draft.value.name.trim() && draft.value.category_id)
+// R1 review: a price that can't be saved (its field shows why) holds the save, so it is never dropped silently.
+const canSave = computed(() => draft.value && draft.value.name.trim() && draft.value.category_id
+  && !priceProblem(draft.value, cardRelease.value))
 // Save and Discard wait for a photo being added (it would otherwise land after the save, on no item).
 const locked = computed(() => cardLocked({ busy: busy.value, adding: adding.value }))
 
@@ -288,11 +292,13 @@ const similar = ref(null)
 const declined = ref([])
 // R1: the release the item will be saved with, for the Full price field: the barcode hit's (with its price, if it has
 // one), a new or chosen shared release when sharing (its price is only known after the save), or none.
+const resolved = ref(null)   // the shared release a save resolved to (made, existing or chosen), once known
 const cardRelease = computed(() => {
   if (offer.value) return offer.value.release
-  if (shareable(kind.value) && catalog.value?.share) return { msrp: null, msrp_currency: null }
+  if (shareable(kind.value) && catalog.value?.share) return resolved.value || { msrp: null, msrp_currency: null }
   return null
 })
+const typedFullPrice = computed(() => !!fullPriceOf(draft.value))
 const unshared = ref('')
 
 const busy = ref(false)
@@ -313,10 +319,12 @@ async function save() {
   busy.value = true
   error.value = ''
   unshared.value = ''
+  resolved.value = null
   try {
     const body = releaseBody(draft.value, { choice: c.choice, parts: c.parts, query: c.query, kind: kind.value, barcode: barcode.value,
       declined: declined.value, set: c.set, box: c.box })
     const r = await resolveRelease(api, body)
+    if (r.release) resolved.value = r.release   // R1 review: an existing release's price shows read-only
     if (r.similar) similar.value = r.similar
     else if (r.message) unshared.value = r.message
     else return await saveItem(r.releaseId)
@@ -340,8 +348,13 @@ async function saveOnHit() {
   return saveItem(offer.value.release.id, note)
 }
 
-function useExisting(id) {
+async function useExisting(id) {
   similar.value = null
+  // R1 review: the chosen release's own full price, if it has one, shows read-only and yours is not sent.
+  try {
+    const got = await api.getRelease(id)
+    resolved.value = { id: got.id, msrp: got.msrp ?? null, msrp_currency: got.msrp_currency ?? null }
+  } catch { /* the save still goes; the server keeps a price the release has */ }
   saveItem(id)
 }
 
@@ -357,12 +370,19 @@ async function saveItem(releaseId, note = '') {
   error.value = ''
   errors.value = {}
   try {
-    // A release that already shows its full price (read-only) is sent none.
-    const priced = cardRelease.value?.msrp !== null && cardRelease.value?.msrp !== undefined
+    if (priceProblem(draft.value, releaseId ? cardRelease.value : null)) { // its field says why
+      error.value = 'Some details need fixing. See the messages next to the fields.'
+      return
+    }
+    // A release that already shows its full price (read-only) is sent none; one typed for it says it was kept.
+    const rel = releaseId ? cardRelease.value : null
+    const priced = rel?.msrp !== null && rel?.msrp !== undefined
+    const keptNote = priced && typedFullPrice.value ? fullPriceNote({ status: 'kept', ...rel }) : ''
     const item = confirmItem(await cleanDraft({ ...draft.value, release_id: releaseId, ...(priced ? { full_price: '' } : {}) }))
     const { items } = await api.confirmIntakeJob(props.job.id, [item], photoChoice(props.job.photos, added.value, mainId.value))
     forgetDraft(props.job.id)
-    emit('finished', { saved: items.length, items, note: [note, fullPriceNote(items[0]?.full_price)].filter(Boolean).join(' ') })
+    emit('finished', { saved: items.length, items,
+      note: [note, keptNote || fullPriceNote(items[0]?.full_price)].filter(Boolean).join(' ') })
   } catch (e) {
     if (e.status === 409 && e.body?.detail?.job?.status === 'done') {
       await dropAdded() // saved elsewhere: photos added here that it did not take are deleted, its own are kept

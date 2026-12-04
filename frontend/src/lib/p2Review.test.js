@@ -38,7 +38,7 @@ test("the save's note goes with the finished card to the next card or the list",
   const card = read('components', 'IntakeCard.vue')
   assert.match(card, /return saveItem\(offer\.value\.release\.id, note\)/)
   // R1 adds the full price's note after it.
-  assert.match(card, /emit\('finished', \{ saved: items\.length, items, note: \[note, fullPriceNote\(items\[0\]\?\.full_price\)\]\.filter\(Boolean\)\.join\(' '\) \}\)/)
+  assert.match(card, /emit\('finished', \{ saved: items\.length, items,\s+note: \[note, keptNote \|\| fullPriceNote\(items\[0\]\?\.full_price\)\]\.filter\(Boolean\)\.join\(' '\) \}\)/)
   const review = read('views', 'ReviewView.vue')
   assert.match(review, /<Message v-if="note" tone="info" live="status">\{\{ note \}\}<\/Message>/)
   assert.match(review, /query: afterSaveQuery\(savedSoFar, note\.value\)/)

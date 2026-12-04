@@ -61,17 +61,24 @@ def test_the_currency_defaults_to_usd_and_is_read_as_capitals(make_user, made, a
     assert msrp_of(admin, b['id']) == (Decimal('12.50'), 'EUR')
 
 
-def test_a_full_price_of_zero_counts_as_filled(make_user, made, admin):
+def test_a_full_price_of_zero_is_refused(make_user, made, admin):
+    """R1 review: a full price can't be corrected, so a 0 (a gift typed in the wrong field) is never stored."""
     u = make_user('u')
     with connect() as conn, as_role(conn, 'service_role'):
         rel = release(conn, made, barcode='0' + random_upc(), user=u)['release']
-        assert set_msrp(conn, rel['id'], 0)['set'] is True
-        assert set_msrp(conn, rel['id'], 5)['set'] is False
-    assert msrp_of(admin, rel['id']) == (Decimal('0.00'), 'USD')
+    with connect() as conn, pytest.raises(psycopg.Error) as e:
+        with as_role(conn, 'service_role'):
+            set_msrp(conn, rel['id'], 0)
+    assert e.value.sqlstate == '22023'
+    assert msrp_of(admin, rel['id']) == (None, None)
+    with connect() as conn, as_role(conn, 'service_role'):
+        assert set_msrp(conn, rel['id'], Decimal('0.01'))['set'] is True        # the smallest real price
+        assert set_msrp(conn, rel['id'], Decimal('1000000'))['set'] is False    # the largest, refused only as kept
 
 
 @pytest.mark.parametrize('amount, currency', [
     (Decimal('-0.01'), 'USD'), (Decimal('1.234'), 'USD'), (Decimal('100000000'), 'USD'), (None, 'USD'),
+    (Decimal('0'), 'USD'), (Decimal('1000000.01'), 'USD'),                       # R1 review: more than 0, at most 1,000,000
     (Decimal('5'), 'US'), (Decimal('5'), 'U1D'), (Decimal('5'), 'DOLLARS'), (Decimal('5'), ''),
 ])
 def test_bad_full_prices_are_refused_and_nothing_is_set(make_user, made, admin, amount, currency):
@@ -97,6 +104,8 @@ def test_unknown_release_is_404():
     "update releases set msrp_currency = 'USD' where id = %s",                     # a currency with no price
     "update releases set msrp = -1, msrp_currency = 'USD' where id = %s",          # negative
     "update releases set msrp = 5, msrp_currency = 'usd' where id = %s",           # not an ISO 4217 code
+    "update releases set msrp = 0, msrp_currency = 'USD' where id = %s",           # R1 review: 0 is no full price
+    "update releases set msrp = 1000000.01, msrp_currency = 'USD' where id = %s",  # R1 review: over the bound
 ])
 def test_the_table_holds_both_or_neither_and_never_negative(make_user, made, admin, sql):
     u = make_user('u')
@@ -140,7 +149,8 @@ def test_a_similar_release_makes_nothing_and_sets_no_price(make_user, made, admi
     assert msrp_of(admin, first['id']) == (None, None)
 
 
-@pytest.mark.parametrize('amount, currency', [(Decimal('-1'), 'USD'), (Decimal('1.001'), 'USD'), (Decimal('1'), 'X')])
+@pytest.mark.parametrize('amount, currency', [(Decimal('-1'), 'USD'), (Decimal('1.001'), 'USD'), (Decimal('1'), 'X'),
+                                              (Decimal('0'), 'USD'), (Decimal('1000001'), 'USD')])
 def test_create_user_release_refuses_a_bad_full_price(make_user, made, amount, currency):
     u = make_user('u')
     with connect() as conn, pytest.raises(psycopg.Error) as e:

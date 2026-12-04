@@ -13,6 +13,8 @@ export const MY_CURRENCY = 'USD'
 export const CURRENCIES = ['USD', 'CAD', 'EUR', 'GBP', 'AUD']
 
 const AMOUNT = /^\d{1,8}(\.\d{1,2})?$/
+/** A full price is more than 0 and at most this (R1 review: a typo sticks for every owner, so 0 and absurd ones are refused). */
+export const MAX_FULL_PRICE = 1000000
 
 /** "$59.99" in the reader's locale; '' for no amount. */
 export function formatMoney(amount, currency = MY_CURRENCY, locale = undefined) {
@@ -36,10 +38,35 @@ export function amountError(text) {
   return t === '' || AMOUNT.test(t) ? '' : 'Use an amount like 39.99.'
 }
 
-/** The `full_price` a save sends for the item's release, or null (blank, or not a plain amount). */
+/** Why a typed full price can't be saved, or '' when it can (blank is fine: none). More than 0, at most MAX_FULL_PRICE. */
+export function fullAmountError(text) {
+  const plain = amountError(text)
+  if (plain) return plain
+  const t = cleanAmount(text)
+  if (t === '') return ''
+  const n = Number(t)
+  if (n <= 0) return 'A full price is more than 0.'
+  if (n > MAX_FULL_PRICE) return 'A full price is at most 1,000,000.'
+  return ''
+}
+
+/** True when the item's release takes a typed full price: there is one, and it has none yet. */
+export function fullPriceEditable(release) {
+  return !!release && (release.msrp === null || release.msrp === undefined)
+}
+
+/**
+ * Why a save must wait (R1 review): a price that can't be saved, or '' when none. The full price counts only while
+ * its field is shown and editable (`release` as fullPriceEditable takes it), so a hidden one never blocks a save.
+ */
+export function priceProblem(draft, release) {
+  return amountError(draft?.price_paid) || (fullPriceEditable(release) ? fullAmountError(draft?.full_price) : '')
+}
+
+/** The `full_price` a save sends for the item's release, or null (blank, or not a full price that can be saved). */
 export function fullPriceOf(draft) {
   const amount = cleanAmount(draft?.full_price)
-  if (!amount || !AMOUNT.test(amount)) return null
+  if (!amount || fullAmountError(amount)) return null
   return { amount, currency: CURRENCIES.includes(draft.full_price_currency) ? draft.full_price_currency : MY_CURRENCY }
 }
 
@@ -54,7 +81,9 @@ export function savingLine(paid, msrp, currency, locale = undefined) {
   if (!Number.isFinite(p) || !Number.isFinite(f) || currency !== MY_CURRENCY || f <= 0 || p >= f) return ''
   const off = Math.round((f - p) * 100) / 100
   const exact = (off / f) * 100
-  const pctText = exact < 1 ? 'under 1%' : `${Math.round(exact)}%`
+  // Rounded, but never "100%" unless it was free (R1 review: 0.01 of 59.99 is not 100% off).
+  const pct = p > 0 ? Math.min(99, Math.round(exact)) : 100
+  const pctText = exact < 1 ? 'under 1%' : `${pct}%`
   return `You paid ${formatMoney(p, currency, locale)} · ${formatMoney(off, currency, locale)} off (${pctText})`
 }
 

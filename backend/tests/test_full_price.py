@@ -7,6 +7,7 @@ import json
 
 import pytest
 
+from app import items as items_module
 from app.barcodes import RELEASE_COLUMNS, _public_release
 from app.releases import RELEASE_FIELDS
 from test_api import AUTH, CAT, ITEM, FakeSupabase, client, use  # noqa: F401 (client is a fixture)
@@ -58,6 +59,7 @@ def test_a_full_price_without_a_release_is_ignored(client):
 @pytest.mark.parametrize('price', [
     {'amount': -1}, {'amount': '1.234'}, {'amount': '123456789.00'}, {'amount': 5, 'currency': 'usd'},
     {'amount': 5, 'currency': 'US'}, {'amount': 5, 'currency': 'EURO'}, {'amount': 5, 'extra': 1}, {'currency': 'USD'},
+    {'amount': 0}, {'amount': '0.00'}, {'amount': '1000000.01'},     # R1 review: more than 0, at most 1,000,000
 ])
 def test_bad_full_prices_are_refused_before_anything_is_saved(client, price):
     fake = use(client, FakeSupabase())
@@ -106,6 +108,27 @@ def test_the_item_is_saved_even_when_the_price_cannot_be(client):
     assert r.status_code == 201
     fp = r.json()['full_price']
     assert fp['status'] == 'failed' and fp['msrp'] is None and 'Edit' in fp['message']
+
+
+@pytest.mark.parametrize('broken', [RuntimeError('SUPABASE_SERVICE_ROLE_KEY is not set'), KeyError('set')])
+def test_any_failure_filling_the_price_still_answers_201(client, monkeypatch, broken):
+    """R1 review: the item is saved before the price, so no failure after it may become a 500 (a retry saves twice)."""
+    use(client, FakeSupabase([(201, [{'id': ITEM, 'release_id': REL}])]))
+
+    class Broken:
+        async def rpc(self, *a, **k):
+            raise broken
+
+    def service(http):
+        if isinstance(broken, RuntimeError):
+            raise broken
+        return Broken()
+
+    monkeypatch.setattr(items_module, 'service_db', service)
+    r = client.post('/api/items', headers=AUTH, json={'name': 'x', 'category_id': CAT, 'release_id': REL,
+                                                      'full_price': {'amount': 5}})
+    assert r.status_code == 201, r.text
+    assert r.json()['full_price']['status'] == 'failed'
 
 
 def test_get_item_reads_the_names_for_the_from_line(client):

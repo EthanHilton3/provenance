@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .auth import db_for, storage_for
-from .db import DbError, Rest, service_db
+from .db import Rest, service_db
 from .photos import remove_item_photos
 from .storage import Storage
 
@@ -33,10 +33,15 @@ AttrValue = Annotated[str, Field(max_length=1000)] | bool | int | float
 Attributes = Annotated[dict[AttrKey, AttrValue], Field(max_length=100)]
 
 
+MAX_FULL_PRICE = Decimal('1000000')
+
+
 class FullPrice(BaseModel):
-    """The full price (MSRP) of a release: a catalog fact, shared with everyone who owns it. ISO 4217 currency."""
+    """The full price (MSRP) of a release: a catalog fact, shared with everyone who owns it. ISO 4217 currency.
+    More than 0 and at most MAX_FULL_PRICE (R1 review): it is filled once and can't be corrected from the app, so a 0
+    or a slipped digit would stick for every owner."""
     model_config = ConfigDict(extra='forbid')
-    amount: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+    amount: Decimal = Field(gt=0, le=MAX_FULL_PRICE, max_digits=10, decimal_places=2)
     currency: str = Field(default='USD', pattern=r'^[A-Z]{3}$')
 
 
@@ -163,11 +168,12 @@ async def fill_full_price(http, release_id: str, price: FullPrice) -> dict:
     try:
         out = await service_db(http).rpc('set_release_msrp', {
             'p_release_id': str(release_id), 'p_amount': str(price.amount), 'p_currency': price.currency})
-    except DbError as e:
-        logger.warning('Could not set the full price of release %s: %s', release_id, e)
+        answer = {'status': 'set' if out['set'] else 'kept', 'msrp': out['msrp'], 'msrp_currency': out['msrp_currency']}
+    except Exception as e:   # R1 review: the item is already saved, so never a 500 (a retry would save it twice)
+        logger.warning('Could not set the full price of release %s: %r', release_id, e)
         return {'status': 'failed', 'msrp': None, 'msrp_currency': None,
                 'message': "Your item is saved, but the full price couldn't be added to the shared catalog. Try again from Edit."}
-    return {'status': 'set' if out['set'] else 'kept', 'msrp': out['msrp'], 'msrp_currency': out['msrp_currency']}
+    return answer
 
 
 async def with_full_price(http, row: dict, price: FullPrice | None) -> dict:

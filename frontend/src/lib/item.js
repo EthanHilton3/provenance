@@ -39,11 +39,14 @@ const NULLABLE = new Set(['condition_grade', 'acquired_on', 'source', 'notes', '
 export const MORE_DETAILS = ['franchise', 'brand', 'signed_by']
 
 const isEmpty = (v) => v === null || v === undefined || (typeof v === 'string' && v.trim() === '')
-/** Equal for editing purposes: blank text and null are the same, and so are "3" and 3 (and "40.00" and 40). */
-export function same(a, b) {
+/**
+ * Equal for editing purposes: blank text and null are the same, and so are "3" and 3. A price (`key` 'price_paid')
+ * compares as a number, so "40.00" is the 40 that was loaded; other values do not ("03" is not 3).
+ */
+export function same(a, b, key = null) {
   if (isEmpty(a) && isEmpty(b)) return true
   if (isEmpty(a) || isEmpty(b)) return false
-  if (typeof a === 'number' || typeof b === 'number') {
+  if (key === 'price_paid') {
     const x = Number(String(a).trim())
     const y = Number(String(b).trim())
     if (Number.isFinite(x) && Number.isFinite(y)) return x === y
@@ -106,7 +109,8 @@ export function createBody(draft) {
 export function buildPatch(base, draft, onto = base) {
   const patch = {}
   for (const [k] of ITEM_FIELDS) {
-    if (!same(draft[k], base[k])) patch[k] = clean(k, draft[k])
+    const value = clean(k, draft[k]) // as it would be saved: "$40" is the 40 that was loaded
+    if (!same(value, base[k], k)) patch[k] = value
   }
   const before = base.attributes || {}
   const after = draft.attributes || {}
@@ -133,7 +137,7 @@ export function buildPatch(base, draft, onto = base) {
 export function differences(a, b, labelFor = () => null) {
   const rows = []
   for (const [k, label] of ITEM_FIELDS) {
-    if (!same(a[k], b[k])) rows.push({ key: k, label, from: a[k], to: b[k] })
+    if (!same(a[k], b[k], k)) rows.push({ key: k, label, from: a[k], to: b[k] })
   }
   const aa = a.attributes || {}
   const bb = b.attributes || {}

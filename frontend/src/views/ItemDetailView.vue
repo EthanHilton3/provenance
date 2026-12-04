@@ -90,7 +90,7 @@
 
       <div v-if="!conflict" class="actions sticky">
         <button type="button" class="btn btn-soft" :disabled="saving" @click="cancelEdit">Cancel</button>
-        <button class="btn btn-primary" :disabled="saving || !draft.name.trim() || !draft.category_id">
+        <button class="btn btn-primary" :disabled="saving || !draft.name.trim() || !draft.category_id || !!priceProblem(draft, release)">
           {{ saving ? 'Saving…' : 'Save' }}
         </button>
       </div>
@@ -138,7 +138,7 @@ import { api } from '../lib/backend'
 import { candidateLine } from '../lib/catalog'
 import { categoryFields, categoryPath, cleanDraft, loadCategories } from '../lib/categories'
 import { buildPatch, detailRows, draftFrom, keepNames } from '../lib/item'
-import { fullPriceNote } from '../lib/money'
+import { fullPriceNote, priceProblem } from '../lib/money'
 import { forgetCover, setCover } from '../lib/photos'
 import { useUploads } from '../lib/uploads'
 
@@ -238,6 +238,11 @@ function cancelEdit() {
 async function save(onto) {
   saveError.value = ''
   fieldErrors.value = {}
+  // R1 review: a price that can't be saved holds the save (its field says why), so nothing is dropped silently.
+  if (priceProblem(draft.value, release.value)) {
+    saveError.value = 'Some details need fixing. See the messages next to the fields.'
+    return
+  }
   const patch = buildPatch(base.value, await cleanDraft(draft.value), onto || base.value)
   if (!patch) {
     if (onto) item.value = keepNames(onto, item.value)

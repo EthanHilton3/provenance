@@ -10,7 +10,7 @@ Current state only. Session records are in [progress/](progress/), linked from [
 - **Cloud database:** 11 migrations applied, through F5's `20261203220000_release_sets.sql` (P1's and F5's pushed on the
   evening of 2026-12-03 after a dry run and Ethan's yes; `npx supabase migration list --remote`). A worker on prompt v4
   can run against the cloud. D2 still looks for releases shared before F6 from combo text, which a combo save now
-  twins. Batch run B2's migrations (P2's two and R1's `20261204000000_release_msrp.sql`) are local only: they wait for
+  twins. Batch run B2's migrations (P2's two and R1's `20261204000000_release_msrp.sql` and `20261204001000_release_msrp_positive.sql`) are local only: they wait for
   a dry run and Ethan's yes. The app is not deployed (S16).
 - **Batch run B is in PRs [#25](https://github.com/EthanHilton3/provenance/pull/25) to
   [#30](https://github.com/EthanHilton3/provenance/pull/30)** (P1, F5, T1, T2, T3, T4), stacked: merge in order. Ethan's
@@ -77,8 +77,9 @@ Current state only. Session records are in [progress/](progress/), linked from [
   have "Price paid" (private) and, when the item has a release, "Full price" beside it, read-only once the release has
   one ("$59.99, from the shared catalog"); a save that finds a price already there says it was kept. The item page shows
   Price paid, Full price and "You paid $39.99 · $20.00 off (33%)" in `good` with the tag icon, and "From" (giver and
-  occasion) and "Thank-you" with the gift icon. Migration `20261204000000_release_msrp.sql` (local only). Prompt
-  unchanged (v4), $0; fakes only. Review pending.
+  occasion) and "Thank-you" with the gift icon. A full price is more than 0 and at most 1,000,000, and one that can't be
+  saved holds the Save. Review: 8 findings, 8 fixed. Migrations `20261204000000_release_msrp.sql` and
+  `20261204001000_release_msrp_positive.sql` (local only). Prompt unchanged (v4), $0; fakes only.
 - **T1 built** (Tailwind and the base of the Ledger look, in batch run B; [record](progress/t1-tailwind.md)). Tailwind 3.4
   with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
   CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in
@@ -228,6 +229,8 @@ Known rough edges:
 ## Still for Ethan to decide
 
 - Sets someone makes: shared like other catalog facts, or private? Blocks S15 (its first step).
+- R1: price paid's own currency (today taken as USD), and a way to correct a shared full price (today filled once;
+  [record](progress/r1-full-price.md#questions-for-ethan)).
 
 Decided 2026-12-03 in V2 ([list](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-in-v2)): the Showcase look in
 Ledger, the bell jar with a gem, tabs Collections · Items · Sets with a floating +, Edit as a sheet. These replace the

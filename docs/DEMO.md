@@ -452,7 +452,9 @@ made up.
 
 - **Price paid has no currency of its own;** it is taken as USD, so the saving line shows only when the full price is
   in USD too, and only when you paid less.
-- **A full price is filled once and never changed** from the app; a wrong one is fixed in the database for now.
+- **A full price is filled once and never changed** from the app; a wrong one is fixed in the database for now. So it
+  must be more than 0 and at most 1,000,000, and a price that can't be saved (39.999, 59,99) holds the Save.
+- **"Save without sharing"** (when the duplicate check can't run) says a typed full price isn't saved.
 - **The full price is added after the item is saved;** if that step fails, the item is still saved and the note says
   to try again from Edit.
 - **Not covered:** a real phone, the real model, the cloud (the migration is local until Ethan's yes), a group photo's
