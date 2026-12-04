@@ -164,4 +164,4 @@ Intake prompt: unchanged (v4). Commit: see the branch.
 - The Eval for the close-name threshold (after D1's import): label 30 to 50 pairs, run `scripts/owned_threshold.py`,
   write `docs/OWNED_NAME_THRESHOLD.md`, set `OWNED_NAME_THRESHOLD`.
 
-**Model:** Opus. **Hours:** pending (lead measures). **OpenAI spend:** $0.
+**Model:** Opus. **Hours:** 1.0: 14:32 to 15:19 MST on 2026-12-04, builder, review and fixes, unattended agent time (session timestamps), rounded up. **OpenAI spend:** $0.
