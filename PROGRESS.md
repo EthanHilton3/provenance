@@ -121,7 +121,7 @@ F3, F5, F6, P1, D1's tooling.
 |---|---|
 | Dec 3 night | **Batch run B2** ([plan](docs/BATCH_B2_PLAN.md)): F7 (a box set's films from the box), T5 (the look picks), P2 (barcodes read off photos, daily counters), R1 (full price on releases, a migration), U6 (front page and log-in, moved up) |
 | Dec 4 | Merge #25 to #30, then B2's PRs; cloud push for B2's migrations; phone and desktop checks; D1 local import; **batch run C** (S14, Already own it?, S15) |
-| Dec 5 | Batch C's checks; U1 (top bar, three tabs, rail, floating +), U3 (the one item page) |
+| Dec 5 | Batch C's checks; U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
 | Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
 | Dec 8–10 | Buffer; S19 submit |
 
@@ -170,8 +170,8 @@ catch-up, S9 to S12).
 
 - V3: read [VISUAL_DIRECTION.md](docs/VISUAL_DIRECTION.md) against the canvas's "V2: one system" page, and the new S14
   and S15 scopes in DESIGN.md ([record](progress/v2-direction.md#for-ethan-to-check)).
-- D1: photograph from the [coverage list](docs/sister-app/05-coverage-list.md), section 1 first
-  ([record](progress/d1-coverage-list.md)).
+- D1 photos: shot and sorted into `demo-photos/` (gitignored). Empty `_review/` and write `notes.txt` (how, when,
+  from whom, condition) before D1's import ([record](progress/d1-photos.md)).
 - D1 tooling: the dry run on the sample, the manifest format in [scripts/demo/README.md](scripts/demo/README.md), and the
   skip rule (name and category) ([record](progress/d1-import-tool.md#for-ethan-to-check)).
 - ~~Phone camera button, HEIC from the phone, the real model and real catalogs on the cloud~~: checked 2026-12-03 on
