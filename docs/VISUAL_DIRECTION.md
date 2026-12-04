@@ -256,21 +256,30 @@ The same page whichever list it was opened from:
    280 px high on a phone, 470 on a laptop, `isolation: isolate`. Inside: a copy of the main photo, `inset: -20%`,
    `filter: blur(48px) saturate(1.3)`, opacity .55; over it a gradient from `field` at 10% to `field` at 55%; then the
    photo itself, `object-fit: contain`, at most 84% wide and 88% high, `drop-shadow(0 10px 14px rgb(0 0 0 / .35))`. A
-   tag top left: "Main photo · 1 of 2" (or the selected photo's name).
+   tag top left: "Main photo · 1 of 2" (or the selected photo's name). Two small round buttons on the photo, bottom
+   right, white icons on `rgba(0,0,0,.55)`, 44 px tap targets: **Turn** (a quarter turn clockwise each tap, 200 ms;
+   only for this view, forgotten on leaving the page) and **Full screen**. Tapping the photo itself also opens full
+   screen.
 2. **Thumbnails:** every photo (58 px), the shown one ringed in accent, then an add-photo slot (dashed). Selecting
    another shows **Make main**.
-3. **Title** (Fraunces 24 on a phone, 36 on a laptop) and a subline (category · format).
-4. **Details:** every recorded field, two columns (label 12 px `muted`, value 15 px 600). Box sets also list what is in
+3. **Full screen:** the photo on black, as large as the screen allows (`object-fit: contain`), pinch and double-tap to
+   zoom on a phone, swipe or arrow keys between the item's photos, "2 of 5" at the top, Turn (this view only, as in 1)
+   and a close button (Esc on a laptop; swipe down on a phone).
+4. **Turning a photo for good:** in **Edit**, each photo has a Turn button; saving keeps the turn for every view,
+   tile and thumbnail, and for the AI if the photo is read again. The file in storage is never rewritten: the turn is
+   stored with the photo (0, 90, 180 or 270), so it can be undone. That means a migration, decided and reviewed in U3.
+5. **Title** (Fraunces 24 on a phone, 36 on a laptop) and a subline (category · format).
+6. **Details:** every recorded field, two columns (label 12 px `muted`, value 15 px 600). Box sets also list what is in
    the box.
-5. **In sets:** each set it belongs to: name, "8 of 13", a 13-cell strip (this item's pieces solid accent, other owned
+7. **In sets:** each set it belongs to: name, "8 of 13", a 13-cell strip (this item's pieces solid accent, other owned
    pieces accent at 45%, gaps dashed), "This box is #4 to #7 · still need #1, #2, #3, #8 and #9", and "Add to a set".
-6. **In collections:** a chip per collection, its full path when nested (Anime and manga › Manga › **Trigun**), and
+8. **In collections:** a chip per collection, its full path when nested (Anime and manga › Manga › **Trigun**), and
    "Add to a collection".
 
 Back row: "‹ where you came from", **Edit** and More (Delete lives there). **Edit** opens the pull-up sheet with the same
-fields as the add form (photos with Main, title, category, the category's fields, condition as chips, where it came
+fields as the add form (photos with Main and Turn, title, category, the category's fields, condition as chips, where it came
 from); swiping down with changes asks first. On a laptop the page is two columns (the frame and thumbnails 420 px on
-the left, parts 3 to 6 on the right) and Edit is a panel on the right.
+the left, parts 5 to 8 on the right) and Edit is a panel on the right.
 
 ### Saved, after a review card
 

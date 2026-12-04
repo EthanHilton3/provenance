@@ -52,7 +52,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 4–5 | **P1: several photos of one item** (stack the front and back for one AI call; "Add photo" on the card), after the batch branches merge, then **F5: multi-film sets** (a box set links all its films; moved up), both **before D1's import** ([P1 plan](docs/MULTI_PHOTO_PLAN.md), [F5](docs/S13_FIXES_PLAN.md)) |
 | Dec 5 | T3, T4 (messages, sheets, menus, rows); D1 local import (tooling built; needs Ethan's photos and manifest) |
 | Dec 6 | S14: the Collections tab (nested two deep, a migration), occasions and people as Items groupings, share link; D3 if time |
-| Dec 7 | U1 (top bar, three tabs, rail, floating +), U3 (the one item page) |
+| Dec 7 | U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
 | Dec 8 | Already own it?; S15 (the Sets tab and a set's page, thank-yous, load test); S16 deploy with D2 (cloud import) |
 | Dec 9 | S17 report, S18 video |
 | Dec 10 | S19 buffer, submit |
@@ -67,8 +67,8 @@ catch-up, S9 to S12).
 
 - V3: read [VISUAL_DIRECTION.md](docs/VISUAL_DIRECTION.md) against the canvas's "V2: one system" page, and the new S14
   and S15 scopes in DESIGN.md ([record](progress/v2-direction.md#for-ethan-to-check)).
-- D1: photograph from the [coverage list](docs/sister-app/05-coverage-list.md), section 1 first
-  ([record](progress/d1-coverage-list.md)).
+- D1 photos: shot and sorted into `demo-photos/` (gitignored). Empty `_review/` and write `notes.txt` (how, when,
+  from whom, condition) before D1's import ([record](progress/d1-photos.md)).
 - D1 tooling: the dry run on the sample, the manifest format in [scripts/demo/README.md](scripts/demo/README.md), and the
   skip rule (name and category) ([record](progress/d1-import-tool.md#for-ethan-to-check)).
 - ~~Phone camera button, HEIC from the phone, the real model and real catalogs on the cloud~~: checked 2026-12-03 on
