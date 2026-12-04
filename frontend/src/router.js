@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { auth, authReady } from './lib/auth'
-import { gate } from './lib/gate'
+import { followSession, gate } from './lib/gate'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -30,5 +30,7 @@ router.beforeEach(async (to) => {
   await authReady
   return gate(to, Boolean(auth.user))
 })
+
+followSession(router, auth)
 
 export default router

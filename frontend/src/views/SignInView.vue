@@ -49,7 +49,7 @@
 
           <!-- The same green button as Log in on the front page. -->
           <button class="btn btn-primary btn-block mt-1 min-h-[52px] rounded-[14px] text-base" :disabled="busy || !configured" data-log-in="form">
-            {{ busy ? 'One moment…' : mode === 'in' ? 'Log in' : 'Create account' }}
+            {{ busy ? 'One momentâ€¦' : mode === 'in' ? 'Log in' : 'Create account' }}
           </button>
         </form>
 

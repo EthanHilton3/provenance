@@ -190,7 +190,7 @@ sentence → a goal card in the reply → Add goal. The app hands you to the AI 
 |---|---|---|---|---|---|
 | `/welcome` | The front page (built in U6, [VISUAL_DIRECTION §7](../VISUAL_DIRECTION.md)): what it is, three steps with pictures, the three tabs, Private by default, credits | Log in | How it works | `/` signed out, sign out | n/a |
 | `/login` (was `/signin`) | Log in or create an account (a Segmented switch; the jar over "Welcome back") | Log in / Create account | Switch tab, back to `/welcome` | Log in on the front page; any private page signed out (it brings you back) | The wordmark to `/welcome` |
-| `/` My things | Every item, grouped by leaf category (foldable, remembered) | Open an item | Add from photos card, Scan card, + Add item FAB, Load more | Wordmark, most "Back" links | n/a |
+| `/` Items | Every item, grouped by leaf category (foldable, remembered) | Open an item | Add from photos card, Scan card, + Add item FAB, Load more | Wordmark, most "Back" links | n/a |
 | `/items/new` | Add an item by hand, with optional photos | Save item | Take photo / Choose photos, More details | FAB, empty state, scan miss | "‹ Back" → `/` |
 | `/items/:id` | One item: category path, fields, photos | Edit (replaces the page with a form) | Delete, Take / Choose photos, photo viewer (Delete photo) | A list row | "‹ My things" → `/` |
 | `/intake` | Upload photos (one or many items each, optional occasion); "Waiting for you" list | Upload and read N photos | Review, Try again, Add by hand, Discard (per photo) | Home card, scan miss ("Photograph the box") | "‹ Back" → `/` |

@@ -37,6 +37,8 @@ Commit: see the branch. PR: none yet.
 
 ### Decided here (tell me if you want it the other way)
 
+- **The wordmark is 20 px (22 from 1024 px) on the front door,** as the Q6 board draws it, not §3's 19 and 21 (those are for the app frame).
+  The lead ruled this in review; the spec's two sizes could be one line each if you'd rather they matched.
 - **The log-in address is `/login`, the route's name `login`** (was `/signin`, `signin`), to match the words; `/signin` redirects to it
   and keeps its query. The backend client and sign-out use the new name.
 - **A private page other than the home address goes to the log-in page, not the front page.** The plan says signed-out visitors go
@@ -64,7 +66,7 @@ Commit: see the branch. PR: none yet.
 
 ### Checks
 
-- Frontend 287 tests (17 new in `lib/frontDoor.test.js`, from 270); `npm run build` passes (the colour check: 2 schemes, 81 source files);
+- Frontend 291 tests (21 new in `lib/frontDoor.test.js`, from 270; 17 with the build, 4 in the review fixes); `npm run build` passes (the colour check: 2 schemes, 81 source files);
   backend 621 passed, 15 skipped; DB 242 passed. No migration, so no `db reset`.
 - New tests: the redirect rules (signed out home to `/welcome`, other private page to `/login` with `redirect`, public pages stay,
   signed in `/welcome` and `/login` to Items), that the router runs it after the session is read, sign out landing on `/welcome` and a
@@ -90,9 +92,20 @@ Commit: see the branch. PR: none yet.
   not take a new address in the walk: it said the address was invalid or rate-limited, so Create account was seen with its
   headline and its error message but not completed).
 
-### Review (`/code-review`)
+### Review (`/code-review medium`): 5 findings, 5 fixed or ruled
 
-Pending (reviewer).
+1. **Important:** the "One moment…" label in `SignInView.vue` was saved as Windows-1252 (byte 0x85), so the button showed a replacement
+   character. Re-saved as UTF-8; every file this branch touched checked. Test: *every text file under src is valid UTF-8* (fails on the old file).
+2. **Important:** `gate()` tested `fullPath === '/'`, so signed-out `/?ref=x` or `/#top` went to `/login?redirect=…`. It tests the route
+   name (`items`) now, as Continuity does. Test: *signed out, the home address goes to the front page whatever follows it*.
+3. (Nit) The About back link said "Back to my things"; it says "Back to Items", and the `/` row of 04's route table says Items.
+   Test: *the About page's back link says Items*. Other screens' "My things" (Items' title, Add item, Intake, Scan and the item page's
+   back links) are not this branch's; they are U4's and U1's to rename (Later).
+4. (Nit, ruled by the lead) The Wordmark stays at the board's 20 px, and 22 px from 1024 px, on the front door and log-in page; §3's
+   19 and 21 px are for the app frame. No code change.
+5. (Pre-existing) The rule only ran on navigation, so a log-in or log-out in another tab left the wrong page showing. Fixed (it was small):
+   `followSession()` in `lib/gate.js` runs the rule again when the session appears or goes, started in `router.js`. Test: *a log-in or
+   log-out in another tab moves this one*.
 
 ### Not checked, and not done
 
@@ -117,6 +130,6 @@ Pending (reviewer).
 
 ### Later
 
-The page's own title and description, a "How it works" link in the bar, show password (all three are in Continuity), and the polish and the legacy CSS (U6's rest).
+Rename "My things" on Items, Add item, Intake, Scan and the item page's back links (U4 and U1), the page's own title and description, a "How it works" link in the bar, show password (all three are in Continuity), and the polish and the legacy CSS (U6's rest).
 
 **Model:** Sonnet (builder). **Hours:** measured by the batch lead. **OpenAI spend:** $0.

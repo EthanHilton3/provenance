@@ -2,7 +2,7 @@
 // button look, the same content on a phone and a laptop, and no calls to a server from the front page.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gate } from './gate.js'
@@ -164,4 +164,60 @@ test('the front page calls no server: no api, auth, supabase or catalog import, 
 test('the sample data is made up: no price, no email, no person', () => {
   const all = JSON.stringify({ HERO, PRIVATE, STEPS, TABS, ADDS_UP, CARD })
   assert.doesNotMatch(all, /[$€£]\s?\d|@|\d{2,}\.\d{2}/)
+})
+
+// ---- U6 review ----
+
+test('every text file under src is valid UTF-8 (a label saved as Windows-1252 shows a replacement character)', () => {
+  const walk = (d) => readdirSync(d).flatMap((n) => {
+    const p = join(d, n)
+    return statSync(p).isDirectory() ? walk(p) : /\.(vue|js|css|html|json|svg|md)$/.test(n) ? [p] : []
+  })
+  const bad = []
+  for (const f of walk(src)) {
+    try { new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(f)) } catch { bad.push(f.slice(src.length + 1)) }
+  }
+  assert.deepEqual(bad, [])
+  assert.match(read('views', 'SignInView.vue'), /'One moment…'/)
+})
+
+test('signed out, the home address goes to the front page whatever follows it (a query or a hash)', () => {
+  assert.deepEqual(gate({ name: 'items', fullPath: '/?ref=x', path: '/', meta: {} }, false), { name: 'welcome' })
+  assert.deepEqual(gate({ name: 'items', fullPath: '/#top', path: '/', meta: {} }, false), { name: 'welcome' })
+  // Another private page still keeps its way back.
+  assert.deepEqual(gate({ name: 'item', fullPath: '/items/abc?x=1', path: '/items/abc', meta: {} }, false), { name: 'login', query: { redirect: '/items/abc?x=1' } })
+})
+
+test("the About page's back link says Items, not 'my things'", () => {
+  assert.match(template('views', 'AboutView.vue'), /aria-label="Back to Items"/)
+  assert.doesNotMatch(template('views', 'AboutView.vue'), /my things/i)
+})
+
+test('a log-in or log-out in another tab moves this one: signed out on a private page goes to the front page area, signed in on the front page goes to the app', async () => {
+  const { reactive, nextTick } = await import('vue')
+  const { followSession } = await import('./gate.js')
+  const moves = []
+  const route = { value: { name: 'item', fullPath: '/items/abc', meta: {} } }
+  const router = { currentRoute: route, replace: (to) => moves.push(to) }
+  const auth = reactive({ user: { id: 'u' } })
+  const stop = followSession(router, auth)
+  auth.user = null
+  await nextTick()
+  assert.deepEqual(moves.splice(0), [{ name: 'login', query: { redirect: '/items/abc' } }])
+  route.value = { name: 'items', fullPath: '/', path: '/', meta: {} }
+  auth.user = { id: 'u' }
+  await nextTick()
+  assert.deepEqual(moves.splice(0), [], 'signing in on a private page changes nothing')
+  auth.user = null
+  await nextTick()
+  assert.deepEqual(moves.splice(0), [{ name: 'welcome' }])
+  route.value = { name: 'welcome', fullPath: '/welcome', meta: { public: true } }
+  auth.user = { id: 'u' }
+  await nextTick()
+  assert.deepEqual(moves.splice(0), [{ name: 'items' }])
+  stop()
+  auth.user = null
+  await nextTick()
+  assert.deepEqual(moves, [])
+  assert.match(read('router.js'), /followSession\(router, auth\)/)
 })

@@ -5,7 +5,7 @@
 <template>
   <div class="stack">
     <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />Back</RouterLink>
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to Items"><Icon name="chevron-left" :size="18" />Back</RouterLink>
     </div>
     <h1 class="page-title">About Provenance</h1>
     <p>Provenance catalogs the things you own, down to the edition. Your items, photos and notes are private.
