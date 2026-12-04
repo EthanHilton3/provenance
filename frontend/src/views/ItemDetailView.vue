@@ -56,6 +56,10 @@
         </div>
       </section>
 
+      <!-- S15b: In sets and In collections (VISUAL_DIRECTION section 7, the item page's parts 7 and 8); U3 moves them. -->
+      <ItemSets :item-id="props.id" :item-name="item.name" />
+      <ItemCollections :item-id="props.id" :item-name="item.name" />
+
       <section class="stack">
         <h2>Photos <span v-if="photos.length" class="muted small">{{ photos.length }}</span></h2>
         <Message v-if="photoError" tone="stop" live="none">{{ photoError }}</Message>
@@ -130,7 +134,9 @@ import { useRouter } from 'vue-router'
 import CategoryFields from '../components/CategoryFields.vue'
 import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
 import ConflictPanel from '../components/ConflictPanel.vue'
+import ItemCollections from '../components/ItemCollections.vue'
 import ItemForm from '../components/ItemForm.vue'
+import ItemSets from '../components/ItemSets.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'
 import UploadList from '../components/UploadList.vue'
 import { ConflictError } from '../lib/api'

@@ -450,7 +450,7 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
     person's page ("everything from our wedding"): items, rename, merge, delete.
   - **Sharing by link** (`share_token`, already in the schema): a read-only collection page for anyone with the link.
 - [x] **Already own it?, before S15** (1.5 h; built in batch run C part AO, [record](../progress/already-own-it.md)): before saving, check my own items for the same release, barcode or work, or a close name in the same category, and ask "another copy, or the one you have?" on the photo card, the barcode card (on scan), the group grid and add by hand; never block or merge. DB function under RLS plus an `(owner_id, release_id)` index; name threshold from a labelled set of my own items (a placeholder, 0.45, in batch C; the real one from an Eval after D1's import, Ethan 2026-12-04); DB tests (never sees another user's items), backend and frontend tests, browser walk. S15's "what am I missing?" reuses its "works I own" query (see "Already own it?" under Intake)
-- [ ] **S15: Sat Dec 5** (4.5 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §7.
+- [x] **S15: Sat Dec 5** (4.5 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §7.
   - **The Sets tab:** set tiles with progress; Filter and sort (Show, a Done range, Have at least, Still need at most,
     Sort by). **New set:** find a checklist in the shared catalog, or make your own (a name, pieces in order).
     **Decided (Ethan, 2026-12-04): a set someone makes is private** (owner-only); catalog sets are read by all and
@@ -461,6 +461,10 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
   - **The item page's In sets and In collections** sections (U3 builds the page; whichever lands second fills them).
   - Load test the job queue with 2 workers and 100 photos (the thank-you tracker moved to S14, on the occasion's and
     person's pages, in the batch C plan).
+  - **Built 2026-12-04 in batch run C** as S15a (private sets, the Sets tab, New set; [record](../progress/s15a-sets.md); 
+    migration `20261204180000_private_sets.sql`, local only) and S15b (a set's page with rename, delete, Remove from my sets 
+    and Fill this piece; the item page's In sets and In collections; the queue load test, [LOAD_TEST](LOAD_TEST.md); no 
+    migration; [record](../progress/s15b-set-page.md)).
 
 **Week 4: ship and report**
 

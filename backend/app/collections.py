@@ -127,6 +127,21 @@ async def _summaries(db: Rest) -> list[dict]:
     return await db.rpc('collection_summaries', {})
 
 
+async def collection_paths(db: Rest) -> dict[str, dict]:
+    """Every collection of mine as {id, name, path}, the path being the way back up to it ([top, ..., parent]); from the
+    one summaries query. A set's page and the item page name collections with it."""
+    rows = await _summaries(db)
+    by_id = {r['id']: r for r in rows}
+    out = {}
+    for r in rows:
+        path, at = [], r['parent_id']
+        while at and at in by_id and len(path) < 3:
+            path.insert(0, {'id': at, 'name': by_id[at]['name']})
+            at = by_id[at]['parent_id']
+        out[r['id']] = {'id': r['id'], 'name': r['name'], 'path': path}
+    return out
+
+
 @router.get('/collections')
 async def list_collections(scope: str = 'top', db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
     """`top` (the Collections page): the top-level collections with their counts and mosaics. `all` (the Inside and
@@ -139,6 +154,18 @@ async def list_collections(scope: str = 'top', db: Rest = Depends(db_for), stora
     top = [r for r in rows if r['parent_id'] is None]
     urls = await _sign(storage, [p for r in top for p in r['mosaic_paths']])
     return [_summary(r, urls) for r in top]
+
+
+@router.get('/items/{item_id}/collections')
+async def item_collections(item_id: UUID, db: Rest = Depends(db_for)):
+    """The collections one of my things is in, each with its full path (Anime and manga > Manga > Trigun), for the item
+    page's In collections. Mine only (RLS); a thing that isn't mine or isn't there is 404."""
+    if not await db.select('items', {'select': 'id', 'id': f'eq.{item_id}'}):
+        raise HTTPException(404, detail={'message': "That item isn't there any more."})
+    rows = await db.select('collection_items', {'select': 'collection_id', 'item_id': f'eq.{item_id}'})
+    names = await collection_paths(db)
+    found = [names[r['collection_id']] for r in rows if r['collection_id'] in names]
+    return sorted(found, key=lambda c: ([*(p['name'].lower() for p in c['path']), c['name'].lower()], c['id']))
 
 
 @router.get('/collections/{collection_id}')

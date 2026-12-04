@@ -187,7 +187,7 @@ test('Sets: the list top with New set beside the title, Filter and sort with eve
     /SET_SORTS/]) assert.match(filter, bit)
   assert.match(t, /:filter-count="filterCount\(f\)"/)
   assert.match(t, /:show-label="showLabel\(shown\.length\)"/)
-  assert.match(t, /<Tile :name="s\.name" :meta="setTileMeta\(s\)" :progress="setProgress\(s\)"/)
+  assert.match(t, /<Tile :to="`\/sets\/\$\{s\.id\}`" :name="s\.name" :meta="setTileMeta\(s\)" :progress="setProgress\(s\)"/)
   assert.match(template('App.vue'), /to="\/sets"[^>]*>Sets</)
   assert.match(read('router.js'), /path: '\/sets', name: 'sets'/)
 })

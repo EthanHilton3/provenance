@@ -8,10 +8,11 @@
            collection or a set;
          - `progress` (0 to 1) adds the set's 5 px bar under the meta line;
          - `missing`: a set's missing piece, no photo, a dashed edge, its number in Fraunces and its name, centred.
-       With `to` it is a link; the whole tile is one target, named by its name and meta. A photo that fails to load
+       With `to` it is a link, with `action` a button; the whole tile is one target, named by its name and meta. A photo that fails to load
        shows the tint and says so (`photo-error`), so a page whose signed URLs have run out can fetch fresh ones. -->
-  <component :is="to ? RouterLink : 'div'" v-bind="to ? { to } : {}" class="tile group relative block aspect-[4/5] overflow-hidden rounded-[16px] text-left no-underline"
-             :class="missing ? 'missing' : 'bg-field lift'" :data-tile="variant">
+  <component :is="to ? RouterLink : action ? 'button' : 'div'" v-bind="to ? { to } : action ? { type: 'button' } : {}"
+             class="tile group relative block aspect-[4/5] w-full overflow-hidden rounded-[16px] text-left no-underline"
+             :class="missing ? ['missing', { 'missing-action': action }] : 'bg-field lift'" :data-tile="variant">
     <template v-if="missing">
       <div class="flex h-full flex-col items-center justify-center gap-1 px-3 text-center">
         <span class="font-display text-[36px] font-semibold leading-none text-faint tabular-nums" aria-hidden="true">{{ number }}</span>
@@ -67,6 +68,8 @@ const props = defineProps({
   missing: Boolean,
   number: { type: [Number, String], default: '' },
   to: { type: [String, Object], default: undefined },
+  /** Without a `to`: the tile is a button (a set's missing piece opens "Fill this piece"). Give it an aria-label. */
+  action: Boolean,
 })
 
 const emit = defineEmits(['photo-error'])
@@ -90,6 +93,10 @@ const variant = computed(() => (props.missing ? 'missing' : props.progress !== n
 .photo-tag { background: rgb(var(--pv-photo-scrim) / 0.55); color: rgb(var(--pv-photo-ink)); }
 .bar { background: rgb(var(--pv-photo-ink) / 0.3); }
 .missing { border: 1.5px dashed rgb(var(--faint) / 0.7); }
+.missing-action { cursor: pointer; transition: background-color 0.15s; }
+@media (hover: hover) and (pointer: fine) {
+  .missing-action:hover { background-color: rgb(var(--field)); }
+}
 .tile:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .bar-fill { animation: pv-fill 0.6s ease-out; }

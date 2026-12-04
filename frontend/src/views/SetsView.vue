@@ -50,7 +50,7 @@
 
     <TileGrid v-else label="Sets">
       <li v-for="s in shown" :key="s.id">
-        <Tile :name="s.name" :meta="setTileMeta(s)" :progress="setProgress(s)" :mosaic="s.mosaic?.length ? s.mosaic : null" />
+        <Tile :to="`/sets/${s.id}`" :name="s.name" :meta="setTileMeta(s)" :progress="setProgress(s)" :mosaic="s.mosaic?.length ? s.mosaic : null" />
       </li>
     </TileGrid>
 

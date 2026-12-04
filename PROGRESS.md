@@ -52,6 +52,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
   Done range, two steppers, five sorts). New set finds catalog sets and TMDB collections (through the catalog service;
   a collection becomes one shared set however many add it, even at once) or makes your own with numbered pieces and a
   tick to fill one. Migration `20261204180000_private_sets.sql` (local only). $0.
+- **S15b built** (batch run C part 5, branch `s15-set-page`; [record](progress/s15b-set-page.md)); with it **S15 is done**.
+  A set's page (`/sets/<id>`, from the Sets tab's tiles): Have · Still need · Done, "In your collections", search, the
+  pieces in number order with **missing tiles in their place**, a missing tile opens "Fill this piece", and More has
+  Rename and Delete for your own set or Remove from my sets for a ready-made one. The item page now has **In sets** (name,
+  "8 of 13", a strip, "This box is #4 to #7 · still need #1, #2, #3, #8 and #9", Add to a set) and **In collections**
+  (a chip with the full path, Add to a collection), as components for U3 to move. Only sets on your Sets tab count (one
+  function, for Ethan to confirm). The queue load test (100 photos, 2 fake workers, $0) passed: each job done once, none
+  lost or claimed twice, about 4 s ([LOAD_TEST](docs/LOAD_TEST.md)). No migration. $0.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -178,6 +186,9 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- S15b: open a set's page and fill a piece from its missing tile; the item page's In sets and In collections; two
+  choices: which sets count (only your tab is built) and where "Remove from this collection" goes
+  ([record](progress/s15b-set-page.md#for-ethan-to-check)).
 - S15a: add a film series from New set, make your own set and fill two pieces, check another account can't see it, and
   two choices: collection Sets counts (the review leans to only sets on my tab), and About leaving the narrow top bar
   until U1 ([record](progress/s15a-sets.md#for-ethan-to-check)).

@@ -1,6 +1,6 @@
 // The small decisions behind the Sets tab and New set (S15a; docs/VISUAL_DIRECTION.md section 7 "Sets"), kept apart
 // from the components so they can be tested without a browser.
-import { matches, plural } from './collections.js'
+import { matches, pathName, plural, treeOrder } from './collections.js'
 
 // ---- Filter and sort --------------------------------------------------------------------------------------------
 
@@ -171,4 +171,145 @@ export function nextPieceName(prev = '') {
   if (!m || !String(prev).trim()) return ''
   const n = String(Number(m[2]) + 1).padStart(m[2].length, '0')
   return `${m[1]}${n}${m[3]}`
+}
+
+// ---- A set's page (S15b; docs/VISUAL_DIRECTION.md section 7 "A set") -----------------------------------------------
+
+/** The stat row: Have · Still need · Done (3, 2, 60%). */
+export function setStats(s) {
+  return [
+    { label: 'Have', value: s.have ?? 0 },
+    { label: 'Still need', value: s.need ?? 0 },
+    { label: 'Done', value: `${s.done ?? 0}%` },
+  ]
+}
+
+/** More: my own set can be renamed and deleted; a ready-made one only comes off my tab. Delete is last (danger). */
+export function setMenu(s) {
+  if (s?.mine) {
+    return [
+      { id: 'rename', label: 'Rename', icon: 'pencil' },
+      { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
+    ]
+  }
+  return [{ id: 'remove', label: 'Remove from my sets', icon: 'trash', danger: true }]
+}
+
+export function deleteSetMessage(s) {
+  const n = s?.total ?? 0
+  return `The set and its ${plural(n, 'piece')} are deleted. The things you filled it with are kept.`
+}
+export const removeSetMessage = 'It leaves your Sets tab, along with any pieces you filled by hand. The set stays in the catalog; you can add it again.'
+
+/** The quiet line under the search: always number order. */
+export const SET_QUIET = { lead: '', value: 'In number order' }
+
+/** "Search this set" matches a piece's name, the name of the thing in it, or its number ("4", "#4"). */
+export function filterPieces(pieces, query = '') {
+  const q = String(query).trim().replace(/^#/, '')
+  if (!q) return pieces
+  return pieces.filter((p) => matches(p.name, q) || matches(p.thing?.name ?? '', q) || String(p.position) === q)
+}
+
+/**
+ * The tiles in number order: each piece I have is an item tile (a thing that holds several pieces, a box, is ONE tile
+ * where its first piece is, with all its numbers in its line), and each piece I'm missing is a missing tile in its place.
+ */
+export function pieceTiles(pieces) {
+  const byThing = new Map()
+  const tiles = []
+  for (const p of pieces) {
+    if (!p.thing) {
+      tiles.push({ kind: 'missing', key: `m${p.position}`, position: p.position, name: p.name, piece: p })
+      continue
+    }
+    const seen = byThing.get(p.thing.id)
+    if (seen) {
+      seen.positions.push(p.position)
+      continue
+    }
+    const tile = { kind: 'thing', key: `t${p.thing.id}`, thing: p.thing, positions: [p.position], piece: p }
+    byThing.set(p.thing.id, tile)
+    tiles.push(tile)
+  }
+  return tiles
+}
+
+/** Numbers in words: "#4", "#4 and #5", "#4 to #7" (a run of three or more), "#1, #2 and #5". `compress` is for what a thing
+ * holds; the list of what's still needed is spelled out ("#1, #2, #3, #8 and #9"). */
+export function numberWords(positions, { compress = false, cap = Infinity } = {}) {
+  const nums = [...positions].sort((a, b) => a - b)
+  const shown = nums.slice(0, cap)
+  const parts = []
+  for (let i = 0; i < shown.length;) {
+    let j = i
+    while (compress && j + 1 < shown.length && shown[j + 1] === shown[j] + 1) j++
+    if (j - i >= 2) {
+      parts.push(`#${shown[i]} to #${shown[j]}`)
+      i = j + 1
+    } else {
+      parts.push(`#${shown[i]}`)
+      i++
+    }
+  }
+  if (nums.length > shown.length) parts.push(`${nums.length - shown.length} more`)
+  if (parts.length < 2) return parts[0] ?? ''
+  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
+}
+
+/** A thing tile's meta line: the piece numbers it holds ("#4", "#4 to #7"). */
+export const thingTileMeta = (t) => numberWords(t.positions, { compress: true })
+
+/** A missing tile opens "Fill this piece": its accessible name. */
+export const missingLabel = (t) => `Piece ${t.position}, ${t.name}, missing. Fill this piece`
+
+/** "In your collections: Trigun" when the set's pieces are in any; nothing when not. */
+export const collectionsLine = (collections) => (collections?.length ? `In your collections: ${collections.map((c) => c.name).join(', ')}` : '')
+
+/** What a page says when search hides every piece. */
+export const noPieces = (query) => `No piece called “${String(query).trim()}”.`
+
+// ---- Fill this piece ----------------------------------------------------------------------------------------------
+
+export const FILL_TITLE = 'Fill this piece'
+export const fillLine = (piece) => `#${piece.position} · ${piece.name}`
+export const fillLabel = (piece) => `Fill piece ${piece.position}`
+/** The pieces a thing could fill: the ones nothing holds yet (Add to a set), by number. */
+export const missingPieces = (pieces) => pieces.filter((p) => !p.thing).sort((a, b) => a.position - b.position)
+
+// ---- The item page: In sets and In collections ---------------------------------------------------------------------
+
+export const CELL_STATES = ['this', 'owned', 'gap']
+
+/** The set's progress on the item page: "8 of 13". */
+export const setCount = (s) => `${s.have ?? 0} of ${s.total ?? 0}`
+
+/** A cell's accessible name: "#4 Volume 4: this one", "#5: you have it", "#6: still need". */
+export function cellName(c) {
+  const what = c.state === 'this' ? 'this one' : c.state === 'owned' ? 'you have it' : 'still need'
+  return `#${c.position}${c.name ? ` ${c.name}` : ''}: ${what}`
+}
+
+/** The whole strip for a screen reader. */
+export const stripLabel = (s) => `${s.name}: ${setCount(s)}. ${s.cells.map(cellName).join('; ')}`
+
+/** "This box is #4 to #7 · still need #1, #2, #3, #8 and #9". One piece reads "This is #4"; nothing missing says so. */
+export function boxLine(cells, cap = 8) {
+  const mine = cells.filter((c) => c.state === 'this').map((c) => c.position)
+  const gaps = cells.filter((c) => c.state === 'gap').map((c) => c.position)
+  const head = mine.length > 1 ? `This box is ${numberWords(mine, { compress: true })}` : `This is ${numberWords(mine)}`
+  if (!mine.length) return gaps.length ? `Still need ${numberWords(gaps, { cap })}` : ''
+  return gaps.length ? `${head} · still need ${numberWords(gaps, { cap })}` : `${head} · that's every piece`
+}
+
+/** A collection's chip: its full path with the leaf last (Anime and manga › Manga › Trigun), the leaf in bold on screen. */
+export function chipParts(c) {
+  return { path: (c.path ?? []).map((p) => p.name), leaf: c.name }
+}
+export const chipWords = (c) => [...chipParts(c).path, c.name].join(' › ')
+
+/** Add to a collection: the collections the thing isn't in yet, in tree order, with their full paths. */
+export function collectionsToAdd(all, inside) {
+  const have = new Set(inside.map((c) => c.id))
+  return treeOrder(all).filter((c) => !have.has(c.id)).map((c) => ({ id: c.id, label: pathName(all, c.id) }))
 }
