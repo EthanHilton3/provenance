@@ -264,7 +264,8 @@ Built from the parts above; the phone board's numbers in brackets.
 - **+ → New set:** first **find** a ready-made checklist in the shared catalog (search; each result shows its name and
   how many pieces); under the results, "Not here?" and **Make your own**: a name, then the pieces in order (number and
   name), "Add a piece", and you can tick things you own to fill pieces in. "Make the set".
-- Whether a set someone makes is shared like other catalog facts or private is **S15's question** (open, §9).
+- **A set someone makes is private** (owner-only; Ethan, 2026-12-04). Ready-made checklists in the shared catalog are
+  read by everyone and written only by the server; a made set's pieces the catalog doesn't know are private names.
 
 ### A set [14]
 
@@ -345,7 +346,7 @@ change, 100 to 250 ms except one celebration, plain CSS, and **everything stops 
 
 ## 9. Open, and later
 
-- **S15:** are sets made by users shared (catalog facts only, like releases) or private?
+- ~~**S15:** are sets made by users shared or private?~~ Private (Ethan, 2026-12-04; [batch C plan](BATCH_C_PLAN.md)).
 - **Later:** Continuity's six themes in an Appearance picker (light versions of them were only derived for the canvas);
   catalog cover art as an optional extra picture; a mascot.
 - **Rejected along the way:** tile shapes that follow the object (one tile wins); a Show-missing switch inside
