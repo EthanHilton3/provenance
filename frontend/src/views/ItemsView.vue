@@ -29,7 +29,7 @@
         <span class="name">Scan a barcode</span>
         <span class="sub">Movies, games and books: the card appears at once</span>
         <span class="sub hint">{{ BARCODE_HINT }}</span>
-        <span v-if="lookupsLine(limits)" class="sub limit" :class="{ full: atLimit(limits?.barcode_lookups) }">{{ lookupsLine(limits) }}</span>
+        <span v-if="lookupsLine(limits)" class="sub limit" :class="{ full: lookupsBlocked(limits) }">{{ lookupsLine(limits) }}</span>
       </span>
       <Icon name="chevron-right" :size="20" class="chev" />
     </RouterLink>
@@ -84,7 +84,7 @@ import { BARCODE_HINT, ENOUGH_HINT } from '../lib/hints'
 import { categories, loadCategories } from '../lib/categories'
 import { covers, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
-import { atLimit, lookupsLine, photosLine } from '../lib/limits'
+import { atLimit, lookupsBlocked, lookupsLine, photosLine } from '../lib/limits'
 
 const PAGE = 50
 const items = ref([])

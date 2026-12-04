@@ -372,3 +372,12 @@ export async function linkPickedWork(api, release, picked) {
     return `Not linked to the catalog: ${e.message}`
   }
 }
+
+/** A barcode hit's Catalog match shows only for a film, show or book, or a release that already has its work. */
+export const hitMatcherShown = (kind, release) => searchable(kind) || !!release?.work
+
+/**
+ * What a save on a hit may link: the Catalog match's pick only while that matcher is on the card. A pick made before
+ * the category changed to one with no catalog must never link the shared release (the first link wins for everyone).
+ */
+export const hitPick = (kind, release, picked) => (hitMatcherShown(kind, release) ? picked : null)

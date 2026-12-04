@@ -161,17 +161,42 @@ async def lookup(body: Lookup, request: Request, user: AuthUser = Depends(curren
     return await find(db, service_db(http), http, bc, user.id)
 
 
+async def paused_until(svc: Rest) -> str | None:
+    """When barcode lookups are refused for everyone (a cool-down after a 429, or the app's daily budget spent), the
+    time they start again, ISO; else None. Only that time leaves here: nothing about who made the calls."""
+    settings = get_settings()
+    now = datetime.now(timezone.utc)
+    try:
+        rows = await svc.select('catalog_calls', {'select': 'called_at,retry_after', 'provider': f'eq.{PROVIDER}',
+                                                  'called_at': f'gt.{(now - timedelta(days=1)).isoformat()}',
+                                                  'order': 'called_at.asc'})
+    except DbError as e:
+        logger.warning('Could not read the barcode budget: %s', e)
+        return None
+    until = None
+    cool = [datetime.fromisoformat(r['retry_after']) for r in rows if r.get('retry_after')]
+    if cool and max(cool) > now:
+        until = max(cool)
+    if len(rows) >= settings.upc_daily_budget:
+        # The oldest counted call leaves the 24-hour window, and with it one lookup comes back.
+        day = datetime.fromisoformat(rows[len(rows) - settings.upc_daily_budget]['called_at']) + timedelta(days=1)
+        until = max(until, day) if until else day
+    return until.isoformat() if until else None
+
+
 @router.get('/limits/today')
-async def limits_today(db: Rest = Depends(db_for)):
+async def limits_today(request: Request, db: Rest = Depends(db_for)):
     """The caller's own daily counters for the Add buttons (P2): photos read by the AI today against the daily limit,
     and barcode lookups today against the per-user share, counted the way the budget counts them (a code the shared
     catalog or the cache answered is free). `next_at`: when the oldest counted one leaves the 24-hour window, so one
-    at the limit can say when it frees up; null when none counts."""
+    at the limit can say when it frees up; null when none counts. `barcode_lookups.paused_until`: when lookups start
+    again for everyone, while the app's budget is spent or the catalog asked us to wait (else null)."""
     rows = await db.rpc('intake_limits_today', {})
     row = (rows or [{}])[0] if isinstance(rows, list) else rows
     return {
         'photos': {'used': row.get('photos_used') or 0, 'limit': row.get('photos_limit') or 200,
                    'next_at': row.get('photos_next_at')},
         'barcode_lookups': {'used': row.get('lookups_used') or 0, 'limit': get_settings().upc_per_user_daily,
-                            'next_at': row.get('lookups_next_at')},
+                            'next_at': row.get('lookups_next_at'),
+                            'paused_until': await paused_until(service_db(request.app.state.http))},
     }

@@ -183,7 +183,7 @@ test('Add from photos reads every photo it is given and sends the codes with the
   assert.match(intake, /codeReader\(decodePhoto, codes\)/)
   assert.match(intake, /readAll\(uploads\.state\.list\.slice\(-files\.length\)\)/, 'picked or taken')
   assert.match(intake, /readAll\(\[shot\]\)/, '"+ Another photo of this item"')
-  assert.match(intake, /await reader\.settled\(\)/)
+  assert.match(intake, /await reader\.settled\(BATCH_WAIT_MS\)/)
   assert.match(intake, /createIntakeStacks\(stacks, mode\.value, occasionId\.value \|\| null, barcode\.value \|\| null, stackBarcodes\)/)
   assert.match(read('components', 'IntakeStacks.vue'), /Barcode read/)
 })

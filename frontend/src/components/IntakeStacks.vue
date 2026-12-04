@@ -20,6 +20,8 @@
       <p v-if="codes.has(g[0].stack)" class="code small" :title="`Barcode ${codes.get(g[0].stack)}`">
         <Icon name="barcode" :size="14" />Barcode read
       </p>
+      <p v-else-if="same.has(g[0].stack)" class="code-note small">Same barcode as another photo; read once</p>
+      <p v-else-if="reading.has(g[0].stack)" class="code-note small" aria-live="polite">Reading barcode…</p>
       <button v-if="removable(g)" type="button" class="btn btn-quiet btn-sm remove" :disabled="disabled"
         :aria-label="g.length === 1 ? `Remove ${g[0].name}` : hasError(g) && !g.every((e) => e.status === 'error' || e.status === 'waiting') ? 'Remove the photos that failed' : 'Remove these photos'" @click="$emit('remove', g[0].stack)"><Icon name="close" :size="18" /></button>
     </li>
@@ -36,6 +38,8 @@ const props = defineProps({
   selected: { type: Array, default: () => [] },
   canStack: Boolean,      // only "One item" photos stack
   codes: { type: Map, default: () => new Map() },   // P2: stack id -> the barcode read off its photos
+  same: { type: Set, default: () => new Set() },     // P2: stacks showing a code another stack carries
+  reading: { type: Set, default: () => new Set() },  // P2: stacks with a photo still being read
   disabled: Boolean,
 })
 defineEmits(['toggle', 'unstack', 'remove'])
@@ -77,5 +81,6 @@ function statusOf(g) {
 .status.bad { color: rgb(var(--warn-text)); white-space: normal; }
 .code { display: flex; align-items: center; gap: 4px; color: rgb(var(--accent)); font-weight: 600; line-height: 1.2; }
 .code svg { flex: none; }
+.code-note { color: rgb(var(--muted)); line-height: 1.2; }
 .remove { position: absolute; top: 2px; left: 2px; min-height: 32px; padding: 0 8px; background: rgb(var(--pv-photo-scrim) / 0.55); color: rgb(var(--pv-photo-ink)); }
 </style>

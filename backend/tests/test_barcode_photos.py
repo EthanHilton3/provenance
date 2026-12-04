@@ -11,6 +11,7 @@ What the database itself does with them (the rules again, RLS, the counters' win
 """
 import asyncio
 import json
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import pytest
@@ -96,7 +97,7 @@ def test_limits_today_reads_the_callers_own_counters_as_the_user(client):
     fake = use(client, FakeSupabase([(200, [row])]))
     got = client.get('/api/limits/today', headers=AUTH).json()
     assert got == {'photos': {'used': 150, 'limit': 200, 'next_at': '2026-12-04T15:00:00+00:00'},
-                   'barcode_lookups': {'used': 10, 'limit': 20, 'next_at': None}}
+                   'barcode_lookups': {'used': 10, 'limit': 20, 'next_at': None, 'paused_until': None}}
     call = fake.calls[0]
     assert call.url.path.endswith('/rpc/intake_limits_today') and json.loads(call.content) == {}
     assert call.headers['authorization'] == 'Bearer good' and call.headers['apikey'] == 'anon-test'   # RLS applies
@@ -164,6 +165,8 @@ class Lookups:
         self.asked.append((bc.code, owner))
         if self.error:
             raise self.error
+        if isinstance(self.answer, list):   # one answer per call, in order
+            return self.answer.pop(0)
         return self.answer
 
 
@@ -171,10 +174,11 @@ PHOTOS = [{'id': PHOTO, 'owner_id': USER_A, 'storage_path': f'{USER_A}/{PHOTO}.j
 FOUND = {'status': 'found', 'source': 'releases', 'release': {'id': 'rel-1'}}
 
 
-def handle(lookups, j, fake=None, db=None):
+def handle(lookups, j, fake=None, db=None, wait=0):
     db = db or FakeDb(PHOTOS)
     fake = fake or FakeOpenAI((200, reply(CARD)))
-    asyncio.run(Worker(db, FakeStorage(), fake.client(), CATEGORIES, name='w1', barcodes=lookups).handle(j))
+    asyncio.run(Worker(db, FakeStorage(), fake.client(), CATEGORIES, name='w1', barcodes=lookups,
+                       lookup_wait_seconds=wait).handle(j))
     return db, fake
 
 
@@ -214,7 +218,8 @@ def test_a_scan_miss_is_never_looked_up_a_second_time():
 @pytest.mark.parametrize('j', [
     job(),                                                                       # no code
     photo_job(mode='group'),                                                     # never on a shelf photo
-    photo_job(barcode_lookup='unavailable'),                                     # an earlier attempt looked it up
+    photo_job(barcode_lookup='not_found'),                                       # an earlier attempt's final answer
+    photo_job(barcode_lookup='found'),
 ])
 def test_no_lookup_without_a_photo_code_or_after_one_already_ran(j):
     lookups = Lookups(FOUND)
@@ -244,3 +249,81 @@ def test_the_api_lookup_still_answers_the_scan_page(client):
     app.state.http = httpx.AsyncClient(transport=httpx.MockTransport(w.handler))
     r = client.post('/api/barcodes/lookup', headers=AUTH, json={'code': LOTR})
     assert r.json()['status'] == 'found' and w.calls[0]['user'] == USER_A
+
+
+# --- review finding 1: a busy minute or a spent budget is not the job's final answer -------------------------------
+
+MINUTE = {'status': 'unavailable', 'reason': 'minute', 'message': 'Too many barcode lookups this minute'}
+
+
+def test_at_the_per_minute_cap_the_worker_waits_and_asks_again():
+    lookups = Lookups([MINUTE, MINUTE, FOUND])
+    db, _ = handle(lookups, photo_job(), wait=0.01)
+    assert len(lookups.asked) == 3
+    values = db.writes[0][1]
+    assert values['status'] == 'needs_review' and values['barcode_lookup'] == 'found'
+
+
+def test_it_waits_only_so_long_then_makes_the_card_without_it(monkeypatch):
+    import app.worker as worker
+    monkeypatch.setattr(worker, 'LOOKUP_WAIT_LIMIT', 0.015)
+    lookups = Lookups(MINUTE)
+    db, _ = handle(lookups, photo_job(), wait=0.01)    # one wait fits in the limit, a second does not
+    assert len(lookups.asked) == 2
+    assert db.writes[0][1]['barcode_lookup'] == 'unavailable' and db.writes[0][1]['status'] == 'needs_review'
+
+
+def test_unavailable_once_then_found_after_a_retry(monkeypatch):
+    import app.worker as worker
+    monkeypatch.setattr(worker, 'LOOKUP_WAIT_LIMIT', 0)   # no waiting: the next attempt is what asks again
+    lookups = Lookups([MINUTE, FOUND])
+    db, _ = handle(lookups, photo_job(attempts=1), fake=FakeOpenAI((200, reply('not json'))), wait=1)
+    first = db.writes[0][1]
+    assert first['status'] == 'queued' and first['barcode_lookup'] == 'unavailable'
+    db, _ = handle(lookups, photo_job(attempts=2, barcode_lookup='unavailable'))
+    assert db.writes[0][1]['barcode_lookup'] == 'found' and db.writes[0][1]['barcode_release_id'] == 'rel-1'
+    assert len(lookups.asked) == 2
+
+
+@pytest.mark.parametrize('reason', ['daily', 'user', 'cooldown', 'rate_limited', 'catalog_error'])
+def test_a_spent_budget_or_a_busy_catalog_is_asked_again_on_the_next_attempt(reason):
+    lookups = Lookups({'status': 'unavailable', 'reason': reason})
+    db, _ = handle(lookups, photo_job(barcode_lookup='unavailable'), wait=0.01)
+    assert len(lookups.asked) == 1 and db.writes[0][1]['barcode_lookup'] == 'unavailable'
+
+
+# --- review finding 7: say when lookups are paused for everyone ---------------------------------------------------
+
+def _calls(n, *, retry_after=None, start_hours_ago=20):
+    now = datetime.now(timezone.utc)
+    rows = [{'called_at': (now - timedelta(hours=start_hours_ago) + timedelta(minutes=i)).isoformat(), 'retry_after': None}
+            for i in range(n)]
+    if retry_after is not None:
+        rows[-1]['retry_after'] = (now + retry_after).isoformat()
+    return rows
+
+
+def _paused(client, calls):
+    row = {'photos_used': 0, 'photos_limit': 200, 'photos_next_at': None, 'lookups_used': 3, 'lookups_next_at': None}
+    fake = use(client, FakeSupabase([(200, [row]), (200, calls)]))
+    got = client.get('/api/limits/today', headers=AUTH).json()['barcode_lookups']
+    budget = fake.calls[1]
+    assert budget.url.path.endswith('/catalog_calls') and budget.headers['apikey'] == 'service-test'
+    assert budget.url.params['provider'] == 'eq.upcitemdb' and 'user_id' not in budget.url.params['select']
+    return got['paused_until']
+
+
+def test_lookups_are_not_paused_while_the_app_has_budget(client):
+    assert _paused(client, _calls(5)) is None
+
+
+def test_lookups_are_paused_for_everyone_once_the_app_budget_is_spent_until_the_oldest_leaves(client):
+    calls = _calls(90, start_hours_ago=20)
+    until = datetime.fromisoformat(_paused(client, calls))
+    assert until == datetime.fromisoformat(calls[0]['called_at']) + timedelta(days=1)
+
+
+def test_lookups_are_paused_for_everyone_during_a_cool_down(client):
+    until = datetime.fromisoformat(_paused(client, _calls(3, retry_after=timedelta(seconds=30))))
+    assert timedelta(seconds=20) < until - datetime.now(timezone.utc) <= timedelta(seconds=30)
+    assert _paused(client, _calls(3, retry_after=timedelta(seconds=-30))) is None    # a cool-down that is over

@@ -417,7 +417,10 @@ the shared catalog and the cache, so a walk never spends the real daily lookups.
 
 ## Known rough edges
 
-- **A code read off two items** stays with the first; the second tile shows no label and sends no code.
+- **A code read off two items** stays with the first; the second tile says "Same barcode as another photo; read once".
+- **The per-minute cap is app-wide (5):** a batch of more barcode photos waits up to 75 s each in the worker. While the
+  app's daily budget is spent or the catalog asked us to wait, Items says "Barcode lookups are paused for everyone
+  until ...".
 - **"Barcode read" is the device's reading only;** whether the catalog knows it shows on the card.
 - **The counters are the last 24 hours,** as the limits count them, called "today".
 - **Not covered:** an iPhone decoding a 12 MP photo (the ponyfill), real UPCitemdb, the real model, the cloud.

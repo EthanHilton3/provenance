@@ -117,6 +117,30 @@ export function stackCodes(list, codes = {}, { mode = 'single', scanned = '' } =
   return out
 }
 
+/**
+ * Stacks whose photos show a code another stack already carries (a second copy of the same disc): they send none, and
+ * their tile says why. Empty where stackCodes() is.
+ */
+export function sameCodeStacks(list, codes = {}, opts = {}) {
+  const carried = stackCodes(list, codes, opts)
+  const taken = new Set(carried.values())
+  const out = new Set()
+  if (!carried.size) return out
+  for (const g of stacksOf(list)) {
+    const code = stackCode(g, codes)
+    if (code && taken.has(code) && carried.get(g[0].stack) !== code) out.add(g[0].stack)
+  }
+  return out
+}
+
+/** Stacks with a photo still being read, where a code would be taken (single mode, no scanned barcode kept). */
+export function readingStacks(list, codes = {}, { mode = 'single', scanned = '' } = {}) {
+  const out = new Set()
+  if (mode !== 'single' || scanned) return out
+  for (const g of stacksOf(list)) if (g.some((e) => codes[e.key] === 'reading')) out.add(g[0].stack)
+  return out
+}
+
 /** The codes to send with readyStacks(list), one per stack in the same order (null for none); null if there are none. */
 export function readyCodes(list, codes = {}, opts = {}) {
   const carried = stackCodes(list, codes, opts)

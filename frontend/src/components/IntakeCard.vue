@@ -78,7 +78,7 @@
         </fieldset>
       </template>
 
-      <CatalogMatch v-if="ready && offer && (searchable(kind) || offer.release.work) && !already" :key="`hit-${kind}`"
+      <CatalogMatch v-if="ready && offer && hitMatcherShown(kind, offer.release) && !already" :key="`hit-${kind}`"
         v-model="catalog" :query="query" :kind="kind" :linked-work="offer.release.work" :linked-works="offer.release.works" />
       <CatalogMatch v-else-if="ready && !offer && shareable(kind) && !already" :key="kind" v-model="catalog" :query="query" :kind="kind"
         :name="draft.name" :contents="boxContents" allow-share />
@@ -125,9 +125,9 @@ import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'
 import { api } from '../lib/backend'
 import { ADDED_FULL_HINT, ADDED_PHOTO_HINT } from '../lib/hints'
-import { categoryForKind, displayBarcode, editionQuestion, lookupToDraft } from '../lib/barcode'
-import { catalogKind, catalogQuery, choiceMessage, filmTitles, linkPickedWork, needsChoice, releaseBody, resolveRelease, searchable,
-  shareable } from '../lib/catalog'
+import { categoryForKind, displayBarcode, editionQuestion, lookupToDraft, releaseFacts } from '../lib/barcode'
+import { catalogKind, catalogQuery, choiceMessage, filmTitles, hitMatcherShown, hitPick, linkPickedWork, needsChoice, releaseBody,
+  resolveRelease, shareable } from '../lib/catalog'
 import { categories, categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, cardToDraft, clearFlags, confirmItem, followUps, itemErrors } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
@@ -178,6 +178,8 @@ onMounted(async () => {
     // The job's barcode (a scan miss, or read off the photos) goes on the item, unless it was declined.
     if (barcode.value) draft.value.attributes = { ...draft.value.attributes, barcode: props.job.barcode }
     flags.value = made.flags
+    // A hit's release states its own format and edition (if it was shared with them): those win over the AI's reading.
+    if (hit.value && !fromHit) ({ draft: draft.value, flags: flags.value } = releaseFacts(draft.value, flags.value, hit.value.release, fields.value))
     question.value = made.question
   }
   ready.value = true
@@ -317,12 +319,13 @@ async function save() {
 async function saveOnHit() {
   busy.value = true
   error.value = ''
+  let note = ''
   try {
-    await linkPickedWork(api, offer.value.release, catalog.value)
+    note = await linkPickedWork(api, offer.value.release, hitPick(kind.value, offer.value.release, catalog.value))
   } finally {
     busy.value = false
   }
-  return saveItem(offer.value.release.id)
+  return saveItem(offer.value.release.id, note)
 }
 
 function useExisting(id) {
@@ -336,7 +339,7 @@ function notMine() {
   save()
 }
 
-async function saveItem(releaseId) {
+async function saveItem(releaseId, note = '') {
   if (adding.value) return // every save path waits for the photo being added
   busy.value = true
   error.value = ''
@@ -345,7 +348,7 @@ async function saveItem(releaseId) {
     const item = confirmItem(await cleanDraft({ ...draft.value, release_id: releaseId }))
     const { items } = await api.confirmIntakeJob(props.job.id, [item], photoChoice(props.job.photos, added.value, mainId.value))
     forgetDraft(props.job.id)
-    emit('finished', { saved: items.length, items })
+    emit('finished', { saved: items.length, items, note })
   } catch (e) {
     if (e.status === 409 && e.body?.detail?.job?.status === 'done') {
       await dropAdded() // saved elsewhere: photos added here that it did not take are deleted, its own are kept

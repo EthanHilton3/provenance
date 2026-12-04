@@ -11,6 +11,8 @@
     </div>
     <h1 class="page-title">{{ job?.mode === 'group' ? 'Check the shelf' : 'Check the card' }}</h1>
 
+    <Message v-if="note" tone="info" live="status">{{ note }}</Message>
+
     <Message v-if="error" tone="stop">
       {{ error }}
       <template #action><button class="btn btn-quiet btn-sm" @click="load">Try again</button></template>
@@ -46,7 +48,7 @@ import IntakeCard from '../components/IntakeCard.vue'
 import IntakeGrid from '../components/IntakeGrid.vue'
 import { api } from '../lib/backend'
 import { loadCategories } from '../lib/categories'
-import { nextDelay, statusText } from '../lib/intake'
+import { afterSaveQuery, nextDelay, statusText } from '../lib/intake'
 import { loadOccasions } from '../lib/occasions'
 import { forgetCover } from '../lib/photos'
 
@@ -86,13 +88,17 @@ async function countWaiting() {
   }
 }
 
-async function next({ saved, items = [] }) {
+// A note from the last save (P2: the release's film was not linked, and why), kept onto the next card or the list.
+const note = ref('')
+
+async function next({ saved, items = [], note: said = '' }) {
   savedSoFar += saved
+  note.value = said
   for (const it of items) forgetCover(it.id)
   const open = await countWaiting()
   const following = open.filter((j) => j.status === 'needs_review' && j.id !== props.id).at(-1) // oldest first
   if (following) router.replace(`/intake/${following.id}`)
-  else router.replace({ path: '/intake', query: savedSoFar ? { saved: String(savedSoFar) } : {} })
+  else router.replace({ path: '/intake', query: afterSaveQuery(savedSoFar, note.value) })
 }
 
 watch(() => props.id, () => { job.value = null; delay = 0; load() }, { immediate: true })

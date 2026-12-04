@@ -14,7 +14,8 @@ What can go wrong, and what happens:
 * The job itself is wrong (no photo, a photo that isn't the owner's, a missing or unreadable file): 'failed' at once.
 * A barcode read off the photos (P2, `barcode_source` 'photo'): looked up before the model, through the scan page's
   own lookup and budget (barcodes.find(): the shared catalog, the cache, then UPCitemdb within the app's and the
-  owner's daily share), as the job's owner, once per job. The outcome and the release found are written with the
+  owner's daily share), as the job's owner. A found or not-found answer is final; 'unavailable' is asked again on the
+  next attempt, and at the per-minute cap the worker waits and asks again (75 s at most). The outcome and the release found are written with the
   job's result; a hit is offered on the card, never saved for the owner. A miss, a spent budget or a lookup that
   fails changes nothing: the model still reads the photos and the card is made as before. A scan miss
   (`barcode_source` 'scan_miss') was looked up already and is never looked up again.
@@ -46,6 +47,11 @@ logger = logging.getLogger('app.worker')
 
 LEASE_SECONDS = 300      # claim_intake_job's default lease
 BACKOFF_SECONDS = 30     # 30 s, then 60 s, ... between attempts
+# A barcode lookup refused for the per-minute cap (app-wide: a batch of barcode photos meets it) waits and asks again,
+# inside the lease, up to this long in all; then the card is made without it (the next attempt asks again).
+LOOKUP_WAIT_SECONDS = 15
+LOOKUP_WAIT_LIMIT = 75
+FINAL_LOOKUPS = ('found', 'not_found')  # 'unavailable' is not final: a later attempt asks again
 POLL_SECONDS = 2
 
 
@@ -81,9 +87,10 @@ async def load_categories(db: Rest) -> Categories:
 class Worker:
     def __init__(self, db: Rest, storage: Storage, ai: OpenAIClient, categories: Categories, *, name: str | None = None,
                  lease_seconds: float = LEASE_SECONDS, backoff_seconds: float = BACKOFF_SECONDS,
-                 barcodes: BarcodeLookup | None = None):
+                 barcodes: BarcodeLookup | None = None, lookup_wait_seconds: float = LOOKUP_WAIT_SECONDS):
         self.db, self.storage, self.ai, self.categories = db, storage, ai, categories
         self.barcodes = barcodes  # None: no lookups (the card still gets the code, as a scan miss does)
+        self.lookup_wait_seconds = lookup_wait_seconds
         self.name = name or f'{socket.gethostname()}-{os.getpid()}-{uuid.uuid4().hex[:6]}'
         self.lease_seconds = lease_seconds
         self.backoff_seconds = backoff_seconds
@@ -148,26 +155,38 @@ class Worker:
 
     async def _lookup(self, job: dict) -> dict:
         """P2: a barcode read off the photos, looked up before the model, as the job's owner. Returns the columns to
-        write ({} when there is nothing to look up). Only a code read off a photo, only in single mode, and only once
-        per job: a scan miss was looked up on the scan page already, and an earlier attempt's outcome stands (a retry
-        after a model error never spends a second lookup). Never raises: a lookup that fails is 'unavailable', and
-        the card is made from the photos as before."""
+        write ({} when there is nothing to look up). Only a code read off a photo and only in single mode: a scan miss
+        was looked up on the scan page already. 'found' and 'not_found' are final (a retry after a model error never
+        spends a second lookup); 'unavailable' (a spent budget, a cool-down, a catalog error) is not, so a later
+        attempt asks again. Refused for the per-minute cap, it waits and asks again within LOOKUP_WAIT_LIMIT. Never
+        raises: the card is made from the photos either way."""
         if (self.barcodes is None or not job.get('barcode') or job.get('barcode_source') != 'photo'
-                or job.get('mode') != 'single' or job.get('barcode_lookup') is not None):
+                or job.get('mode') != 'single' or job.get('barcode_lookup') in FINAL_LOOKUPS):
             return {}
-        try:
-            answer = await self.barcodes(gtin.parse(job['barcode']), job['owner_id'])
-        except Exception as e:  # noqa: BLE001 - the lookup is a bonus; the photos still get read
-            logger.warning('job %s: barcode lookup failed (%s); the card is made from the photos', job['id'],
-                           type(e).__name__)
+        waited = 0.0
+        while True:
+            try:
+                answer = await self.barcodes(gtin.parse(job['barcode']), job['owner_id'])
+            except Exception as e:  # noqa: BLE001 - the lookup is a bonus; the photos still get read
+                logger.warning('job %s: barcode lookup failed (%s); the card is made from the photos', job['id'],
+                               type(e).__name__)
+                return {'barcode_lookup': 'unavailable'}
+            status = answer.get('status')
+            release = answer.get('release') or {}
+            if status == 'found' and release.get('id'):
+                logger.info('job %s: barcode found in %s', job['id'], answer.get('source'))
+                return {'barcode_lookup': 'found', 'barcode_release_id': release['id']}
+            if status == 'not_found':
+                logger.info('job %s: barcode not found (%s)', job['id'], answer.get('source'))
+                return {'barcode_lookup': 'not_found'}
+            if answer.get('reason') == 'minute' and waited + self.lookup_wait_seconds <= LOOKUP_WAIT_LIMIT:
+                logger.info('job %s: barcode lookups at the per-minute cap; asking again in %.0f s', job['id'],
+                            self.lookup_wait_seconds)
+                await asyncio.sleep(self.lookup_wait_seconds)
+                waited += self.lookup_wait_seconds
+                continue
+            logger.info('job %s: barcode lookup unavailable (%s)', job['id'], answer.get('reason'))
             return {'barcode_lookup': 'unavailable'}
-        status = answer.get('status')
-        release = answer.get('release') or {}
-        if status == 'found' and release.get('id'):
-            logger.info('job %s: barcode found in %s', job['id'], answer.get('source'))
-            return {'barcode_lookup': 'found', 'barcode_release_id': release['id']}
-        logger.info('job %s: barcode %s (%s)', job['id'], status, answer.get('reason') or answer.get('source'))
-        return {'barcode_lookup': 'not_found' if status == 'not_found' else 'unavailable'}
 
     async def _photos(self, job: dict) -> list[dict]:
         """The job's photos in order (position, then upload time; the first is the main one), re-checked against the

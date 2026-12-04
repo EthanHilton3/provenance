@@ -22,6 +22,7 @@
 
     <Message v-if="route.query.saved" tone="info" live="status">
       Saved {{ route.query.saved }} {{ route.query.saved === '1' ? 'item' : 'items' }}. <RouterLink to="/">See my things</RouterLink>
+      <span v-if="route.query.note" class="saved-note">{{ route.query.note }}</span>
     </Message>
 
     <section class="card card-pad stack">
@@ -50,7 +51,7 @@
       <OccasionPicker v-model="occasionId" label="All from an occasion" none-label="No occasion" :disabled="busy" />
 
       <IntakeStacks :list="uploads.state.list" :selected="selected" :can-stack="mode === 'single'" :disabled="busy"
-        :codes="carried" @toggle="toggle" @unstack="doUnstack" @remove="removeStack" />
+        :codes="carried" :same="sameCode" :reading="stillReading" @toggle="toggle" @unstack="doUnstack" @remove="removeStack" />
       <div v-if="mode === 'single' && (selected.length || stackError)" class="row stack-acts">
         <button v-if="selected.length" type="button" class="btn btn-soft" :disabled="busy || selected.length < 2" @click="sameItem">
           Same item{{ selected.length > 1 ? ` (${selected.length})` : '' }}
@@ -71,7 +72,7 @@
       <Message v-if="barcode && itemCount > 1" tone="stop">One item goes with a barcode. Stack or remove the others, or tap "Don't keep it".</Message>
       <Message v-if="mode === 'group' && hasStacks" tone="stop">Only photos of one item stack. Unstack them, or choose "One item".</Message>
       <button type="button" class="btn btn-primary btn-block" :disabled="busy || !toSend || (!!barcode && itemCount > 1) || (mode === 'group' && hasStacks)" @click="start">
-        {{ busy ? 'Uploading…' : toSend ? `Upload and read ${countText(uploads.state.list)}` : 'Choose photos first' }}
+        {{ busy ? (readingCodes ? 'Reading barcodes…' : 'Uploading…') : toSend ? `Upload and read ${countText(uploads.state.list)}` : 'Choose photos first' }}
       </button>
     </section>
 
@@ -141,10 +142,10 @@ import { forgetDraft, loadDraft } from '../lib/intakeDrafts'
 import { loadOccasions, occasionName } from '../lib/occasions'
 import {
   MAX_STACK, addedIds, canAddTo, stackSize, countText, dropAddedPhotos, followMerge, newStack, placeInStack, readyCodes,
-  readyStacks, stackCodes, stackLabel, stackTogether, stacksOf, unstack,
+  readingStacks, readyStacks, sameCodeStacks, stackCodes, stackLabel, stackTogether, stacksOf, unstack,
 } from '../lib/stacks'
 import { useUploads } from '../lib/uploads'
-import { codeReader } from '../lib/photoCodes'
+import { BATCH_WAIT_MS, codeReader } from '../lib/photoCodes'
 import { decodePhoto } from '../lib/scanner'
 
 const route = useRoute()
@@ -175,6 +176,10 @@ const codes = reactive({})
 const reader = codeReader(decodePhoto, codes)
 // stack id -> the code it carries: none in "Many items" mode, none while a scanned barcode is kept
 const carried = computed(() => stackCodes(uploads.state.list, codes, { mode: mode.value, scanned: barcode.value }))
+const codeOpts = computed(() => ({ mode: mode.value, scanned: barcode.value }))
+const sameCode = computed(() => sameCodeStacks(uploads.state.list, codes, codeOpts.value))
+const stillReading = computed(() => readingStacks(uploads.state.list, codes, codeOpts.value))
+const readingCodes = ref(false) // upload is waiting for the last photos' codes
 const readAll = (entries) => entries.forEach((e) => reader.read(e.key, e.file))
 
 function onFiles(files, source) {
@@ -249,7 +254,10 @@ async function start() {
 async function queue() {
   if (!unqueued.value.length) return
   busy.value = true
-  await reader.settled() // every photo's code is read (or given up on) before the jobs are made
+  // Every photo's code is read before the jobs are made, waiting BATCH_WAIT_MS at most; an unread one sends none.
+  readingCodes.value = true
+  await reader.settled(BATCH_WAIT_MS)
+  readingCodes.value = false
   const stacks = unqueued.value
   // One code per stack, in the same order; a scanned barcode (scan miss) goes instead, with the one item.
   const stackBarcodes = barcode.value ? null : readyCodes(uploads.state.list, codes, { mode: mode.value })
@@ -375,6 +383,7 @@ async function discard() {
 
 <style scoped>
 .back { margin-left: -18px; }
+.saved-note { display: block; margin-top: 4px; }
 .explain { margin: 0; }
 .next-shot, .stack-acts { flex-wrap: wrap; }
 .next-shot .btn { flex: 1 1 200px; position: relative; }

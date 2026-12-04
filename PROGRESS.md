@@ -65,8 +65,10 @@ Current state only. Session records are in [progress/](progress/), linked from [
   stack). The worker looks the code up first, through the scan page's own lookup and budgets, as the job's owner, once
   per job; a hit is offered on the card ("Found by barcode ... read off the photo", the edition a question, "Not this
   one" drops it), a miss or a spent budget changes nothing; a scan miss is never looked up again. Items shows "Photos
-  read today: N of 200" and "Barcode lookups today: N of 20" under the two buttons, and when one frees up at the limit.
-  Migration `20261203230000_barcode_photos.sql` (local only). Prompt unchanged (v4), $0; fakes only.
+  read today: N of 200" and "Barcode lookups today: N of 20" under the two buttons, when one frees up at the limit, and
+  when lookups are paused for everyone. Review: 9 findings, 9 fixed (a busy minute is asked again, the link's note
+  shown, the release's format taken, a capped wait). Migrations `20261203230000_barcode_photos.sql` and
+  `20261203233000_stack_barcodes_guard.sql` (local only). Prompt unchanged (v4), $0; fakes only.
 - **T1 built** (Tailwind and the base of the Ledger look, in batch run B; [record](progress/t1-tailwind.md)). Tailwind 3.4
   with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
   CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in

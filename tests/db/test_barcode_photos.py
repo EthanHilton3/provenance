@@ -198,3 +198,15 @@ def test_users_still_cannot_read_catalog_calls_directly(two_users):
     with connect() as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
         with as_role(conn, 'authenticated', a):
             conn.execute('select * from catalog_calls')
+
+
+# --- review finding 8: a non-list p_stack_barcodes gets this function's own message ------------------------------
+
+@pytest.mark.parametrize('raw', ['"0200000001230"', '{"a": 1}', '7'])
+def test_codes_that_are_not_a_list_get_the_functions_own_refusal(admin, two_users, raw):
+    a, _ = two_users
+    with pytest.raises(psycopg.Error) as e:
+        call(a, 'select id from create_intake_jobs(p_photo_ids => null, p_mode => %s, p_stacks => %s, '
+                'p_stack_barcodes => %s::jsonb)', ('single', json.dumps([[str(photo(admin, a))]]), raw))
+    assert e.value.sqlstate == '22023'
+    assert 'Send one barcode or null for each stack' in str(e.value)

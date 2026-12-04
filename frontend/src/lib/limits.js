@@ -24,4 +24,20 @@ export function limitLine(label, counter, now = new Date()) {
 }
 
 export const photosLine = (limits, now) => limitLine('Photos read', limits?.photos, now)
-export const lookupsLine = (limits, now) => limitLine('Barcode lookups', limits?.barcode_lookups, now)
+/**
+ * The lookups line. While lookups are paused for everyone (the app's daily budget spent, or the catalog asked us to
+ * wait) it says so, since your own count may still look free.
+ */
+export function lookupsLine(limits, now = new Date()) {
+  const paused = limits?.barcode_lookups?.paused_until ? new Date(limits.barcode_lookups.paused_until) : null
+  if (paused && !Number.isNaN(paused.getTime()) && paused > now) {
+    return `Barcode lookups are paused for everyone until ${freesAt(paused, now)}`
+  }
+  return limitLine('Barcode lookups', limits?.barcode_lookups, now)
+}
+
+/** True when the lookups line is a warning: your share is used, or lookups are paused for everyone. */
+export function lookupsBlocked(limits, now = new Date()) {
+  const paused = limits?.barcode_lookups?.paused_until ? new Date(limits.barcode_lookups.paused_until) : null
+  return atLimit(limits?.barcode_lookups) || (!!paused && paused > now)
+}
