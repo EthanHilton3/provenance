@@ -193,6 +193,8 @@ catch-up, S9 to S12).
 - D1 photos: shot and sorted into `demo-photos/` (gitignored). Empty `_review/` and write `notes.txt` (how, when,
   from whom, condition) before D1's import ([record](progress/d1-photos.md)). The notes are written and order
   history is matched ([record](progress/d1-order-match.md)); the review-page answers are still to merge.
+- D5 Nintendo account history: the private file `demo-data/nintendo-orders.csv`, the rows with no line price and the
+  add-on rows ([record](progress/d5-nintendo.md#for-ethan-to-check)).
 - D1 tooling: the dry run on the sample, the manifest format in [scripts/demo/README.md](scripts/demo/README.md), and the
   skip rule (name and category) ([record](progress/d1-import-tool.md#for-ethan-to-check)).
 - ~~Phone camera button, HEIC from the phone, the real model and real catalogs on the cloud~~: checked 2026-12-03 on
