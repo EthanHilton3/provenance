@@ -92,6 +92,7 @@ erDiagram
     SETS ||--o{ SET_MEMBERS : "has"
     WORKS ||--o{ SET_MEMBERS : "member of"
     ITEMS ||--o{ INTAKE_JOBS : "created from"
+    RELEASES |o--o{ INTAKE_JOBS : "found by barcode (P2)"
 
     CATEGORIES {
         uuid id PK
@@ -113,6 +114,8 @@ erDiagram
         string format
         bool verified
         uuid created_by
+        decimal msrp "full price, a catalog fact; filled once (R1)"
+        string msrp_currency "ISO 4217, with msrp or neither (R1)"
     }
     RELEASE_WORKS {
         uuid release_id FK
@@ -126,7 +129,9 @@ erDiagram
         uuid release_id FK "null for unique things"
         uuid parent_item_id FK "containment"
         uuid occasion_id FK
-        uuid given_by FK
+        uuid giver_id FK
+        decimal price_paid "private: what I paid"
+        bool thank_you_sent
         string franchise "every item; indexed"
         string brand "every item; indexed"
         string signed_by
@@ -166,6 +171,11 @@ erDiagram
         uuid id PK
         uuid owner_id
         string status
+        string barcode "a scan miss, or read off the photos (P2)"
+        string barcode_source "photo or scan_miss (P2)"
+        string barcode_lookup "found, not_found, unavailable: the worker's lookup (P2)"
+        uuid barcode_release_id FK "the release a photo's barcode found (P2)"
+        int photo_count "photos sent to the AI (P1)"
     }
     CATALOG_CACHE {
         string key PK
@@ -177,6 +187,15 @@ erDiagram
 </details>
 
 ERD note: the picture above predates the category redesign (Nov 25); the text version is current. It adds `categories.description` and the `items` columns `franchise`, `brand` and `signed_by`. S10 (Nov 26) adds `items.intake_job_id` (a group photo yields many items, so the link is on the item), lets `items.sealed` be null ("not recorded", because the models often can't tell), and adds a `discarded` job status; each item from a group photo gets its own copy of the photo file.
+
+P2 (Dec 3) adds `intake_jobs.barcode_source` (`photo`: read off the job's photos on the device; `scan_miss`: the scan page found nothing, so it is never looked up again) and what the worker's lookup of a photo's code found (`barcode_lookup`, `barcode_release_id`). The hit is only offered on the card; the item links the release when the owner saves. `intake_limits_today()` gives the owner their own photo and barcode-lookup counts for the day.
+
+R1 (Dec 3) puts the full price (MSRP) on the shared release: `releases.msrp` (more than 0, at most 1,000,000; R1 review) and
+`msrp_currency` (ISO 4217, both or neither). It is a fact about the product, so every signed-in user reads it like the
+other release facts, and only the service-role `set_release_msrp(release, amount, currency)` writes it, filling it only
+when it is empty (as `link_release_works()` keeps a release's films); `create_user_release(..., p_msrp,
+p_msrp_currency)` takes it for a new release. What I paid (`items.price_paid`), who gave it and the occasion stay on
+my private item.
 
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 

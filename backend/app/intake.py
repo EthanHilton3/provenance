@@ -23,25 +23,30 @@ import logging
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import gtin
 from .auth import AuthUser, current_user, db_for, storage_for
+from .barcodes import RELEASE_SELECT, _product_of, _public_release
+from .upc import hints
 from .db import DbError, Rest
-from .items import ItemCreate
+from .items import ItemCreate, with_full_price
 from .storage import SIGNED_URL_SECONDS, Storage, StorageError
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-COLUMNS = ('id,mode,status,card,error,attempts,max_attempts,occasion_id,barcode,photo_count,created_at,updated_at,'
-           'photos(id,storage_path,item_id,width,height,position,created_at),items!items_intake_job_fk(id,name)')
+COLUMNS = ('id,mode,status,card,error,attempts,max_attempts,occasion_id,barcode,barcode_source,barcode_lookup,'
+           'photo_count,created_at,updated_at,'
+           'photos(id,storage_path,item_id,width,height,position,created_at),items!items_intake_job_fk(id,name),'
+           # P2: the shared release the worker found by a barcode read off the photos (catalog facts only)
+           f'barcode_release:releases!intake_jobs_barcode_release_id_fkey({RELEASE_SELECT})')
 # A job's photos in order: the first is the main one, the one the AI was told is photo 1.
 PHOTO_ORDER = {'photos.order': 'position.asc,created_at.asc'}
 MAX_STACK = 4      # photos of one item in one AI call; create_intake_jobs() holds the same cap
-MAX_EXTRA = 10     # photos added on a card ("Add photo"); confirm_intake_job() holds the same cap
+MAX_EXTRA = 15     # photos added on a card ("Add photo"); confirm_intake_job() holds the same cap (15 from 2026-12-04)
 Status = Literal['queued', 'processing', 'needs_review', 'done', 'failed', 'discarded']
 OPEN = ('queued', 'processing', 'needs_review', 'failed')  # still needs something from the worker or the owner
 HAS_CARD = {'needs_review', 'done'}
@@ -58,6 +63,9 @@ class JobCreate(BaseModel):
     occasion_id: UUID | None = None
     # A barcode the catalog did not know ("photograph the box" after a miss): kept with the one photo of one item.
     barcode: str | None = Field(default=None, max_length=40)
+    # P2: barcodes read off the photos on the device, one code or null per stack, in the order of `stacks`. The
+    # worker looks each up before the model reads the photos. One code per stack, one stack per code; "One item" only.
+    stack_barcodes: list[str | None] | None = Field(default=None, max_length=50)
 
     @model_validator(mode='after')
     def _photos(self):
@@ -88,6 +96,28 @@ class JobCreate(BaseModel):
                 raise ValueError(str(e)) from None
             if self.mode != 'single' or self.items_count != 1:
                 raise ValueError('A barcode goes with one photo of one item')
+        if self.stack_barcodes is not None:
+            if self.stacks is None or len(self.stack_barcodes) != len(self.stacks):
+                raise ValueError('Send one barcode or null for each stack')
+            if self.barcode is not None:
+                raise ValueError('Send a scanned barcode or barcodes read off photos, not both')
+            codes = []
+            for raw in self.stack_barcodes:
+                if raw is None:
+                    codes.append(None)
+                    continue
+                if len(raw) > 40:
+                    raise ValueError('That is not a barcode')
+                try:
+                    codes.append(gtin.parse(raw).code)
+                except gtin.BadBarcode as e:
+                    raise ValueError(str(e)) from None
+            if any(codes) and self.mode != 'single':
+                raise ValueError('Only a photo of one item takes a barcode; a shelf photo never does')
+            found = [c for c in codes if c]
+            if len(set(found)) != len(found):
+                raise ValueError('A barcode goes with one stack')
+            self.stack_barcodes = codes
         return self
 
 
@@ -115,8 +145,22 @@ def _job_photos(row: dict) -> list[dict]:
     return photos[:1] if row.get('mode') == 'group' else photos
 
 
+def _barcode_hit(row: dict) -> dict | None:
+    """P2: the shared release found by the barcode read off the photos, in the scan page's shape (release + card
+    hints), so the card offers it the way the scan page does. None without one."""
+    release = row.get('barcode_release')
+    if not release or not row.get('barcode'):
+        return None
+    try:
+        kind = gtin.parse(row['barcode']).kind
+    except gtin.BadBarcode:
+        return None
+    return {'barcode': row['barcode'], 'release': _public_release(release), 'hints': hints(_product_of(release), kind)}
+
+
 def _public(row: dict, urls: dict | None = None) -> dict:
-    out = {k: v for k, v in row.items() if k not in ('photos', 'items')}
+    out = {k: v for k, v in row.items() if k not in ('photos', 'items', 'barcode_release')}
+    out['barcode_hit'] = _barcode_hit(row)
     photos = _job_photos(row)
     out['photo_ids'] = [p['id'] for p in photos]
     out['photos'] = [{'id': p['id'], 'width': p.get('width'), 'height': p.get('height'),
@@ -172,6 +216,8 @@ async def create_jobs(body: JobCreate, db: Rest = Depends(db_for), storage: Stor
         args['p_occasion_id'] = str(body.occasion_id)
     if body.barcode:
         args['p_barcode'] = body.barcode
+    if body.stack_barcodes is not None and any(body.stack_barcodes):
+        args['p_stack_barcodes'] = body.stack_barcodes
     created = await db.rpc('create_intake_jobs', args)
     ids = [r['id'] for r in created]
     rows = await db.select('intake_jobs', {'select': COLUMNS, 'id': f'in.({",".join(ids)})', **PHOTO_ORDER})
@@ -201,12 +247,13 @@ async def get_job(job_id: UUID, db: Rest = Depends(db_for), storage: Storage = D
 
 
 @router.post('/intake/jobs/{job_id}/confirm')
-async def confirm_job(job_id: UUID, body: Confirm, user: AuthUser = Depends(current_user), db: Rest = Depends(db_for),
-                      storage: Storage = Depends(storage_for)):
+async def confirm_job(job_id: UUID, body: Confirm, request: Request, user: AuthUser = Depends(current_user),
+                      db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
     """Saves the items and finishes the job. 409 (with the job and the items it already made) if it was confirmed
     already or is not ready; 422 if an item's category, occasion, person or parent is not yours. One item: every photo
     of the job goes onto it (`main_photo_id` first, else the job's first), then `extra_photo_ids` in order; an added
-    photo that is not yours is a 404, one already on an item or in intake a 409."""
+    photo that is not yours is a 404, one already on an item or in intake a 409. R1: an item's `full_price` fills its
+    release's full price after the save, only if the release has none; that item's `full_price` in the reply says so."""
     job = await _job_row(db, job_id)
     if job['status'] == 'done':
         raise HTTPException(409, detail={'message': 'These items are already saved', 'job': _public(job)})
@@ -233,7 +280,7 @@ async def confirm_job(job_id: UUID, body: Confirm, user: AuthUser = Depends(curr
             logger.error('Could not copy the group photo for job %s: %s', job_id, first)
             raise HTTPException(502, detail={'message': 'Could not copy the photo for each item; nothing was saved, try again'})
 
-    items = [i.model_dump(mode='json') for i in body.items]
+    items = [i.row() for i in body.items]
     args = {'p_job_id': str(job_id), 'p_items': items, 'p_copies': copies}
     if body.main_photo_id:
         args['p_main_photo'] = str(body.main_photo_id)
@@ -249,6 +296,10 @@ async def confirm_job(job_id: UUID, body: Confirm, user: AuthUser = Depends(curr
         if code == '23503':
             raise HTTPException(422, detail={'message': 'An occasion, person or containing item is not yours or no longer exists'}) from None
         raise
+    # The items come back in the order sent. The full price goes after the commit: the release is shared and the
+    # item is already saved, so a failure here only leaves the release without one (the reply says so).
+    for n, sent in enumerate(body.items[:len(created)]):
+        created[n] = await with_full_price(request.app.state.http, created[n], sent.full_price)
     return {'items': created, 'job': (await _with_urls([await _job_row(db, job_id)], storage))[0]}
 
 

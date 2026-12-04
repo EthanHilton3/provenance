@@ -7,7 +7,8 @@ It answers in their JSON shapes (only the fields the backend reads) from a small
 title that shares a word with the query, like a loose search does. Two shows are both called "Avatar: The Last
 Airbender" (2005 and 2024), as on TMDB, so a search without a year is ambiguous. Collections (F5): "The Lord of the
 Rings Collection" with its three films and one announced film (left out by the backend), and a Pokémon collection of
-four films, found by a collection search sharing a word with their names. A query containing:
+four films, found by a collection search sharing a word with their names. No collection for Studio Ghibli: F7's
+four-film box (the fake model's purple photo) finds its films one by one. A query containing:
 * "ratelimit": 429 with Retry-After: 30;
 * "servererror": a 500;
 * "slow": no answer for 10 s (the backend gives up after 6, retries once, then reports unavailable).
@@ -22,6 +23,7 @@ MOVIES = [
     (129, 'Spirited Away', '千と千尋の神隠し', '2001-07-20', 90.0),
     (128, 'Princess Mononoke', 'もののけ姫', '1997-07-12', 23.0),
     (81, 'Nausicaä of the Valley of the Wind', '風の谷のナウシカ', '1984-03-11', 30.0),
+    (8392, 'My Neighbor Totoro', 'となりのトトロ', '1988-04-16', 60.0),
     (120, 'The Lord of the Rings: The Fellowship of the Ring', None, '2001-12-18', 120.0),
     (121, 'The Lord of the Rings: The Two Towers', None, '2002-12-18', 105.0),
     (122, 'The Lord of the Rings: The Return of the King', None, '2003-12-01', 110.0),

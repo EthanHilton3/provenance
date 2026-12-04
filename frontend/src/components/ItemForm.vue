@@ -1,4 +1,7 @@
-<!-- The fields you fill in by hand, shared by Add and Edit. The category's own fields come from CategoryFields. -->
+<!-- The fields you fill in by hand, shared by Add and Edit. The category's own fields come from CategoryFields.
+     R1: "Price paid" (private, on the item) and beside it "Full price" for the item's shared release (`release`): typed
+     while the release has none, read-only once it has ("Full price · $59.99, from the shared catalog"), hidden when
+     the item has no release. -->
 <template>
   <div class="stack">
     <label class="form-row" :class="{ flagged: flags.name }">
@@ -68,6 +71,29 @@
       </label>
     </div>
 
+    <div class="two">
+      <label class="form-row">
+        <span class="with-icon"><Icon name="tag" :size="16" class="faint-icon" />Price paid</span>
+        <input class="input" :value="draft.price_paid ?? ''" inputmode="decimal" maxlength="14" placeholder="e.g. 39.99"
+          :aria-invalid="!!paidError" @input="patch({ price_paid: $event.target.value })" />
+        <span class="muted small">Only you see this.</span>
+        <span v-if="paidError" class="field-error" role="alert">{{ paidError }}</span>
+      </label>
+      <div v-if="release && hasFullPrice" class="form-row">
+        <span class="with-icon"><Icon name="tag" :size="16" class="faint-icon" />Full price</span>
+        <p class="ro">{{ formatMoney(release.msrp, release.msrp_currency) }}, from the shared catalog</p>
+      </div>
+      <div v-else-if="release" class="form-row">
+        <label :for="`${uid}-full`" class="with-icon label"><Icon name="tag" :size="16" class="faint-icon" />Full price</label>
+        <div class="money">
+          <input :id="`${uid}-full`" class="input" :value="draft.full_price ?? ''" inputmode="decimal" maxlength="14"
+            placeholder="e.g. 59.99" :aria-invalid="!!fullError" @input="patch({ full_price: $event.target.value })" />
+        </div>
+        <span class="muted small">The price new, in US dollars, shared with everyone who has this release.</span>
+        <span v-if="fullError" class="field-error" role="alert">{{ fullError }}</span>
+      </div>
+    </div>
+
     <label class="form-row">
       <span>Notes</span>
       <textarea class="input" :value="draft.notes || ''" maxlength="5000" @input="patch({ notes: $event.target.value })" />
@@ -81,6 +107,7 @@ import Segmented from './ui/Segmented.vue'
 import Icon from './ui/Icon.vue'
 import { computed, ref } from 'vue'
 import { CONDITIONS, MORE_DETAILS } from '../lib/item'
+import { amountError, formatMoney, fullAmountError } from '../lib/money'
 import CategoryFields from './CategoryFields.vue'
 import CategoryPicker from './CategoryPicker.vue'
 
@@ -90,6 +117,8 @@ const props = defineProps({
   draft: { type: Object, required: true },
   errors: { type: Object, default: () => ({}) },
   flags: { type: Object, default: () => ({}) },
+  /** R1: the item's shared release ({msrp, msrp_currency}), or null when it has none (no Full price field). */
+  release: { type: Object, default: null },
 })
 const emit = defineEmits(['update:draft', 'fields'])
 const uid = `if${Math.random().toString(36).slice(2, 8)}`
@@ -97,6 +126,10 @@ const SEALED = [{ value: 'unknown', label: 'Not recorded' }, { value: 'sealed', 
 const SEALED_VALUE = { unknown: null, sealed: true, opened: false }
 const sealedChoice = computed(() => (props.draft.sealed === true ? 'sealed' : props.draft.sealed === false ? 'opened' : 'unknown'))
 const patch = (changes) => emit('update:draft', { ...props.draft, ...changes })
+
+const hasFullPrice = computed(() => props.release?.msrp !== null && props.release?.msrp !== undefined)
+const paidError = computed(() => amountError(props.draft.price_paid) || props.errors.price_paid || '')
+const fullError = computed(() => fullAmountError(props.draft.full_price) || props.errors.full_price || '')
 
 const moreOpen = ref(MORE_DETAILS.some((k) => String(props.draft[k] ?? '').trim()))
 </script>
@@ -109,6 +142,10 @@ const moreOpen = ref(MORE_DETAILS.some((k) => String(props.draft[k] ?? '').trim(
 .chev { color: rgb(var(--muted)); transition: transform 0.15s; }
 .more[open] .chev { transform: rotate(90deg); }
 .more-body { padding: 4px 0 16px; }
+.with-icon { display: inline-flex; align-items: center; gap: 6px; }
+.faint-icon { color: rgb(var(--faint)); }
+.money { display: grid; }
+.ro { margin: 0; min-height: 44px; display: flex; align-items: center; color: rgb(var(--muted)); overflow-wrap: anywhere; }
 /* Side by side only when there is room: a phone's date picker is wider than half the screen.
    minmax(0, 1fr) lets a column shrink below its content instead of spilling into the next one. */
 .two { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }

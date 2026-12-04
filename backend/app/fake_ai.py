@@ -4,7 +4,8 @@ It answers with canned proposals that pass the real schemas, chosen from the pho
 repeatable (a stack of several photos of one item is answered by its first photo):
 * single mode: mostly red -> a Switch game (sure, its platform in too many words and on the end of its search
   text); mostly yellow -> a 4K film trilogy box set (F5: its search text names a set, its catalog is a TMDB
-  collection); mostly green -> a film on disc (unsure, asks "4K or Blu-ray?", can't tell if sealed, its format not one of the choices); mostly blue or anything
+  collection; the box lists its three films); mostly purple -> a 4-film box TMDB has no collection for (F7: the
+  box lists four films, one misread, plus its discs and booklet); mostly green -> a film on disc (unsure, asks "4K or Blu-ray?", can't tell if sealed, its format not one of the choices); mostly blue or anything
   else -> a mug (low confidence).
 * group mode: always the same shelf of seven items (one a toaster), two more of them unidentifiable.
 * a nearly black photo -> an AI error, so the retry and failed states can be seen (3 attempts, then failed).
@@ -35,8 +36,19 @@ DISC = {'item_count': 1, 'category': 'Movies & TV > Discs', 'name': 'Spirited Aw
 BOX_SET = {'item_count': 1, 'category': 'Movies & TV > Discs', 'name': 'The Lord of the Rings: The Motion Picture Trilogy',
            'brand_or_maker': 'Warner Bros.', 'franchise_or_series': 'The Lord of the Rings', 'edition_or_model': None,
            'platform_or_format': '4K UHD', 'attributes': [{'key': 'disc count', 'value': '9'}],
-           'condition': 'opened / used', 'bundle_contents': [], 'catalog': 'tmdb_collection',
-           'catalog_query': 'The Lord of the Rings film trilogy', 'confidence': 'medium', 'ask_user': None}
+           'condition': 'opened / used',
+           'bundle_contents': ['The Fellowship of the Ring', 'The Two Towers', 'The Return of the King'],
+           'catalog': 'tmdb_collection', 'catalog_query': 'The Lord of the Rings film trilogy', 'confidence': 'medium',
+           'ask_user': None}
+# F7: a box TMDB has no collection for; its films come from what is printed on the box, one of them misread.
+FILM_BOX = {'item_count': 1, 'category': 'Movies & TV > Discs', 'name': 'Studio Ghibli 4-Film Collection',
+            'brand_or_maker': 'GKIDS', 'franchise_or_series': 'Studio Ghibli', 'edition_or_model': None,
+            'platform_or_format': 'Blu-ray', 'attributes': [{'key': 'disc count', 'value': '4'}],
+            'condition': 'opened / used',
+            'bundle_contents': ['Spirited Away', 'Princess Mononoki', 'My Neighbor Totoro',
+                                'Nausicaä of the Valley of the Wind', '4 Blu-ray discs', 'booklet'],
+            'catalog': 'tmdb_collection', 'catalog_query': 'Studio Ghibli 4-Film Collection', 'confidence': 'medium',
+            'ask_user': None}
 MUG = {'item_count': 1, 'category': 'Kitchen > Drinkware', 'name': 'Blue diner mug', 'brand_or_maker': None,
        'franchise_or_series': None, 'edition_or_model': None, 'platform_or_format': None,
        'attributes': [{'key': 'material', 'value': 'ceramic'}, {'key': 'color', 'value': 'blue'}],
@@ -93,7 +105,8 @@ class FakeAIClient:
         if schema is Scene:
             return Scene.model_validate(SHELF), usage
         yellow = min(r, g) > 120 and b < 0.6 * min(r, g) and abs(r - g) < 60
-        card = BOX_SET if yellow else GAME if r >= max(g, b) else DISC if g >= b else MUG
+        purple = min(r, b) > 120 and g < 0.6 * min(r, b) and abs(r - b) < 80
+        card = BOX_SET if yellow else FILM_BOX if purple else GAME if r >= max(g, b) else DISC if g >= b else MUG
         allowed = set(schema.model_fields['category'].annotation.__args__)
         if card['category'] not in allowed:  # a category renamed since this file was written
             card = {**card, 'category': 'Other' if 'Other' in allowed else sorted(allowed)[0]}

@@ -6,8 +6,8 @@
 //   2. a .vue or .js file uses a dark: variant (the roles switch with the scheme; components never branch on it);
 //   3. theme/schemes.css is missing a role in the light or the dark block, sets something that is not a role (other than
 //      the --pv-* tokens), or a forced-dark block (:root[data-scheme='dark']), if there is one, differs from the media one;
-//   4. in either scheme a text pair is under 4.5:1 (text, muted, faint, accent, good and warn-text on ground, card, field
-//      and chip; on-accent on accent; on-warn on warn).
+//   4. in either scheme a text pair is under 4.5:1 (text, muted, faint, accent, good and warn-text on ground, card, field,
+//      chip, flag and raised; on-accent on accent; on-warn on warn).
 //
 // A change to the palette can't ship unreadable: edit schemes.css and this says which pair fails.
 // Run it alone with: node scripts/check_colors.mjs   (add --report to print every ratio, passing or not)
@@ -135,10 +135,10 @@ const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort(
 const MIN = 4.5
 const TEXT = ['text', 'muted', 'faint', 'accent', 'good', 'warn-text']
 const SURFACES = ['ground', 'card', 'field', 'chip', 'flag']
-// raised is a hover fill and the jar's glass: words on it are the ones read in a hover state. faint on raised is 4.37 on
-// paper and 4.10 on dark (03 section 5.3's values); nothing draws faint text on raised, so that one pair is not held to 4.5.
-const RAISED_TEXT = TEXT.filter((t) => t !== 'faint')
-const PAIRS = [...TEXT.flatMap((t) => SURFACES.map((s) => [t, s])), ...RAISED_TEXT.map((t) => [t, 'raised']), ['on-accent', 'accent'], ['on-warn', 'warn']]
+// raised is a hover fill and the jar's glass; every text role is held to 4.5:1 on it too (faint was exempt until 2026-12-03, when
+// it was darkened to 4.57 on paper and 4.60 on dark).
+const SURFACES_ALL = [...SURFACES, 'raised']
+const PAIRS = [...TEXT.flatMap((t) => SURFACES_ALL.map((s) => [t, s])), ['on-accent', 'accent'], ['on-warn', 'warn']]
 
 for (const [id, s] of Object.entries(schemes)) {
   if (!s) continue

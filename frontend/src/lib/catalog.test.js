@@ -107,8 +107,8 @@ test('a new work is announced only when saving would make one', () => {
 
 test('resolveRelease reads each answer', async () => {
   const api = (r) => ({ createRelease: async () => r })
-  assert.deepEqual(await resolveRelease(api({ status: 'created', release: { id: 'r' } }), {}), { releaseId: 'r', existing: false })
-  assert.deepEqual(await resolveRelease(api({ status: 'existing', release: { id: 'r' } }), {}), { releaseId: 'r', existing: true })
+  assert.deepEqual(await resolveRelease(api({ status: 'created', release: { id: 'r' } }), {}), { releaseId: 'r', existing: false, release: { id: 'r' } })
+  assert.deepEqual(await resolveRelease(api({ status: 'existing', release: { id: 'r' } }), {}), { releaseId: 'r', existing: true, release: { id: 'r' } })
   assert.deepEqual(await resolveRelease(api({ status: 'similar', similar: [{ id: 's' }] }), {}), { similar: [{ id: 's' }] })
   assert.ok((await resolveRelease(api({ status: 'unavailable', message: 'down' }), {})).message === 'down')
 })

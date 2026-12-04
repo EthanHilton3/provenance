@@ -2,7 +2,9 @@
   Add from photos: pick or take photos, say whether each shows one item or many, optionally one occasion for the
   whole batch, upload. Photos of one item (front and back) can be stacked, 2 to 4 of them, so the AI reads them
   together and gives one card (P1): "+ Another photo of this item" after a camera shot, or select photos and tap
-  "Same item". Nothing is stacked for you. Below, every photo still waiting on the AI or on you, from this visit or an earlier one (the
+  "Same item". Nothing is stacked for you. P2: a barcode is read off each photo on this device as it is added (the scan
+  page's decoder, no network, no AI); a stack takes the first code read off its photos and its tile says "Barcode
+  read". The worker looks it up before the AI reads the photos, and a hit is offered on the card. Below, every photo still waiting on the AI or on you, from this visit or an earlier one (the
   jobs live on the server, so you can leave and come back). The list polls only while the AI still has work, slows
   down while nothing changes, and pauses while the tab is hidden.
 -->
@@ -20,10 +22,11 @@
 
     <Message v-if="route.query.saved" tone="info" live="status">
       Saved {{ route.query.saved }} {{ route.query.saved === '1' ? 'item' : 'items' }}. <RouterLink to="/">See my things</RouterLink>
+      <span v-if="route.query.note" class="saved-note">{{ route.query.note }}</span>
     </Message>
 
     <section class="card card-pad stack">
-      <p v-if="mode === 'single'" class="muted small explain">Each photo is its own item. Front and back of one thing? Stack them.</p>
+      <p v-if="mode === 'single'" class="muted small explain">Each photo is its own item. Front and back of one thing? Stack them. {{ ENOUGH_HINT }}</p>
       <PhotoPicker :disabled="busy" @files="onFiles" />
 
       <div v-if="cameraStack && mode === 'single'" class="row next-shot">
@@ -31,7 +34,8 @@
           + Another photo of this item
           <input class="sr-only" type="file" accept="image/*" capture="environment" :disabled="busy" @change="anotherShot" />
         </label>
-        <span v-else class="muted small">That's 4 photos, the most for one item.</span>
+        <span v-if="canAddTo(uploads.state.list, cameraStack)" class="muted small">{{ stackHint(stackSize(uploads.state.list, cameraStack)) }}</span>
+        <span v-else class="muted small">That's {{ MAX_STACK }} photos, the most for one item.</span>
         <button type="button" class="btn btn-quiet" :disabled="busy" @click="cameraStack = null">Next item</button>
       </div>
 
@@ -47,7 +51,7 @@
       <OccasionPicker v-model="occasionId" label="All from an occasion" none-label="No occasion" :disabled="busy" />
 
       <IntakeStacks :list="uploads.state.list" :selected="selected" :can-stack="mode === 'single'" :disabled="busy"
-        @toggle="toggle" @unstack="doUnstack" @remove="removeStack" />
+        :codes="carried" :same="sameCode" :reading="stillReading" @toggle="toggle" @unstack="doUnstack" @remove="removeStack" />
       <div v-if="mode === 'single' && (selected.length || stackError)" class="row stack-acts">
         <button v-if="selected.length" type="button" class="btn btn-soft" :disabled="busy || selected.length < 2" @click="sameItem">
           Same item{{ selected.length > 1 ? ` (${selected.length})` : '' }}
@@ -68,7 +72,7 @@
       <Message v-if="barcode && itemCount > 1" tone="stop">One item goes with a barcode. Stack or remove the others, or tap "Don't keep it".</Message>
       <Message v-if="mode === 'group' && hasStacks" tone="stop">Only photos of one item stack. Unstack them, or choose "One item".</Message>
       <button type="button" class="btn btn-primary btn-block" :disabled="busy || !toSend || (!!barcode && itemCount > 1) || (mode === 'group' && hasStacks)" @click="start">
-        {{ busy ? 'Uploading…' : toSend ? `Upload and read ${countText(uploads.state.list)}` : 'Choose photos first' }}
+        {{ busy ? (readingCodes ? 'Reading barcodes…' : 'Uploading…') : toSend ? `Upload and read ${countText(uploads.state.list)}` : 'Choose photos first' }}
       </button>
     </section>
 
@@ -132,14 +136,17 @@ import IntakeStacks from '../components/IntakeStacks.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'
 import { api } from '../lib/backend'
 import { displayBarcode, parseBarcode } from '../lib/barcode'
+import { ENOUGH_HINT, stackHint } from '../lib/hints'
 import { hasPending, jobsKey, nextDelay, statusText } from '../lib/intake'
 import { forgetDraft, loadDraft } from '../lib/intakeDrafts'
 import { loadOccasions, occasionName } from '../lib/occasions'
 import {
-  addedIds, canAddTo, countText, dropAddedPhotos, followMerge, newStack, placeInStack, readyStacks, stackLabel,
-  stackTogether, stacksOf, unstack,
+  MAX_STACK, addedIds, canAddTo, stackSize, countText, dropAddedPhotos, followMerge, newStack, placeInStack, readyCodes,
+  readingStacks, readyStacks, sameCodeStacks, stackCodes, stackLabel, stackTogether, stacksOf, unstack,
 } from '../lib/stacks'
 import { useUploads } from '../lib/uploads'
+import { BATCH_WAIT_MS, codeReader } from '../lib/photoCodes'
+import { decodePhoto } from '../lib/scanner'
 
 const route = useRoute()
 const router = useRouter()
@@ -163,10 +170,23 @@ const cameraStack = ref(null) // the item the last camera shot started, for "+ A
 const hasStacks = computed(() => stacksOf(uploads.state.list).some((g) => g.length > 1))
 const itemCount = computed(() => stacksOf(uploads.state.list).length)
 
+// --- barcodes read off the photos (P2): entry key -> 'reading' | {code, kind} | null ---
+
+const codes = reactive({})
+const reader = codeReader(decodePhoto, codes)
+// stack id -> the code it carries: none in "Many items" mode, none while a scanned barcode is kept
+const carried = computed(() => stackCodes(uploads.state.list, codes, { mode: mode.value, scanned: barcode.value }))
+const codeOpts = computed(() => ({ mode: mode.value, scanned: barcode.value }))
+const sameCode = computed(() => sameCodeStacks(uploads.state.list, codes, codeOpts.value))
+const stillReading = computed(() => readingStacks(uploads.state.list, codes, codeOpts.value))
+const readingCodes = ref(false) // upload is waiting for the last photos' codes
+const readAll = (entries) => entries.forEach((e) => reader.read(e.key, e.file))
+
 function onFiles(files, source) {
   stackError.value = ''
   const stacks = files.map(() => newStack())
   uploads.add(files, (i) => ({ stack: stacks[i] }))
+  readAll(uploads.state.list.slice(-files.length))
   cameraStack.value = source === 'camera' ? stacks[0] : null
 }
 
@@ -182,7 +202,9 @@ function anotherShot(e) {
   uploads.add(files.slice(0, 1), { stack: cameraStack.value })
   // Right after the stack's last photo, so the order is the order shot.
   const list = [...uploads.state.list]
-  uploads.state.list = placeInStack(list, list.pop())
+  const shot = list.pop()
+  readAll([shot])
+  uploads.state.list = placeInStack(list, shot)
 }
 
 function toggle(stack) {
@@ -230,11 +252,17 @@ async function start() {
 }
 
 async function queue() {
-  const stacks = unqueued.value
-  if (!stacks.length) return
+  if (!unqueued.value.length) return
   busy.value = true
+  // Every photo's code is read before the jobs are made, waiting BATCH_WAIT_MS at most; an unread one sends none.
+  readingCodes.value = true
+  await reader.settled(BATCH_WAIT_MS)
+  readingCodes.value = false
+  const stacks = unqueued.value
+  // One code per stack, in the same order; a scanned barcode (scan miss) goes instead, with the one item.
+  const stackBarcodes = barcode.value ? null : readyCodes(uploads.state.list, codes, { mode: mode.value })
   try {
-    const created = await api.createIntakeStacks(stacks, mode.value, occasionId.value || null, barcode.value || null)
+    const created = await api.createIntakeStacks(stacks, mode.value, occasionId.value || null, barcode.value || null, stackBarcodes)
     const sent = new Set(stacks.flat())
     if (barcode.value) dropBarcode() // used: the next upload is an ordinary one
     uploads.removeWhere((e) => sent.has(e.photo?.id))
@@ -355,6 +383,7 @@ async function discard() {
 
 <style scoped>
 .back { margin-left: -18px; }
+.saved-note { display: block; margin-top: 4px; }
 .explain { margin: 0; }
 .next-shot, .stack-acts { flex-wrap: wrap; }
 .next-shot .btn { flex: 1 1 200px; position: relative; }

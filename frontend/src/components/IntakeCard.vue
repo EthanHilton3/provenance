@@ -9,6 +9,16 @@
   changeable ("Make main"), and "Add photo" for photos the AI does not read. All of them go onto the item on save.
   Plain controls on today's look, after VISUAL_DIRECTION §7 "The item page" (58 px thumbnails, the shown one ringed in
   accent, a dashed add slot, Make main); U5 restyles them.
+  P2: a barcode read off the photos that the worker found in the shared catalog (job.barcode_hit) is offered the way
+  the scan page treats a hit, except that it waits for "Use it" (Ethan, 2026-12-04: a barcode in a photo can be on
+  something else in the picture; saving waits for Use it or Not this one). Once used, saving makes the item my copy of
+  that release, its own format and edition go in, the edition stays a question, and a release with no film or book
+  yet asks which one (Catalog match, nothing linked unless picked). The rest of the card is the AI's. "Not this one"
+  drops the release and the barcode. A failed job with a hit opens the scan page's card (it uses the hit) instead of
+  a blank one.
+  R1: "Full price" beside "Price paid" when the item will have a shared release (a barcode hit, or sharing it): typed
+  while the release has none, read-only when it has one. It fills the release's price on save, only if it has none;
+  when the release kept its own, the saved note says so.
 -->
 <template>
   <div class="review">
@@ -24,7 +34,7 @@
             <span v-if="i === 0 && photos.length > 1" class="main-tag" aria-hidden="true">Main</span>
           </button>
         </li>
-        <li>
+        <li v-if="canAddPhoto(added)">
           <label class="thumb add" :class="{ busy: adding }">
             <span aria-hidden="true">+</span><span class="add-text">{{ adding ? 'Adding…' : 'Add photo' }}</span>
             <input class="sr-only" type="file" accept="image/*" :disabled="busy || adding || !!already" @change="addPhoto" />
@@ -35,7 +45,8 @@
         <button type="button" class="btn btn-soft btn-sm" :disabled="busy" @click="mainId = shown.id">Make main</button>
         <button v-if="shown.added" type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="removeAdded(shown)">Remove</button>
       </div>
-      <p v-if="added.length" class="muted small">Added photos are saved with the item. The AI doesn't read them.</p>
+      <p v-if="!already" class="muted small">{{ canAddPhoto(added) ? ADDED_PHOTO_HINT : ADDED_FULL_HINT }}</p>
+      <p v-if="added.length" class="muted small">Added photos are saved with the item.</p>
       <p v-if="photoError" class="field-error" role="alert">{{ photoError }}</p>
     </div>
 
@@ -44,6 +55,21 @@
         The AI couldn't read this photo<span v-if="job.error">: {{ job.error.replace(/\.\s*$/, '') }}</span>. Fill in what it is and save it with its photo.
       </Message>
       <p v-else-if="card" class="muted small">{{ sureness }}</p>
+      <section v-if="offer || pending" class="card card-pad release" aria-label="Found by barcode">
+        <p class="muted small">Found by barcode {{ displayBarcode((offer || pending).barcode) }}, read off the photo</p>
+        <p class="title">{{ (offer || pending).release.title }}</p>
+        <p v-if="(offer || pending).release.publisher" class="muted small">{{ (offer || pending).release.publisher }}</p>
+        <div class="row offer-acts">
+          <span class="muted small">{{ offer ? 'Saving makes this your copy of it.' : HIT_PENDING_HINT }}</span>
+          <span class="spacer" />
+          <button v-if="pending" type="button" class="btn btn-primary btn-sm" :disabled="!ready || locked || !!already" @click="useHit">Use it</button>
+          <button type="button" class="btn btn-quiet btn-sm" :disabled="!ready || locked || !!already" @click="setDeclined(true)">Not this one</button>
+        </div>
+      </section>
+      <Message v-else-if="hit && hitDeclined" tone="info" live="status">
+        Not linked to the release found by barcode {{ displayBarcode(hit.barcode) }}, and the barcode isn't kept.
+        <template #action><button type="button" class="btn btn-quiet btn-sm" :disabled="!ready || locked || !!already" @click="setDeclined(false)">Undo</button></template>
+      </Message>
       <Message v-if="card && card.item_count > 1" tone="warn">
         The AI sees {{ card.item_count }} things in this photo. Saving makes one item; for a shelf, use "Many items".
       </Message>
@@ -53,19 +79,24 @@
         <FollowUps :ai-question="question" :questions="questions" @answer="onAnswer" />
 
         <fieldset class="card card-pad stack" :disabled="busy || !!already">
-          <ItemForm :draft="draft" :errors="errors" :flags="flags" @update:draft="onDraft" @fields="fields = $event" />
+          <ItemForm :draft="draft" :errors="errors" :flags="flags" :release="cardRelease" @update:draft="onDraft"
+            @fields="fields = $event" />
           <OccasionPicker :model-value="draft.occasion_id" @update:model-value="onDraft({ ...draft, occasion_id: $event })" />
         </fieldset>
       </template>
 
-      <CatalogMatch v-if="ready && shareable(kind) && !already" :key="kind" v-model="catalog" :query="query" :kind="kind"
-        :name="draft.name" allow-share />
+      <CatalogMatch v-if="ready && offer && hitMatcherShown(kind, offer.release) && !already" :key="`hit-${kind}`"
+        v-model="catalog" :query="query" :kind="kind" :linked-work="offer.release.work" :linked-works="offer.release.works" />
+      <CatalogMatch v-else-if="ready && !offer && !pending && shareable(kind) && !already" :key="kind" v-model="catalog" :query="query" :kind="kind"
+        :name="draft.name" :contents="boxContents" allow-share />
 
       <DuplicatePrompt v-if="similar" :similar="similar" :busy="locked" @use="useExisting" @different="notMine"
         @cancel="similar = null" />
 
       <Message v-if="unshared" tone="warn" live="status">
         {{ unshared }}
+        <!-- R1 review: a full price goes on a shared release, so saving without one drops it; say so. -->
+        <span v-if="typedFullPrice" class="block">The full price you typed isn't saved without a shared release.</span>
         <template #action>
           <button type="button" class="btn btn-soft btn-sm" :disabled="locked" @click="saveItem(null)">Save without sharing</button>
         </template>
@@ -102,11 +133,15 @@ import IntakePhoto from './IntakePhoto.vue'
 import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'
 import { api } from '../lib/backend'
-import { catalogKind, catalogQuery, isSet, needsChoice, releaseBody, resolveRelease, shareable } from '../lib/catalog'
+import { ADDED_FULL_HINT, ADDED_PHOTO_HINT } from '../lib/hints'
+import { HIT_PENDING_HINT, categoryForKind, displayBarcode, editionQuestion, hitState, lookupToDraft, releaseFacts } from '../lib/barcode'
+import { catalogKind, catalogQuery, choiceMessage, filmTitles, hitMatcherShown, hitPick, linkPickedWork, needsChoice, releaseBody,
+  resolveRelease, shareable } from '../lib/catalog'
 import { categories, categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, cardToDraft, clearFlags, confirmItem, followUps, itemErrors } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
-import { cardLocked, cardPhotos, dropAddedPhotos, photoChoice } from '../lib/stacks'
+import { fullPriceNote, fullPriceOf, priceProblem } from '../lib/money'
+import { canAddPhoto, cardLocked, cardPhotos, dropAddedPhotos, photoChoice } from '../lib/stacks'
 
 const props = defineProps({ job: { type: Object, required: true } })
 const emit = defineEmits(['finished'])
@@ -118,10 +153,40 @@ const question = ref('')
 const fields = ref([])
 const ready = ref(false)
 
+// P2: the release a barcode read off the photos found. Ethan (2026-12-04): offered, and linked only once the owner taps
+// "Use it"; "Not this one" drops it and the barcode (it was on something else in the photo). lib/barcode.js hitState.
+const hit = computed(() => (props.job.barcode_hit?.release?.id ? props.job.barcode_hit : null))
+const hitUsed = ref(false)
+const hitDeclined = ref(false)
+const hitNow = computed(() => hitState(hit.value, { used: hitUsed.value, declined: hitDeclined.value }))
+const offer = computed(() => (hitNow.value === 'used' ? hit.value : null))       // the release the item is saved with
+const pending = computed(() => (hitNow.value === 'pending' ? hit.value : null))  // offered, waiting for an answer
+const barcode = computed(() => (hitNow.value === 'declined' ? null : props.job.barcode || null))
+
+function setDeclined(value) {
+  hitDeclined.value = value
+  hitUsed.value = false   // Undo goes back to offered, not to used
+  const { barcode: _, ...rest } = draft.value.attributes || {}
+  onDraft({ ...draft.value, attributes: value || !props.job.barcode ? rest : { ...rest, barcode: props.job.barcode } })
+}
+
+/** "Use it": the item becomes a copy of that release, whose own format and edition win over the AI's reading. */
+function useHit() {
+  hitUsed.value = true
+  hitDeclined.value = false
+  ;({ draft: draft.value, flags: flags.value } = releaseFacts(draft.value, flags.value, hit.value.release, fields.value))
+}
+
 onMounted(async () => {
-  await loadCategories().catch(() => null) // without them the card still works, just with no catalog match
+  const cats = await loadCategories().catch(() => null) // without them the card still works, just with no catalog match
   const kept = loadDraft(props.job.id)
+  hitDeclined.value = !!kept?.hitDeclined
+  // A failed job with a hit gets the scan page's card (the release's title, its category by kind) instead of a blank one.
+  const fromHit = !card.value && hit.value && !kept?.draft
+  // The AI read nothing on a failed job, so its card is the hit's and uses it (there is nothing else to choose between).
+  hitUsed.value = !!kept?.hitUsed || !!fromHit
   const catId = kept?.draft?.category_id || card.value?.category_id
+    || (fromHit ? categoryForKind(hit.value.hints?.kind, cats ? Object.values(cats.byId) : []) : '')
   fields.value = catId ? await categoryFields(catId).catch(() => []) : []
   if (kept?.photos) {   // photos added on this card earlier (their previews are gone after a reload)
     added.value = (kept.photos.added || []).map((p) => ({ id: p.id, url: null }))
@@ -130,11 +195,14 @@ onMounted(async () => {
   if (kept?.kind === 'single') {
     ({ draft: draft.value, flags: flags.value, question: question.value } = kept)
   } else {
-    const made = cardToDraft(card.value, fields.value, { occasionId: props.job.occasion_id || '' })
+    const made = fromHit
+      ? { ...lookupToDraft(hit.value, fields.value, { categoryId: catId, occasionId: props.job.occasion_id || '' }), question: '' }
+      : cardToDraft(card.value, fields.value, { occasionId: props.job.occasion_id || '' })
     draft.value = made.draft
-    // "Photograph the box" after a barcode miss: the job kept the code; it goes on the item.
-    if (props.job.barcode) draft.value.attributes = { ...draft.value.attributes, barcode: props.job.barcode }
+    // The job's barcode (a scan miss, or read off the photos) goes on the item, unless it was declined.
+    if (barcode.value) draft.value.attributes = { ...draft.value.attributes, barcode: props.job.barcode }
     flags.value = made.flags
+    // A hit's own format and edition go in when the owner taps Use it (useHit), not before.
     question.value = made.question
   }
   ready.value = true
@@ -154,7 +222,7 @@ const shownIndex = computed(() => photos.value.indexOf(shown.value))
 async function addPhoto(e) {
   const file = e.target.files?.[0]
   e.target.value = ''
-  if (!file) return
+  if (!file || !canAddPhoto(added.value)) return // the slot is gone at the cap; the server refuses an 11th too
   adding.value = true
   photoError.value = ''
   try {
@@ -194,10 +262,11 @@ async function dropAdded() {
   added.value = []
 }
 
-watch([draft, flags, added, mainId], () => {
+watch([draft, flags, added, mainId, hitUsed, hitDeclined], () => {
   if (ready.value) {
     saveDraft(props.job.id, { kind: 'single', draft: draft.value, flags: flags.value, question: question.value,
-      photos: { mainId: mainId.value, added: added.value.map((p) => ({ id: p.id })) } })
+      photos: { mainId: mainId.value, added: added.value.map((p) => ({ id: p.id })) }, hitUsed: hitUsed.value,
+      hitDeclined: hitDeclined.value })
   }
 }, { deep: true })
 
@@ -207,8 +276,15 @@ const sureness = computed(() => ({
   low: "The AI wasn't sure. Check everything, especially the marked values.",
 }[card.value?.confidence] || ''))
 
-const questions = computed(() => (draft.value ? followUps(draft.value, fields.value) : []))
-const canSave = computed(() => draft.value && draft.value.name.trim() && draft.value.category_id)
+// With a barcode hit, the edition is a one-tap question as on the scan page (the listing's edition words, then Standard).
+const questions = computed(() => {
+  if (!draft.value) return []
+  const ed = offer.value ? editionQuestion(draft.value, fields.value, offer.value.hints) : null
+  return [...(ed ? [ed] : []), ...followUps(draft.value, fields.value)]
+})
+// R1 review: a price that can't be saved (its field shows why) holds the save, so it is never dropped silently.
+const canSave = computed(() => draft.value && draft.value.name.trim() && draft.value.category_id
+  && hitNow.value !== 'pending' && !priceProblem(draft.value, cardRelease.value))
 // Save and Discard wait for a photo being added (it would otherwise land after the save, on no item).
 const locked = computed(() => cardLocked({ busy: busy.value, adding: adding.value }))
 
@@ -223,12 +299,23 @@ const onAnswer = (key, value) => onDraft(answer(draft.value, key, value))
 const kind = computed(() => (draft.value ? catalogKind(draft.value.category_id, categories.byId, card.value) : null))
 const query = ref({})
 // Rebuilt when the category changes, and for a game when the name does (it has no search box).
-watch([kind, () => (kind.value === 'game' ? draft.value?.name : null)], ([k]) => {
-  query.value = catalogQuery({ card: card.value, draft: draft.value, kind: k, barcode: props.job.barcode })
+watch([kind, () => (kind.value === 'game' ? draft.value?.name : null), barcode], ([k]) => {
+  query.value = catalogQuery({ card: card.value, draft: draft.value, kind: k, barcode: barcode.value,
+    title: !card.value && offer.value ? offer.value.release.title : null })
 })
-const catalog = ref(null)       // {choice, share, query, result} from CatalogMatch
+const catalog = ref(null)       // {choice, parts, share, query, result, set, box} from CatalogMatch
+const boxContents = computed(() => filmTitles(card.value?.bundle_contents))   // F7: the films printed on the box
 const similar = ref(null)
 const declined = ref([])
+// R1: the release the item will be saved with, for the Full price field: the barcode hit's (with its price, if it has
+// one), a new or chosen shared release when sharing (its price is only known after the save), or none.
+const resolved = ref(null)   // the shared release a save resolved to (made, existing or chosen), once known
+const cardRelease = computed(() => {
+  if (offer.value) return offer.value.release
+  if (shareable(kind.value) && catalog.value?.share) return resolved.value || { msrp: null, msrp_currency: null }
+  return null
+})
+const typedFullPrice = computed(() => !!fullPriceOf(draft.value))
 const unshared = ref('')
 
 const busy = ref(false)
@@ -238,21 +325,23 @@ const already = ref(null)
 
 async function save() {
   if (!canSave.value || locked.value) return
+  if (offer.value) return saveOnHit()
   const c = catalog.value
   const sharing = shareable(kind.value) && c?.share
-  if (sharing && needsChoice({ share: true, kind: kind.value, choice: c.choice, result: c.result, parts: c.parts })) {
-    error.value = isSet(c.choice) ? 'Tick the films in your box, or pick another choice.'
-      : 'Pick the matching title, or None of these, so the shared catalog gets the right one.'
+  if (sharing && needsChoice({ share: true, kind: kind.value, choice: c.choice, result: c.result, parts: c.parts, box: c.box })) {
+    error.value = choiceMessage(c)
     return
   }
   if (!sharing) return saveItem(null)
   busy.value = true
   error.value = ''
   unshared.value = ''
+  resolved.value = null
   try {
-    const body = releaseBody(draft.value, { choice: c.choice, parts: c.parts, query: c.query, kind: kind.value, barcode: props.job.barcode,
-      declined: declined.value })
+    const body = releaseBody(draft.value, { choice: c.choice, parts: c.parts, query: c.query, kind: kind.value, barcode: barcode.value,
+      declined: declined.value, set: c.set, box: c.box })
     const r = await resolveRelease(api, body)
+    if (r.release) resolved.value = r.release   // R1 review: an existing release's price shows read-only
     if (r.similar) similar.value = r.similar
     else if (r.message) unshared.value = r.message
     else return await saveItem(r.releaseId)
@@ -263,8 +352,26 @@ async function save() {
   }
 }
 
-function useExisting(id) {
+/** As the scan page saves a hit: link the picked work if the release has none (never stops the save), then my copy. */
+async function saveOnHit() {
+  busy.value = true
+  error.value = ''
+  let note = ''
+  try {
+    note = await linkPickedWork(api, offer.value.release, hitPick(kind.value, offer.value.release, catalog.value))
+  } finally {
+    busy.value = false
+  }
+  return saveItem(offer.value.release.id, note)
+}
+
+async function useExisting(id) {
   similar.value = null
+  // R1 review: the chosen release's own full price, if it has one, shows read-only and yours is not sent.
+  try {
+    const got = await api.getRelease(id)
+    resolved.value = { id: got.id, msrp: got.msrp ?? null, msrp_currency: got.msrp_currency ?? null }
+  } catch { /* the save still goes; the server keeps a price the release has */ }
   saveItem(id)
 }
 
@@ -274,16 +381,25 @@ function notMine() {
   save()
 }
 
-async function saveItem(releaseId) {
+async function saveItem(releaseId, note = '') {
   if (adding.value) return // every save path waits for the photo being added
   busy.value = true
   error.value = ''
   errors.value = {}
   try {
-    const item = confirmItem(await cleanDraft({ ...draft.value, release_id: releaseId }))
+    if (priceProblem(draft.value, releaseId ? cardRelease.value : null)) { // its field says why
+      error.value = 'Some details need fixing. See the messages next to the fields.'
+      return
+    }
+    // A release that already shows its full price (read-only) is sent none; one typed for it says it was kept.
+    const rel = releaseId ? cardRelease.value : null
+    const priced = rel?.msrp !== null && rel?.msrp !== undefined
+    const keptNote = priced && typedFullPrice.value ? fullPriceNote({ status: 'kept', ...rel }) : ''
+    const item = confirmItem(await cleanDraft({ ...draft.value, release_id: releaseId, ...(priced ? { full_price: '' } : {}) }))
     const { items } = await api.confirmIntakeJob(props.job.id, [item], photoChoice(props.job.photos, added.value, mainId.value))
     forgetDraft(props.job.id)
-    emit('finished', { saved: items.length, items })
+    emit('finished', { saved: items.length, items,
+      note: [note, keptNote || fullPriceNote(items[0]?.full_price)].filter(Boolean).join(' ') })
   } catch (e) {
     if (e.status === 409 && e.body?.detail?.job?.status === 'done') {
       await dropAdded() // saved elsewhere: photos added here that it did not take are deleted, its own are kept
@@ -324,6 +440,9 @@ fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow
 .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .saved-link { display: block; margin-top: 4px; font-weight: 600; }
 .photo { gap: 8px; align-content: start; }
+.release { display: grid; gap: 4px; }
+.release .title { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+.offer-acts { flex-wrap: wrap; gap: 8px; }
 .strip { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .thumb {
   position: relative; display: grid; place-items: center; width: 58px; height: 58px; padding: 0; overflow: hidden;

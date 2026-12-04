@@ -13,7 +13,7 @@ About five minutes: add, browse, edit, photos. Written from a real run of the ap
 
 ## Steps
 
-1. **Sign up.** Create account with an email and a password of 6+ characters. You land on an empty "Nothing catalogued yet" screen with an Add button.
+1. **Sign up.** Open the app signed out: it lands on the front page. Log in, then Create account on the log-in page, with an email and a password of 8+ characters (see the front-door demo below). You land on an empty "Nothing catalogued yet" screen with an Add button.
 2. **Add a game.** Name it "Zelda: Tears of the Kingdom". In Category type `video game` and pick Video Games › Games. The form now shows Region (inherited from the parent Video Games), Platform, Edition and Completeness (the category's own). Set Platform to Switch, add a photo, Save. *Point out: the picker searches names and descriptions, and the fields change with the category.*
 3. **Add an album.** Name it "Rumours", category `album` → Music › Albums. Set Format to Vinyl and Record size, Speed and Pressing appear; switch Format to CD and they disappear (and come back with their values if you switch back). Add a photo, Save.
 4. **Add a mug.** Name "Blue diner mug", category `mug` → Kitchen › Drinkware (Material, Pieces). Open "More details" and set Brand to Pyrex. Add a photo, Save. *Point out: franchise, brand and signed by are on every item, whatever the category.*
@@ -302,7 +302,7 @@ not what the real model gets from a back photo.
 
 ## Steps
 
-1. **The line.** Add from photos: "Each photo is its own item. Front and back of one thing? Stack them." *Point out:
+1. **The line.** Add from photos: "Each photo is its own item. Front and back of one thing? Stack them. Front and back is enough to identify it. Add detail photos later, on the card." (the last two sentences added in T5; after a camera shot the count reads "1 of 4 · front and back is enough") *Point out:
    nothing is grouped for you.*
 2. **Stack from the library.** Choose 3 red photos and a blue one. Tap two red tiles (a tick on each), then **Same item**:
    one tile with "2 photos". Tap that tile: two tiles again. Stack all three red: "Upload and read 2 items (4 photos)".
@@ -339,7 +339,7 @@ S12 demo: no cost. Photos: **yellow** = a 4K Lord of the Rings trilogy box set (
 1. **The set, not chosen.** Add from photos, a yellow photo, Review. "Which film is this?" starts with **The Lord of
    the Rings Collection · Whole set · 3 films, 2001 to 2003**, then the single films and None of these. Nothing is
    chosen. *Point out: the 2027 film is a single choice but not in the set: only films already out are in a box.*
-2. **Pick it.** Its three films appear, all ticked; untick any not in your box (Untick all, then Save, says "Tick the
+2. **Pick it.** Its three films appear, ticked because the box lists them (F7); untick any not in your box (Untick all, then Save, says "Tick the
    films in your box"). Save.
 3. **What it made.** Open the item (My things): "In this box · 3 films" and the three titles in order. One shared
    release, three works.
@@ -351,7 +351,142 @@ S12 demo: no cost. Photos: **yellow** = a 4K Lord of the Rings trilogy box set (
 ## Known rough edges
 
 - **Checked against TMDB-shaped replies, not live TMDB.** Whether real TMDB finds each of Ethan's sets is his check.
-- **TMDB has one collection per franchise** (every Pokémon film), so a 4-film box means unticking the rest.
-- **"None of these" on a set** still shares the cleaned franchise title ("The Lord of the Rings") as a new work (F2).
+- **TMDB has one collection per franchise** (every Pokémon film): since F7 only the films the box lists are ticked
+  (below).
+- **"None of these" on a set** shares no work since F7 (it shared the cleaned franchise title before).
 - **Not covered:** linking a set to a barcode release on the scan page (unit tests only), a real phone, the cloud
   (migration not pushed).
+
+# Box sets from the box demo (F7)
+
+About three minutes, on the F5 setup (local Supabase, the fake worker, the fake TMDB, `EMBEDDINGS_FAKE=true`; no cost).
+Photos: **yellow** = the 4K Lord of the Rings trilogy box (the box lists its three films), **purple** = a Studio Ghibli
+4-film box TMDB has no collection for (four films, one misread as "Princess Mononoki", plus its discs and booklet).
+
+## Steps
+
+1. **The films from the box.** A yellow photo, Review. Pick "The Lord of the Rings Collection": its three films are
+   ticked because the box lists them ("Ticked from what the box lists"). *Point out: with a franchise collection, only the
+   box's films would be ticked, not all twenty.*
+2. **None of these.** Pick None of these: **Films in this box** lists the three, each looked up alone, with "On the box:
+   ..." under it. The line under sharing says the box's own name is not added as a title. Pick the collection again and
+   Save (on "use it?", either answer).
+3. **No collection.** A purple photo: Films in this box straight away. Three films ticked; "Princess Mononoki" is **Not
+   sure**, with Princess Mononoke and Skip; the discs and booklet are not listed. Save: held, "Some films on the box are
+   marked Not sure". Pick Princess Mononoke. **Add a film** "Castle in the Sky": not found, not linked. Save.
+4. **What it made.** Open each item: "In this box · 3 films" and "In this box · 4 films", in the box's order.
+5. **A box with no films.** Another yellow photo, None of these, Untick all: "No film ticked: the release is shared with
+   no films." Save: one shared release with no films and no new title.
+
+## Known rough edges
+
+- **The real model** may leave `bundle_contents` empty on a real box: then a picked collection has every film ticked
+  and the box list is empty (Add a film still works). Not measured; no eval in batch B2.
+- **No list from the box at all** (the scan page, or a card the model left empty) ticks no film of a collection, as a
+  list with no match does (Ethan, 2026-12-04); the scan page says a photo of the back gets them ticked. A release that
+  already has films keeps them.
+- **With no collection, the single films the box's name found are not shown;** Add a film finds a single film.
+- **Not covered:** live TMDB, a real phone, the scan page with a collection.
+
+
+# Barcodes read off photos demo (P2)
+
+About three minutes, on the S12 setup (local Supabase, the fake worker, the fake UPCitemdb on 8002, the fake catalogs on
+8003, `EMBEDDINGS_FAKE=true`; no cost). Photos: two drawn, made-up box photos in `frontend/src/lib/fixtures/`
+(`make_barcode_photos.py` draws them): **barcode-box.jpg** prints the made-up code 200000001230, which the fake
+UPCitemdb knows as "Test Pattern (Blu-ray)"; **plain-box.jpg** is the same box with no barcode. Both are green, so the
+fake model answers with its film-on-disc card.
+
+The fake worker asks UPCitemdb only when `UPCITEMDB_URL` points at a local stand-in; against the real one it uses only
+the shared catalog and the cache, so a walk never spends the real daily lookups.
+
+## Steps
+
+1. **The counters.** Items: under Add from photos, "Photos read today: 0 of 200"; under Scan a barcode, "Barcode lookups
+   today: 0 of 20".
+2. **Read on the device.** Add from photos, Choose photos: both. The barcode photo's tile says **Barcode read** at once;
+   the plain one says nothing. Tap "Many items": the label goes (a shelf photo never takes a code). Back to One item,
+   Upload and read 2 photos. *Point out: no network and no AI read the code; it is the scan page's decoder.*
+3. **The card.** Review the barcode photo: "Found by barcode 200000001230, read off the photo", **Test Pattern**,
+   Made-up Studio, with **Use it** and **Not this one**; nothing is linked yet and Save waits for one of them. Tap Use
+   it: the release's format and edition go in and "Which edition is yours?" is on top. The rest of the card is the
+   AI's. Which film: pick one (nothing is linked unless picked). Save: the item is your copy of that release, with the
+   barcode.
+4. **No code, no change.** The plain photo's card is exactly as before (no barcode, the share box).
+5. **The counters moved.** Items: "Photos read today: 2 of 200", "Barcode lookups today: 1 of 20".
+6. **Free the second time.** Upload the barcode photo again: the shared catalog answers (the worker's log says "found in
+   releases") and the lookups counter stays at 1. On its card, **Not this one**: the release and the barcode go, and the
+   share box is back; Undo offers them again (Use it or Not this one).
+
+## Known rough edges
+
+- **A code read off two items** stays with the first; the second tile says "Same barcode as another photo; read once".
+- **The per-minute cap is app-wide (5):** a batch of more barcode photos waits up to 75 s each in the worker. While the
+  app's daily budget is spent or the catalog asked us to wait, Items says "Barcode lookups are paused for everyone
+  until ...".
+- **"Barcode read" is the device's reading only;** whether the catalog knows it shows on the card.
+- **The counters are the last 24 hours,** as the limits count them, called "today".
+- **Not covered:** an iPhone decoding a 12 MP photo (the ponyfill), real UPCitemdb, the real model, the cloud.
+
+
+# Full price and the item page's icons demo (R1)
+
+About three minutes, on the S12 setup (local Supabase with R1's migration, the fake worker, the fake catalogs,
+`EMBEDDINGS_FAKE=true`; no cost). Photos: two **green** ones (the fake model's Spirited Away on disc). Prices here are
+made up.
+
+## Steps
+
+1. **Both prices on a card.** Review the first green photo: answer Format (Blu-ray). Under Acquired and Where from:
+   **Price paid** ("Only you see this.") and, because the card shares the release, **Full price** (US dollars only for
+   now, Ethan 2026-12-04). Type 39.99 and 59.99, Save. *Point out: what you paid stays on your item; the full price goes on the
+   shared release, once.*
+2. **Kept, and said so.** The second green photo: Blu-ray, Price paid 30, Full price 49.99, Save, then **Use this one**
+   on "This looks like a release that's already in the shared catalog". The saved line says "The shared catalog already
+   had a full price for this ($59.99), so it was kept."
+3. **The item page.** Open the first item: **Price paid $39.99** and **Full price $59.99** with the tag icon, and under
+   them **You paid $39.99 · $20.00 off (33%)** in the `good` colour. An item with a giver shows **From** ("Aunt ·
+   Birthday 2026") and **Thank-you** ("Not sent yet") with the gift icon. (No screen sets a giver yet, S14; for the demo
+   set one with the API, `PATCH /api/items/{id}` with `giver_id`.)
+4. **Read-only on another copy.** Open the second item, Edit: Full price reads "$59.99, from the shared catalog", with
+   nothing to type. Change Price paid to 25 and Save: "You paid $25.00 · $34.99 off (58%)".
+
+## Known rough edges
+
+- **Price paid has no currency of its own;** it is taken as USD, so the saving line shows only when the full price is
+  in USD too, and only when you paid less.
+- **A full price is filled once and never changed** from the app; a wrong one is fixed in the database for now. So it
+  must be more than 0 and at most 1,000,000, and a price that can't be saved (39.999, 59,99) holds the Save.
+- **"Save without sharing"** (when the duplicate check can't run) says a typed full price isn't saved.
+- **The full price is added after the item is saved;** if that step fails, the item is still saved and the note says
+  to try again from Edit.
+- **Not covered:** a real phone, the real model, the cloud (the migration is local until Ethan's yes), a group photo's
+  rows (they have no release, so no Full price).
+
+# Front door demo (U6)
+
+About two minutes: the front page, the log-in page, and the way in and out. No cost, no photos, no model. Runs on the
+core demo's setup (local Supabase, the backend and the frontend, pointed at the local stack as in the S10 demo: the
+dev frontend defaults to whatever `frontend\.env.local` says, so set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
+first for a local walk).
+
+## Steps
+
+1. **Signed out, open the app.** Open http://localhost:5174/ in a window with no session: it lands on **/welcome**, not on a
+   form. Top bar (the jar and "Provenance" left, a green **Log in** right), the big jar, "Know exactly what you have.",
+   "How it works" in three steps with a picture each (front, back and a barcode; a box set's films ticked; set progress
+   and thank-yous), the three tabs, "Private by default.", and "Ready when you are." with the credits.
+2. **Scroll.** The top bar stays; its Log in is the same green button as the one under the headline and the one at the end.
+3. **Phone and laptop.** Narrow the window under 1024 px: the jar moves above the headline and the steps stack; the content is
+   the same. Wide: words left, the 300 px jar right, steps and tabs in threes.
+4. **Log in from the bottom.** The page is its own: the wordmark top left with a back arrow (to the front page), an 80 px jar
+   over "Welcome back" (on a laptop a panel with the big jar beside the form), then Log in | Create account.
+5. **Log in.** You land on Items. Open /welcome by hand: it sends you straight back to Items.
+6. **Sign out** (top bar): you land on /welcome. Open /items/anything signed out: it goes to the log-in page and, after logging in, back there.
+
+## Known rough edges
+
+- **No IGDB credit** until video games have a catalog (Ethan, 2026-12-04); the board had one.
+- **The pictures are made-up stand-ins** (gradients in the scheme's colours, not photos), and the words are the board's first drafts.
+- **No "show password"** and no "How it works" link in the bar yet (Continuity has both; not in the board).
+- **Not covered:** a real phone, the cloud project, the Home Screen install and motion (U6's polish stays open).

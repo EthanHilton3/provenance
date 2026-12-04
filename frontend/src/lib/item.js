@@ -1,3 +1,5 @@
+import { MY_CURRENCY, cleanAmount, formatMoney, fullPriceOf, savingLine } from './money.js'
+
 /**
  * Item editing rules that don't need a screen: which fields the S7 forms edit, how an edit becomes a PATCH, and
  * what differs between two versions of an item (for the "changed since you loaded it" panel).
@@ -27,18 +29,28 @@ export const ITEM_FIELDS = [
   ['sealed', 'Sealed'],
   ['acquired_on', 'Acquired'],
   ['source', 'Where from'],
+  ['price_paid', 'Price paid'],
   ['notes', 'Notes'],
 ]
 // sealed: true, false, or null for "not recorded" (S10: the AI often can't tell, and a guess must not become a fact).
-const NULLABLE = new Set(['condition_grade', 'acquired_on', 'source', 'notes', 'franchise', 'brand', 'signed_by', 'sealed'])
+const NULLABLE = new Set(['condition_grade', 'acquired_on', 'source', 'notes', 'franchise', 'brand', 'signed_by', 'sealed',
+  'price_paid'])
 /** The columns in the form's "More details" section. */
 export const MORE_DETAILS = ['franchise', 'brand', 'signed_by']
 
 const isEmpty = (v) => v === null || v === undefined || (typeof v === 'string' && v.trim() === '')
-/** Equal for editing purposes: blank text and null are the same, and so are "3" and 3. */
-export function same(a, b) {
+/**
+ * Equal for editing purposes: blank text and null are the same, and so are "3" and 3. A price (`key` 'price_paid')
+ * compares as a number, so "40.00" is the 40 that was loaded; other values do not ("03" is not 3).
+ */
+export function same(a, b, key = null) {
   if (isEmpty(a) && isEmpty(b)) return true
   if (isEmpty(a) || isEmpty(b)) return false
+  if (key === 'price_paid') {
+    const x = Number(String(a).trim())
+    const y = Number(String(b).trim())
+    if (Number.isFinite(x) && Number.isFinite(y)) return x === y
+  }
   if (typeof a === 'string' || typeof b === 'string') return String(a).trim() === String(b).trim()
   return a === b
 }
@@ -46,18 +58,23 @@ export function same(a, b) {
 /** A blank form for a new item. */
 export function emptyDraft(categoryId = '') {
   return { name: '', category_id: categoryId, franchise: '', brand: '', signed_by: '', condition_grade: '', sealed: null,
-    acquired_on: '', source: '', notes: '', attributes: {} }
+    acquired_on: '', source: '', price_paid: '', notes: '', attributes: {}, full_price: '', full_price_currency: 'USD' }
 }
 
 /** An editable copy of a saved item. */
 export function draftFrom(item) {
   const d = {}
   for (const [k] of ITEM_FIELDS) d[k] = item[k] ?? (k === 'sealed' ? null : '')
+  if (typeof d.price_paid === 'number') d.price_paid = d.price_paid.toFixed(2)
   d.attributes = { ...(item.attributes || {}) }
+  // R1: the release's full price, typed here only while the release has none (it is not an item column).
+  d.full_price = ''
+  d.full_price_currency = 'USD'
   return d
 }
 
 function clean(key, value) {
+  if (key === 'price_paid' && value !== null && value !== undefined) value = cleanAmount(value)
   if (typeof value === 'string') value = value.trim()
   if (NULLABLE.has(key) && isEmpty(value)) return null
   return value
@@ -78,6 +95,9 @@ export function createBody(draft) {
   for (const [k] of ITEM_FIELDS) body[k] = clean(k, draft[k])
   body.attributes = cleanAttributes(draft.attributes)
   if (draft.release_id) body.release_id = draft.release_id // from a barcode scan: my copy of a shared release
+  // R1: the release's full price, filled only if it has none. Never stored on the item, and only with a release.
+  const fp = draft.release_id ? fullPriceOf(draft) : null
+  if (fp) body.full_price = fp
   return body
 }
 
@@ -89,7 +109,8 @@ export function createBody(draft) {
 export function buildPatch(base, draft, onto = base) {
   const patch = {}
   for (const [k] of ITEM_FIELDS) {
-    if (!same(draft[k], base[k])) patch[k] = clean(k, draft[k])
+    const value = clean(k, draft[k]) // as it would be saved: "$40" is the 40 that was loaded
+    if (!same(value, base[k], k)) patch[k] = value
   }
   const before = base.attributes || {}
   const after = draft.attributes || {}
@@ -102,6 +123,8 @@ export function buildPatch(base, draft, onto = base) {
     }
     patch.attributes = attrs
   }
+  const fp = fullPriceOf(draft) // R1: for the item's release; the screen leaves it blank when the release has one
+  if (fp) patch.full_price = fp
   if (!Object.keys(patch).length) return null
   patch.version = onto.version
   return patch
@@ -114,7 +137,7 @@ export function buildPatch(base, draft, onto = base) {
 export function differences(a, b, labelFor = () => null) {
   const rows = []
   for (const [k, label] of ITEM_FIELDS) {
-    if (!same(a[k], b[k])) rows.push({ key: k, label, from: a[k], to: b[k] })
+    if (!same(a[k], b[k], k)) rows.push({ key: k, label, from: a[k], to: b[k] })
   }
   const aa = a.attributes || {}
   const bb = b.attributes || {}
@@ -130,10 +153,51 @@ export function display(key, value, { categoryName } = {}) {
   if (key === 'category_id') return categoryName ? categoryName(value) : value
   if (key === 'condition_grade') return CONDITION_LABEL[value] || value
   if (key === 'sealed') return value ? 'Sealed' : 'Opened'
+  if (key === 'price_paid') return formatMoney(value) || String(value)
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
   if (key === 'acquired_on') {
     const d = new Date(`${value}T00:00:00`)
     return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
   }
   return String(value)
+}
+
+// --- the item page's details (R1: prices, and who it was from) --------------------------------------------------
+
+const DETAIL_ROWS = [
+  ['Franchise / series', 'franchise'], ['Brand / maker', 'brand'], ['Signed by', 'signed_by'],
+  ['Condition', 'condition_grade'], ['Sealed', 'sealed'], ['Acquired', 'acquired_on'], ['Where from', 'source'],
+]
+
+/**
+ * The item page's detail rows, in order: `{label, value, icon?, tone?}`. "From" (the giver and the occasion) and the
+ * thank-you row carry the gift icon; "Price paid" (private), "Full price" (from the shared release) and, when both
+ * are known and the price paid is lower, the saving line (`tone: 'good'`, no label) carry the tag icon. `release` is
+ * the item's shared release ({msrp, msrp_currency}) or null.
+ */
+export function detailRows(item, release = null, locale = undefined) {
+  if (!item) return []
+  const rows = DETAIL_ROWS
+    .filter(([, k]) => (k === 'sealed' ? item.sealed != null : !isEmpty(item[k])))
+    .map(([label, k]) => ({ label, value: display(k, item[k]) }))
+  const from = [item.giver?.name, item.occasion?.name].filter((s) => !isEmpty(s)).join(' · ')
+  if (from) rows.push({ label: 'From', value: from, icon: 'gift' })
+  if (item.giver_id) rows.push({ label: 'Thank-you', value: item.thank_you_sent ? 'Sent' : 'Not sent yet', icon: 'gift' })
+  const paid = isEmpty(item.price_paid) ? null : item.price_paid
+  const msrp = release && !isEmpty(release.msrp) ? release.msrp : null
+  if (paid !== null) rows.push({ label: 'Price paid', value: formatMoney(paid, MY_CURRENCY, locale), icon: 'tag' })
+  if (msrp !== null) rows.push({ label: 'Full price', value: formatMoney(msrp, release.msrp_currency, locale), icon: 'tag' })
+  const saving = paid !== null && msrp !== null ? savingLine(paid, msrp, release.msrp_currency, locale) : ''
+  if (saving) rows.push({ label: '', value: saving, icon: 'tag', tone: 'good' })
+  if (!isEmpty(item.notes)) rows.push({ label: 'Notes', value: display('notes', item.notes) })
+  return rows
+}
+
+/**
+ * An item row from a save (which carries no names) with the occasion's and giver's names kept from the row it
+ * replaces, while it still points at the same ones.
+ */
+export function keepNames(next, prev) {
+  const keep = (rel, key) => next[rel] ?? (next[key] && prev && next[key] === prev[key] ? prev[rel] ?? null : null)
+  return { ...next, occasion: keep('occasion', 'occasion_id'), giver: keep('giver', 'giver_id') }
 }

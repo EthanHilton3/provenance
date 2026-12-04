@@ -3,7 +3,8 @@
 POST /api/releases: when the owner confirms a card and chooses to share it, this makes the shared release (and its
 work) from the catalog facts they approved, before the item is saved with its release_id. What is shared is fixed by
 the request model, which accepts nothing else: the release's title, format and edition, the barcode if there is one,
-and the work (a catalog entry, or "none of these": title, year and kind). Notes, photos, occasions, people, price,
+the work (a catalog entry, or "none of these": title, year and kind), and its full price (R1: MSRP, kept if the
+release already has one). Notes, photos, occasions, people, price,
 location and condition stay on the private item. The shared rows record who created them (created_by), which only the
 backend can read.
 
@@ -15,8 +16,10 @@ Nothing is ever merged automatically. If the check cannot run (OpenAI down, a ca
 card saves the item without a shared release rather than risk a duplicate.
 
 A new work ("none of these", or a game) takes the search title cleaned of console, format, edition and set words
-(catalog.work_title()), here so every client gets it; nothing left means no work. POST /api/releases/work-title says
-what that title will be, for the card to show before saving.
+(catalog.work_title()), here so every client gets it; nothing left means no work. A film title that names a box set
+(catalog.set_without_work(), as the search decides) makes no work either (F7): the release is shared on its own, or
+with the box's films. A show's "complete series" still makes the show's work, even when sent as a film.
+POST /api/releases/work-title says what that title will be, for the card to show before saving.
 
 A box set (F5) is one release with several works, in order (release_works): the work is a TMDB collection's ref
 (all its films that are out) or `refs`, the films the owner kept ticked on the card. Each film is made a shared work
@@ -35,15 +38,17 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import gtin
 from .auth import AuthUser, current_user, db_for
-from .catalog import FILM_REF_RE, REF_RE, Catalog, Unavailable, work_title
+from .catalog import FILM_REF_RE, REF_RE, Catalog, Unavailable, set_without_work, work_title
 from .config import Settings, get_settings
 from .db import Rest, service_db
 from .embeddings import EmbeddingError, FakeEmbeddings, OpenAIEmbeddings, canonical_text, embed_release_text, norm_format
+from .items import FullPrice
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-RELEASE_FIELDS = ('id', 'barcode', 'title', 'edition', 'format', 'publisher', 'release_year', 'verified')
+RELEASE_FIELDS = ('id', 'barcode', 'title', 'edition', 'format', 'publisher', 'release_year', 'verified', 'msrp',
+                  'msrp_currency')   # R1: the full price, a catalog fact like the rest
 WORK_FIELDS = ('id', 'title', 'year', 'kind', 'catalog_ref')
 SIMILAR_FIELDS = ('id', 'barcode', 'title', 'edition', 'format', 'release_year', 'work_title', 'work_year', 'work_titles')
 
@@ -101,6 +106,7 @@ class ReleaseCreate(BaseModel):
     barcode: str | None = Field(default=None, max_length=40)
     work: WorkPick | None = None
     declined: list[UUID] = Field(default_factory=list, max_length=20)
+    full_price: FullPrice | None = None   # R1: a new release starts with it; an existing one keeps its own
 
     @model_validator(mode='after')
     def _barcode(self):
@@ -199,8 +205,11 @@ async def create_release(body: ReleaseCreate, request: Request, user: AuthUser =
         year = works[0].get('year') if len(works) == 1 else None   # a set has no one year
     elif body.work and body.work.new:
         year = body.work.new.year
-        title = work_title(body.work.new.title, body.work.new.kind)
-        if title:   # nothing but copy words: the release gets no work
+        # F7: "None of these" on a box of films shares no work: its cleaned title ("The Lord of the Rings") would be
+        # a film nobody made. The release is still made, with no work, and can be given its films later.
+        new = body.work.new
+        title = '' if set_without_work(new.title, new.kind) else work_title(new.title, new.kind)
+        if title:   # nothing but copy words (or a set's name): the release gets no work
             new_work = {**body.work.new.model_dump(), 'title': title}
     fmt = norm_format(body.format) or None
 
@@ -225,6 +234,8 @@ async def create_release(body: ReleaseCreate, request: Request, user: AuthUser =
         'p_created_by': user.id, 'p_max_distance': settings.duplicate_max_distance,
         'p_declined': [str(d) for d in body.declined],
         'p_work_ids': [w['id'] for w in works] if len(works) > 1 else None,
+        'p_msrp': str(body.full_price.amount) if body.full_price else None,
+        'p_msrp_currency': body.full_price.currency if body.full_price else 'USD',
     })
     return {'status': out['status'], 'release': pick(out.get('release'), RELEASE_FIELDS), **works_out(works),
             'similar': [{**pick(s, SIMILAR_FIELDS), 'distance': round(s['distance'], 4)} for s in out.get('similar') or []],
@@ -238,8 +249,9 @@ def works_out(works: list[dict]) -> dict:
 
 @router.post('/releases/work-title')
 async def preview_work_title(body: WorkTitle, user: AuthUser = Depends(current_user)):
-    """The title a new shared work would take: {title}, null when no work would be made. Reads and writes nothing."""
-    return {'title': work_title(body.title, body.kind) or None}
+    """The title a new shared work would take: {title}, null when no work would be made (nothing but copy words, or
+    a box set's name). Reads and writes nothing."""
+    return {'title': None if set_without_work(body.title, body.kind) else work_title(body.title, body.kind) or None}
 
 
 @router.get('/releases/{release_id}')

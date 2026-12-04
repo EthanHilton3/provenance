@@ -109,7 +109,7 @@ Every value is written as `R G B` in `themes.css` (e.g. `--accent: 240 177 63`) 
 | `lamp-body` | the mascot's body | `#2A2433` | `#232845` | `#2D2343` | `#35222B` | `#1F2B37` | `#1E302C` |
 | `text` | words | `#EEEAE2` | same | same | same | same | same |
 | `muted` | second step of grey text | `#A5A3AE` | same | same | same | same | same |
-| `faint` | third step (labels, placeholders, notes) | `#8E8C98` | same | same | same | same | same |
+| `faint` | third step (labels, placeholders, notes) | `#8E8C98` (Provenance's Ledger: light `#5E645C`, dark `#9795A1`, changed 2026-12-03, §5.3) | same | same | same | same | same |
 | `line` | hairlines and washes; white at an opacity | `255 255 255` | same | same | same | same | same |
 
 **The `line` role is special** (`tailwind.config.js`). Used bare (`border-line`, `divide-line`) it is white at **9%**.
@@ -732,7 +732,7 @@ it; one view per commit.
 
 All pairs below were checked with the WCAG formula, using the pairs Continuity's colour check uses (text, muted, faint,
 accent, good and warn-text on ground, card, field and chip; on-accent on accent; on-warn on warn). Every one passes
-4.5:1. Lowest: dark faint on chip 4.55; light faint on chip 4.79.
+4.5:1. Lowest (before the faint change of 2026-12-03): dark faint on chip 4.55; light faint on chip 4.79. After it, faint on `raised`, the tightest pair, is 4.57 (light) and 4.60 (dark), and the colour check holds it with no exemption.
 
 | Role | Light ("paper") | Dark ("ledger") | Notes |
 |---|---|---|---|
@@ -757,7 +757,7 @@ accent, good and warn-text on ground, card, field and chip; on-accent on accent;
 | `mark-body` (Continuity: `lamp-body`) | `#E3DFD6` | `#2A322C` | not used by the bell jar yet; kept as Continuity's lamp-body role |
 | `text` | `#1D211F` | `#EEEAE2` | dark identical to Continuity |
 | `muted` | `#545B56` | `#A5A3AE` | dark identical to Continuity |
-| `faint` | `#61675F` | `#8E8C98` | **fixes today's failing faint** |
+| `faint` | `#5E645C` | `#9795A1` | **fixes today's failing faint**; **changed 2026-12-03:** light a touch darker (was `#61675F`), dark a touch lighter (was `#8E8C98`), so it passes 4.5:1 on `raised` too (4.57 and 4.60) |
 | `line` | `29 33 31` (ink) | `255 255 255` | hairline alpha: .12 light, .09 dark |
 
 ---
@@ -799,7 +799,7 @@ its roles from, the `index.html` changes, and the wordmark draft.
   --mark-body:    227 223 214;
   --text:         29 33 31;     /* #1D211F */
   --muted:        84 91 86;     /* #545B56 */
-  --faint:        97 103 95;    /* #61675F */
+  --faint:        94 100 92;    /* #5E645C, changed 2026-12-03 */
   --line:         29 33 31;     /* ink, always used at a fade */
   --pv-hairline-a: 0.12;
   --pv-photo-scrim: 0 0 0;      /* the full-screen photo viewer and camera: black in both schemes */
@@ -838,7 +838,7 @@ its roles from, the `index.html` changes, and the wordmark draft.
     --mark-body:    42 50 44;     /* #2A322C */
     --text:         238 234 226;  /* #EEEAE2, as Continuity */
     --muted:        165 163 174;  /* #A5A3AE, as Continuity */
-    --faint:        142 140 152;  /* #8E8C98, as Continuity */
+    --faint:        151 149 161;  /* #9795A1, changed 2026-12-03 */
     --line:         255 255 255;
     --pv-hairline-a: 0.09;
 
@@ -993,8 +993,8 @@ themes) and 3 (foundations).
   `Thumb.vue`, adapted from `Poster.vue`: square or 4:3, `rounded-thumb`, the ring, `var(--pv-shadow-thumb)`, and a
   tinted fallback with the name in Fraunces. Check the poster tints in light mode.
   *As built (T4):* Thumb's radius is **10** (VISUAL_DIRECTION §2.3; the preset's `rounded-thumb` was 6, Continuity's posters, and is
-  overridden in `tailwind.config.js`) and its size is 58; Sheet's header is the spec's (§5.1): **Cancel at the left, the title
-  centred** (`header="bar"`, the default), with Continuity's title-left and round close button kept as `header="plain"`; Sheet has a
+  overridden in `tailwind.config.js`) and its size is 58; Sheet's header is Continuity's, as copied (the title at the left and a round
+  44 px close button; T5, 2026-12-03 — T4 first built the spec's old "Cancel at the left, the title centred" and kept this as `header="plain"`); Sheet has a
   `variant="panel"` for U3's Edit (a panel at the right edge from 1024 px, §5.2); ConfirmSheet takes `v-model`, a `message` line and
   an `error` shown as a stop Message in the body, and its Cancel and Delete are stacked (the yes first, as Continuity's);
   ListRow already had the `leading` slot and also takes a `to`; the sheet's tests are `lib/sheet.test.js` and `lib/sheets.test.js`

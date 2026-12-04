@@ -178,11 +178,16 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     /**
      * One job per stack: each a list of 1 to 4 photo ids of one item, in order (the first is the main one); a photo on
      * its own is a stack of one. `barcode`: one item whose barcode the catalog didn't know; the job keeps the code.
+     * `stackBarcodes` (P2): the codes read off the photos, one per stack in the same order (null for none); the
+     * worker looks each up before the AI reads the photos. Not with `barcode`.
      */
-    createIntakeStacks: (stacks, mode, occasionId = null, barcode = null) =>
+    createIntakeStacks: (stacks, mode, occasionId = null, barcode = null, stackBarcodes = null) =>
       request('POST', '/intake/jobs', {
         stacks, mode, ...(occasionId ? { occasion_id: occasionId } : {}), ...(barcode ? { barcode } : {}),
+        ...(stackBarcodes?.some(Boolean) ? { stack_barcodes: stackBarcodes } : {}),
       }),
+    /** The caller's daily counters (P2): {photos, barcode_lookups}, each {used, limit, next_at}. */
+    limitsToday: () => request('GET', '/limits/today'),
 
     /** {status: found | not_found | unavailable, barcode, release, hints, message}. 422 for a code that isn't valid. */
     lookupBarcode: (code) => request('POST', '/barcodes/lookup', { code }),

@@ -53,7 +53,7 @@ test('createBody drops blanks; sealed starts as not recorded', () => {
   const d = { ...emptyDraft('c1'), name: 'Lamp', attributes: { brand: '', model: 'X1' } }
   assert.deepEqual(createBody(d), {
     name: 'Lamp', category_id: 'c1', franchise: null, brand: null, signed_by: null, condition_grade: null, sealed: null,
-    acquired_on: null, source: null, notes: null, attributes: { model: 'X1' },
+    acquired_on: null, source: null, price_paid: null, notes: null, attributes: { model: 'X1' },   // R1: price paid
   })
 })
 

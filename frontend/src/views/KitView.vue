@@ -232,7 +232,7 @@
       <p class="m-0 text-[13px] text-muted">From 1024 px this is a panel at the right edge, beside the page; under it, the same pull-up sheet.</p>
       <template #footer><Button block @click="panelOpen = false">Save</Button></template>
     </Sheet>
-    <Sheet v-model="askOpen" title="Ask first" close-label="Close" :close-with="'escape'" description="Escape is the only way out of this one.">
+    <Sheet v-model="askOpen" title="Ask first" :close-with="'escape'" description="Escape is the only way out of this one.">
       <Button block @click="askOpen = false">Done</Button>
     </Sheet>
     <Sheet v-model="busyOpen" title="Saving" :dismissible="false" description="Escape, a tap outside and a swipe do nothing while it saves.">

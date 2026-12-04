@@ -231,7 +231,8 @@ def test_a_wrong_year_falls_back_to_no_year(client):
 def test_other_kinds_skip_the_catalog(client, kind):
     w = world()
     r = search(client, title='The Legend of Zelda: Tears of the Kingdom', kind=kind)
-    assert r == {'status': 'skipped', 'step': 'none', 'strength': None, 'candidates': [], 'sources': [], 'message': None}
+    assert r == {'status': 'skipped', 'step': 'none', 'strength': None, 'sets': False, 'candidates': [], 'sources': [],
+                 'message': None}
     assert w.requests == [] and w.calls == []
 
 
@@ -346,8 +347,8 @@ def test_only_catalog_facts_are_shared(client):
     assert r.status_code == 200, r.text
     sent = w.rpc_args['create_user_release'][0]
     assert set(sent) == {'p_title', 'p_format', 'p_edition', 'p_barcode', 'p_embedding', 'p_work_id', 'p_new_work',
-                         'p_created_by', 'p_max_distance', 'p_declined', 'p_work_ids'}
-    assert sent['p_work_ids'] is None
+                         'p_created_by', 'p_max_distance', 'p_declined', 'p_work_ids', 'p_msrp', 'p_msrp_currency'}
+    assert sent['p_work_ids'] is None and sent['p_msrp'] is None   # R1: full price only when sent
     assert sent['p_new_work'] == {'title': 'Spirited Away', 'year': 2001, 'kind': 'movie'}
     assert sent['p_created_by'] == USER_A and sent['p_max_distance'] == get_settings().duplicate_max_distance
     embedded = json.loads(w.asked('api.openai.com')[0].content)

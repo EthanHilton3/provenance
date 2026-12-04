@@ -5,6 +5,8 @@
 
 It answers like the trial endpoint (same JSON shape and rate headers) with the products the barcode test found
 (titles, brands and categories as UPCitemdb returned them, including its odd categories), and:
+* 200000001230: a made-up film, "Test Pattern", the code printed on the P2 walk's drawn box photo
+  (frontend/src/lib/fixtures/barcode-box.jpg);
 * the two Switch 2 controllers from the test, and any other code: a miss (200, code OK, no items);
 * 200000004293: 429 with Retry-After: 30;
 * 200000005009: a 500;
@@ -25,6 +27,7 @@ PRODUCTS = {
                      'Electronics > Video > Video Players & Recorders > DVD & Blu-ray Players'),
     '045496960070': ('Restored Super Smash Bros Melee', 'Nintendo GameCube', 'Software > Video Game Software'),
     '045496906788': ('Nintendo� The Legend of Zelda: Ocarina of Time - Nintendo Switch 2', 'Nintendo', ''),
+    '200000001230': ('Test Pattern (Blu-ray)', 'Made-up Studio', 'Media > DVDs & Videos'),   # made up (P2 walk)
 }
 RATE_LIMITED, SERVER_ERROR, SLOW = '200000004293', '200000005009', '200000008888'
 

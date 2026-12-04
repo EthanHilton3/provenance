@@ -67,10 +67,11 @@
       <template v-else>
         <FollowUps :questions="questions" @answer="onAnswer" />
         <fieldset class="card card-pad stack" :disabled="busy">
-          <ItemForm :draft="draft" :errors="errors" :flags="flags" @update:draft="onDraft" @fields="fields = $event" />
+          <ItemForm :draft="draft" :errors="errors" :flags="flags" :release="result.release" @update:draft="onDraft"
+            @fields="fields = $event" />
           <OccasionPicker :model-value="draft.occasion_id" @update:model-value="onDraft({ ...draft, occasion_id: $event })" />
         </fieldset>
-        <CatalogMatch v-if="searchable(kind) || result.release.work" v-model="catalog" :query="query" :kind="kind"
+        <CatalogMatch v-if="searchable(kind) || result.release.work" v-model="catalog" :query="query" :kind="kind" scan
           :linked-work="result.release.work" :linked-works="result.release.works" />
         <Message v-if="error" tone="stop">{{ error }}</Message>
         <div class="two">
@@ -94,9 +95,10 @@ import ItemForm from '../components/ItemForm.vue'
 import OccasionPicker from '../components/OccasionPicker.vue'
 import { api } from '../lib/backend'
 import { categoryForKind, displayBarcode, editionQuestion, lookupToDraft, missText, parseBarcode } from '../lib/barcode'
-import { candidateLine, isSet, isbnOf, searchable, workPick } from '../lib/catalog'
+import { isbnOf, linkPickedWork, searchable } from '../lib/catalog'
 import { categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, clearFlags, confirmItem, followUps } from '../lib/intake'
+import { fullPriceNote, priceProblem } from '../lib/money'
 import { loadOccasions } from '../lib/occasions'
 import { decodePhoto } from '../lib/scanner'
 
@@ -176,7 +178,9 @@ const questions = computed(() => {
   const ed = editionQuestion(draft.value, fields.value, result.value?.hints)
   return [...(ed ? [ed] : []), ...followUps(draft.value, fields.value)]
 })
-const canSave = computed(() => draft.value && draft.value.name.trim() && draft.value.category_id)
+// R1 review: a price that can't be saved (its field shows why) holds the save.
+const canSave = computed(() => draft.value && draft.value.name.trim() && draft.value.category_id
+  && !priceProblem(draft.value, result.value?.release))
 
 function onDraft(next) {
   flags.value = clearFlags(draft.value, next, flags.value)
@@ -195,8 +199,10 @@ async function save() {
   errors.value = {}
   try {
     const note = await linkWork()
-    const item = await api.createItem(confirmItem(await cleanDraft(draft.value)))
-    saved.value = { id: item.id, name: item.name, note }
+    // R1: a release that already shows its full price (read-only) is sent none.
+    const priced = result.value.release?.msrp !== null && result.value.release?.msrp !== undefined
+    const item = await api.createItem(confirmItem(await cleanDraft({ ...draft.value, ...(priced ? { full_price: '' } : {}) })))
+    saved.value = { id: item.id, name: item.name, note: [note, fullPriceNote(item.full_price)].filter(Boolean).join(' ') }
     reset({ keepSaved: true })
   } catch (e) {
     error.value = e.message
@@ -207,19 +213,7 @@ async function save() {
 }
 
 /** Links the release to the picked work (or a set's ticked films), if it has none. A failure doesn't stop the save. */
-async function linkWork() {
-  const ref_ = catalog.value?.choice
-  const release = result.value.release
-  if (release.work || !ref_ || ref_ === 'none') return ''
-  if (isSet(ref_) && !catalog.value.parts?.length) return 'Not linked to the catalog: no film of the set was ticked.'
-  try {
-    const r = await api.linkReleaseWork(release.id, workPick(ref_, catalog.value.parts))
-    const had = (r.works?.length ?? 0) > 1 ? `a set of ${r.works.length} films` : candidateLine(r.work)
-    return r.linked ? '' : `Someone already linked this release to ${had}; it stays that way.`
-  } catch (e) {
-    return `Not linked to the catalog: ${e.message}`
-  }
-}
+const linkWork = () => linkPickedWork(api, result.value.release, catalog.value)
 
 function reset({ keepSaved = false } = {}) {
   if (!keepSaved) saved.value = null

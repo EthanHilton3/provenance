@@ -5,7 +5,7 @@
        The parent closes it when the work is done (v-model), because only the parent knows whether it worked; a failure goes
        in `error`, shown in the body (not announced a second time: the sheet is already an alert dialog). Escape, a tap
        outside and a swipe are a cancel. -->
-  <Sheet :model-value="modelValue" :title="title" :description="message" role="alertdialog" header="plain" :show-close="false"
+  <Sheet :model-value="modelValue" :title="title" :description="message" role="alertdialog" :show-close="false"
          :dismissible="!busy" :return-focus="returnFocus" @update:model-value="onUpdate">
     <slot />
     <Message v-if="error" tone="stop" live="none">{{ error }}</Message>

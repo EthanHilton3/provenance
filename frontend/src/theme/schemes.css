@@ -28,7 +28,7 @@
   --mark-body:    227 223 214;
   --text:         29 33 31;     /* #1D211F */
   --muted:        84 91 86;     /* #545B56 */
-  --faint:        97 103 95;    /* #61675F */
+  --faint:        94 100 92;    /* #5E645C, a touch darker (more contrast) 2026-12-03 */
   --line:         29 33 31;     /* ink, always used at a fade */
   --pv-hairline-a: 0.12;
   --pv-photo-scrim: 0 0 0;      /* the full-screen photo viewer and camera: black in both schemes */
@@ -70,7 +70,7 @@
     --mark-body:    42 50 44;     /* #2A322C */
     --text:         238 234 226;  /* #EEEAE2, as Continuity */
     --muted:        165 163 174;  /* #A5A3AE, as Continuity */
-    --faint:        142 140 152;  /* #8E8C98, as Continuity */
+    --faint:        151 149 161;  /* #9795A1, a touch lighter (more contrast) than Continuity's 2026-12-03 */
     --line:         255 255 255;
     --pv-hairline-a: 0.09;
     --pv-jar-edge:   0;

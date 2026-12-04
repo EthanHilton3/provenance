@@ -15,6 +15,8 @@
       <span class="text">
         <span class="name">Add from photos</span>
         <span class="sub">{{ toReview ? `${toReview} ${toReview === 1 ? 'photo' : 'photos'} waiting for you` : 'The AI fills in the card; you check it' }}</span>
+        <span class="sub hint">{{ ENOUGH_HINT }}</span>
+        <span v-if="photosLine(limits)" class="sub limit" :class="{ full: atLimit(limits?.photos) }">{{ photosLine(limits) }}</span>
       </span>
       <Icon name="chevron-right" :size="20" class="chev" />
     </RouterLink>
@@ -26,6 +28,8 @@
       <span class="text">
         <span class="name">Scan a barcode</span>
         <span class="sub">Movies, games and books: the card appears at once</span>
+        <span class="sub hint">{{ BARCODE_HINT }}</span>
+        <span v-if="lookupsLine(limits)" class="sub limit" :class="{ full: lookupsBlocked(limits) }">{{ lookupsLine(limits) }}</span>
       </span>
       <Icon name="chevron-right" :size="20" class="chev" />
     </RouterLink>
@@ -76,9 +80,11 @@ import ListRow from '../components/ui/ListRow.vue'
 import Thumb from '../components/ui/Thumb.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../lib/backend'
+import { BARCODE_HINT, ENOUGH_HINT } from '../lib/hints'
 import { categories, loadCategories } from '../lib/categories'
 import { covers, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
+import { atLimit, lookupsBlocked, lookupsLine, photosLine } from '../lib/limits'
 
 const PAGE = 50
 const items = ref([])
@@ -110,7 +116,12 @@ async function countIntake() {
     toReview.value = open.filter((j) => j.status === 'needs_review' || j.status === 'failed').length
   } catch { /* the list works without it */ }
 }
-onMounted(() => { reload(); countIntake() })
+// Today's counts against the daily limits, under the two Add buttons (P2). The buttons work without them.
+const limits = ref(null)
+async function loadLimits() {
+  try { limits.value = await api.limitsToday() } catch { /* the buttons work without them */ }
+}
+onMounted(() => { reload(); countIntake(); loadLimits() })
 
 const groups = computed(() => {
   const byCat = new Map()
@@ -191,4 +202,9 @@ const vVisible = {
 .text { display: grid; min-width: 0; }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { color: rgb(var(--muted)); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub.hint { white-space: normal; }
+.intake.pending .sub.hint { color: rgb(var(--muted)); font-weight: 400; }
+.sub.limit { white-space: normal; font-variant-numeric: tabular-nums; }
+.intake.pending .sub.limit { color: rgb(var(--muted)); font-weight: 400; }
+.sub.limit.full, .intake.pending .sub.limit.full { color: rgb(var(--warn-text)); }
 </style>

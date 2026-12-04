@@ -1,5 +1,8 @@
 <template>
   <div class="app" :class="{ wide: route.meta.wide }">
+    <!-- The front page and the log-in page (meta.bare) are the whole width with a bar of their own. -->
+    <RouterView v-if="route.meta.bare" />
+    <template v-else>
     <header v-if="auth.user" class="topbar">
       <RouterLink to="/" class="brand"><BellJar :size="24" />Provenance</RouterLink>
       <nav class="nav">
@@ -10,6 +13,7 @@
     <main :class="route.meta.wide ? 'page-col-wide' : 'page-col'">
       <RouterView />
     </main>
+    </template>
   </div>
 </template>
 
@@ -22,6 +26,6 @@ const router = useRouter()
 const route = useRoute()
 async function leave() {
   await signOut()
-  router.replace({ name: 'signin' })
+  router.replace({ name: 'welcome' })
 }
 </script>
