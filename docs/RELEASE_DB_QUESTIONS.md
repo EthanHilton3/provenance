@@ -270,3 +270,30 @@ to D3, D6, E2, F3, "Ask a lawyer"). The verdicts that change the plan:
 - **No source gives cover art we may keep**; show TMDB and Open Library images by their URLs, credited, never stored.
 - **Unverified** (pages refused or did not load): dvdcompare, ISBNdb, MobyGames, GameTDB, Redump, Discogs API terms,
   Verified by GS1 terms, Go-UPC terms, Open Icecat's licence, the Twitch developer agreement's text.
+
+### RDB3, 2026-12-04 (rdb3-design)
+
+The design: `docs/RELEASE_DB_DESIGN.md` (A2, A3, B1 to B10, C4 to C7, D5's draft text, D7, E2, E3). In short: one
+edit table for every shared table, where a suggestion and an applied edit are the same row in different states and a
+trigger keeps field-level history for undo; a source registry with each source's licence class, and a source per fact
+(one row per entity, plus one per field that differs), so one script can purge a source; all barcodes and other IDs in
+one identifiers table, with `releases.barcode` kept as the primary barcode; merges as tombstones that move items with a
+notice, splits that ask each owner; editors hidden from everyone but the reviewer; migrations listed in build order for
+RDB5 and RDB7. The contributor terms' draft (section 8) waits for a lawyer.
+
+**For Ethan to confirm** (each with its trade-offs in the design's "Questions for Ethan"):
+
+1. A card's additions stay instant for every user, new ones included (a new release, empty fields, the first full
+   price), marked for the reviewer to check after; changing a value already there waits. This bends "a new user's
+   edits all wait" and "full price is risky" for card saves only.
+2. "A few approved edits" is 5.
+3. A reviewed merge moves owners' items to the surviving release, with a notice each owner can object to.
+4. One barcode, one release: new art or a sleeve under the same barcode is a variant noted on the owner's item.
+5. TV seasons are child works of the show; durable goods' work is the model, and optional.
+6. The Supabase plan before RDB5's import: the Wikidata film and TV works alone are about 0.5 GB, over the Free plan's
+   500 MB (limits to be confirmed).
+7. The contributor terms are accepted once before sharing any release from a card, not only before editing.
+8. TMDB facts on works with no Wikidata match, and unconfirmed UPCitemdb titles: kept, marked and purge-ready until
+   those services answer in writing.
+9. Two owners linking a release without a correction makes it verified.
+10. AI-sourced suggestions always wait for review.
