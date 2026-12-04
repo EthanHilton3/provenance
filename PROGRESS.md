@@ -195,6 +195,10 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - Catalog cover art as an optional extra picture on an item (TMDB posters, Open Library covers), never replacing the
   owner's own photo; check each source's terms first (from V1).
 - TMDB needs a separate agreement before commercial use ([DEMO S12](docs/DEMO.md#known-rough-edges-2)).
+- **Release database, planned (2026-12-04):** the questions to answer, the sources and licences to check, what to read,
+  and seven sessions in order (RDB1 sources and licences, RDB2 Ethan's decisions, RDB3 design, RDB4 coverage eval,
+  RDB5 first import, RDB6 screens, RDB7 corrections) are in [RELEASE_DB_QUESTIONS.md](docs/RELEASE_DB_QUESTIONS.md).
+  All after Dec 10; RDB1 is next.
 
 ## Decisions still in force
 
