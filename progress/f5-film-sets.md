@@ -171,4 +171,4 @@ frontend 121 (2 new), `npm run build` passes. No migration change.
 - If TMDB names some sets in ways the franchise fallback misses, a "Search for" box for sets (today a typed search
   goes through the same set rule when its words name a set).
 
-**Model:** Opus. **Hours:** pending, measured by the batch run. **OpenAI spend:** $0.
+**Model:** Opus. **Hours:** 0.75: agent time 13:24 to 14:05 on 2026-12-03, batch run B part 2, rounded up. **OpenAI spend:** $0.

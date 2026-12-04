@@ -161,4 +161,4 @@ A fresh reviewer; each fix has a test.
 - A database guard so an owner cannot set `photos.intake_job_id` (review finding 1; the worker's cap already stops the
   spend). It needs the demo importer to link photos another way first (it links them as the user).
 
-**Model:** Opus. **Hours:** pending, measured by the batch run. **OpenAI spend:** $0.0725.
+**Model:** Opus. **Hours:** 1.0: agent time 12:32 to 13:24 on 2026-12-03 (build, review, fixes), batch run B part 1, rounded up. **OpenAI spend:** $0.0725.

@@ -129,4 +129,4 @@ scoped style, over the photo; it predates T2 and is left.
 - T3: Message, Chip, Segmented and the rest (they replace `.notice`, `.chip`, `.seg`). U1: the frame, the floating +, the
   tab bar (it will use `TabIcon`).
 
-**Model:** Sonnet. **Hours:** pending, measured by the batch run. **OpenAI spend:** $0.
+**Model:** Sonnet. **Hours:** 0.5: agent time 14:28 to 14:45 on 2026-12-03, batch run B part 4, rounded up. **OpenAI spend:** $0.

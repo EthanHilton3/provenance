@@ -59,7 +59,13 @@ Current state only. Session records are in [progress/](progress/), linked from [
   uses; every one has an icon and a stop is an alert), `StatusChip`, `Chip` (the follow-up and Sealed/Opened answers),
   `Skeleton` (every "Loading…", with a 58 px `thumb-row`), `ProgressBar` (the upload bar), `Segmented` (sign-in, Sealed?, "Each
   photo shows") and `Switch` (in `/kit` only) exist; the legacy `.notice*`, `.seg*` and `.chip*` rules are gone; reduced motion
-  stops the shimmer and the bar fill. No migration. **Next: T4** (sheets, menus, rows).
+  stops the shimmer and the bar fill. No migration.
+- **T4 built** (sheets, menus and rows, stacked on T3 in batch run B; [record](progress/t4-sheets.md)). `Sheet` (a pull-up sheet
+  with Cancel left and the title centred; a 560 px centred dialog from 1024 px; an Edit panel variant for U3; Tab trapped, one
+  Escape stack, focus back to the opener, swipe at 110 px or a flick), `ConfirmSheet` (replaces the old one; a delete starts on
+  Cancel; its error is a stop message in the body), `Menu` (the item page's More: Edit, Delete), `ListRow`, `DetailList` and
+  `DetailRow` (the item page's fields), `Thumb` (58 px, radius 10, tinted fallback; Items' rows use it); all in `/kit`. No
+  migration. T1 to T4 are done in batch run B. **Next: D1's local import once Ethan has photos and a manifest, then S14 / U1.**
 - **V1 done (five rounds):** the concept canvas is published, private to Ethan ([record](progress/v1-concepts.md)).
   Round 2 has D Showcase, E Tag and ledger and F Poster, all with B's set slots, big photos and several photos per
   item. Ethan picked D, with item frame 3b.
@@ -80,7 +86,7 @@ From DESIGN.md "Order from here (2026-12-02)"; detail in the
 | Dec 4 | ~~T1~~ built (Tailwind, the Ledger colours, fonts, the check, the bell jar); ~~T2~~ built (buttons, cards, fields, icons, `/kit`); ~~T3~~ built (messages, chips, skeletons, progress, segmented) |
 | Dec 4–5 | ~~F1, F2, F6, F3~~ built: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
 | Dec 4–5 | ~~**P1: several photos of one item**~~ built (batch run B), then ~~**F5: multi-film sets**~~ built (batch run B), both **before D1's import** ([P1 plan](docs/MULTI_PHOTO_PLAN.md), [F5](docs/S13_FIXES_PLAN.md)) |
-| Dec 5 | ~~T3~~ built (messages, chips, skeletons, progress, segmented), T4 (sheets, menus, rows); D1 local import (tooling built; needs Ethan's photos and manifest) |
+| Dec 5 | ~~T3~~ built (messages, chips, skeletons, progress, segmented), ~~T4~~ built (sheets, menus, rows, thumbnails); D1 local import (tooling built; needs Ethan's photos and manifest) |
 | Dec 6 | S14: the Collections tab (nested two deep, a migration), occasions and people as Items groupings, share link; D3 if time |
 | Dec 7 | U1 (top bar, three tabs, rail, floating +), U3 (the one item page) |
 | Dec 8 | Already own it?; S15 (the Sets tab and a set's page, thank-yous, load test); S16 deploy with D2 (cloud import) |
@@ -104,6 +110,9 @@ catch-up, S9 to S12).
 - T3: `/kit` again (messages, chips, segmented controls, switch, skeletons, the bar), then a wrong password on Sign in, a
   too-long name on Add item and a stack with "Many items" chosen: each shows a message with an icon. Say whether the 58 px skeleton rows are right for Items
   ([record](progress/t3-feedback.md#for-ethan-to-check)).
+- T4: `/kit` (sheets, menu, rows, thumbnails; both schemes), then an item: the ⋯ menu (Edit, Delete), Delete starts on Cancel, a
+  swipe down on the sheet's handle on a phone, and Escape. Say whether Cancel-left with the title centred is the look you want
+  ([record](progress/t4-sheets.md#for-ethan-to-check)).
 
 - F5: live TMDB for the three S13 sets (the Lord of the Rings trilogy, the two Pokémon 4-film sets: their collection
   offered first, nothing chosen), then a set saved with a film unticked ([record](progress/f5-film-sets.md#for-ethan-to-check)).

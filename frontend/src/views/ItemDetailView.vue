@@ -1,7 +1,8 @@
 <template>
   <div class="stack">
-    <div class="row">
+    <div class="row flex items-center justify-between">
       <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />My things</RouterLink>
+      <Menu v-if="item && !editing && !loading" :items="MENU" :label="`Options for ${item.name}`" @select="onMenu" />
     </div>
 
     <div v-if="loading" class="stack">
@@ -29,14 +30,11 @@
         <h1 class="page-title">{{ item.name }}</h1>
       </header>
 
-      <section class="card card-pad">
+      <section class="card card-pad stack">
         <CategoryFields :category-id="item.category_id" :model-value="item.attributes || {}" @fields="learnLabels" />
-        <dl class="rows">
-          <div v-for="r in basics" :key="r.label" class="r">
-            <dt>{{ r.label }}</dt>
-            <dd>{{ r.value }}</dd>
-          </div>
-        </dl>
+        <DetailList v-if="basics.length">
+          <DetailRow v-for="r in basics" :key="r.label" read-only :label="r.label" :value="r.value" />
+        </DetailList>
         <p v-if="!basics.length && !Object.keys(item.attributes || {}).length" class="muted small">
           No details yet. Tap Edit to add some.
         </p>
@@ -55,7 +53,7 @@
         <Message v-if="photoError" tone="stop" live="none">{{ photoError }}</Message>
         <ul v-if="photos.length" class="photos">
           <li v-for="p in photos" :key="p.id">
-            <button class="ph" :aria-label="`Open photo ${photos.indexOf(p) + 1}`" @click="viewing = p">
+            <button class="ph" :data-photo-id="p.id" :aria-label="`Open photo ${photos.indexOf(p) + 1}`" @click="viewing = p">
               <img v-if="p.url" :src="p.url" alt="" loading="lazy" />
               <span v-else class="missing small">Missing</span>
             </button>
@@ -67,7 +65,6 @@
       </section>
 
       <div class="actions">
-        <button class="btn btn-danger-quiet" @click="askDelete = true">Delete</button>
         <button class="btn btn-primary" @click="startEdit">Edit</button>
       </div>
     </template>
@@ -91,22 +88,21 @@
       </div>
     </form>
 
-    <ConfirmSheet :open="askDelete" :title="`Delete “${item?.name}”?`" :busy="deleting" :error="deleteError"
-      @cancel="askDelete = false; deleteError = ''" @confirm="remove">
-      The item and its {{ photos.length }} {{ photos.length === 1 ? 'photo' : 'photos' }} will be gone for good.
-    </ConfirmSheet>
+    <ConfirmSheet :model-value="askDelete" confirm-label="Delete" :title="`Delete “${item?.name}”?`" :busy="deleting" :error="deleteError"
+      @cancel="askDelete = false; deleteError = ''" @confirm="remove"
+      danger :message="`The item and its ${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} will be gone for good.`" />
 
-    <ConfirmSheet :open="!!photoToDelete" title="Delete this photo?" :busy="deleting" :error="deleteError"
-      @cancel="photoToDelete = null; deleteError = ''" @confirm="removePhoto">
-      It can't be brought back.
-    </ConfirmSheet>
+    <ConfirmSheet :model-value="!!photoToDelete" title="Delete this photo?" confirm-label="Delete" :busy="deleting" :error="deleteError"
+      :return-focus="photoFocusTarget"
+      @cancel="photoToDelete = null; deleteError = ''" @confirm="removePhoto"
+      danger message="It can't be brought back." />
 
     <Teleport to="body">
       <div v-if="viewing" class="viewer" role="dialog" aria-modal="true" aria-label="Photo" @click.self="viewing = null"
         @keydown.esc="viewing = null">
         <img :src="viewing.url" alt="" />
         <div class="viewer-bar">
-          <button class="btn btn-soft" @click="photoToDelete = viewing; viewing = null">Delete photo</button>
+          <button class="btn btn-soft" @click="photoToDelete = viewing; photoOpenerId = viewing.id; viewing = null">Delete photo</button>
           <button ref="closeBtn" class="btn btn-primary" @click="viewing = null">Close</button>
         </div>
       </div>
@@ -118,10 +114,13 @@
 import Skeleton from '../components/ui/Skeleton.vue'
 import Message from '../components/ui/Message.vue'
 import Icon from '../components/ui/Icon.vue'
+import Menu from '../components/ui/Menu.vue'
+import DetailList from '../components/ui/DetailList.vue'
+import DetailRow from '../components/ui/DetailRow.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CategoryFields from '../components/CategoryFields.vue'
-import ConfirmSheet from '../components/ConfirmSheet.vue'
+import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
 import ConflictPanel from '../components/ConflictPanel.vue'
 import ItemForm from '../components/ItemForm.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'
@@ -292,7 +291,20 @@ const closeBtn = ref(null)
 watch(viewing, async (v) => { if (v) { await nextTick(); closeBtn.value?.focus() } })
 
 const photoToDelete = ref(null)
+// The photo viewer's Delete button is gone by the time its confirm closes, so focus goes back to the photo's thumbnail (or the first one).
+let photoOpenerId = null
+const photoFocusTarget = () => document.querySelector(`[data-photo-id="${photoOpenerId}"]`) || document.querySelector('.photos .ph')
 const askDelete = ref(false)
+
+// The More menu on the back row (VISUAL_DIRECTION section 7, the item page): Edit, and Delete last under a line.
+const MENU = [
+  { id: 'edit', label: 'Edit', icon: 'pencil' },
+  { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
+]
+function onMenu(id) {
+  if (id === 'edit') startEdit()
+  else if (id === 'delete') askDelete.value = true
+}
 const deleting = ref(false)
 const deleteError = ref('')
 
@@ -331,11 +343,6 @@ async function remove() {
 .back { margin-left: -18px; }
 .title { display: grid; gap: 4px; }
 .title h1 { overflow-wrap: anywhere; }
-.rows { margin: 0; display: grid; }
-.r { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
-dt { color: rgb(var(--muted)); }
-dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.card > .rows:first-child .r:first-child { border-top: 0; }
 h2 { display: flex; gap: 8px; align-items: baseline; }
 .in-box { display: grid; gap: 4px; padding: 10px 0 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
 .films { list-style: decimal; margin: 0; padding-left: 22px; display: grid; gap: 2px; }
@@ -347,6 +354,7 @@ h2 { display: flex; gap: 8px; align-items: baseline; }
 .missing { display: grid; place-items: center; height: 100%; color: rgb(var(--faint)); }
 
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.actions > .btn:only-child { grid-column: 1 / -1; }
 .sticky {
   position: sticky; bottom: 0; padding: 12px 0 calc(env(safe-area-inset-bottom) + 12px);
   background: linear-gradient(to top, rgb(var(--ground)) 70%, transparent);

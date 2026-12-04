@@ -88,10 +88,9 @@
       <button v-else type="button" class="btn btn-primary next" @click="$emit('finished', { saved: 0 })">Next</button>
     </div>
 
-    <ConfirmSheet :open="asking" title="Discard this photo?" confirm-label="Discard" :busy="busy" :error="discardError"
-      @cancel="asking = false; discardError = ''" @confirm="discard">
-      The photo and the whole list are deleted. Nothing is saved.
-    </ConfirmSheet>
+    <ConfirmSheet :model-value="asking" title="Discard this photo?" confirm-label="Discard" :busy="busy" :error="discardError"
+      @cancel="asking = false; discardError = ''" @confirm="discard"
+      danger message="The photo and the whole list are deleted. Nothing is saved." />
   </div>
 </template>
 
@@ -101,7 +100,7 @@ import Skeleton from './ui/Skeleton.vue'
 import Message from './ui/Message.vue'
 import Icon from './ui/Icon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import ConfirmSheet from './ConfirmSheet.vue'
+import ConfirmSheet from './ui/ConfirmSheet.vue'
 import IntakePhoto from './IntakePhoto.vue'
 import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'

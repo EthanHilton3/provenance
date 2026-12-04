@@ -54,16 +54,10 @@
         <span class="count">{{ g.items.length }}</span>
       </button>
       <ul v-show="!collapsed.has(g.id)" :id="`g-${g.id}`" class="list">
-        <li v-for="it in g.items" :key="it.id">
-          <RouterLink :to="`/items/${it.id}`" class="item" v-visible="() => wantCover(it.id)">
-            <img v-if="covers[it.id]" :src="covers[it.id]" alt="" class="thumb" loading="lazy" />
-            <span v-else class="thumb blank" aria-hidden="true">{{ initial(it.name) }}</span>
-            <span class="text">
-              <span class="name">{{ it.name }}</span>
-              <span v-if="subline(it)" class="sub">{{ subline(it) }}</span>
-            </span>
-          </RouterLink>
-        </li>
+        <ListRow v-for="it in g.items" :key="it.id" :to="`/items/${it.id}`" :title="it.name" v-visible="() => wantCover(it.id)">
+          <template #leading><Thumb :src="covers[it.id]" :name="it.name" /></template>
+          <template v-if="subline(it)">{{ subline(it) }}</template>
+        </ListRow>
       </ul>
     </section>
 
@@ -78,6 +72,8 @@ import Skeleton from '../components/ui/Skeleton.vue'
 import Button from '../components/ui/Button.vue'
 import Message from '../components/ui/Message.vue'
 import Icon from '../components/ui/Icon.vue'
+import ListRow from '../components/ui/ListRow.vue'
+import Thumb from '../components/ui/Thumb.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../lib/backend'
 import { categories, loadCategories } from '../lib/categories'
@@ -140,7 +136,6 @@ function toggle(id) {
   try { localStorage.setItem(KEY, JSON.stringify([...collapsed])) } catch { /* private mode */ }
 }
 
-const initial = (name) => (name || '?').trim().charAt(0).toUpperCase()
 function subline(it) {
   return [it.condition_grade && display('condition_grade', it.condition_grade), it.sealed && 'Sealed', it.source]
     .filter(Boolean).join(' · ')
@@ -193,11 +188,6 @@ const vVisible = {
 }
 
 .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
-.list li + li { border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
-.item { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; color: inherit; text-decoration: none; }
-.item:hover { background: rgb(var(--raised)); }
-.thumb { width: 48px; height: 48px; flex: none; border-radius: 8px; object-fit: cover; background: rgb(var(--chip)); }
-.blank { display: grid; place-items: center; color: rgb(var(--faint)); font-family: var(--pv-font-display); font-size: 1.2rem; }
 .text { display: grid; min-width: 0; }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { color: rgb(var(--muted)); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

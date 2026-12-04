@@ -58,17 +58,16 @@
       </div>
     </template>
 
-    <dl v-else-if="readRows.length" class="rows">
-      <div v-for="r in readRows" :key="r.key" class="r">
-        <dt>{{ r.label }}</dt>
-        <dd>{{ r.value }}</dd>
-      </div>
-    </dl>
+    <DetailList v-else-if="readRows.length">
+      <DetailRow v-for="r in readRows" :key="r.key" read-only :label="r.label" :value="r.value" />
+    </DetailList>
   </div>
 </template>
 
 <script setup>
 import Message from './ui/Message.vue'
+import DetailList from './ui/DetailList.vue'
+import DetailRow from './ui/DetailRow.vue'
 import { computed, ref, watch } from 'vue'
 import { categoryFields } from '../lib/categories'
 import { visibleFields } from '../lib/fields'
@@ -146,9 +145,4 @@ const readRows = computed(() => {
 .cf:empty { display: none; }
 .extras { display: grid; gap: 12px; padding-top: 4px; border-top: 1px dashed rgb(var(--line) / var(--pv-hairline-a)); }
 .extras .label { padding-top: 12px; }
-.rows { margin: 0; display: grid; }
-.r { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
-.r:first-child { border-top: 0; }
-dt { color: rgb(var(--muted)); }
-dd { margin: 0; overflow-wrap: anywhere; }
 </style>

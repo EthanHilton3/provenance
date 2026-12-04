@@ -145,4 +145,4 @@ Fresh Opus reviewer, medium effort: the palette matches 03 §5.3 exactly; the lo
 - T2 brings Continuity's component layer, Icon, Button, Card and `/kit`, and moves `.input` onto Continuity's `.field`.
 - The wordmark on the sign-in page and the app icon PNGs come with the shell (T3/U1) and the manifest.
 
-**Model:** Sonnet. **Hours:** pending, measured by the batch run. **OpenAI spend:** $0.
+**Model:** Sonnet. **Hours:** 0.5: agent time 14:05 to 14:28 on 2026-12-03, batch run B part 3, rounded up. **OpenAI spend:** $0.
