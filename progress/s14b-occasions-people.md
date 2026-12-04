@@ -161,4 +161,4 @@ Intake prompt: unchanged (v4). Commit: see the branch.
 - A "From" picker (giver, and a new person) on the add form, Edit and the review card, so givers can be set in the app.
 - Occasion date and kind editing on its page (rename only today).
 
-**Model:** Opus. **Hours:** pending (lead measures). **OpenAI spend:** $0.
+**Model:** Opus. **Hours:** 1.0: 13:40 to 14:32 MST on 2026-12-04, builder, review and fixes, unattended agent time (session timestamps), rounded up. **OpenAI spend:** $0.
