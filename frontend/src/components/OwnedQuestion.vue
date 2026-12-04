@@ -1,8 +1,9 @@
 <!--
   Already own it? (AO): "You have this already: ‹name›, ‹how it matched›", asked before a card saves (lib/owned.js).
-  Never a block: Save another copy saves, Open the one I have opens my item in a new tab (so this card stays as it
-  is, unsaved work and all), and on an intake card Discard this photo throws the card away (its own confirm sheet).
-  A group grid row has no photo of its own, so it offers Leave this one out (unticks the row) instead.
+  Never a block: Save another copy saves (disabled while the card can't save), Open the one I have opens my item in a
+  new tab (so this card stays as it is, unsaved work and all), and on an intake card Discard this photo throws the card
+  away (its own confirm sheet). A group grid row has no photo of its own, so its first choice is Keep it in the list and
+  it offers Leave this one out (unticks the row) instead.
 -->
 <template>
   <Message ref="root" tone="info" icon="box" live="status">
@@ -14,7 +15,7 @@
           rel="noopener" class="font-semibold">{{ m.name }}</RouterLink>{{ i < rest.length - 1 ? ', ' : '' }}</template>
       </p>
       <div class="flex flex-wrap gap-2">
-        <Button variant="primary" size="sm" :disabled="busy" @click="$emit('another')">Save another copy</Button>
+        <Button v-if="anotherLabel" variant="primary" size="sm" :disabled="busy || !canSave" @click="$emit('another')">{{ anotherLabel }}</Button>
         <Button variant="soft" size="sm" :to="`/items/${first.item_id}`" target="_blank" rel="noopener">Open the one I have</Button>
         <Button v-if="intake" variant="danger-quiet" size="sm" :disabled="busy" @click="$emit('discard')">Discard this photo</Button>
         <Button v-if="row" variant="quiet" size="sm" :disabled="busy" @click="$emit('leave')">Leave this one out</Button>
@@ -36,6 +37,12 @@ const props = defineProps({
   intake: Boolean,                            // a photo card: offers Discard this photo
   row: Boolean,                               // a group grid row: offers Leave this one out
   busy: Boolean,
+  /** The card can save now. If not (no name, a price to fix), Save another copy waits, disabled, rather than hiding
+      the question and saving nothing (AO review). */
+  canSave: { type: Boolean, default: true },
+  /** The first choice's words: "Keep it in the list" on a grid row (it only keeps the row ticked); empty for none (the
+      scan page's miss, where Photograph the box and Add by hand carry on). */
+  anotherLabel: { type: String, default: 'Save another copy' },
   nudge: { type: Number, default: 0 },        // when Save last asked (ms): scroll the question into view
 })
 defineEmits(['another', 'discard', 'leave'])

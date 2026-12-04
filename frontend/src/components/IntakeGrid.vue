@@ -46,11 +46,11 @@
                 {{ r.draft.category_id ? categoryPath(r.draft.category_id) : 'Pick a category' }}
               </button>
               <button v-for="n in notesFor(r)" :key="n" type="button" class="flag-note as-btn" @click="r.open = true">{{ n }}</button>
-              <button v-if="owned[r.key]?.length" type="button" class="owned-mark" :aria-expanded="ownedOpen === r.key"
-                @click="ownedOpen = ownedOpen === r.key ? null : r.key"><Icon name="box" :size="14" :stroke="2.2" />You have this</button>
+              <Chip v-if="owned[r.key]?.length" mode="action" tone="accent" data-owned-mark :aria-expanded="ownedOpen === r.key"
+                @click="ownedOpen = ownedOpen === r.key ? null : r.key"><Icon name="box" :size="14" :stroke="2.2" />You have this</Chip>
             </div>
             <OwnedQuestion v-if="ownedOpen === r.key && owned[r.key]?.length" :matches="owned[r.key]" :format="formatOf(r)"
-              :nudge="ownedNudge" :busy="busy" row @another="keepRow(r)" @leave="leaveRow(r)" />
+              :nudge="ownedNudge" :busy="busy" another-label="Keep it in the list" row @another="keepRow(r)" @leave="leaveRow(r)" />
             <div v-if="r.draft.sealed === null && !r.open" class="sealed" role="group" :aria-labelledby="`sealed-${r.key}`">
               <span :id="`sealed-${r.key}`" class="small muted">Sealed?</span>
               <Chip mode="action" @click="onRow(r, { ...r.draft, sealed: true })">Sealed</Chip>
@@ -104,7 +104,7 @@ import Chip from './ui/Chip.vue'
 import Skeleton from './ui/Skeleton.vue'
 import Message from './ui/Message.vue'
 import Icon from './ui/Icon.vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ConfirmSheet from './ui/ConfirmSheet.vue'
 import IntakePhoto from './IntakePhoto.vue'
 import ItemForm from './ItemForm.vue'
@@ -115,7 +115,7 @@ import { categories, categoryFields, categoryPath, cleanDraft, loadCategories } 
 import { categoryIdForKind, clearFlags, confirmItem, foundToDraft, itemErrors, noteFor, readyRows } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
 import { emptyDraft } from '../lib/item'
-import { candidateOf, checkRows, unseen } from '../lib/owned'
+import { candidateOf, checkRows, checkRowsCached, unseen } from '../lib/owned'
 
 const props = defineProps({ job: { type: Object, required: true } })
 const emit = defineEmits(['finished'])
@@ -199,7 +199,9 @@ const ownedNote = ref('')      // what Save found, above the save bar
 const seenByRow = new Map()    // row key -> item ids shown for that row
 let ownedSeq = 0
 let ownedTimer = null
-const rowCandidate = (r) => candidateOf({ draft: r.draft })
+// The row's own job is left out: a row saved earlier from this photo isn't "something you have" (AO review).
+const rowCandidate = (r) => candidateOf({ draft: r.draft, excludeJob: props.job.id })
+const ownedCache = new Map()   // a row's candidate (JSON) -> its matches, so an edit sends only that row
 const formatOf = (r) => (typeof r.draft.attributes?.format === 'string' ? r.draft.attributes.format : '')
 
 function noteSeen(found) {
@@ -213,7 +215,7 @@ function noteSeen(found) {
 async function checkOwnedRows() {
   const my = ++ownedSeq
   try {
-    const found = await checkRows(api, rows.value, rowCandidate)
+    const found = await checkRowsCached(ownedCache, rows.value, rowCandidate, (some) => checkRows(api, some, rowCandidate))
     if (my !== ownedSeq) return
     noteSeen(found)
     owned.value = found
@@ -226,8 +228,9 @@ watch(() => (ready.value && !already.value ? JSON.stringify(rows.value.map((r) =
   if (before === null || before === undefined) checkOwnedRows()
   else ownedTimer = setTimeout(checkOwnedRows, 600)
 }, { immediate: true })
+onBeforeUnmount(() => { clearTimeout(ownedTimer); ownedSeq++ })   // no late answer for a grid that is gone
 
-function keepRow(r) {      // Save another copy: it stays selected and is saved with the others
+function keepRow(r) {      // Keep it in the list: it stays selected and is saved with the others
   r.selected = true
   ownedOpen.value = null
 }
@@ -240,17 +243,21 @@ function leaveRow(r) {     // Leave this one out: unticked, as the tick box woul
  * The check again on Save (two tabs): rows where something of mine turned up that this list never showed are opened
  * and the save waits for one more tap. Rows already marked save as they are. A failed check never stops the save.
  */
+let ownedSaveSeq = 0
 async function ownedBeforeSave(chosen) {
   clearTimeout(ownedTimer)
-  const my = ++ownedSeq
+  ownedSeq++                         // a live check still on its way is dropped
+  const my = ++ownedSaveSeq          // its own sequence: a live check can't turn it into a "go" (AO review)
+  const shown = new Map([...seenByRow].map(([k, v]) => [k, new Set(v)]))
   let found
   try {
-    found = await checkRows(api, chosen, rowCandidate)
+    found = await checkRows(api, chosen, rowCandidate)   // always asks the server: the cache may be stale
   } catch {
     return true
   }
-  if (my !== ownedSeq) return true
-  const fresh = chosen.filter((r) => unseen(found[r.key], seenByRow.get(r.key) || new Set()).length)
+  if (my !== ownedSaveSeq) return false
+  for (const r of chosen) ownedCache.set(JSON.stringify(rowCandidate(r)), found[r.key] || [])
+  const fresh = chosen.filter((r) => unseen(found[r.key], shown.get(r.key) || new Set()).length)
   noteSeen(found)
   owned.value = { ...owned.value, ...found }
   if (!fresh.length) return true
@@ -331,11 +338,6 @@ async function discard() {
 }
 .cat.missing { border: 1px dashed rgb(var(--warn)); color: rgb(var(--warn-text)); background: rgb(var(--warn) / 0.1); }
 .as-btn { cursor: pointer; font-family: var(--pv-font-ui); min-height: 32px; }
-.owned-mark {
-  display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 2px 10px; border: 0; border-radius: 999px;
-  background: rgb(var(--accent) / 0.15); color: rgb(var(--accent)); font: 600 0.8rem var(--pv-font-ui); cursor: pointer;
-}
-.owned-mark:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 .sealed { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .where { overflow-wrap: anywhere; }
 .side { display: grid; gap: 2px; }

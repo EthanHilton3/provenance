@@ -582,10 +582,15 @@ fake model's Spirited Away on disc) and one grey photo sent as **Many items** (t
    Spirited Away on Blu-ray already". Pick DVD: "You have Spirited Away on Blu-ray; this is the DVD." **Discard this
    photo** opens the card's Discard sheet; Cancel, then Save another copy.
 3. **The shelf.** Review the shelf: the Spirited Away row has a **You have this** mark and stays ticked. Tap the mark:
-   the question, with Leave this one out instead of Discard (the photo holds the other rows too).
+   the question, with **Keep it in the list** and **Leave this one out** (the photo holds the other rows too).
 4. **Add by hand.** Type "Two slice toaster, chrome", pick Kitchen › Appliances: once both are set, the question appears
    above the form ("a close name in the same category", from the shelf's toaster).
-5. **Two tabs.** Open a card in two tabs, save it in one, then Save in the other: it asks once more ("Also: …"); the
+5. **A code the catalog doesn't know.** Scan a code you saved earlier by hand (kept with the item, as from a scan
+   miss): "This barcode isn't in the catalog yet", then "You have this already: ‹name›, the same barcode" above
+   Photograph the box and Add by hand.
+6. **A sequel is not a copy.** With Toy Story 2 on Blu-ray, a card for Toy Story 3's release asks nothing: a card that
+   knows its release or film never asks by name.
+7. **Two tabs.** Open a card in two tabs, save it in one, then Save in the other: it asks once more ("Also: …"); the
    next tap saves. *Point out: a match you've already been shown never asks twice.*
 
 ## Known rough edges

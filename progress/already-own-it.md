@@ -4,7 +4,8 @@ Branch `already-own-it`, stacked on `s14-occasions-people` at a1e5a76 (S14a and 
 [docs/BATCH_C_PLAN.md](../docs/BATCH_C_PLAN.md) "AO: Already own it?" (batch run C, part 3 of 5) and DESIGN.md "Already
 own it? (before saving)", to [VISUAL_DIRECTION](../docs/VISUAL_DIRECTION.md) §2, §4, §5.1, §5.2 and §7 Items (Add items);
 §7 "Saved, after a review card" is unchanged. DESIGN.md "Build plan and daily goals" **Already own it?** is ticked.
-Migration: `20261204160000_already_own_it.sql` (local only, waiting for the batch's dry run and Ethan's yes).
+Migrations: `20261204160000_already_own_it.sql` and `20261204170000_already_own_it_review_fixes.sql` (the review's
+fixes; both local only, waiting for the batch's dry run and Ethan's yes).
 Intake prompt: unchanged (v4). Commit: see the branch.
 
 ### What was built
@@ -14,7 +15,8 @@ Intake prompt: unchanged (v4). Commit: see the branch.
   the card's barcode), `barcode` (the same barcode on an item saved without a release: `attributes.barcode`, which the
   scan miss, the photo card and add by hand keep, or its intake job's `barcode`), `work` (the same film, show or book in
   another release, through `release_works`: the card's release's works, or the catalog refs the card picked), `name` (a
-  close name in the same category, pg_trgm similarity at or above `p_threshold`). RLS and an explicit
+  close name in the same category, pg_trgm similarity at or above `p_threshold`, only for a card with no release and no
+  picked film, after the review). `p_exclude_job` leaves out items saved from the card's own intake job. RLS and an explicit
   `owner_id = auth.uid()`: another user's items are never compared or returned. Both spellings of a UPC-A are tried.
   A new `items (owner_id, release_id)` index. It only reads.
 - **Works I own** (`works_i_own(p_work_ids uuid[] default null)`, security invoker): every work linked to any release of
@@ -50,9 +52,15 @@ Intake prompt: unchanged (v4). Commit: see the branch.
 
 - **Open the one I have opens a new tab**, everywhere, so the card's unsaved work is never lost (the scan page and add
   by hand keep nothing on the device; the review cards do, but one rule is simpler). A line under the buttons says so.
-- **A group grid row offers Leave this one out** (unticks the row) instead of Discard this photo, since discarding the
-  photo would throw away every row; the grid's own Discard is still at the bottom.
+- **A group grid row offers Keep it in the list and Leave this one out** (unticks the row) instead of Save another copy
+  and Discard this photo, since the row only stays ticked and discarding the photo would throw away every row; the
+  grid's own Discard is still at the bottom.
+- **On a scan miss the question has no first choice**, only Open the one I have: Photograph the box and Add by hand
+  are the ways on, and each asks again on its own card.
+- **The grid's mark is a full-size Chip (44 px)**, not compact: the review asked for compact at 36 px or more, but
+  T3's rule (a test) keeps every tappable chip in the grid at 44 px.
 - **Tapping Save while the question shows saves** (it is the same as Save another copy): the question is advisory.
+  Save another copy is disabled while the card can't save (after the review).
 - **A barcode that names a release I own counts as the same release**, even when the card has no release yet (one
   barcode is one release).
 - **The name match computes `similarity()` on my items in that category** (the `(owner_id, category_id)` index) rather
@@ -65,11 +73,13 @@ Intake prompt: unchanged (v4). Commit: see the branch.
 
 ### Where it differs from the plan
 
-- None in behaviour. The plan's "Discard this photo on an intake card" is on the photo card; the group grid uses Leave
-  this one out (Decided here).
+- None in behaviour. The plan's "Discard this photo on an intake card" is on the photo card; the group grid uses Keep it
+  in the list and Leave this one out (Decided here). The scan page's miss asks too (the review's finding 5).
 
 ### Checks
 
+- After the review: DB 303 passed, backend 683 passed (15 skipped), frontend 363 passed, `npm run build` passes (the
+  counts below are from the first build).
 - DB 301 passed (14 new in `tests/db/test_already_own_it.py`: each match kind, a barcode naming my release, both UPC
   spellings, a box set's films, a close name only in the same category, the threshold parameter and its bounds, strongest
   first and each item once, the limit, another user's items never returned for any kind, no user and anon see nothing,
@@ -93,11 +103,45 @@ Intake prompt: unchanged (v4). Commit: see the branch.
   afterwards only their own; the first user's answer never listed it. 390 px (in iframes; the window would not resize)
   in light and dark, and the laptop width in dark; no sideways scroll at 390. No console errors.
   **Found and fixed in the walk:** add by hand's question was below the long form; it is above it now.
+- Re-walk after the review (same setup, fresh database): Toy Story 3's card asked nothing with Toy Story 2 owned; the
+  scan card's Save another copy disabled with the name cleared, the question kept; a scan miss asked "Unlabelled box
+  set, the same barcode" above the two ways on, and Add by hand from it asked at once; a shelf row showed the 44 px
+  "You have this" chip, stayed ticked, and offered Keep it in the list. No console errors; servers stopped.
 - Paid runs: none ($0).
 
 ### Review
 
-(lead adds after review)
+### Review (`/code-review` high): 8 findings, 8 fixed
+
+1. **Important:** the close name ran even when the card knew its release or its film, so Toy Story 3 asked about Toy
+   Story 2 (0.71). `20261204170000_already_own_it_review_fixes.sql`: the name branch runs only when the card has no
+   release (its own or one its barcode names) and no works. Tested (DB: Toy Story 2 owned, a card with Toy Story 3's
+   release, its ref or its barcode asks nothing; a name alone still asks; the order test updated). Re-walked: scanning
+   Toy Story 3 asks nothing.
+2. **Important:** Save another copy hid the question and then saved nothing when the card couldn't save (no name, a
+   price to fix). The button is disabled while the card can't save (`canSave`), and each surface's `saveAnother()`
+   checks the guards before dismissing. Tested (frontend). Re-walked: clearing the name on the scan card disabled it
+   and the question stayed.
+3. **Important:** the check on Save went ahead when a live check bumped the sequence during the Save request. Save
+   has its own sequence, drops any live check on its way, and counts as new what the card had shown when Save was
+   tapped (the grid the same). Tested (frontend, a live check landing while Save waits: it asks).
+4. When the card stopped asking (add by hand lost its name), an old question stayed and a late answer could land.
+   Now the matches clear and the sequence moves on. Tested (frontend, both).
+5. A scan that missed the catalog never asked, though the code may be on something I kept; add by hand needed a name
+   and category even with a barcode. The miss asks by its barcode above Photograph the box and Add by hand (only Open
+   the one I have), and add by hand asks on anything it can compare. Tested (frontend). **Found in the re-walk:** the
+   miss's answer was compared with `result.value === r`, which is never true (Vue's proxy), so it was always dropped;
+   now it compares the code. Tested. Re-walked: the miss asked "the same barcode", and Add by hand asked at once.
+6. An item saved from the card's own intake job (an earlier row of the same photo) was asked about. `p_exclude_job`
+   (null leaves nothing out), sent by the photo card and the grid. Tested (DB, backend, frontend). The first try left
+   out every item with no job when none was given; the DB tests caught it.
+7. A grid row's first button said Save another copy but only kept the row ticked. It says **Keep it in the list**
+   (`another-label`). Tested. Re-walked.
+8. The grid's mark was a hand-rolled 32 px pill; it is a `Chip` (accent, full 44 px: T3's test forbids compact chips
+   in the grid). `useOwnedCheck` stops its timer and drops late answers when its scope ends (`onScopeDispose`); the
+   grid clears its timer on unmount; the grid's live check caches each row's answer by its candidate, so an edit sends
+   that row only (Save always asks the server). Tested (frontend: no check after the scope stops, only the edited row
+   sent).
 
 ### Not checked, and not done
 

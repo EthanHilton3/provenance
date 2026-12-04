@@ -229,7 +229,9 @@ category, threshold, limit)` (security invoker, reads only) gives up to five of 
 its strongest match (the same release, the same barcode on an item without one through `attributes.barcode` or its
 intake job, the same work in another release through `release_works`, a close name in the same category by pg_trgm),
 never another user's; `works_i_own(work_ids)` gives the works any release of my items holds, for S15. The close-name
-threshold is the caller's (`OWNED_NAME_THRESHOLD`, a placeholder until an Eval).
+threshold is the caller's (`OWNED_NAME_THRESHOLD`, a placeholder until an Eval). After the review
+(`20261204170000_already_own_it_review_fixes.sql`) a close name counts only for a card with no release and no film,
+and `p_exclude_job` leaves out what the card's own intake job already saved.
 
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 

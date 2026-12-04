@@ -76,7 +76,7 @@
 
       <!-- AO: my own items like this one; a question, never a block. -->
       <OwnedQuestion v-if="ready && !already && owned.asking.value" :matches="owned.matches.value" :format="ownedFormat"
-        :nudge="owned.nudge.value" :busy="locked" intake @another="saveAnother" @discard="asking = true" />
+        :nudge="owned.nudge.value" :busy="locked" :can-save="!!canSave" intake @another="saveAnother" @discard="asking = true" />
 
       <Skeleton v-if="!ready" variant="card" label="Preparing the card" />
       <template v-else>
@@ -332,13 +332,14 @@ const already = ref(null)
 // AO: my own items like this one: the release a used barcode hit links, the barcode kept on the card, a picked film,
 // or a close name in the category. The words read off the photo are only compared with my own items' names.
 const owned = useOwnedCheck(api, () => candidateOf({ draft: draft.value, releaseId: offer.value?.release?.id || null,
-  workRefs: pickedRefs(catalog.value) }), { enabled: () => ready.value && !already.value })
+  workRefs: pickedRefs(catalog.value), excludeJob: props.job.id }), { enabled: () => ready.value && !already.value })
 const ownedFormat = computed(() => {
   const f = offer.value?.release?.format || draft.value?.attributes?.format
   return typeof f === 'string' ? f : ''
 })
 
 function saveAnother() {
+  if (!canSave.value || locked.value) return   // the button is disabled then; the question stays (AO review)
   owned.anotherCopy()
   save()
 }

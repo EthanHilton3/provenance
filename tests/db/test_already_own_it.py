@@ -58,13 +58,14 @@ def item(admin, owner, name, category, release_id=None, attributes=None, job=Non
 
 def matches(user, **kw):
     args = {'p_release_id': None, 'p_barcode': None, 'p_work_refs': None, 'p_name': None, 'p_category_id': None,
-            'p_threshold': THRESHOLD, 'p_limit': 5, **kw}
+            'p_threshold': THRESHOLD, 'p_limit': 5, 'p_exclude_job': None, **kw}
     with connect() as conn, as_role(conn, 'authenticated', user):
         cur = conn.execute(
             'select item_id, name, match, similarity, work_title, release_format from owned_matches('
             'p_release_id => %(p_release_id)s::uuid, p_barcode => %(p_barcode)s::text, '
             'p_work_refs => %(p_work_refs)s::text[], p_name => %(p_name)s::text, p_category_id => %(p_category_id)s::uuid, '
-            'p_threshold => %(p_threshold)s::real, p_limit => %(p_limit)s::integer)', args)
+            'p_threshold => %(p_threshold)s::real, p_limit => %(p_limit)s::integer, '
+            'p_exclude_job => %(p_exclude_job)s::uuid)', args)
         return cur.fetchall()
 
 
@@ -161,10 +162,13 @@ def test_strongest_first_and_each_item_once(make_user, made, admin, cat):
     by_name = item(admin, me, 'Spirited Away poster', cat['here'])
     by_work = item(admin, me, 'Spirited Away', cat['here'], dvd)
     by_code = item(admin, me, 'Spirited Away loose disc', cat['here'], attributes={'barcode': code})
-    same = item(admin, me, 'Spirited Away', cat['here'], bluray)   # release, work and name all match: once, as release
+    same = item(admin, me, 'Spirited Away', cat['here'], bluray)   # release and work both match: once, as release
     out = matches(me, p_release_id=bluray, p_barcode=code, p_name='Spirited Away', p_category_id=cat['here'],
                   p_threshold=0.3)
-    assert [(r[0], r[2]) for r in out] == [(same, 'release'), (by_code, 'barcode'), (by_work, 'work'), (by_name, 'name')]
+    # A card that knows its release compares by it, never by name (review 1): the poster is not asked about.
+    assert [(r[0], r[2]) for r in out] == [(same, 'release'), (by_code, 'barcode'), (by_work, 'work')]
+    # With no release and no film, the name is what it has.
+    assert [(r[0], r[2]) for r in matches(me, p_name='Spirited Away poster', p_category_id=cat['here'])][0] == (by_name, 'name')
 
 
 def test_at_most_the_limit(make_user, made, admin, cat):
@@ -244,3 +248,38 @@ def test_the_threshold_script_computes_pg_trgms_similarity(admin):
                  ('Café crème mug', 'Cafe creme mug'), ('a', 'a b'), ('x-wing_fighter', 'X wing fighter')]:
         pg = admin.execute('select extensions.similarity(%s, %s)', (a, b)).fetchone()[0]
         assert ot.similarity(a, b) == pytest.approx(pg, abs=1e-6), (a, b)
+
+
+# --- review fixes ---------------------------------------------------------------------------------------------------
+
+def test_a_card_with_a_release_or_film_never_asks_by_name(make_user, made, admin, cat):
+    """Review 1: Toy Story 3 is not Toy Story 2, though their names are 0.71 alike."""
+    me = make_user('me')
+    two, _ = work(admin, made, 'Toy Story 2')
+    three, three_ref = work(admin, made, 'Toy Story 3')
+    item(admin, me, 'Toy Story 2', cat['here'], release(admin, made, 'Toy Story 2 (Blu-ray)', 'Blu-ray', [two]))
+    rel3 = release(admin, made, 'Toy Story 3 (Blu-ray)', 'Blu-ray', [three])
+    near = {'p_name': 'Toy Story 3', 'p_category_id': cat['here']}
+    assert matches(me, p_release_id=rel3, **near) == []
+    assert matches(me, p_work_refs=[three_ref], **near) == []
+    code = ean(random_upc())
+    admin.execute('update releases set barcode = %s where id = %s', (code, rel3))
+    assert matches(me, p_barcode=code, **near) == [], 'a barcode that names a release is a release too'
+    # With nothing but a name, the close name still asks (the series question is the threshold Eval's).
+    assert [r[2] for r in matches(me, **near)] == ['name']
+
+
+def test_the_cards_own_intake_job_is_left_out(make_user, admin, cat):
+    """Review 6: an item already saved from this same photo (another row, or another tab) is not asked about."""
+    me = make_user('me')
+    job = admin.execute("insert into intake_jobs (owner_id, mode, status) values (%s, 'group', 'done') returning id",
+                        (me,)).fetchone()[0]
+    other = admin.execute("insert into intake_jobs (owner_id, mode, status) values (%s, 'single', 'done') returning id",
+                          (me,)).fetchone()[0]
+    from_this = item(admin, me, 'Trigun Maximum vol 1', cat['here'], job=job)
+    from_other = item(admin, me, 'Trigun Maximum vol 1', cat['here'], job=other)
+    probe = {'p_name': 'Trigun Maximum vol 1', 'p_category_id': cat['here']}
+    assert {r[0] for r in matches(me, **probe)} == {from_this, from_other}
+    assert [r[0] for r in matches(me, p_exclude_job=job, **probe)] == [from_other]
+    plain = item(admin, me, 'Trigun Maximum vol 1', cat['here'])   # no job at all: never excluded
+    assert {r[0] for r in matches(me, p_exclude_job=job, **probe)} == {from_other, plain}

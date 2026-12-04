@@ -54,7 +54,7 @@ def test_the_barcode_card_sends_its_release_and_barcode(client):
     assert call.headers['authorization'] == 'Bearer good'   # the user's own token: RLS applies
     a = args(call)
     assert a['p_release_id'] == REL and a['p_barcode'] == '0786936224276'   # UPC-A as stored (EAN-13)
-    assert a['p_limit'] == 5 and a['p_name'] is None and a['p_work_refs'] is None
+    assert a['p_limit'] == 5 and a['p_name'] is None and a['p_work_refs'] is None and a['p_exclude_job'] is None
 
 
 def test_the_threshold_comes_from_config(client, monkeypatch):
@@ -113,3 +113,15 @@ def test_bad_requests_are_422(client, bad):
 def test_needs_a_signed_in_user(client):
     use(client, FakeSupabase(auth=(401, {'msg': 'invalid JWT'})))
     assert client.post(URL, json={'candidates': [{'release_id': REL}]}).status_code == 401
+
+
+def test_a_review_card_leaves_out_its_own_job(client):
+    """Review 6: the photo card and the group grid send their job; the function leaves its items out."""
+    fake = use(client, FakeSupabase([(200, [])]))
+    job = '55555555-5555-4555-8555-555555555555'
+    client.post(URL, headers=AUTH, json={'candidates': [{'name': 'Trigun', 'category_id': CAT, 'exclude_job': job}]})
+    assert args(fake.calls[0])['p_exclude_job'] == job
+    assert client.post(URL, headers=AUTH, json={'candidates': [{'exclude_job': 'x'}]}).status_code == 422
+    # A job alone compares nothing.
+    out = client.post(URL, headers=AUTH, json={'candidates': [{'exclude_job': job}]}).json()
+    assert out == {'matches': [[]]} and len(fake.calls) == 1

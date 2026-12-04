@@ -41,8 +41,10 @@ Current state only. Session records are in [progress/](progress/), linked from [
   another release, a close name in the category) with Save another copy, Open the one I have (a new tab) and, on a photo
   card, Discard this photo; never a block, and Save asks once more for a match another tab saved meanwhile. My own items
   only (`owned_matches()` under RLS); `works_i_own()` is ready for S15. The close-name threshold is a placeholder (0.45,
-  `OWNED_NAME_THRESHOLD`) until the Eval after D1's import (`scripts/owned_threshold.py`). Migration
-  `20261204160000_already_own_it.sql` (local only). $0.
+  `OWNED_NAME_THRESHOLD`) until the Eval after D1's import (`scripts/owned_threshold.py`). Its review (high) found 8,
+  all fixed with tests: a card with a release or film never asks by name (Toy Story 3 isn't Toy Story 2), Save another
+  copy waits while the card can't save, a scan miss asks by its barcode. Migrations
+  `20261204160000_already_own_it.sql` and `20261204170000_already_own_it_review_fixes.sql` (local only). $0.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).

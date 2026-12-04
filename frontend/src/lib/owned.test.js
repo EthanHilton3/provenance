@@ -6,8 +6,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { nextTick, ref } from 'vue'
-import { canAsk, candidateOf, checkOne, checkRows, matchLine, pickedRefs, unseen, useOwnedCheck } from './owned.js'
+import { effectScope, nextTick, ref } from 'vue'
+import { canAsk, candidateOf, checkOne, checkRows, checkRowsCached, matchLine, pickedRefs, unseen, useOwnedCheck } from './owned.js'
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (...p) => readFileSync(join(src, ...p), 'utf8')
@@ -155,7 +155,7 @@ test('the grid checks every row that can ask, in one call, by row key', async ()
 test('the question offers Save another copy, Open the one I have (a new tab) and, on an intake card, Discard this photo', () => {
   const q = read('components', 'OwnedQuestion.vue')
   assert.match(q, /<Message[^>]*tone="info"/)
-  assert.match(q, />Save another copy</)
+  assert.match(q, /anotherLabel: \{ type: String, default: 'Save another copy' \}/)
   assert.match(q, /:to="`\/items\/\$\{first\.item_id\}`" target="_blank"[^>]*>Open the one I have</)
   assert.match(q, /v-if="intake"[^>]*@click="\$emit\('discard'\)">Discard this photo</)
   assert.match(q, /v-if="row"[^>]*>Leave this one out</)
@@ -172,14 +172,129 @@ test('each surface asks, and checks again on Save', () => {
     assert.match(s, /await owned\.beforeSave\(\)/, `${where} rechecks on Save`)
     assert.match(s, /owned\.anotherCopy\(\)\s*\n\s*save\(\)/, `${where}: Save another copy saves`)
   }
-  assert.match(read('views', 'AddItemView.vue'), /enabled: \(\) => !!canSave\.value/, 'add by hand asks once name and category are set')
+  assert.match(read('views', 'AddItemView.vue'), /enabled: \(\) => canAsk\(ownedCandidate\(\)\)/, 'add by hand asks once it has something to compare')
   assert.match(read('views', 'ScanView.vue'), /owned\.reset\(\)/, 'the next scan starts fresh')
 })
 
 test('the grid marks a row "You have this", keeps it selected and rechecks on Save', () => {
   const g = read('components', 'IntakeGrid.vue')
-  assert.match(g, /v-if="owned\[r\.key\]\?\.length"[^>]*class="owned-mark"[\s\S]*?You have this<\/button>/)
+  assert.match(g, /v-if="owned\[r\.key\]\?\.length"[^>]*data-owned-mark[\s\S]*?You have this<\/Chip>/)
   assert.match(g, /function keepRow\(r\) \{[^}]*r\.selected = true/)
   assert.doesNotMatch(g.split('function keepRow')[0], /selected = false/, 'a match never unticks a row by itself')
   assert.match(g, /if \(!\(await ownedBeforeSave\(chosen\)\)\)/)
+})
+
+// --- review fixes ------------------------------------------------------------------------------------------------
+
+test('review 2: Save another copy is disabled while the card cannot save, and never hides the question for nothing', () => {
+  const q = read('components', 'OwnedQuestion.vue')
+  assert.match(q, /:disabled="busy \|\| !canSave" @click="\$emit\('another'\)"/)
+  for (const [file, guard] of [[['components', 'IntakeCard.vue'], /if \(!canSave\.value \|\| locked\.value\) return[^\n]*\n\s*owned\.anotherCopy\(\)/],
+    [['views', 'ScanView.vue'], /if \(!canSave\.value \|\| busy\.value\) return[^\n]*\n\s*owned\.anotherCopy\(\)/],
+    [['views', 'AddItemView.vue'], /if \(!canSave\.value \|\| busy\.value\) return[^\n]*\n\s*owned\.anotherCopy\(\)/]]) {
+    const s = read(...file)
+    assert.match(s, /<OwnedQuestion[^>]*:can-save="!!canSave"/, file.join('/'))
+    assert.match(s, guard, `${file.join('/')}: the guards come before the question is dismissed`)
+  }
+})
+
+/** A promise you resolve by hand. */
+function later() {
+  let resolve
+  const promise = new Promise((r) => { resolve = r })
+  return { promise, resolve }
+}
+
+test('review 3: a live check that starts while Save waits never turns the Save into a "go"', async () => {
+  const pending = later()
+  const replies = [async () => [], () => pending.promise, async () => [m(9)]]
+  const api = { checkOwned: async (cs) => ({ matches: [await replies.shift()()] }) }
+  const name = ref('Toaster')
+  const owned = useOwnedCheck(api, () => ({ name: name.value, category_id: 'c' }), { wait: 0 })
+  await tick()
+  const saving = owned.beforeSave()           // Save: its answer is slow
+  name.value = 'Toaster, chrome'              // meanwhile the name changes: a live check goes and answers first
+  await nextTick(); await tick(); await tick()
+  pending.resolve([m(9)])                     // the other tab's toaster
+  assert.equal(await saving, false, 'it asks')
+  assert.equal(owned.asking.value, true)
+})
+
+test('review 4: when the card stops asking, the question goes and a late answer is dropped', async () => {
+  const pending = later()
+  const api = { checkOwned: async () => ({ matches: [await pending.promise] }) }
+  const on = ref(true)
+  const owned = useOwnedCheck(api, () => ({ release_id: 'r1' }), { enabled: () => on.value })
+  on.value = false
+  await nextTick()
+  pending.resolve([m(1)])
+  await tick()
+  assert.deepEqual(owned.matches.value, [])
+  assert.equal(owned.asking.value, false)
+})
+
+test('review 4: a question already showing goes when the card stops asking', async () => {
+  const on = ref(true)
+  const owned = useOwnedCheck(fakeApi([[m(2)]]), () => ({ release_id: 'r1' }), { enabled: () => on.value })
+  await tick()
+  assert.equal(owned.asking.value, true)
+  on.value = false
+  await nextTick()
+  assert.equal(owned.asking.value, false)
+})
+
+test('review 5: a scan miss asks by its barcode, and add by hand asks on a barcode alone', () => {
+  const scan = read('views', 'ScanView.vue')
+  assert.match(scan, /checkOne\(api, \{ barcode: r\.barcode \}\)/)
+  // Found in the walk: result.value is a reactive proxy, never === r, so the answer was always dropped.
+  assert.match(scan, /if \(phase\.value === 'miss' && result\.value\?\.barcode === r\.barcode\) missMatches\.value = mine/)
+  assert.doesNotMatch(scan, /result\.value === r/)
+  assert.match(scan, /<OwnedQuestion v-if="missMatches\.length" :matches="missMatches" another-label="" \/>/)
+  assert.ok(scan.indexOf('missMatches.length') < scan.indexOf('Photograph the box'), 'above the two ways on')
+  assert.equal(canAsk(candidateOf({ draft: { name: '', category_id: '', attributes: { barcode: '0786936224276' } } })), true)
+  const q = read('components', 'OwnedQuestion.vue')
+  assert.match(q, /<Button v-if="anotherLabel"/, 'no first choice on the miss')
+})
+
+test('review 6: a review card leaves out its own intake job', () => {
+  assert.deepEqual(candidateOf({ draft: { name: 'X', category_id: 'c' }, excludeJob: 'j1' }),
+    { name: 'X', category_id: 'c', exclude_job: 'j1' })
+  assert.equal(canAsk({ exclude_job: 'j1' }), false, 'a job alone compares nothing')
+  assert.match(read('components', 'IntakeCard.vue'), /excludeJob: props\.job\.id/)
+  assert.match(read('components', 'IntakeGrid.vue'), /candidateOf\(\{ draft: r\.draft, excludeJob: props\.job\.id \}\)/)
+})
+
+test('review 7: a grid row keeps the row ticked and says so', () => {
+  const g = read('components', 'IntakeGrid.vue')
+  assert.match(g, /<OwnedQuestion[^>]*another-label="Keep it in the list"[^>]*row @another="keepRow\(r\)"/)
+})
+
+test('review 8: the mark is a Chip, timers stop with the card, and an edit sends only its row', async () => {
+  const g = read('components', 'IntakeGrid.vue')
+  // A Chip at its full 44 px (the grid has no compact chips, T3's rule), not the hand-rolled 32 px pill.
+  assert.match(g, /<Chip v-if="owned\[r\.key\]\?\.length" mode="action" tone="accent" data-owned-mark/)
+  assert.match(g, /onBeforeUnmount\(\(\) => \{ clearTimeout\(ownedTimer\)/)
+
+  const api = fakeApi([[m(1)]])
+  const name = ref('A')
+  const scope = effectScope()
+  scope.run(() => useOwnedCheck(api, () => ({ name: name.value, category_id: 'c' }), { wait: 5 }))
+  await tick()
+  const before = api.calls.length
+  name.value = 'B'
+  await nextTick()
+  scope.stop()                                   // the card is gone before the pause ends
+  await new Promise((r) => setTimeout(r, 20))
+  assert.equal(api.calls.length, before, 'no check after the card is gone')
+
+  const cache = new Map()
+  const sent = []
+  const fetch = async (rows) => { sent.push(rows.map((r) => r.key)); return Object.fromEntries(rows.map((r) => [r.key, [m(r.key)]])) }
+  const rows = [{ key: 1, draft: { name: 'One', category_id: 'c' } }, { key: 2, draft: { name: 'Two', category_id: 'c' } },
+    { key: 3, draft: { name: '', category_id: 'c' } }]
+  const cand = (r) => candidateOf({ draft: r.draft })
+  assert.deepEqual(Object.keys(await checkRowsCached(cache, rows, cand, fetch)), ['1', '2'])
+  rows[1].draft = { name: 'Two, edited', category_id: 'c' }
+  await checkRowsCached(cache, rows, cand, fetch)
+  assert.deepEqual(sent, [[1, 2], [2]], 'only the edited row is sent again')
 })

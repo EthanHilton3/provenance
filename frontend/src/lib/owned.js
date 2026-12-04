@@ -10,12 +10,15 @@
  * Two tabs: the check runs again on Save, and a match that was never shown on this card (another tab saved it since)
  * asks once more. A match already shown doesn't ask again. A check that fails never stops a save (it is advisory).
  */
-import { computed, ref, watch } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref, watch } from 'vue'
 
 const KIND_WORD = { movie: 'film', tv: 'show', book: 'book', game: 'game', album: 'album' }
 
-/** What a card knows so far, as the API takes it. Blank values are left out. */
-export function candidateOf({ draft = null, releaseId = null, barcode = null, workRefs = [] } = {}) {
+/**
+ * What a card knows so far, as the API takes it. Blank values are left out. `excludeJob`: a review card's own intake
+ * job, whose already-saved items (an earlier row of the same photo, or this card saved in another tab) aren't asked about.
+ */
+export function candidateOf({ draft = null, releaseId = null, barcode = null, workRefs = [], excludeJob = null } = {}) {
   const out = {}
   const name = (draft?.name || '').trim()
   if (name) out.name = name.slice(0, 300)
@@ -26,6 +29,7 @@ export function candidateOf({ draft = null, releaseId = null, barcode = null, wo
   if (code) out.barcode = String(code)
   const refs = [...new Set((workRefs || []).filter((r) => /^(tmdb_movie|tmdb_tv|ol_work):[A-Za-z0-9]{1,40}$/.test(r)))]
   if (refs.length) out.work_refs = refs.slice(0, 20)
+  if (excludeJob) out.exclude_job = excludeJob
   return out
 }
 
@@ -112,23 +116,32 @@ export function useOwnedCheck(api, candidate, { enabled = () => true, wait = 450
 
   watch(() => (enabled() ? JSON.stringify(candidate()) : null), (key, before) => {
     clearTimeout(timer)
-    if (key === null) return
+    if (key === null) {   // not ready, or no longer asking (add by hand lost its name): nothing shows, nothing lands
+      seq++
+      matches.value = []
+      return
+    }
     // The first check (the card just opened) goes at once; typing waits for a pause.
     if (before === null || before === undefined) check()
     else timer = setTimeout(check, wait)
   }, { immediate: true })
 
+  // The check on Save has its own sequence: a live check started while it waits (seq) never turns it into a "go", and
+  // what counts as new is what this card had shown when Save was tapped (AO review).
+  let saveSeq = 0
   async function beforeSave() {
     clearTimeout(timer)
-    const my = ++seq
+    seq++                          // a live check still on its way is dropped
+    const my = ++saveSeq
+    const shown = new Set(seen)
     let found
     try {
       found = await checkOne(api, candidate())
     } catch {
       return true
     }
-    if (my !== seq) return true
-    const fresh = unseen(found, seen)
+    if (my !== saveSeq) return false   // a later Save is asking; this one stops
+    const fresh = unseen(found, shown)
     show(found)
     if (fresh.length) nudge.value = Date.now()
     return fresh.length === 0
@@ -143,6 +156,13 @@ export function useOwnedCheck(api, candidate, { enabled = () => true, wait = 450
     dismissed.value = false
   }
 
+  function stop() {
+    clearTimeout(timer)
+    seq++
+    saveSeq++
+  }
+  if (getCurrentScope()) onScopeDispose(stop)   // the card is gone: no timer, no late answer
+
   return {
     matches,
     nudge,
@@ -150,7 +170,7 @@ export function useOwnedCheck(api, candidate, { enabled = () => true, wait = 450
     asking: computed(() => matches.value.length > 0 && !dismissed.value),
     anotherCopy: () => { dismissed.value = true },
     beforeSave,
-    stop: () => { clearTimeout(timer); seq++ },
+    stop,
   }
 }
 
@@ -167,5 +187,21 @@ export async function checkRows(api, rows, candidateFor) {
     const { matches } = await api.checkOwned(part.map(([, c]) => c))
     part.forEach(([key], j) => { out[key] = matches?.[j] || [] })
   }
+  return out
+}
+
+/**
+ * The group grid's live check, cached by each row's candidate: an edit to one row sends that row only. `fetch(rows)`
+ * is checkRows for those rows. Returns {key: matches} for every row that can ask.
+ */
+export async function checkRowsCached(cache, rows, candidateFor, fetch) {
+  const keyed = rows.map((r) => [r, JSON.stringify(candidateFor(r))])
+  const missing = keyed.filter(([r, k]) => canAsk(candidateFor(r)) && !cache.has(k)).map(([r]) => r)
+  if (missing.length) {
+    const got = await fetch(missing)
+    for (const r of missing) cache.set(JSON.stringify(candidateFor(r)), got[r.key] || [])
+  }
+  const out = {}
+  for (const [r, k] of keyed) if (cache.has(k)) out[r.key] = cache.get(k)
   return out
 }

@@ -37,6 +37,9 @@ class Candidate(BaseModel):
     release_id: UUID | None = None
     barcode: str | None = Field(default=None, max_length=20)
     work_refs: list[str] = Field(default_factory=list, max_length=20)   # catalog films picked on the card
+    # The card's own intake job: items already saved from it (an earlier row of the same group photo, or this card
+    # saved in another tab) are not "something you have" (AO review).
+    exclude_job: UUID | None = None
 
     @field_validator('barcode')
     @classmethod
@@ -67,6 +70,7 @@ class Candidate(BaseModel):
             'p_category_id': str(self.category_id) if self.category_id else None,
             'p_threshold': threshold,
             'p_limit': MATCH_LIMIT,
+            'p_exclude_job': str(self.exclude_job) if self.exclude_job else None,
         }
 
 
