@@ -11,6 +11,9 @@ alone). Plan session: no app code, no migration. Intake prompt: unchanged.
   starting point marked unverified; what to read outside and inside the repo; and seven sessions in order, RDB1 to
   RDB7, all after Dec 10.
 - **PROGRESS.md "Later":** one item pointing to the plan.
+- **Ethan's answers to RDB2** (after the first commit, from plain explanations of how Wikipedia, MusicBrainz and
+  Discogs review edits and of five licence options): recorded in the plan's "Answers". RDB2 is done; the next batch
+  is RDB1, RDB3 and RDB4 with RDB6's mockups.
 
 ### Decided here (tell me if you want it the other way)
 
@@ -45,6 +48,6 @@ alone). Plan session: no app code, no migration. Intake prompt: unchanged.
 
 ### Later
 
-- RDB1: sources and licences (Plan, Opus).
+- Batch: RDB1, RDB3, RDB4 and RDB6's mockups (Opus orchestrator).
 
-**Model:** Opus. **Hours:** 0.25 (2026-12-04, 01:12 to 01:17, with the record). **OpenAI spend:** $0.
+**Model:** Opus. **Hours:** 0.25 (2026-12-04, 01:12 to 01:31, with the answers). **OpenAI spend:** $0.

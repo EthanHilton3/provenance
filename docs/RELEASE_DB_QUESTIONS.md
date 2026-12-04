@@ -215,4 +215,34 @@ RDB6 can come any time after RDB3.
 
 ## Answers
 
-None yet. Each answer goes here with its date and the session that settled it.
+Each answer goes here with its date and the session that settled it.
+
+### Ethan, 2026-12-04 (plan-release-db, after the plan was written)
+
+These answer RDB2's questions, so **RDB2 is done** and the order below changes (see "Order after these answers").
+
+- **A1, A4: scope.** Every permanent manufactured thing sold in the US (at least) that has a release: films, TV, books,
+  games, toys, tools, kitchenware, electronics and the like. **Not** consumables (food, paper products and other
+  things that are used up). Every such release in the world, not only those someone owns. **Movies and TV first.**
+  RDB1 therefore ranks sources for durable products too (by coverage and licence), not only for media.
+- **A5: success.** 80% of Ethan's own items' barcodes find their release in the catalog. RDB4 measures it.
+- **C1: who may edit.** Every signed-in user may suggest edits.
+- **B2, C2: approval.** Low-risk fixes (a typo in a title or an edition) apply at once, keep their history and can be
+  undone. Risky ones (barcode, full price, merging or splitting releases) wait for a reviewer. A new user's edits all
+  wait until they have a few approved edits. Ethan is the only reviewer at first; trusted users can be made reviewers
+  later. (Modelled on Wikipedia's pending changes and MusicBrainz's and Discogs's review.)
+- **C3: privacy of editors.** Editors are private: hidden from other users, visible to the reviewer so that spam can
+  be traced. As `created_by` is today.
+- **D2 to D5: licence.** Option 4 for now: the shared catalog is closed (no public downloads), and the contributor
+  terms grant Provenance the right to use users' catalog edits, **including the right to release the catalog under an
+  open licence later**. It can always be opened later, never closed again. Consequences: no share-alike (ODbL,
+  CC BY-SA) data may be imported; public-domain (CC0, US government) data may. A lawyer reads the contributor terms
+  before strangers can edit. The terms cover catalog facts only, never items, photos or prices.
+- **F2: public pages.** Not yet.
+- **When:** all of this is after Dec 10 (Ethan, 2026-12-04).
+
+### Order after these answers
+
+RDB2 is answered, so RDB1, RDB3 and RDB4 can run as one batch, with RDB6's mockups drafted at the end and the batch
+stopping for Ethan's pick and his read of the design. RDB5 (first import: films and TV) and RDB7 (corrections) follow
+in a second batch, once the design is agreed.

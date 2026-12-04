@@ -198,7 +198,10 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - **Release database, planned (2026-12-04):** the questions to answer, the sources and licences to check, what to read,
   and seven sessions in order (RDB1 sources and licences, RDB2 Ethan's decisions, RDB3 design, RDB4 coverage eval,
   RDB5 first import, RDB6 screens, RDB7 corrections) are in [RELEASE_DB_QUESTIONS.md](docs/RELEASE_DB_QUESTIONS.md).
-  All after Dec 10; RDB1 is next.
+  Ethan's answers (2026-12-04): every permanent manufactured thing, not consumables, films and TV first; signed-in
+  users suggest edits, risky ones wait for Ethan as reviewer; editors private; catalog closed for now with contributor
+  terms that allow opening it later; 80% of his barcodes found as the target. RDB2 is done. All after Dec 10; next is
+  one batch of RDB1, RDB3 and RDB4 with RDB6's mockups.
 
 ## Decisions still in force
 
