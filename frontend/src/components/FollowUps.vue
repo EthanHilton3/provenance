@@ -23,8 +23,8 @@ defineEmits(['answer'])
 </script>
 
 <style scoped>
-.followups { display: grid; gap: 12px; padding: 14px; border-radius: 12px; background: var(--accent-soft); }
+.followups { display: grid; gap: 12px; padding: 14px; border-radius: 12px; background: rgb(var(--accent) / 0.12); }
 .ai { font-weight: 500; }
-.who { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.who { display: block; font-size: 0.8rem; font-weight: 600; color: rgb(var(--muted)); text-transform: uppercase; letter-spacing: 0.04em; }
 .q { display: grid; gap: 6px; }
 </style>

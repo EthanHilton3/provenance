@@ -77,7 +77,7 @@
       <p v-else-if="error" class="notice notice-error" role="alert">{{ error }}</p>
     </div>
 
-    <div class="bar">
+    <div class="save-bar">
       <template v-if="!already">
         <button type="button" class="btn btn-danger-quiet" :disabled="busy" @click="asking = true">Discard</button>
         <button type="button" class="btn btn-primary" :disabled="busy || !readyCount" @click="save">
@@ -232,33 +232,33 @@ async function discard() {
 .r { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 8px 8px 4px; align-items: start; }
 .r.off { opacity: 0.55; }
 .r.off.open { opacity: 1; }
-.r.err { border-color: var(--danger); }
+.r.err { border-color: rgb(var(--warn)); }
 .pick { display: grid; place-items: center; min-height: var(--tap); cursor: pointer; }
-.pick input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
+.pick input { width: 22px; height: 22px; accent-color: rgb(var(--accent)); margin: 0; }
 .main { display: grid; gap: 6px; min-width: 0; }
 .name { font-weight: 600; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .cat {
-  min-height: 32px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2);
-  color: var(--text); font: 500 0.85rem var(--font-ui); cursor: pointer; text-align: left;
+  min-height: 32px; padding: 2px 10px; border-radius: 8px; border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); background: rgb(var(--chip));
+  color: rgb(var(--text)); font: 500 0.85rem var(--pv-font-ui); cursor: pointer; text-align: left;
 }
-.cat.missing { border: 1px dashed var(--danger); color: var(--danger); background: var(--danger-soft); }
-.as-btn { cursor: pointer; font-family: var(--font-ui); min-height: 32px; }
+.cat.missing { border: 1px dashed rgb(var(--warn)); color: rgb(var(--warn-text)); background: rgb(var(--warn) / 0.1); }
+.as-btn { cursor: pointer; font-family: var(--pv-font-ui); min-height: 32px; }
 .sealed { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .chip.sm { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .where { overflow-wrap: anywhere; }
 .side { display: grid; gap: 2px; }
-.editor { display: grid; gap: 12px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.editor { display: grid; gap: 12px; padding-top: 8px; border-top: 1px dashed rgb(var(--line) / var(--pv-hairline-a)); }
 .saved-link { display: block; margin-top: 4px; font-weight: 600; }
 /* The save bar stays above the iPhone home indicator. */
-.bar {
+.save-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   display: grid; grid-template-columns: 1fr 2fr; gap: 8px;
   padding: 10px max(16px, calc(50vw - 504px)) calc(env(safe-area-inset-bottom) + 10px);
-  background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+  background: rgb(var(--ground) / 0.92); backdrop-filter: blur(10px); border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a));
 }
-.bar .hint { grid-column: 1 / -1; color: var(--muted); }
-.bar .next { grid-column: 1 / -1; }
+.save-bar .hint { grid-column: 1 / -1; color: rgb(var(--muted)); }
+.save-bar .next { grid-column: 1 / -1; }
 @media (min-width: 900px) {
   .grid-review { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
   .photo { position: sticky; top: 72px; }

@@ -26,7 +26,7 @@
           <span>{{ f.label }}</span>
           <span v-if="errors['attributes.' + f.key]" class="field-error" role="alert">{{ errors['attributes.' + f.key] }}</span>
         </label>
-        <label v-else class="field" :class="{ flagged: flags['attributes.' + f.key] }">
+        <label v-else class="form-row" :class="{ flagged: flags['attributes.' + f.key] }">
           <span>{{ f.label }}</span>
           <select v-if="f.type === 'choice'" class="input" :value="modelValue[f.key] ?? ''" @change="set(f.key, $event.target.value)">
             <option value="">—</option>
@@ -46,7 +46,7 @@
             <input type="checkbox" :checked="v" @change="set(k, $event.target.checked)" />
             <span>{{ labelOf(k) }}</span>
           </label>
-          <label v-else class="field" :class="{ flagged: flags['attributes.' + k] }">
+          <label v-else class="form-row" :class="{ flagged: flags['attributes.' + k] }">
             <span>{{ labelOf(k) }}</span>
             <input v-if="typeof v === 'number'" class="input" type="number" inputmode="decimal" step="any" :value="v"
               @input="setNumber(k, $event.target.value)" />
@@ -143,11 +143,11 @@ const readRows = computed(() => {
 <style scoped>
 .cf { display: grid; gap: 16px; }
 .cf:empty { display: none; }
-.extras { display: grid; gap: 12px; padding-top: 4px; border-top: 1px dashed var(--line); }
+.extras { display: grid; gap: 12px; padding-top: 4px; border-top: 1px dashed rgb(var(--line) / var(--pv-hairline-a)); }
 .extras .label { padding-top: 12px; }
 .rows { margin: 0; display: grid; }
-.r { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.r { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
 .r:first-child { border-top: 0; }
-dt { color: var(--muted); }
+dt { color: rgb(var(--muted)); }
 dd { margin: 0; overflow-wrap: anywhere; }
 </style>

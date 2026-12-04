@@ -64,7 +64,7 @@
       <p v-if="result?.strength === 'weak' && !choice" class="muted small">Not sure which one this is: pick it, or None of these. Nothing is linked until you choose.</p>
 
       <form class="again" @submit.prevent="search(again)">
-        <label class="field">
+        <label class="form-row">
           <span>Search for</span>
           <input v-model="again" class="input" enterkeyhint="search" maxlength="300" />
         </label>
@@ -184,22 +184,22 @@ watch([choice, parts, share, result, asked], () => {
 .choices { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
 .choice {
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; min-height: var(--tap);
-  padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+  padding: 8px 12px; border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-radius: 10px; cursor: pointer;
 }
-.choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choice:has(input:checked) { border-color: rgb(var(--accent)); background: rgb(var(--accent) / 0.12); }
 .choice input { width: 20px; height: 20px; margin: 0; }
 .text { display: grid; min-width: 0; }
 .title { font-weight: 600; overflow-wrap: anywhere; }
-.tag { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); white-space: nowrap; }
+.tag { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgb(var(--accent)); color: rgb(var(--on-accent)); white-space: nowrap; }
 .again { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .share { display: flex; gap: 10px; align-items: center; min-height: var(--tap); font-weight: 600; cursor: pointer; }
 .share input { width: 20px; height: 20px; margin: 0; }
 .linked, .shared-as { overflow-wrap: anywhere; }
-.set-films { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 4px 30px; padding: 8px 12px; display: grid; gap: 4px; min-width: 0; }
-.set-films legend { padding: 0 4px; color: var(--muted); }
+.set-films { border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-radius: 10px; margin: 0 0 4px 30px; padding: 8px 12px; display: grid; gap: 4px; min-width: 0; }
+.set-films legend { padding: 0 4px; color: rgb(var(--muted)); }
 .film { display: flex; gap: 10px; align-items: center; min-height: var(--tap); cursor: pointer; overflow-wrap: anywhere; }
 .film input { width: 20px; height: 20px; margin: 0; flex: none; }
 .set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.films { margin: 0; padding-left: 22px; display: grid; gap: 2px; }
+.films { list-style: decimal; margin: 0; padding-left: 22px; display: grid; gap: 2px; }
 .films li { overflow-wrap: anywhere; }
 </style>

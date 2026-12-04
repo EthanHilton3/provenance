@@ -170,35 +170,35 @@ const vVisible = {
 <style scoped>
 .head { display: grid; gap: 4px; }
 .intake { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; color: inherit; text-decoration: none; }
-.intake:hover { background: var(--surface-2); }
-.intake.pending { border-color: var(--accent); }
-.intake.pending .sub { color: var(--accent); font-weight: 600; }
-.ic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
-.empty { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 32px 20px; color: var(--muted); }
-.empty h2 { color: var(--text); font-family: var(--font-title); font-size: 1.25rem; }
+.intake:hover { background: rgb(var(--raised)); }
+.intake.pending { border-color: rgb(var(--accent)); }
+.intake.pending .sub { color: rgb(var(--accent)); font-weight: 600; }
+.ic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: rgb(var(--accent) / 0.12); color: rgb(var(--accent)); }
+.empty { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 32px 20px; color: rgb(var(--muted)); }
+.empty h2 { color: rgb(var(--text)); font-family: var(--pv-font-display); font-size: 1.25rem; }
 .empty p { max-width: 34ch; }
 
 .group { overflow: hidden; }
 .group-head {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 16px;
-  border: 0; background: transparent; color: var(--text); font: 600 1rem var(--font-ui); text-align: left; cursor: pointer;
+  border: 0; background: transparent; color: rgb(var(--text)); font: 600 1rem var(--pv-font-ui); text-align: left; cursor: pointer;
 }
-.chev { display: inline-block; width: 12px; color: var(--muted); font-size: 1.3rem; line-height: 1; transition: transform 0.15s; }
+.chev { display: inline-block; width: 12px; color: rgb(var(--muted)); font-size: 1.3rem; line-height: 1; transition: transform 0.15s; }
 .chev.open { transform: rotate(90deg); }
 .gname { flex: 1; min-width: 0; }
-.parent { color: var(--muted); font-weight: 500; }
+.parent { color: rgb(var(--muted)); font-weight: 500; }
 .count {
-  min-width: 28px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2);
-  color: var(--muted); font-size: 0.85rem; text-align: center;
+  min-width: 28px; padding: 2px 8px; border-radius: 999px; background: rgb(var(--chip));
+  color: rgb(var(--muted)); font-size: 0.85rem; text-align: center;
 }
 
-.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.list li + li { border-top: 1px solid var(--line); }
+.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
+.list li + li { border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
 .item { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; color: inherit; text-decoration: none; }
-.item:hover { background: var(--surface-2); }
-.thumb { width: 48px; height: 48px; flex: none; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
-.blank { display: grid; place-items: center; color: var(--faint); font-family: var(--font-title); font-size: 1.2rem; }
+.item:hover { background: rgb(var(--raised)); }
+.thumb { width: 48px; height: 48px; flex: none; border-radius: 8px; object-fit: cover; background: rgb(var(--chip)); }
+.blank { display: grid; place-items: center; color: rgb(var(--faint)); font-family: var(--pv-font-display); font-size: 1.2rem; }
 .text { display: grid; min-width: 0; }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sub { color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { color: rgb(var(--muted)); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

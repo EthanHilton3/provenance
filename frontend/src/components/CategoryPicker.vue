@@ -9,7 +9,7 @@
   flow, not floating over it, so on a phone it stays above the keyboard and scrolls.
 -->
 <template>
-  <div class="field picker">
+  <div class="form-row picker">
     <label :for="inputId" class="label">Category</label>
     <input :id="inputId" ref="input" class="input" type="text" role="combobox" autocomplete="off" autocapitalize="off"
       spellcheck="false" enterkeyhint="search" aria-autocomplete="list" aria-required="true"
@@ -118,18 +118,18 @@ function onKey(e) {
 .picker { position: relative; }
 .hint { margin: 0; }
 .results {
-  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden;
+  border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-radius: 10px; background: rgb(var(--card)); overflow: hidden;
 }
 .pad { margin: 0; padding: 10px 12px; }
 .list { list-style: none; margin: 0; padding: 4px 0; max-height: min(55vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
 .list li { display: grid; gap: 2px; padding: 10px 12px; min-height: 44px; cursor: pointer; }
 .list li.child { padding-left: 24px; }
-.list li.active { background: var(--surface-2); }
+.list li.active { background: rgb(var(--raised)); }
 .list li.current .path { font-weight: 700; }
 .path { overflow-wrap: anywhere; }
-.parent, .general { color: var(--muted); font-weight: 500; }
+.parent, .general { color: rgb(var(--muted)); font-weight: 500; }
 .desc {
-  color: var(--muted); font-size: 0.85rem; line-height: 1.35;
+  color: rgb(var(--muted)); font-size: 0.85rem; line-height: 1.35;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
 }
 .desc.one { -webkit-line-clamp: 1; line-clamp: 1; }

@@ -325,30 +325,30 @@ async function remove() {
 .title { display: grid; gap: 4px; }
 .title h1 { overflow-wrap: anywhere; }
 .rows { margin: 0; display: grid; }
-.r { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
-dt { color: var(--muted); }
+.r { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
+dt { color: rgb(var(--muted)); }
 dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .card > .rows:first-child .r:first-child { border-top: 0; }
 h2 { display: flex; gap: 8px; align-items: baseline; }
-.in-box { display: grid; gap: 4px; padding: 10px 0 0; border-top: 1px solid var(--line); }
-.films { margin: 0; padding-left: 22px; display: grid; gap: 2px; }
+.in-box { display: grid; gap: 4px; padding: 10px 0 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
+.films { list-style: decimal; margin: 0; padding-left: 22px; display: grid; gap: 2px; }
 .films li, .one { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 
 .photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.ph { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; }
+.ph { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: rgb(var(--chip)); cursor: zoom-in; }
 .ph img { width: 100%; height: 100%; object-fit: cover; }
-.missing { display: grid; place-items: center; height: 100%; color: var(--faint); }
+.missing { display: grid; place-items: center; height: 100%; color: rgb(var(--faint)); }
 
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sticky {
   position: sticky; bottom: 0; padding: 12px 0 calc(env(safe-area-inset-bottom) + 12px);
-  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  background: linear-gradient(to top, rgb(var(--ground)) 70%, transparent);
 }
 
 .viewer {
   position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: 1fr auto; gap: 12px;
   padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);
-  background: rgb(0 0 0 / 0.92);
+  background: rgb(var(--pv-photo-scrim) / 0.92);
 }
 .viewer img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
 .viewer-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 520px; width: 100%; margin: 0 auto; }

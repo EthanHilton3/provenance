@@ -35,7 +35,7 @@
         <button type="button" class="btn btn-quiet" :disabled="busy" @click="cameraStack = null">Next item</button>
       </div>
 
-      <div class="field" role="radiogroup" aria-labelledby="mode-label">
+      <div class="form-row" role="radiogroup" aria-labelledby="mode-label">
         <span id="mode-label" class="label">Each photo shows</span>
         <div class="seg mode">
           <label><input v-model="mode" type="radio" value="single" :disabled="busy || !!barcode" /> One item</label>
@@ -355,20 +355,20 @@ async function discard() {
 .explain { margin: 0; }
 .next-shot, .stack-acts { flex-wrap: wrap; }
 .next-shot .btn { flex: 1 1 200px; position: relative; }
-.next-shot .btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.next-shot .btn:focus-within { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 .jobs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .job { display: flex; gap: 12px; padding: 10px; align-items: flex-start; }
-.job.needs_review { border-color: var(--accent); }
-.job.failed { border-color: var(--danger); }
-.thumb { width: 64px; height: 64px; flex: none; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
-.blank { display: grid; place-items: center; font-size: 11px; color: var(--faint); }
+.job.needs_review { border-color: rgb(var(--accent)); }
+.job.failed { border-color: rgb(var(--warn)); }
+.thumb { width: 64px; height: 64px; flex: none; border-radius: 8px; object-fit: cover; background: rgb(var(--chip)); }
+.blank { display: grid; place-items: center; font-size: 11px; color: rgb(var(--faint)); }
 .body { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .what { display: flex; flex-wrap: wrap; gap: 6px; }
 .what:empty { display: none; }
-.tag { padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 0.8rem; }
-.status { color: var(--text); overflow-wrap: anywhere; }
-.status.err { color: var(--danger); }
-.dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+.tag { padding: 2px 8px; border-radius: 999px; background: rgb(var(--chip)); color: rgb(var(--muted)); font-size: 0.8rem; }
+.status { color: rgb(var(--text)); overflow-wrap: anywhere; }
+.status.err { color: rgb(var(--warn-text)); }
+.dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: rgb(var(--accent)); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.3; } }
 .acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .acts .btn-danger-quiet { margin-left: auto; }

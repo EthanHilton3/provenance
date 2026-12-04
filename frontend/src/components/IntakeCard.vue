@@ -317,22 +317,22 @@ async function discard() {
 
 <style scoped>
 .review { display: grid; gap: 16px; }
-fieldset { border: 1px solid var(--line); margin: 0; min-width: 0; }
+fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow (style.css) */
 .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .saved-link { display: block; margin-top: 4px; font-weight: 600; }
 .photo { gap: 8px; align-content: start; }
 .strip { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .thumb {
   position: relative; display: grid; place-items: center; width: 58px; height: 58px; padding: 0; overflow: hidden;
-  border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--muted); cursor: pointer;
+  border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); border-radius: 10px; background: rgb(var(--chip)); color: rgb(var(--muted)); cursor: pointer;
 }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
-.thumb.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.thumb:focus-visible, .thumb:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.blank { font-size: 11px; color: var(--faint); }
+.thumb.on { border-color: rgb(var(--accent)); box-shadow: 0 0 0 2px rgb(var(--accent)); }
+.thumb:focus-visible, .thumb:focus-within { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.blank { font-size: 11px; color: rgb(var(--faint)); }
 .main-tag {
-  position: absolute; left: 3px; bottom: 3px; padding: 0 5px; border-radius: 999px; background: rgb(0 0 0 / 0.55);
-  color: #fff; font-size: 10px; font-weight: 600; line-height: 16px;
+  position: absolute; left: 3px; bottom: 3px; padding: 0 5px; border-radius: 999px; background: rgb(var(--pv-photo-scrim) / 0.55);
+  color: rgb(var(--pv-photo-ink)); font-size: 10px; font-weight: 600; line-height: 16px;
 }
 .thumb.add { width: auto; min-width: 58px; padding: 0 10px; grid-auto-flow: column; gap: 4px; border-style: dashed; font-size: 0.85rem; }
 .thumb.add.busy { cursor: progress; opacity: 0.7; }

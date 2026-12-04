@@ -36,18 +36,18 @@ const broken = ref(false)
 
 <style scoped>
 .ph { margin: 0; display: grid; gap: 4px; }
-.open { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--surface-2); border-radius: var(--radius); overflow: hidden; cursor: zoom-in; }
+.open { position: relative; display: block; width: 100%; padding: 0; border: 0; background: rgb(var(--chip)); border-radius: 16px; overflow: hidden; cursor: zoom-in; }
 .open img { width: 100%; max-height: 42vh; object-fit: contain; margin: 0 auto; }
-.none { position: relative; display: grid; place-items: center; min-height: 120px; border-radius: var(--radius); background: var(--surface-2); }
+.none { position: relative; display: grid; place-items: center; min-height: 120px; border-radius: 16px; background: rgb(var(--chip)); }
 figcaption { text-align: center; }
-/* Photo tags are not themed: white on rgba(0,0,0,.55), 24 px, 11 px 600 (VISUAL_DIRECTION §2.1). */
+/* Photo tags are not themed: white on black at 55%, 24 px, 11 px 600 (VISUAL_DIRECTION §2.1). */
 .photo-tag {
   position: absolute; top: 10px; left: 10px; height: 24px; padding: 0 10px; border-radius: 999px;
-  display: inline-flex; align-items: center; background: rgb(0 0 0 / 0.55); color: #fff;
+  display: inline-flex; align-items: center; background: rgb(var(--pv-photo-scrim) / 0.55); color: rgb(var(--pv-photo-ink));
   font-size: 11px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none;
 }
 .full {
-  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgb(0 0 0 / 0.92);
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgb(var(--pv-photo-scrim) / 0.92);
   overflow: auto; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); cursor: zoom-out;
 }
 .full img { max-width: none; width: min(100vw, 2048px); height: auto; }
