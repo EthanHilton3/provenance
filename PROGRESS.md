@@ -2,20 +2,20 @@
 
 Current state only. Session records are in [progress/](progress/), linked from [PROJECT_LOG.md](PROJECT_LOG.md).
 
-## Where things are (2026-12-03)
+## Where things are (2026-12-04)
 
-- **main:** everything through batch run A merged on 2026-12-03: F6, F3, D1's tooling and the P1 plan (branches
-  `f6-combo-formats`, `f3-eval`, `d1-import-tool`, `plan-multi-photo`), after V2 and V3, S13, the sister-app plan and the
-  workflow docs.
+- **main:** everything through batch run B merged (PRs #25 to #30: P1, F5, T1 to T4), then the B2 plan (#32) and the
+  U3 photo-view plan (#31), on 2026-12-03 and 12-04; before them batch run A (F6, F3, D1's tooling, the P1 plan), V2 and
+  V3, S13, the sister-app plan and the workflow docs.
 - **Cloud database:** 11 migrations applied, through F5's `20261203220000_release_sets.sql` (P1's and F5's pushed on the
   evening of 2026-12-03 after a dry run and Ethan's yes; `npx supabase migration list --remote`). A worker on prompt v4
   can run against the cloud. D2 still looks for releases shared before F6 from combo text, which a combo save now
-  twins. Batch run B2's migrations (P2's two and R1's `20261204000000_release_msrp.sql` and `20261204001000_release_msrp_positive.sql`) are local only: they wait for
+  twins. Batch run B2's five migrations (P2's `20261203230000_barcode_photos.sql` and `20261203233000_stack_barcodes_guard.sql`, R1's `20261204000000_release_msrp.sql` and `20261204001000_release_msrp_positive.sql`, and the answers' `20261204080000_added_photos_15.sql`) are local only: they wait for
   a dry run and Ethan's yes. The app is not deployed (S16).
-- **Batch run B is in PRs [#25](https://github.com/EthanHilton3/provenance/pull/25) to
-  [#30](https://github.com/EthanHilton3/provenance/pull/30)** (P1, F5, T1, T2, T3, T4), stacked: merge in order. Ethan's
-  answers to its twelve questions are [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b) and
-  become [batch run B2](docs/BATCH_B2_PLAN.md) (F7, T5, P2, R1, U6), stacked on `plan-batch-b2`.
+- **Batch run B2 is in five stacked PRs** (`f7-set-films`, `t5-look-picks`, `p2-barcode-photos`, `r1-full-price`,
+  `u6-front-door`, with Ethan's answers to its questions on the last; [plan](docs/BATCH_B2_PLAN.md),
+  [answers](progress/b2-answers.md)): merge in order. Batch run B's twelve questions are
+  [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
