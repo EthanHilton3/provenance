@@ -179,4 +179,4 @@ No database, RLS or backend findings.
 
 - Fill a piece from the item page, and reorder pieces (S15b or later).
 
-**Model:** Opus. **Hours:** pending (lead measures): builder 15:19 to 15:52 MST on 2026-12-04; review fixes 16:01 to 16:12. **OpenAI spend:** $0.
+**Model:** Opus. **Hours:** 1.0: 15:19 to 16:13 MST on 2026-12-04 (builder 15:19 to 15:52, review, fixes 16:01 to 16:12), unattended agent time (session timestamps), rounded up. **OpenAI spend:** $0.
