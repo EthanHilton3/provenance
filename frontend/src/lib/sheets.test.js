@@ -39,16 +39,31 @@ test('Sheet: a swipe on the handle uses the 110 px / flick rule, springs back, a
   assert.doesNotMatch(s.slice(s.indexOf('<slot />') - 200, s.indexOf('<slot />')), /@pointerdown/)
 })
 
-test('Sheet: a 560 px centred dialog from 1024 px, an Edit panel variant, and Cancel left with the title centred', () => {
+test('Sheet: a 560 px centred dialog from 1024 px, and an Edit panel variant', () => {
   const s = read('components/ui/Sheet.vue')
   assert.match(s, /lg:max-w-\[560px\]/)
   assert.match(s, /lg:items-center/)
   assert.match(s, /variant === 'panel'/)
   assert.match(s, /lg:justify-end/)
-  assert.match(s, /grid-cols-\[1fr_auto_1fr\]/)
-  assert.match(s, /text-center/)
-  assert.match(s, /closeLabel: \{ type: String, default: 'Cancel' \}/)
   assert.match(s, /rounded-t-sheet/)
+})
+
+test("Sheet header is Continuity's (T5): title left, a round 44 px close button, no Cancel text, nothing else on the bar", () => {
+  const s = read('components/ui/Sheet.vue')
+  const header = template('components/ui/Sheet.vue').match(/<header[\s\S]*?<\/header>/)[0]
+  assert.doesNotMatch(header, /Cancel|closeLabel|grid-cols|text-center/, 'no Cancel text and no centred title')
+  assert.match(header, /<h2[^>]*class="m-0 min-w-0 flex-1 break-words"/, 'the title is on the left and wraps, never cut')
+  assert.match(header, /titleClass \?\? 'font-display text-xl font-semibold'/)
+  assert.match(header, /aria-label="Close"/)
+  assert.match(header, /h-11 w-11 shrink-0[^"]*rounded-full bg-chip text-text[^"]*hover:bg-raised/)
+  assert.match(header, /<Icon name="close" :size="18" :stroke="2\.2" \/>/)
+  assert.doesNotMatch(s, /header: \{ type|closeLabel/, 'the old Cancel-left header and its props are gone')
+  // Shown only when the sheet can be closed that way: not while saving, not when only Escape closes it.
+  assert.match(header, /v-if="canClose && showClose"/)
+  assert.match(s, /const canClose = computed\(\(\) => props\.dismissible && props\.closeWith === 'any'\)/)
+  // A confirm keeps its two bottom buttons and no round close.
+  assert.match(read('components/ui/ConfirmSheet.vue'), /:show-close="false"/)
+  assert.ok(ICONS.close, 'the close icon exists')
 })
 
 test('Sheet: motion is 250 ms up, 200 ms on a laptop, and all of it stops under reduced motion', () => {

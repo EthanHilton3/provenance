@@ -70,6 +70,8 @@ export function unstack(list, stackId) {
 }
 
 /** Adds a photo to a stack (the camera's "+ Another photo of this item"), or false when the stack is full. */
+/** How many photos are in a stack. */
+export const stackSize = (list, stackId) => list.filter((e) => e.stack === stackId).length
 export const canAddTo = (list, stackId) => list.filter((e) => e.stack === stackId).length < MAX_STACK
 
 /** Stacks ready to send to the AI: every photo uploaded and not sent yet. As lists of photo ids, in order. */

@@ -5,9 +5,11 @@
          - Escape closes only the top sheet when several are open (a confirm over an edit sheet), and so does a tap outside it
            or a swipe down on its handle (unless `dismissible` is off, which a sheet in the middle of saving turns off);
          - the page behind doesn't scroll, and a screen reader is told it is modal.
-       The header is VISUAL_DIRECTION section 5.1's: Cancel at the left, the title centred (`header="bar"`); `header="plain"` is
-       Continuity's, the title at the left and a round close button. The `leading` slot replaces Cancel (a Back button for a
-       sheet with pages), `trailing` goes at the right (a Save that must stay in reach). `closeWith="escape"` leaves only Escape.
+       The header is Continuity's (VISUAL_DIRECTION section 5.1, changed 2026-12-03): the title at the left (it wraps, never cut)
+       and a round close button at the right; the action sits at the bottom, never in the header. The `leading` slot goes before
+       the title (a Back button for a sheet with pages), `trailing` before the close button. `closeWith="escape"` leaves only
+       Escape, and a sheet that is saving (`dismissible` off) shows no close button either. `showClose` off is for a confirm,
+       which has its own Cancel under it.
        A swipe-down is only on the handle and header, never the content, so scrolling a long sheet can't close it; and a parent
        that doesn't close it (it asks first: "Discard changes?") sees it spring back.
        From 1024px wide (a laptop) it is a centred dialog instead, at most 560px wide, with no handle and no swipe.
@@ -25,16 +27,7 @@
                  @keydown="onKeydown">
           <div class="shrink-0 touch-none select-none" @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragCancel">
             <span class="mx-auto mt-2.5 block h-[5px] w-10 rounded-full bg-raised lg:hidden" aria-hidden="true" />
-            <header v-if="header === 'bar'" class="grid min-h-12 grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-1 pt-1 lg:px-4 lg:pt-3">
-              <div class="flex items-center justify-start">
-                <slot name="leading">
-                  <button v-if="canClose" type="button" data-sheet-close class="btn btn-quiet btn-sm" @click="requestClose">{{ closeLabel }}</button>
-                </slot>
-              </div>
-              <h2 :id="titleId" class="m-0 min-w-0 max-w-[60vw] break-words text-center" :class="titleClass ?? 'font-display text-xl font-semibold'">{{ title }}</h2>
-              <div class="flex items-center justify-end"><slot name="trailing" /></div>
-            </header>
-            <header v-else class="flex items-center gap-2 px-4 pb-1 pt-2 lg:px-5 lg:pt-4">
+            <header class="flex items-center gap-2 px-4 pb-1 pt-2 lg:px-5 lg:pt-4">
               <slot name="leading" />
               <h2 :id="titleId" class="m-0 min-w-0 flex-1 break-words" :class="titleClass ?? 'font-display text-xl font-semibold'">{{ title }}</h2>
               <slot name="trailing" />
@@ -44,7 +37,7 @@
               </button>
             </header>
           </div>
-          <p v-if="description" :id="descId" class="m-0 px-4 pb-2 text-[15px] leading-snug text-muted" :class="header === 'bar' ? 'text-center' : ''">{{ description }}</p>
+          <p v-if="description" :id="descId" class="m-0 px-4 pb-2 text-[15px] leading-snug text-muted">{{ description }}</p>
           <div class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pt-1"
                :class="$slots.footer ? 'pb-3' : 'sheet-pad'">
             <slot />
@@ -81,11 +74,7 @@ const props = defineProps({
   closeWith: { type: String, default: 'any' },
   /** The title's look, in place of the serif heading. */
   titleClass: { type: String, default: undefined },
-  /** 'bar': Cancel at the left, the title centred (the spec). 'plain': the title at the left and a round close button. */
-  header: { type: String, default: 'bar' },
-  /** The word on the bar's left button. */
-  closeLabel: { type: String, default: 'Cancel' },
-  /** Plain header only: false leaves out the round close button (a confirm already has its Cancel). */
+  /** False leaves out the round close button (a confirm already has its Cancel). */
   showClose: { type: Boolean, default: true },
   /** Where focus goes when it closes, if not the thing that opened it (an opener that goes away). A function returning an element. */
   returnFocus: { type: Function, default: undefined },

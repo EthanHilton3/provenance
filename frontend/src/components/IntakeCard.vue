@@ -35,7 +35,8 @@
         <button type="button" class="btn btn-soft btn-sm" :disabled="busy" @click="mainId = shown.id">Make main</button>
         <button v-if="shown.added" type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="removeAdded(shown)">Remove</button>
       </div>
-      <p v-if="added.length" class="muted small">Added photos are saved with the item. The AI doesn't read them.</p>
+      <p v-if="!already" class="muted small">{{ ADDED_PHOTO_HINT }}</p>
+      <p v-if="added.length" class="muted small">Added photos are saved with the item.</p>
       <p v-if="photoError" class="field-error" role="alert">{{ photoError }}</p>
     </div>
 
@@ -102,6 +103,7 @@ import IntakePhoto from './IntakePhoto.vue'
 import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'
 import { api } from '../lib/backend'
+import { ADDED_PHOTO_HINT } from '../lib/hints'
 import { catalogKind, catalogQuery, choiceMessage, filmTitles, needsChoice, releaseBody, resolveRelease, shareable } from '../lib/catalog'
 import { categories, categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, cardToDraft, clearFlags, confirmItem, followUps, itemErrors } from '../lib/intake'

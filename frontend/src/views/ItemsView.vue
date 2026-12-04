@@ -26,6 +26,7 @@
       <span class="text">
         <span class="name">Scan a barcode</span>
         <span class="sub">Movies, games and books: the card appears at once</span>
+        <span class="sub hint">{{ BARCODE_HINT }}</span>
       </span>
       <Icon name="chevron-right" :size="20" class="chev" />
     </RouterLink>
@@ -76,6 +77,7 @@ import ListRow from '../components/ui/ListRow.vue'
 import Thumb from '../components/ui/Thumb.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../lib/backend'
+import { BARCODE_HINT } from '../lib/hints'
 import { categories, loadCategories } from '../lib/categories'
 import { covers, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
@@ -191,4 +193,5 @@ const vVisible = {
 .text { display: grid; min-width: 0; }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { color: rgb(var(--muted)); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub.hint { white-space: normal; }
 </style>
