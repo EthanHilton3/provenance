@@ -185,7 +185,7 @@ def stocked(owner, tree, category_id, admin):
         admin.execute('insert into release_works (release_id, work_id, position) values (%s, %s, 1)', (r, w))
     trigun_set = admin.execute("insert into sets (name) values ('Trigun') returning id").fetchone()[0]
     akira_set = admin.execute("insert into sets (name) values ('Akira') returning id").fetchone()[0]
-    admin.execute('insert into set_members (set_id, work_id) values (%s, %s), (%s, %s), (%s, %s)',
+    admin.execute('insert into set_members (set_id, work_id, position) values (%s, %s, 1), (%s, %s, 2), (%s, %s, 1)',
                   (trigun_set, works[0], trigun_set, works[1], akira_set, works[2]))
     with connect() as conn, as_role(conn, 'authenticated', owner):
         t1 = thing(conn, category_id, 'Trigun vol 1', rel[0])

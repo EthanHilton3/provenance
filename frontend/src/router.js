@@ -15,6 +15,8 @@ const router = createRouter({
     // Collections (S14a). Items stays at / until U1 makes Collections home; the top bar links here.
     { path: '/collections', name: 'collections', component: () => import('./views/CollectionsView.vue'), meta: { wide: true } },
     { path: '/collections/:id', name: 'collection', component: () => import('./views/CollectionView.vue'), props: true, meta: { wide: true } },
+    // Sets (S15a): the sets on my tab. A set's own page is S15b's.
+    { path: '/sets', name: 'sets', component: () => import('./views/SetsView.vue'), meta: { wide: true } },
     // An occasion's and a person's page (S14b), opened from Items' Occasion and Person groups.
     { path: '/occasions/:id', name: 'occasion', component: () => import('./views/GroupingView.vue'), props: (r) => ({ kind: 'occasion', id: r.params.id }), meta: { wide: true } },
     { path: '/people/:id', name: 'person', component: () => import('./views/GroupingView.vue'), props: (r) => ({ kind: 'person', id: r.params.id }), meta: { wide: true } },

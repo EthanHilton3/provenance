@@ -353,7 +353,9 @@ change, 100 to 250 ms except one celebration, plain CSS, and **everything stops 
 
 ## 9. Open, and later
 
-- ~~**S15:** are sets made by users shared or private?~~ Private (Ethan, 2026-12-04; [batch C plan](BATCH_C_PLAN.md)).
+- ~~**S15:** are sets made by users shared or private?~~ Private (Ethan, 2026-12-04; [batch C plan](BATCH_C_PLAN.md)):
+  owner-only, its typed pieces private names, never shared works; ready-made checklists are shared catalog sets, written
+  only by the server. Built in S15a ([record](../progress/s15a-sets.md)).
 - **Later:** Continuity's six themes in an Appearance picker (light versions of them were only derived for the canvas);
   catalog cover art as an optional extra picture; a mascot.
 - **Rejected along the way:** tile shapes that follow the object (one tile wins); a Show-missing switch inside

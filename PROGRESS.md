@@ -45,6 +45,13 @@ Current state only. Session records are in [progress/](progress/), linked from [
   all fixed with tests: a card with a release or film never asks by name (Toy Story 3 isn't Toy Story 2), Save another
   copy waits while the card can't save, a scan miss asks by its barcode. Migrations
   `20261204160000_already_own_it.sql` and `20261204170000_already_own_it_review_fixes.sql` (local only). $0.
+- **S15a built** (batch run C part 4, branch `s15-sets`; [record](progress/s15a-sets.md)). Sets are private or catalog
+  (Ethan, 2026-12-04): a set someone makes is owner-only and its pieces are names, never shared works; ready-made sets
+  are shared and written only by the server. The Sets tab (a top-bar link until U1): set tiles with "8 of 13 · 62%"
+  from one query (`set_progress()`, reusing AO's `works_i_own()` plus pieces filled by hand), Filter and sort (Show, a
+  Done range, two steppers, five sorts). New set finds catalog sets and TMDB collections (through the catalog service;
+  a collection becomes one shared set however many add it, even at once) or makes your own with numbered pieces and a
+  tick to fill one. Migration `20261204180000_private_sets.sql` (local only). $0.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -171,6 +178,9 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- S15a: add a film series from New set, make your own set and fill two pieces, check another account can't see it, and
+  two choices: collection Sets counts, and About leaving the narrow top bar until U1
+  ([record](progress/s15a-sets.md#for-ethan-to-check)).
 - S14a: a collection two deep with things at each level (the counts), a shared link opened in a private window on the
   phone, Stop sharing, and two choices: the photo URLs on a shared page, and where "Remove from this collection" goes
   ([record](progress/s14a-collections.md#for-ethan-to-check)).

@@ -600,3 +600,33 @@ fake model's Spirited Away on disc) and one grey photo sent as **Many items** (t
 - **Only my own items are compared:** another user who owns the same release is never mentioned, either way.
 - **Open the one I have is a new tab** on a phone too (in the installed app it opens the browser).
 - **Not covered:** a real phone, the real model and catalogs, the cloud (the migration is local until Ethan's yes).
+
+# Sets demo (S15a)
+
+About three minutes: the Sets tab, a ready-made set from the film catalog, and a set of your own. No cost, no model:
+local Supabase, the fake TMDB (`app/fake_catalog.py` on 8003, which has the Lord of the Rings collection),
+`EMBEDDINGS_FAKE=true`. Have a few things saved first (a few manga volumes with photos, and one Lord of the Rings film
+saved with its catalog film, as in the F5 demo).
+
+## Steps
+
+1. **The tab.** Sets (in the top bar until U1): "No sets yet", with New set beside the title.
+2. **Find a ready-made one.** New set, type "Lord of the Rings": "The Lord of the Rings Collection · 3 pieces · Films,
+   from TMDB" (the announced film isn't a piece), with TMDB's notice under it. Pick it: it's on the tab, "1 of 3 · 33%"
+   with your film. *Point out: the first person to add a collection makes it a shared checklist; everyone after gets the
+   same one.* New set again and search: the same set, now "In your sets". Picking it again adds nothing.
+3. **Make your own.** New set, Not here?, Make your own. Name "Trigun manga"; piece 1 "Volume 1", then Enter twelve
+   times: Volume 2 to Volume 13, numbered. Tap the box beside Volume 2, search "vol 2", tick it, Fill piece 2; the same
+   for 3 and 4. "Make the set · 13 pieces". The tile: the three photos and "3 of 13 · 23%". *Point out: only you see this
+   set, and its pieces are just names; nothing goes into the shared catalog.*
+4. **Filter and sort.** The filter button (a panel under it on a laptop, a sheet on a phone): Show In progress, Have at
+   least 2 (only Trigun), Reset; drag Done's left handle to 30% (only the trilogy); Sort by Name. The quiet line says
+   what's on: "In progress · sorted by name". "Show N sets" closes it.
+
+## Known rough edges
+
+- **A set's tile opens nothing yet:** its page ("what am I missing?") is S15b.
+- **Rename, delete and Remove from my sets** come with the set's page (S15b); fills after making a set too.
+- **Under 430 px the top bar has no About link** until U1 (Collections, Sets and Sign out fill it); /about still works.
+- **Not covered:** a real phone, the real TMDB (only the fake), the cloud (the migration is local until Ethan's yes).
+

@@ -91,7 +91,10 @@ erDiagram
     OCCASIONS |o--o{ ITEMS : "occasion_id"
     PEOPLE |o--o{ ITEMS : "given by"
     SETS ||--o{ SET_MEMBERS : "has"
-    WORKS ||--o{ SET_MEMBERS : "member of"
+    WORKS |o--o{ SET_MEMBERS : "member of (none: a named piece)"
+    SETS ||--o{ USER_SETS : "on my Sets tab (S15a)"
+    USER_SETS ||--o{ SET_PIECE_ITEMS : "pieces I filled by hand"
+    ITEMS ||--o{ SET_PIECE_ITEMS : "fills"
     ITEMS ||--o{ INTAKE_JOBS : "created from"
     RELEASES |o--o{ INTAKE_JOBS : "found by barcode (P2)"
 
@@ -165,11 +168,29 @@ erDiagram
     }
     SETS {
         uuid id PK
+        uuid owner_id "null: a catalog set (everyone reads, server writes); set: private, owner-only (S15a)"
         string name
+        string source "tmdb_collection, with external_id; unique together (S15a)"
+        string external_id
+        uuid created_by "backend only"
     }
     SET_MEMBERS {
+        uuid id PK "S15a"
         uuid set_id FK
-        uuid work_id FK
+        uuid work_id FK "null for a named piece; a catalog set's pieces need one"
+        string name "a piece's own name (a made set's pieces)"
+        int position "1, 2, 3... unique per set"
+    }
+    USER_SETS {
+        uuid owner_id "RLS: owner only"
+        uuid set_id FK
+        timestamp added_at
+    }
+    SET_PIECE_ITEMS {
+        uuid owner_id "RLS: owner only"
+        uuid set_id FK "with owner_id: on my tab"
+        int position FK "with set_id: the piece"
+        uuid item_id FK "with owner_id: my own item"
     }
     INTAKE_JOBS {
         uuid id PK
@@ -233,12 +254,26 @@ threshold is the caller's (`OWNED_NAME_THRESHOLD`, a placeholder until an Eval).
 (`20261204170000_already_own_it_review_fixes.sql`) a close name counts only for a card with no release and no film,
 and `p_exclude_job` leaves out what the card's own intake job already saved.
 
+S15a (Dec 4) makes sets private or catalog (Ethan, 2026-12-04): `sets.owner_id` null is a catalog set, read by every
+signed-in user and written only by the service role; set, a private set only its owner reads or writes (RLS), and
+`created_by` is hidden by column grants. `sets.source` and `external_id` (unique together) key a catalog set made from
+a TMDB collection, so the same collection is one set however many people add it, even at once
+(`catalog_set_from_collection()`, ON CONFLICT). `set_members` has its own key now, so a piece can be a `name` with no
+work (a made set's pieces never become shared works); `position` is not null and unique per set; a catalog set's pieces
+need a work; its RLS follows its set. `user_sets` is my Sets tab (a made set is on it from the start;
+only a catalog set comes off it). `set_piece_items` fills a piece with one of my things by hand, with same-owner keys so
+another user's items can never fill my pieces and the set must be on my tab. `set_progress()` (security invoker) gives
+each set on my tab its total, have (a piece whose work `works_i_own()` finds, or a piece filled by hand, each once),
+still need, done % (100 only when every piece is there) and three mosaic photos, in one query.
+`find_catalog_sets()`, `create_private_set()` and `add_to_my_sets()` run as the user; `collection_summaries()` also
+counts the sets a thing fills a piece of by hand.
+
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 
 - **Categories** are a tree (`parent_id`) sorted by one axis, what the thing physically is: 19 built-in top-level categories and 79 children ([CATEGORY_REDESIGN.md](CATEGORY_REDESIGN.md)). Each has a `description` written like a docstring (what it holds, examples, and "not for" pointers to the right category), which the picker searches and the intake prompt will read. A `field_template` lists the fields for that kind of thing and children inherit them; a field may be tagged `"scope": "product"` (a fact about the release, not my copy) or carry `"show_if": {"key", "equals"}` (Albums: record size only when the format is Vinyl). The tree is defined once in `supabase/category_tree.json`, with shared fields such as `completeness` defined once and included by key, and `scripts/build_category_migration.py` generates the migration from it.
 - **Franchise, brand and signed-by** are columns on `items`, not category fields: every item can have them and they are searched across categories, with indexes on `(owner_id, franchise)` and `(owner_id, brand)`. Platform stays a category field (Video Games). So "all my controllers" and "all my Nintendo things" are each still one query.
 - **Containment** (`parent_item_id`), **category** and **collections** are three different relationships: what it's physically with, what it is, and how I group it. Collections are many-to-many, like playlists.
-- **Sets** are the world's checklists (every mainline Zelda game, every piece of a 230-piece tool kit); they power "what am I missing?".
+- **Sets** are checklists (every mainline Zelda game, every piece of a 230-piece tool kit); they power "what am I missing?". Ready-made ones are shared catalog sets; a set someone makes is private, its pieces names (S15a).
 - Two ways to browse the same items: *what it is* (the category tree) and *how I got it* (**occasions**: Christmas 2025, Birthday 2022, Yard sale 11/13/24, Black Friday '23, our wedding). An occasion holds its date once and every item from it inherits it; items with no occasion keep their own `acquired_on`. The two combine: "kitchen things from the wedding".
 - **People** record who gave what across every occasion ("everything Momma Hilton has given us"), and `thank_you_sent` turns a wedding or shower occasion into a thank-you tracker.
 
