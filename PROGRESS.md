@@ -7,12 +7,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
 - **main:** everything through batch run A merged on 2026-12-03: F6, F3, D1's tooling and the P1 plan (branches
   `f6-combo-formats`, `f3-eval`, `d1-import-tool`, `plan-multi-photo`), after V2 and V3, S13, the sister-app plan and the
   workflow docs.
-- **Cloud database:** 9 migrations applied, through F6's `20261203081434_category_tree.sql` (pushed 2026-12-03
-  after a dry run and Ethan's yes; `npx supabase migration list --remote`). P1's `20261203193000_multi_photo_stacks.sql`
-  and F5's `20261203220000_release_sets.sql` are local only: they need a dry run and Ethan's yes before a worker on
-  prompt v4 runs against the cloud. A worker started after the push has the
-  combo formats. D2 still looks for releases shared before F6 from combo text, which a combo save now twins. The app
-  is not deployed (S16).
+- **Cloud database:** 11 migrations applied, through F5's `20261203220000_release_sets.sql` (P1's and F5's pushed on the
+  evening of 2026-12-03 after a dry run and Ethan's yes; `npx supabase migration list --remote`). A worker on prompt v4
+  can run against the cloud. D2 still looks for releases shared before F6 from combo text, which a combo save now
+  twins. The app is not deployed (S16).
+- **Batch run B is in PRs [#25](https://github.com/EthanHilton3/provenance/pull/25) to
+  [#30](https://github.com/EthanHilton3/provenance/pull/30)** (P1, F5, T1, T2, T3, T4), stacked: merge in order. Ethan's
+  answers to its twelve questions are [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b) and
+  become [batch run B2](docs/BATCH_B2_PLAN.md) (F7, T5, P2, R1, U6), stacked on `plan-batch-b2`.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -45,23 +47,23 @@ Current state only. Session records are in [progress/](progress/), linked from [
   release, all its films in order (`release_works`); the item page, the barcode lookup, "use it?" and the D1 manifest
   (`works: [...]`) handle several. Migration `20261203220000_release_sets.sql` (local only). Prompt unchanged (v4), $0.
   Checked against TMDB-shaped fixtures; the live TMDB check is Ethan's. **Next: D1's import.**
-- **T1 built** (Tailwind and the base of the Ledger look, in batch run C; [record](progress/t1-tailwind.md)). Tailwind 3.4
+- **T1 built** (Tailwind and the base of the Ledger look, in batch run B; [record](progress/t1-tailwind.md)). Tailwind 3.4
   with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
   CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in
   both schemes, no hex, palette class or `dark:`); `.field` is now `.form-row`; the bell jar is in the top bar and is the
   favicon. Looks as before apart from fonts, palette and logo. No migration.
-- **T2 built** (Continuity's component layer, stacked on T1 in batch run D; [record](progress/t2-components.md)). Every button,
+- **T2 built** (Continuity's component layer, stacked on T1 in batch run B; [record](progress/t2-components.md)). Every button,
   card and field restyles from `style.css` with no template edits (`.btn*`, `.lit*`, `.card`, `.field` with `.input` as its
   alias, `.form-row` labels); page titles are `.page-title` and `<main>` is `page-col` (`page-col-wide` for the review screens);
   `Icon`, `TabIcon` (collections, items, sets, plus the badged two), `Button` and `Card` exist, the inline SVGs and text
   chevrons are gone, and `/kit` (dev only) shows them in light and dark. No migration.
-- **T3 built** (feedback primitives, stacked on T2 in batch run D; [record](progress/t3-feedback.md)). `Message` (all 37 `.notice`
+- **T3 built** (feedback primitives, stacked on T2 in batch run B; [record](progress/t3-feedback.md)). `Message` (all 37 `.notice`
   uses; every one has an icon and a stop is an alert), `StatusChip`, `Chip` (the follow-up and Sealed/Opened answers),
   `Skeleton` (every "Loading…", with a 58 px `thumb-row`), `ProgressBar` (the upload bar), `Segmented` (sign-in, Sealed?, "Each
   photo shows") and `Switch` (in `/kit` only) exist; the legacy `.notice*`, `.seg*` and `.chip*` rules are gone; reduced motion
   stops the shimmer and the bar fill. No migration.
 - **T4 built** (sheets, menus and rows, stacked on T3 in batch run B; [record](progress/t4-sheets.md)). `Sheet` (a pull-up sheet
-  with Cancel left and the title centred; a 560 px centred dialog from 1024 px; an Edit panel variant for U3; Tab trapped, one
+  with Cancel left and the title centred, becoming Continuity's title left and round close in T5; a 560 px centred dialog from 1024 px; an Edit panel variant for U3; Tab trapped, one
   Escape stack, focus back to the opener, swipe at 110 px or a flick), `ConfirmSheet` (replaces the old one; a delete starts on
   Cancel; its error is a stop message in the body), `Menu` (the item page's More: Edit, Delete), `ListRow`, `DetailList` and
   `DetailRow` (the item page's fields), `Thumb` (58 px, radius 10, tinted fallback; Items' rows use it); all in `/kit`. No
@@ -79,24 +81,21 @@ Current state only. Session records are in [progress/](progress/), linked from [
 From DESIGN.md "Order from here (2026-12-02)"; detail in the
 [sister-app plan](docs/sister-app/00-SYNTHESIS.md#schedule-to-dec-10-visual-first).
 
+Re-planned 2026-12-03 after batch B: Ethan aims to finish by **Mon Dec 7**. Done: W1 to W3, V1 to V3, T1 to T4, F1 to
+F3, F5, F6, P1, D1's tooling.
+
 | Day | Work |
 |---|---|
-| Dec 2–3 | ~~W3 (S13 fix list into parts)~~ done, ~~D1 coverage list~~ done (Ethan starts photographing) |
-| Dec 3 | ~~V1: concept mockups~~, ~~V2, V3: the look locked~~ done ([VISUAL_DIRECTION](docs/VISUAL_DIRECTION.md)) |
-| Dec 4 | ~~T1~~ built (Tailwind, the Ledger colours, fonts, the check, the bell jar); ~~T2~~ built (buttons, cards, fields, icons, `/kit`); ~~T3~~ built (messages, chips, skeletons, progress, segmented) |
-| Dec 4–5 | ~~F1, F2, F6, F3~~ built: S13 fixes 1, 7, 4, 2 and the eval ([plan](docs/S13_FIXES_PLAN.md)); **before D1's import**, which writes the shared catalog |
-| Dec 4–5 | ~~**P1: several photos of one item**~~ built (batch run B), then ~~**F5: multi-film sets**~~ built (batch run B), both **before D1's import** ([P1 plan](docs/MULTI_PHOTO_PLAN.md), [F5](docs/S13_FIXES_PLAN.md)) |
-| Dec 5 | ~~T3~~ built (messages, chips, skeletons, progress, segmented), ~~T4~~ built (sheets, menus, rows, thumbnails); D1 local import (tooling built; needs Ethan's photos and manifest) |
-| Dec 6 | S14: the Collections tab (nested two deep, a migration), occasions and people as Items groupings, share link; D3 if time |
-| Dec 7 | U1 (top bar, three tabs, rail, floating +), U3 (the one item page) |
-| Dec 8 | Already own it?; S15 (the Sets tab and a set's page, thank-yous, load test); S16 deploy with D2 (cloud import) |
-| Dec 9 | S17 report, S18 video |
-| Dec 10 | S19 buffer, submit |
+| Dec 3 night | **Batch run B2** ([plan](docs/BATCH_B2_PLAN.md)): F7 (a box set's films from the box), T5 (the look picks), P2 (barcodes read off photos, daily counters), R1 (full price on releases, a migration), U6 (front page and log-in, moved up) |
+| Dec 4 | Merge #25 to #30, then B2's PRs; cloud push for B2's migrations; phone and desktop checks; D1 local import; **batch run C** (S14, Already own it?, S15) |
+| Dec 5 | Batch C's checks; U1 (top bar, three tabs, rail, floating +), U3 (the one item page) |
+| Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
+| Dec 8–10 | Buffer; S19 submit |
 
 **If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3. Never cut S14, S15, S16 or S17 to S19, or
 F1, F2, P1 and F5 before D1's import.
 S14 and S15 grew in V3 (2.5 to 4 and 4.5 plan hours); Ethan keeps all of both before Dec 10 (Dec 3).
-**After Dec 10:** F4 (edition question), U2 (add-items sheet and Review, with P1's stacking), U4 (Items search and filter), U5 (with P1's photo strip and "Add photo"), U6, D3 and D4 if not done, W4 (review
+**After Dec 10:** F4 (edition question), U2 (add-items sheet and Review, with P1's stacking), U4 (Items search and filter), U5 (with P1's photo strip and "Add photo"), U6's polish and the legacy CSS, D3 and D4 if not done, W4 (review
 catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
@@ -104,11 +103,13 @@ catch-up, S9 to S12).
 - T1: the app in light and dark against the old look (fonts, palette and the bell jar should be the only changes), the
   jar's glass edge on paper, the top bar at 320 px, and no box that lost its tint
   ([record](progress/t1-tailwind.md#for-ethan-to-check)).
+- On the phone, in light mode: is the palest grey text readable, and does the bell jar's glass show on paper? (Ethan's
+  laptop screen washes out very light colours, so this check is on the phone.)
 - T2: `/kit` (run `npm run dev`) in light and dark, then Items, an item, Add item, Add from photos and a card: buttons,
-  cards and fields should look like Continuity's, the tab icons are the ones you drew, page titles are bigger (34 px), and
-  say whether the placeholder `tag` and `gift` icons are wanted ([record](progress/t2-components.md#for-ethan-to-check)).
+  cards and fields should look like Continuity's, the tab icons are the ones you drew, page titles are bigger (34 px)
+  ([record](progress/t2-components.md#for-ethan-to-check)).
 - T3: `/kit` again (messages, chips, segmented controls, switch, skeletons, the bar), then a wrong password on Sign in, a
-  too-long name on Add item and a stack with "Many items" chosen: each shows a message with an icon. Say whether the 58 px skeleton rows are right for Items
+  too-long name on Add item and a stack with "Many items" chosen: each shows a message with an icon
   ([record](progress/t3-feedback.md#for-ethan-to-check)).
 - T4: `/kit` (sheets, menu, rows, thumbnails; both schemes), then an item: the ⋯ menu (Edit, Delete), Delete starts on Cancel, a
   swipe down on the sheet's handle on a phone, and Escape. Say whether Cancel-left with the title centred is the look you want
@@ -210,4 +211,4 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - **PROJECT_LOG hours are actual, never the estimate.** CLAUDE.md G.
 - **Batch runs** (Dec 3): one unattended session can run several parts in a row, with subagents building and
   reviewing. Local commits need no yes, but pushes, PRs and merges still do. Agent time counts as actual hours.
-  CLAUDE.md K. Planned groups: A (F6, F3, D1's tooling), B (T1 to T4, after V2 and V3), C (S14, Already own it?, S15).
+  CLAUDE.md K. Planned groups: A (F6, F3, D1's tooling), B (P1, F5, T1 to T4), B2 (F7, T5, P2, R1, U6), C (S14, Already own it?, S15).

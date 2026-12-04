@@ -30,6 +30,21 @@ Read with:
 | Occasions and people | Stay on **Items**, as its grouping switch (decided Dec 2) | V2 round 3 |
 | Review (photos waiting) | A line at the top of **Items**; the laptop rail keeps a notice | V2 round 6 |
 
+**Changed 2026-12-03, after batch B** (Ethan's answers; mockups on the private canvas "Provenance: batch B look
+questions"; built in batch run B2, [plan](BATCH_B2_PLAN.md)):
+
+| Question | Decision |
+|---|---|
+| Sheet header | **Continuity's:** title left, a round close button at the right, the action at the bottom (§5.1). Was "Cancel left, title centred" |
+| Edit panel on a laptop | **Blurs and dims the page behind**, like every sheet (§5.2) |
+| Faint text | **A touch darker,** so it passes 4.5 : 1 on every fill including `raised` (§2.1) |
+| Thumbnails in Items | **58 px** as specified (§2.3), until U4's tiles replace the rows |
+| Tag and gift icons | Kept: **tag** on the price rows, **gift** on "From" and the thank-you row (§4, the item page) |
+| Full price | **Kept on the shared release;** the item page shows what you saved (the item page) |
+| Adding | **Take a photo** stays first; **Scan a barcode** says "Most exact, if it has one"; both show today's count against the daily limit (Items) |
+| Front door | **A front page and a log-in page in Continuity's pattern, before Dec 10** (§7 "The front door") |
+| Long titles | **Always shown in full** (they wrap; never cut) |
+
 ## 2. Tokens
 
 ### 2.1 Colour: Ledger
@@ -39,6 +54,9 @@ schemes; T1 puts them in `frontend/src/theme/schemes.css` (draft in 03 §6.1). E
 colour check runs in the build. Roles used by the screens below: `ground`, `side` (the laptop rail), `card`, `field`,
 `chip`, `raised`, `text`, `muted`, `faint`, `line` (hairlines), `accent`, `accent-deep`, `on-accent`, `good`, `warn`,
 and `flag` / `flag-line` (a field the AI isn't sure of, on review cards).
+
+**Faint, changed 2026-12-03:** light `#5E645C` (was `#61675F`), dark `#9795A1` (was `#8E8C98`), so faint passes 4.5 : 1
+on `raised` too (4.57 and 4.60) and the colour check needs no exemption.
 
 Photo overlays are not themed: white text on `rgba(0,0,0,.78)` fading to transparent, and the small tags on photos are
 white on `rgba(0,0,0,.55)`. They sit on photos in both schemes.
@@ -120,7 +138,8 @@ the badged cabinet.
 **The floating +** is a plain plus (`M12 6v12M6 12h12`, stroke 2.2, 28 px) in `on-accent` on the accent rounded square.
 
 Other icons (search, filter, back, more, camera, photos, barcode, pencil) are plain 24-grid line icons at 1.8, as
-Continuity's `Icon.vue`.
+Continuity's `Icon.vue`. **Tag** (a price tag) marks the price rows; **gift** (a wrapped box) marks "From" and the
+thank-you row (2026-12-03).
 
 ## 5. The frame
 
@@ -138,8 +157,9 @@ Continuity's `Icon.vue`.
   right, 18 px in, 16 px above the tab bar; accent, a soft shadow (`0 10px 24px rgb(0 0 0 / .35)`). It **slides away
   (200 ms) while you scroll down and comes back when you scroll up or stop**. Under reduced motion it stays put. Its
   `aria-label` names what it does ("New collection", "Add items", "New set", "Add to this collection").
-- **Sheets** follow Continuity's `Sheet.vue` (pull-up, grab handle, Cancel left, title centred, the action at the
-  bottom).
+- **Sheets** follow Continuity's `Sheet.vue` (pull-up, grab handle, **the title left in Fraunces and a round close
+  button at the right** (44 px, `chip`, the close icon), the action at the bottom; changed 2026-12-03). A sheet that is
+  saving shows no close button.
 
 ### 5.2 Laptop (1024 px and up)
 
@@ -149,8 +169,9 @@ Continuity's `Icon.vue`.
 - **No floating +.** A labelled primary button beside each page's title: **New collection** (Collections), **Add** with a
   chevron that opens the same menu (inside a collection), **Add items** (Items), **New set** (Sets).
 - Back is a "‹ Parent name" link above the title.
-- Sheets become centred dialogs (Continuity's rule), except **Edit**, which opens as a panel on the right beside the
-  photo, and **Filter**, which opens as a panel under its button.
+- Sheets become centred dialogs (Continuity's rule), except **Edit**, which opens as a 480 px panel at the right edge
+  **with the page behind it dimmed and blurred** like any sheet (2026-12-03), and **Filter**, which opens as a panel
+  under its button.
 
 ## 6. Shared components
 
@@ -228,6 +249,11 @@ Built from the parts above; the phone board's numbers in brackets.
 - **+ → Add items** sheet: **Take a photo** (primary, large), then **Choose photos** (from the library, several at once),
   **Scan a barcode** (looks the product up), **Type it in** (the add-an-item form). One line under them: "Photos are read
   for you and come back as cards to check, under Review."
+  Added 2026-12-03: under Take a photo, "Front and back is enough to identify it. Add detail photos later, on the
+  card."; under Scan a barcode, "Most exact, if it has one."; and under each, today's count ("Photos read today: 150 of
+  200", "Barcode lookups today: 10 of 20"). A barcode is also read off photos when one shows. While stacking, the
+  camera says "2 of 4 · front and back is enough"; a review card's Add photo slot says "Add as many as you like. These
+  are for you; they aren't sent to the AI."
 
 ### Sets [10, 11, 12, 13]
 
@@ -261,7 +287,9 @@ The same page whichever list it was opened from:
    another shows **Make main**.
 3. **Title** (Fraunces 24 on a phone, 36 on a laptop) and a subline (category · format).
 4. **Details:** every recorded field, two columns (label 12 px `muted`, value 15 px 600). Box sets also list what is in
-   the box.
+   the box. Prices (2026-12-03): "Price paid" (private) and "Full price" (from the shared release), with the tag icon,
+   and when both are known "You paid 39.99 · 20.00 off (33%)" in `good`. "From" and the thank-you row carry the gift
+   icon.
 5. **In sets:** each set it belongs to: name, "8 of 13", a 13-cell strip (this item's pieces solid accent, other owned
    pieces accent at 45%, gaps dashed), "This box is #4 to #7 · still need #1, #2, #3, #8 and #9", and "Add to a set".
 6. **In collections:** a chip per collection, its full path when nested (Anime and manga › Manga › **Trigun**), and
@@ -271,6 +299,19 @@ Back row: "‹ where you came from", **Edit** and More (Delete lives there). **E
 fields as the add form (photos with Main, title, category, the category's fields, condition as chips, where it came
 from); swiping down with changes asks first. On a laptop the page is two columns (the frame and thumbnails 420 px on
 the left, parts 3 to 6 on the right) and Edit is a panel on the right.
+
+### The front door (added 2026-12-03)
+
+Canvas board "Q6, take 3". A signed-out visitor lands on a **front page**, in the order of Continuity's
+`WelcomeView.vue`: a top bar (the small jar and wordmark left, **Log in** right) that **stays at the top while
+scrolling**; the hero (the big bell jar, an eyebrow, a Fraunces headline, one line, **Log in**); "How it works" in three
+numbered steps, each with a picture made of real-looking cards (a front-and-back stack with "Barcode read", a box set's
+card with its films ticked, set progress and an occasion's thank-yous); a card for each tab (Collections, Items,
+Sets); "Private by default"; and "Ready when you are." with Log in and the catalog credits. **Log in is the same green
+primary button everywhere.** Phone and laptop have **the same content**; on a laptop the words sit left and the big
+jar (about 300 px) right, the steps and tab cards in rows of three. The **log-in page:** the wordmark top left (back to
+the front page), the jar (80 px) over "Welcome back" and the form; Create account stays on it. On a laptop, a panel
+with the big jar beside the form.
 
 ### Saved, after a review card
 
