@@ -71,7 +71,7 @@
             @fields="fields = $event" />
           <OccasionPicker :model-value="draft.occasion_id" @update:model-value="onDraft({ ...draft, occasion_id: $event })" />
         </fieldset>
-        <CatalogMatch v-if="searchable(kind) || result.release.work" v-model="catalog" :query="query" :kind="kind"
+        <CatalogMatch v-if="searchable(kind) || result.release.work" v-model="catalog" :query="query" :kind="kind" scan
           :linked-work="result.release.work" :linked-works="result.release.works" />
         <Message v-if="error" tone="stop">{{ error }}</Message>
         <div class="two">

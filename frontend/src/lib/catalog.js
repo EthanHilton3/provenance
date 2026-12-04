@@ -301,11 +301,14 @@ export function filmMatch(boxText, title) {
 /**
  * Which of a collection's films the box lists (F7): each film matched to at most one line of the box and each line
  * to one film, best pairs first, if close enough. The refs come back in the collection's order. None when nothing
- * matches: the owner ticks them. With no list from the box at all (the scan page, an empty bundle_contents), every
- * film, as F5 did.
+ * matches: the owner ticks them. With no list from the box at all (the scan page, an empty bundle_contents), none
+ * either (Ethan, 2026-12-04: a franchise collection can hold 20 films and the box 4); the scan page says how a photo
+ * of the back gets them ticked (SCAN_SET_HINT). A release that already has films keeps them and needs no ticks.
  */
+export const SCAN_SET_HINT = 'Tick the films in your box. Or photograph its back with Add from photos: the films printed there are ticked for you.'
+
 export function matchParts(parts = [], contents = []) {
-  if (!contents.length) return parts.map((p) => p.ref)   // nothing to match against (the scan page): F5's all ticked
+  if (!contents.length) return []   // nothing to match against (the scan page): the owner ticks them
   const pairs = []
   parts.forEach((p, i) => contents.forEach((c, j) => {
     const score = filmMatch(c, p.title)

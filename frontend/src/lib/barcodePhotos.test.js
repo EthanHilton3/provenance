@@ -190,7 +190,7 @@ test('Add from photos reads every photo it is given and sends the codes with the
 
 test('the review card offers a hit and lets the owner say it is not this one', () => {
   const card = read('components', 'IntakeCard.vue')
-  assert.match(card, /Found by barcode \{\{ displayBarcode\(offer\.barcode\) \}\}, read off the photo/)
+  assert.match(card, /Found by barcode \{\{ displayBarcode\(\(offer \|\| pending\)\.barcode\) \}\}, read off the photo/)
   assert.match(card, /Not this one/)
   assert.match(card, /editionQuestion\(draft\.value, fields\.value, offer\.value\.hints\)/, 'the edition stays a question')
   assert.match(card, /if \(offer\.value\) return saveOnHit\(\)/)

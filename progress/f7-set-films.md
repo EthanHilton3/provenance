@@ -47,7 +47,8 @@ Commit: see the branch (one commit). PR: none yet.
 
 - **No migration.** `create_user_release()` already made a release with no work (S12, a title of nothing but copy
   words); the new DB tests pin that down for a set.
-- **With no list from the box at all, picking a collection ticks every film, as F5 did** (the batch lead's decision
+- *(Changed 2026-12-04 by Ethan: no list ticks no film, and the scan page says a photo of the back ticks them;
+  [b2-answers](b2-answers.md).)* **With no list from the box at all, picking a collection ticks every film, as F5 did** (the batch lead's decision
   after the review: there is nothing to match against, as on the scan page). With a list and no match, nothing is
   ticked and the card says "Tick the films in your box", as the plan says.
 - **With no collection found, the single films the box's name found are not listed;** Films in this box takes their
@@ -155,4 +156,4 @@ Each fix has a test that failed before it. After them DB 179 passed, backend 552
 - If the real model leaves `bundle_contents` empty for box sets, a prompt change (with the S13 eval re-run, about
   $0.21) to read the back of the box.
 
-**Model:** Opus. **Hours:** measured by the batch lead. **OpenAI spend:** $0.
+**Model:** Opus. **Hours:** 0.75 (batch run B2, agent time 18:13 to 18:47 on 2026-12-03, build, review and fixes). **OpenAI spend:** $0.

@@ -2,20 +2,20 @@
 
 Current state only. Session records are in [progress/](progress/), linked from [PROJECT_LOG.md](PROJECT_LOG.md).
 
-## Where things are (2026-12-03)
+## Where things are (2026-12-04)
 
-- **main:** everything through batch run A merged on 2026-12-03: F6, F3, D1's tooling and the P1 plan (branches
-  `f6-combo-formats`, `f3-eval`, `d1-import-tool`, `plan-multi-photo`), after V2 and V3, S13, the sister-app plan and the
-  workflow docs.
+- **main:** everything through batch run B merged (PRs #25 to #30: P1, F5, T1 to T4), then the B2 plan (#32) and the
+  U3 photo-view plan (#31), on 2026-12-03 and 12-04; before them batch run A (F6, F3, D1's tooling, the P1 plan), V2 and
+  V3, S13, the sister-app plan and the workflow docs.
 - **Cloud database:** 11 migrations applied, through F5's `20261203220000_release_sets.sql` (P1's and F5's pushed on the
   evening of 2026-12-03 after a dry run and Ethan's yes; `npx supabase migration list --remote`). A worker on prompt v4
   can run against the cloud. D2 still looks for releases shared before F6 from combo text, which a combo save now
-  twins. Batch run B2's migrations (P2's two and R1's `20261204000000_release_msrp.sql` and `20261204001000_release_msrp_positive.sql`) are local only: they wait for
+  twins. Batch run B2's five migrations (P2's `20261203230000_barcode_photos.sql` and `20261203233000_stack_barcodes_guard.sql`, R1's `20261204000000_release_msrp.sql` and `20261204001000_release_msrp_positive.sql`, and the answers' `20261204080000_added_photos_15.sql`) are local only: they wait for
   a dry run and Ethan's yes. The app is not deployed (S16).
-- **Batch run B is in PRs [#25](https://github.com/EthanHilton3/provenance/pull/25) to
-  [#30](https://github.com/EthanHilton3/provenance/pull/30)** (P1, F5, T1, T2, T3, T4), stacked: merge in order. Ethan's
-  answers to its twelve questions are [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b) and
-  become [batch run B2](docs/BATCH_B2_PLAN.md) (F7, T5, P2, R1, U6), stacked on `plan-batch-b2`.
+- **Batch run B2 is in five stacked PRs** (`f7-set-films`, `t5-look-picks`, `p2-barcode-photos`, `r1-full-price`,
+  `u6-front-door`, with Ethan's answers to its questions on the last; [plan](docs/BATCH_B2_PLAN.md),
+  [answers](progress/b2-answers.md)): merge in order. Batch run B's twelve questions are
+  [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -64,15 +64,15 @@ Current state only. Session records are in [progress/](progress/), linked from [
   Add from photos reads a barcode off each photo on the device (the scan page's decoder, no network, no AI); a stack
   takes the first code its photos show and its tile says "Barcode read" ("Many items" never takes one; one code per
   stack). The worker looks the code up first, through the scan page's own lookup and budgets, as the job's owner, once
-  per job; a hit is offered on the card ("Found by barcode ... read off the photo", the edition a question, "Not this
-  one" drops it), a miss or a spent budget changes nothing; a scan miss is never looked up again. Items shows "Photos
+  per job; a hit is offered on the card ("Found by barcode ... read off the photo") and linked only on **Use it**
+  ("Not this one" drops it; Save waits for one of them; Ethan, 2026-12-04), a miss or a spent budget changes nothing; a scan miss is never looked up again. Items shows "Photos
   read today: N of 200" and "Barcode lookups today: N of 20" under the two buttons, when one frees up at the limit, and
   when lookups are paused for everyone. Review: 9 findings, 9 fixed (a busy minute is asked again, the link's note
   shown, the release's format taken, a capped wait). Migrations `20261203230000_barcode_photos.sql` and
   `20261203233000_stack_barcodes_guard.sql` (local only). Prompt unchanged (v4), $0; fakes only.
 - **R1 built** (full price on the shared release, and the tag and gift icons, in batch run B2;
   [record](progress/r1-full-price.md)). A release has a full price (`msrp`, `msrp_currency`, ISO 4217, both or
-  neither): a catalog fact every signed-in user reads, written only by the service-role `set_release_msrp()`, which
+  neither; the app sends USD only for now): a catalog fact every signed-in user reads, written only by the service-role `set_release_msrp()`, which
   fills it once and keeps it (`create_user_release()` takes it too). The review card, the scan page and the item's Edit
   have "Price paid" (private) and, when the item has a release, "Full price" beside it, read-only once the release has
   one ("$59.99, from the shared catalog"); a save that finds a price already there says it was kept. The item page shows
@@ -80,6 +80,15 @@ Current state only. Session records are in [progress/](progress/), linked from [
   occasion) and "Thank-you" with the gift icon. A full price is more than 0 and at most 1,000,000, and one that can't be
   saved holds the Save. Review: 8 findings, 8 fixed. Migrations `20261204000000_release_msrp.sql` and
   `20261204001000_release_msrp_positive.sql` (local only). Prompt unchanged (v4), $0; fakes only.
+- **U6 built, front door only** (the front page and the log-in page, in batch run B2; [record](progress/u6-front-door.md)).
+  A signed-out visitor to `/` lands on **/welcome** (Continuity's order: a top bar that stays put with the jar, the
+  wordmark and a green **Log in**; the hero with the big bell jar, above the headline on a phone and 300 px to its right
+  on a laptop; "How it works" in three steps with sample pictures; the three tab cards; "Private by default."; a closing
+  Log in with TMDB's logo and notice, and Open Library; no IGDB until games have a catalog). Fixed sample data, no server calls. Any other private page
+  signed out goes to **/login** and back; signed in, /welcome and /login go to Items; sign out lands on /welcome.
+  The log-in page has the wordmark back to the front page, an 80 px jar over "Welcome back" (a panel with the big jar
+  from 1024 px) and the Log in | Create account switch. One green Log in button everywhere. `/signin` redirects to `/login`.
+  No migration, $0. U6's polish and deleting the legacy CSS stay open (After Dec 10).
 - **T1 built** (Tailwind and the base of the Ledger look, in batch run B; [record](progress/t1-tailwind.md)). Tailwind 3.4
   with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
   CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in
@@ -119,7 +128,7 @@ F3, F5, F6, P1, D1's tooling.
 
 | Day | Work |
 |---|---|
-| Dec 3 night | **Batch run B2** ([plan](docs/BATCH_B2_PLAN.md)): F7 (a box set's films from the box), T5 (the look picks), P2 (barcodes read off photos, daily counters), R1 (full price on releases, a migration), U6 (front page and log-in, moved up) |
+| Dec 3 night | **Batch run B2** ([plan](docs/BATCH_B2_PLAN.md)): F7 (a box set's films from the box), T5 (the look picks), P2 (barcodes read off photos, daily counters), R1 (full price on releases, a migration), U6 (front page and log-in, moved up; built) |
 | Dec 4 | Merge #25 to #30, then B2's PRs; cloud push for B2's migrations; phone and desktop checks; D1 local import; **batch run C** (S14, Already own it?, S15) |
 | Dec 5 | Batch C's checks; U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
 | Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
@@ -160,6 +169,13 @@ catch-up, S9 to S12).
 - P2: on the phone, Add from photos with a real disc's back (barcode showing): the tile says "Barcode read" quickly
   (the iPhone decodes with the ponyfill: how long does a 12 MP photo take?), and the card offers the release
   ([record](progress/p2-barcode-photos.md#for-ethan-to-check)).
+
+- U6: signed out, open the app on the phone and on the laptop, light and dark: the front page, scroll (the bar stays),
+  Log in from the top and the bottom, log in, sign out ([record](progress/u6-front-door.md#for-ethan-to-check)).
+  Say if the words or the sample pictures should change.
+- B2 answers: a barcode photo's card waits for **Use it**, a card's photo hint says up to 15, Edit's full price has no
+  currency picker, the scan page's box set ticks nothing and points to a photo of the back
+  ([record](progress/b2-answers.md#for-ethan-to-check)).
 
 - R1: save a card with both prices, open the item (tag rows and the saving line, gift rows once it has a giver), then
   Edit another item of the same release: Full price is read-only ([record](progress/r1-full-price.md#for-ethan-to-check)).
@@ -229,8 +245,13 @@ Known rough edges:
 ## Still for Ethan to decide
 
 - Sets someone makes: shared like other catalog facts, or private? Blocks S15 (its first step).
-- R1: price paid's own currency (today taken as USD), and a way to correct a shared full price (today filled once;
-  [record](progress/r1-full-price.md#questions-for-ethan)).
+- Still open from batch run B2: where "Most exact, if it has one." sits on Items' Scan a barcode card (a third line, as
+  built, or in place of its second line); Ethan decides in the manual check.
+
+Answered 2026-12-04 ([record](progress/b2-answers.md)): a box with no list from it ticks no film, and the scan page
+says a photo of the back ticks them; no collection hides the single films (kept); a card takes 15 added photos; a
+photo's barcode hit waits for **Use it**; full price is USD only; a shared full price stays fill-once for now; no IGDB
+credit yet; a signed-out private page goes to log-in and back (kept).
 
 Decided 2026-12-03 in V2 ([list](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-in-v2)): the Showcase look in
 Ledger, the bell jar with a gem, tabs Collections · Items · Sets with a floating +, Edit as a sheet. These replace the
@@ -243,6 +264,14 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - Catalog cover art as an optional extra picture on an item (TMDB posters, Open Library covers), never replacing the
   owner's own photo; check each source's terms first (from V1).
 - TMDB needs a separate agreement before commercial use ([DEMO S12](docs/DEMO.md#known-rough-edges-2)).
+- **Provenance's own release database** (Ethan, 2026-12-04): every release in the world, films, TV, books and video
+  games, built by its users: anyone can suggest an edit or a correction to a shared release (including a full price,
+  today filled once) and the catalog is made by everyone together, as Discogs and MusicBrainz are. Where the data comes
+  from: users' confirmed cards (already), open data that may be imported in bulk (check each licence), APIs for
+  look-ups only within their terms (TMDB, IGDB, UPCitemdb), an AI web search only as a suggestion a person confirms,
+  never scraping a site that forbids it. **First step: a Plan session that plans the planning** (the questions to
+  answer, the sources to check, what to read), after Dec 10.
+- Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
 
 ## Decisions still in force
 

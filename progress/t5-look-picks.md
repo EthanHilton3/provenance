@@ -91,9 +91,9 @@ Commit: see the branch. PR: none yet.
 
 ### Questions for Ethan
 
-- The review card's hint says "Add as many as you like", but a card holds 10 added photos at most (the backend's cap). I capped the
-  slot at 10 with "That's 10 photos, the most for one card." Raise the 10 (a backend and database change), or keep the cap and
-  change the hint's words?
+Answered 2026-12-04 ([b2-answers](b2-answers.md)): a card takes **15** added photos (the card, the API and a new
+migration), and the hint says "Add up to 15. These are for you; they aren't sent to the AI." Where "Most exact, if it has
+one." sits is Ethan's to judge in the manual check.
 
 ### Not checked, and not done
 
@@ -116,4 +116,4 @@ Commit: see the branch. PR: none yet.
 
 - U2 (the Add items sheet) and U3 (Edit) use the same header and the same words.
 
-**Model:** Sonnet. **Hours:** measured by the batch lead. **OpenAI spend:** $0.
+**Model:** Sonnet. **Hours:** 0.25 (batch run B2, agent time 18:47 to 18:59 on 2026-12-03). **OpenAI spend:** $0.

@@ -93,7 +93,7 @@ def test_confirm_sends_the_main_photo_and_the_added_ones(client):
     {'items': [item('A'), item('B')], 'extra_photo_ids': [EXTRA]},     # added photos go with one item
     {'items': [item('A'), item('B')], 'main_photo_id': EXTRA},
     {'items': [item()], 'extra_photo_ids': [EXTRA, EXTRA]},
-    {'items': [item()], 'extra_photo_ids': [EXTRA] * 11},
+    {'items': [item()], 'extra_photo_ids': [EXTRA] * 16},                # 15 at most (Ethan, 2026-12-04)
     {'items': [item()], 'extra_photo_ids': ['not-a-uuid']},
 ])
 def test_confirm_checks_main_and_added_photos_first(client, body):

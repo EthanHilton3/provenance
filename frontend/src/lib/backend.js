@@ -8,6 +8,6 @@ export const api = createApi({
   onUnauthorized: async () => {
     await signOut()
     const here = router.currentRoute.value
-    if (here.name !== 'signin') router.replace({ name: 'signin', query: { redirect: here.fullPath, expired: '1' } })
+    if (here.name !== 'login') router.replace({ name: 'login', query: { redirect: here.fullPath, expired: '1' } })
   },
 })

@@ -1,7 +1,8 @@
 // F7: a box set's films from what is printed on the box (lib/catalog.js), and "None of these" on a set making no work.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { boxRow, boxState, choiceMessage, filmMatch, filmTitles, isExtra, isSetCard, makesNewWork, matchParts,
+import { readFileSync } from 'node:fs'
+import { SCAN_SET_HINT, boxRow, boxState, choiceMessage, filmMatch, filmTitles, isExtra, isSetCard, makesNewWork, matchParts,
   needsChoice, normFilm, refsPick, releaseBody } from './catalog.js'
 
 const LOTR = [
@@ -80,9 +81,15 @@ test('a list with no match ticks nothing', () => {
   assert.deepEqual(matchParts(POKEMON, ['Spirited Away', 'Totoro']), [])
 })
 
-test('review 6: no list from the box at all (the scan page) ticks every film, as F5 did', () => {
-  assert.deepEqual(matchParts(LOTR, []), LOTR.map((p) => p.ref))
-  assert.deepEqual(matchParts(LOTR), LOTR.map((p) => p.ref))
+test('Ethan 2026-12-04: no list from the box at all (the scan page) ticks nothing, and says how to get the films ticked', () => {
+  assert.deepEqual(matchParts(LOTR, []), [])
+  assert.deepEqual(matchParts(POKEMON), [])
+  assert.match(SCAN_SET_HINT, /^Tick the films in your box/)
+  assert.match(SCAN_SET_HINT, /photograph/i)
+  const view = readFileSync(new URL('../views/ScanView.vue', import.meta.url), 'utf8')
+  assert.match(view, /<CatalogMatch[^>]*:kind="kind" scan\s/)
+  const match = readFileSync(new URL('../components/CatalogMatch.vue', import.meta.url), 'utf8')
+  assert.match(match, /scan \? SCAN_SET_HINT/)
 })
 
 // --- what the box lists, and when a card is a box set ------------------------------------------------------------

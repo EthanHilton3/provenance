@@ -189,6 +189,17 @@ def test_added_photos_go_after_the_jobs_and_can_be_main(admin, two_users, catego
                          ([extra1, extra2],)).fetchone()[0] == 0
 
 
+def test_a_card_takes_fifteen_added_photos(admin, two_users, category_id):
+    # Ethan, 2026-12-04: 15 added photos on a card (was 10); the 16th is refused in test_added_photos_are_checked.
+    a, _ = two_users
+    p1 = photo(admin, a)
+    job = stacks(a, [[p1]])[0][0]
+    ready(admin, job)
+    extras = [photo(admin, a) for _ in range(15)]
+    [(iid,)] = confirm(a, job, [it(category_id)], extras=extras)
+    assert item_photos(admin, iid) == [p1, *extras]
+
+
 def test_added_photos_are_checked(admin, two_users, category_id):
     a, b = two_users
     p1, p2 = photo(admin, a), photo(admin, a)
@@ -205,7 +216,7 @@ def test_added_photos_are_checked(admin, two_users, category_id):
     assert sqlstate(a, 'select confirm_intake_job(p_job_id => %s, p_items => %s, p_main_photo => %s)',
                     (job, json.dumps(one), p2)) == '22023'                 # not one of the card's photos
     assert sqlstate(a, 'select confirm_intake_job(p_job_id => %s, p_items => %s, p_extra_photos => %s)',
-                    (job, json.dumps(one), [photo(admin, a) for _ in range(11)])) == '22023'
+                    (job, json.dumps(one), [photo(admin, a) for _ in range(16)])) == '22023'   # 15 at most (Ethan, 2026-12-04)
     assert admin.execute('select status from intake_jobs where id = %s', (job,)).fetchone()[0] == 'needs_review'
     assert admin.execute('select item_id from photos where id = %s', (theirs,)).fetchone()[0] is None
 

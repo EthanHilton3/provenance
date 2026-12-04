@@ -42,7 +42,9 @@ class FullPrice(BaseModel):
     or a slipped digit would stick for every owner."""
     model_config = ConfigDict(extra='forbid')
     amount: Decimal = Field(gt=0, le=MAX_FULL_PRICE, max_digits=10, decimal_places=2)
-    currency: str = Field(default='USD', pattern=r'^[A-Z]{3}$')
+    # USD only for now (Ethan, 2026-12-04): the price paid has no currency and is taken as USD. The database takes any
+    # ISO 4217 code, so others can come later without a migration.
+    currency: Literal['USD'] = 'USD'
 
 
 class ItemCreate(BaseModel):

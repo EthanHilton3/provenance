@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { auth, authReady } from './lib/auth'
+import { followSession, gate } from './lib/gate'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -11,7 +12,11 @@ const router = createRouter({
     { path: '/intake', name: 'intake', component: () => import('./views/IntakeView.vue') },
     { path: '/intake/:id', name: 'review', component: () => import('./views/ReviewView.vue'), props: true, meta: { wide: true } },
     { path: '/about', name: 'about', component: () => import('./views/AboutView.vue') },
-    { path: '/signin', name: 'signin', component: () => import('./views/SignInView.vue'), meta: { public: true } },
+    // The front door: a signed-out visitor's first page and the log-in page. Both are public and "bare": the whole width,
+    // with their own top bar, not the app's bar and page column (App.vue).
+    { path: '/welcome', name: 'welcome', component: () => import('./views/WelcomeView.vue'), meta: { public: true, bare: true } },
+    { path: '/login', name: 'login', component: () => import('./views/SignInView.vue'), meta: { public: true, bare: true } },
+    { path: '/signin', redirect: (to) => ({ name: 'login', query: to.query }) },
     // The component kit: a development page, left out of a build (import.meta.env.DEV is false there and Vite drops the branch).
     ...(import.meta.env.DEV
       ? [{ path: '/kit', name: 'kit', component: () => import('./views/KitView.vue'), meta: { public: true } }]
@@ -23,8 +28,9 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   await authReady
-  if (!to.meta.public && !auth.user) return { name: 'signin', query: { redirect: to.fullPath } }
-  if (to.name === 'signin' && auth.user) return { name: 'items' }
+  return gate(to, Boolean(auth.user))
 })
+
+followSession(router, auth)
 
 export default router
