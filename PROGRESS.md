@@ -59,6 +59,16 @@ Current state only. Session records are in [progress/](progress/), linked from [
   and the colour check no longer exempts faint on `raised`. New hints: Add from photos says front and back is enough, the
   camera shows "2 of 4 · front and back is enough", a review card's Add photo slot says those photos are not sent to the AI,
   and Scan a barcode says "Most exact, if it has one." No migration, $0.
+- **P2 built** (barcodes read off photos, and the daily counters, in batch run B2; [record](progress/p2-barcode-photos.md)).
+  Add from photos reads a barcode off each photo on the device (the scan page's decoder, no network, no AI); a stack
+  takes the first code its photos show and its tile says "Barcode read" ("Many items" never takes one; one code per
+  stack). The worker looks the code up first, through the scan page's own lookup and budgets, as the job's owner, once
+  per job; a hit is offered on the card ("Found by barcode ... read off the photo", the edition a question, "Not this
+  one" drops it), a miss or a spent budget changes nothing; a scan miss is never looked up again. Items shows "Photos
+  read today: N of 200" and "Barcode lookups today: N of 20" under the two buttons, when one frees up at the limit, and
+  when lookups are paused for everyone. Review: 9 findings, 9 fixed (a busy minute is asked again, the link's note
+  shown, the release's format taken, a capped wait). Migrations `20261203230000_barcode_photos.sql` and
+  `20261203233000_stack_barcodes_guard.sql` (local only). Prompt unchanged (v4), $0; fakes only.
 - **T1 built** (Tailwind and the base of the Ledger look, in batch run B; [record](progress/t1-tailwind.md)). Tailwind 3.4
   with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
   CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in
@@ -135,6 +145,10 @@ catch-up, S9 to S12).
 
 - F7: the yellow and purple fake photos (DEMO "Box sets from the box"), then a real box's back with the real model and
   live TMDB: are its films listed and the right ones ticked? ([record](progress/f7-set-films.md#for-ethan-to-check)).
+
+- P2: on the phone, Add from photos with a real disc's back (barcode showing): the tile says "Barcode read" quickly
+  (the iPhone decodes with the ponyfill: how long does a 12 MP photo take?), and the card offers the release
+  ([record](progress/p2-barcode-photos.md#for-ethan-to-check)).
 
 - P1: the camera's "+ Another photo of this item" on the phone, "Same item" and unstack, a real front-and-back stack
   with the real model, Add photo and Make main on a card ([record](progress/p1-multi-photo.md#for-ethan-to-check)).

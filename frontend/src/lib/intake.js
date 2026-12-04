@@ -469,3 +469,11 @@ export function statusText(job) {
     default: return job.status
   }
 }
+
+/**
+ * Where the review goes when nothing else waits: the Add from photos page, saying how many were saved and any note
+ * from the last save (P2: "Someone already linked this release to ...").
+ */
+export function afterSaveQuery(saved, note = '') {
+  return { ...(saved ? { saved: String(saved) } : {}), ...(note ? { note } : {}) }
+}

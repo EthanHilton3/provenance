@@ -80,11 +80,72 @@ export const MAX_ADDED = 10
 /** True while a card has room for another added photo. */
 export const canAddPhoto = (added) => added.length < MAX_ADDED
 
+const readyGroups = (list) => stacksOf(list).filter((g) => g.every((e) => e.status === 'done' && e.photo && !e.queued))
+
 /** Stacks ready to send to the AI: every photo uploaded and not sent yet. As lists of photo ids, in order. */
 export function readyStacks(list) {
-  return stacksOf(list)
-    .filter((g) => g.every((e) => e.status === 'done' && e.photo && !e.queued))
-    .map((g) => g.map((e) => e.photo.id))
+  return readyGroups(list).map((g) => g.map((e) => e.photo.id))
+}
+
+// --- barcodes read off the photos (P2) ---
+
+/** The first valid code read off a stack's photos, in order (`codes`: entry key -> {code, kind} | null | 'reading'). */
+export function stackCode(group, codes = {}) {
+  for (const e of group) {
+    const hit = codes[e.key]
+    if (hit && typeof hit === 'object' && hit.code) return hit.code
+  }
+  return null
+}
+
+/**
+ * Which stack carries which code: stack id -> code. One code per stack, one stack per code: a code read off two
+ * stacks stays with the first in the list. Empty in "Many items" mode (a shelf photo never takes one) and while a
+ * scanned barcode (a scan miss) is kept, which goes with the one item instead.
+ */
+export function stackCodes(list, codes = {}, { mode = 'single', scanned = '' } = {}) {
+  const out = new Map()
+  if (mode !== 'single' || scanned) return out
+  const taken = new Set()
+  for (const g of stacksOf(list)) {
+    const code = stackCode(g, codes)
+    if (code && !taken.has(code)) {
+      taken.add(code)
+      out.set(g[0].stack, code)
+    }
+  }
+  return out
+}
+
+/**
+ * Stacks whose photos show a code another stack already carries (a second copy of the same disc): they send none, and
+ * their tile says why. Empty where stackCodes() is.
+ */
+export function sameCodeStacks(list, codes = {}, opts = {}) {
+  const carried = stackCodes(list, codes, opts)
+  const taken = new Set(carried.values())
+  const out = new Set()
+  if (!carried.size) return out
+  for (const g of stacksOf(list)) {
+    const code = stackCode(g, codes)
+    if (code && taken.has(code) && carried.get(g[0].stack) !== code) out.add(g[0].stack)
+  }
+  return out
+}
+
+/** Stacks with a photo still being read, where a code would be taken (single mode, no scanned barcode kept). */
+export function readingStacks(list, codes = {}, { mode = 'single', scanned = '' } = {}) {
+  const out = new Set()
+  if (mode !== 'single' || scanned) return out
+  for (const g of stacksOf(list)) if (g.some((e) => codes[e.key] === 'reading')) out.add(g[0].stack)
+  return out
+}
+
+/** The codes to send with readyStacks(list), one per stack in the same order (null for none); null if there are none. */
+export function readyCodes(list, codes = {}, opts = {}) {
+  const carried = stackCodes(list, codes, opts)
+  const out = readyGroups(list).map((g) => carried.get(g[0].stack) ?? null)
+  return out.some(Boolean) ? out : null
 }
 
 /** "2 items · 5 photos" for the upload button, or the count of one. */

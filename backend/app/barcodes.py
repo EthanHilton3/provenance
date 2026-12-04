@@ -68,11 +68,11 @@ def _answer(bc: gtin.Barcode, status: Status, source: Source, release: dict | No
             'message': message, 'reason': reason}
 
 
-async def _release(svc: Rest, bc: gtin.Barcode, product: dict, user: AuthUser) -> dict:
+async def _release(svc: Rest, bc: gtin.Barcode, product: dict, user_id: str) -> dict:
     attrs = {'catalog': {'source': PROVIDER, 'category': product.get('category'), 'model': product.get('model')}}
     return await svc.rpc('release_from_catalog', {
         'p_barcode': bc.code, 'p_title': product['title'], 'p_publisher': product.get('brand'),
-        'p_attributes': attrs, 'p_created_by': user.id,
+        'p_attributes': attrs, 'p_created_by': user_id,
     })
 
 
@@ -98,35 +98,33 @@ async def _finish(svc: Rest, call_id: int, result: UpcResult) -> None:
         logger.error('Could not record catalog call %s: %s', call_id, e)
 
 
-@router.post('/barcodes/lookup')
-async def lookup(body: Lookup, request: Request, user: AuthUser = Depends(current_user), db: Rest = Depends(db_for)):
-    """`status`: found (with the release and card hints), not_found (offer the photo or add by hand), or unavailable
-    (budget spent, rate limited, catalog down: the same two choices, and scanning again later may find it).
-    422 if the code is not a valid barcode."""
-    try:
-        bc = gtin.parse(body.code)
-    except gtin.BadBarcode as e:
-        raise HTTPException(422, detail={'message': str(e), 'reason': 'bad_barcode'}) from None
-
-    rows = await db.select('releases', {'select': RELEASE_SELECT, 'barcode': f'eq.{bc.code}'})
+async def find(reader: Rest, svc: Rest, http, bc: gtin.Barcode, user_id: str, *, provider: bool = True) -> dict:
+    """The lookup itself, cheapest first (module docstring), for the scan page and the intake worker (P2) alike.
+    `reader` reads releases: the user's own connection on the scan page, the service role in the worker (every
+    signed-in user may read releases, so both see the same rows). `user_id` is whose daily share a provider call
+    spends and who made a new release. `provider=False` stops before UPCitemdb (the fake worker against a real
+    catalog URL): the shared catalog and the cache still answer, and anything else is 'unavailable'."""
+    rows = await reader.select('releases', {'select': RELEASE_SELECT, 'barcode': f'eq.{bc.code}'})
     if rows:
         return _answer(bc, 'found', 'releases', rows[0])
 
-    http = request.app.state.http
-    svc = service_db(http)
     key = f'upc:{bc.code}'
     cached = await svc.select('catalog_cache', {'select': 'response', 'key': f'eq.{key}',
                                                 'expires_at': f'gt.{datetime.now(timezone.utc).isoformat()}'})
     if cached:
         value = cached[0]['response'] or {}
         if value.get('found') and value.get('product', {}).get('title'):
-            return _answer(bc, 'found', 'cache', await _release(svc, bc, value['product'], user))
+            return _answer(bc, 'found', 'cache', await _release(svc, bc, value['product'], user_id))
         return _answer(bc, 'not_found', 'cache')
+
+    if not provider:
+        return _answer(bc, 'unavailable', None, reason='no_provider',
+                       message='The barcode catalog is not asked from here')
 
     settings = get_settings()
     try:
         call_id = await svc.rpc('begin_catalog_call', {
-            'p_provider': PROVIDER, 'p_user': user.id, 'p_daily': settings.upc_daily_budget,
+            'p_provider': PROVIDER, 'p_user': user_id, 'p_daily': settings.upc_daily_budget,
             'p_per_user': settings.upc_per_user_daily, 'p_per_minute': settings.upc_per_minute,
         })
     except DbError as e:
@@ -139,7 +137,7 @@ async def lookup(body: Lookup, request: Request, user: AuthUser = Depends(curren
     await _finish(svc, call_id, result)
     if result.outcome == 'hit':
         await _cache(svc, key, {'source': PROVIDER, 'found': True, 'product': result.product}, HIT_TTL)
-        return _answer(bc, 'found', 'upcitemdb', await _release(svc, bc, result.product, user))
+        return _answer(bc, 'found', 'upcitemdb', await _release(svc, bc, result.product, user_id))
     if result.outcome == 'miss':
         await _cache(svc, key, {'source': PROVIDER, 'found': False}, MISS_TTL)
         return _answer(bc, 'not_found', 'upcitemdb')
@@ -148,3 +146,57 @@ async def lookup(body: Lookup, request: Request, user: AuthUser = Depends(curren
                        message='The barcode catalog is busy; try again in a little while')
     return _answer(bc, 'unavailable', None, reason='catalog_error',
                    message="The barcode catalog didn't answer; try again in a little while")
+
+
+@router.post('/barcodes/lookup')
+async def lookup(body: Lookup, request: Request, user: AuthUser = Depends(current_user), db: Rest = Depends(db_for)):
+    """`status`: found (with the release and card hints), not_found (offer the photo or add by hand), or unavailable
+    (budget spent, rate limited, catalog down: the same two choices, and scanning again later may find it).
+    422 if the code is not a valid barcode."""
+    try:
+        bc = gtin.parse(body.code)
+    except gtin.BadBarcode as e:
+        raise HTTPException(422, detail={'message': str(e), 'reason': 'bad_barcode'}) from None
+    http = request.app.state.http
+    return await find(db, service_db(http), http, bc, user.id)
+
+
+async def paused_until(svc: Rest) -> str | None:
+    """When barcode lookups are refused for everyone (a cool-down after a 429, or the app's daily budget spent), the
+    time they start again, ISO; else None. Only that time leaves here: nothing about who made the calls."""
+    settings = get_settings()
+    now = datetime.now(timezone.utc)
+    try:
+        rows = await svc.select('catalog_calls', {'select': 'called_at,retry_after', 'provider': f'eq.{PROVIDER}',
+                                                  'called_at': f'gt.{(now - timedelta(days=1)).isoformat()}',
+                                                  'order': 'called_at.asc'})
+    except DbError as e:
+        logger.warning('Could not read the barcode budget: %s', e)
+        return None
+    until = None
+    cool = [datetime.fromisoformat(r['retry_after']) for r in rows if r.get('retry_after')]
+    if cool and max(cool) > now:
+        until = max(cool)
+    if len(rows) >= settings.upc_daily_budget:
+        # The oldest counted call leaves the 24-hour window, and with it one lookup comes back.
+        day = datetime.fromisoformat(rows[len(rows) - settings.upc_daily_budget]['called_at']) + timedelta(days=1)
+        until = max(until, day) if until else day
+    return until.isoformat() if until else None
+
+
+@router.get('/limits/today')
+async def limits_today(request: Request, db: Rest = Depends(db_for)):
+    """The caller's own daily counters for the Add buttons (P2): photos read by the AI today against the daily limit,
+    and barcode lookups today against the per-user share, counted the way the budget counts them (a code the shared
+    catalog or the cache answered is free). `next_at`: when the oldest counted one leaves the 24-hour window, so one
+    at the limit can say when it frees up; null when none counts. `barcode_lookups.paused_until`: when lookups start
+    again for everyone, while the app's budget is spent or the catalog asked us to wait (else null)."""
+    rows = await db.rpc('intake_limits_today', {})
+    row = (rows or [{}])[0] if isinstance(rows, list) else rows
+    return {
+        'photos': {'used': row.get('photos_used') or 0, 'limit': row.get('photos_limit') or 200,
+                   'next_at': row.get('photos_next_at')},
+        'barcode_lookups': {'used': row.get('lookups_used') or 0, 'limit': get_settings().upc_per_user_daily,
+                            'next_at': row.get('lookups_next_at'),
+                            'paused_until': await paused_until(service_db(request.app.state.http))},
+    }

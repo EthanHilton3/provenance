@@ -94,7 +94,7 @@ import ItemForm from '../components/ItemForm.vue'
 import OccasionPicker from '../components/OccasionPicker.vue'
 import { api } from '../lib/backend'
 import { categoryForKind, displayBarcode, editionQuestion, lookupToDraft, missText, parseBarcode } from '../lib/barcode'
-import { candidateLine, isSet, isbnOf, searchable, workPick } from '../lib/catalog'
+import { isbnOf, linkPickedWork, searchable } from '../lib/catalog'
 import { categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, clearFlags, confirmItem, followUps } from '../lib/intake'
 import { loadOccasions } from '../lib/occasions'
@@ -207,19 +207,7 @@ async function save() {
 }
 
 /** Links the release to the picked work (or a set's ticked films), if it has none. A failure doesn't stop the save. */
-async function linkWork() {
-  const ref_ = catalog.value?.choice
-  const release = result.value.release
-  if (release.work || !ref_ || ref_ === 'none') return ''
-  if (isSet(ref_) && !catalog.value.parts?.length) return 'Not linked to the catalog: no film of the set was ticked.'
-  try {
-    const r = await api.linkReleaseWork(release.id, workPick(ref_, catalog.value.parts))
-    const had = (r.works?.length ?? 0) > 1 ? `a set of ${r.works.length} films` : candidateLine(r.work)
-    return r.linked ? '' : `Someone already linked this release to ${had}; it stays that way.`
-  } catch (e) {
-    return `Not linked to the catalog: ${e.message}`
-  }
-}
+const linkWork = () => linkPickedWork(api, result.value.release, catalog.value)
 
 function reset({ keepSaved = false } = {}) {
   if (!keepSaved) saved.value = null

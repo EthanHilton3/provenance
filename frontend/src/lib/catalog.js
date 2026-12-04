@@ -354,3 +354,30 @@ export function boxState(rows = []) {
   return { refs, open: rows.filter((r) => r.status === 'question' && !r.pick).length,
     loading: rows.filter((r) => r.status === 'loading').length }
 }
+
+/**
+ * Saving an item onto a release that has no work yet (a barcode hit, on the scan page or a photo's card, P2): links
+ * the work picked under Catalog match (or a set's ticked films). The first link wins. Never stops the save: returns a
+ * note for the owner ('' when there is nothing to say).
+ */
+export async function linkPickedWork(api, release, picked) {
+  const ref = picked?.choice
+  if (!release || release.work || !ref || ref === 'none') return ''
+  if (isSet(ref) && !picked.parts?.length) return 'Not linked to the catalog: no film of the set was ticked.'
+  try {
+    const r = await api.linkReleaseWork(release.id, workPick(ref, picked.parts))
+    const had = (r.works?.length ?? 0) > 1 ? `a set of ${r.works.length} films` : candidateLine(r.work)
+    return r.linked ? '' : `Someone already linked this release to ${had}; it stays that way.`
+  } catch (e) {
+    return `Not linked to the catalog: ${e.message}`
+  }
+}
+
+/** A barcode hit's Catalog match shows only for a film, show or book, or a release that already has its work. */
+export const hitMatcherShown = (kind, release) => searchable(kind) || !!release?.work
+
+/**
+ * What a save on a hit may link: the Catalog match's pick only while that matcher is on the card. A pick made before
+ * the category changed to one with no catalog must never link the shared release (the first link wins for everyone).
+ */
+export const hitPick = (kind, release, picked) => (hitMatcherShown(kind, release) ? picked : null)
