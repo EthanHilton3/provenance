@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { catalogKind, catalogQuery, makesNewWork, needsChoice, newWorkTitle, releaseBody, resolveRelease, splitYear,
-  workKind } from './catalog.js'
+import { catalogKind, catalogQuery, filmsLine, isSet, makesNewWork, needsChoice, newWorkTitle, releaseBody, releaseLine,
+  resolveRelease, setFilms, splitYear, typedQuery, workKind, workPick } from './catalog.js'
 
 const byId = {
   m: { id: 'm', name: 'Movies & TV', parent_id: null, owner_id: null },
@@ -31,7 +31,7 @@ test('which categories use a catalog', () => {
 test('the search title comes from the card, with the year split off', () => {
   assert.deepEqual(splitYear('Princess Mononoke (1997)'), { title: 'Princess Mononoke', year: 1997 })
   const card = { catalog: 'tmdb_movie', catalog_query: 'Spirited Away (2001)', name: 'Spirited Away Steelbook' }
-  assert.deepEqual(catalogQuery({ card, draft: { name: 'x' }, kind: 'movie' }), { title: 'Spirited Away', kind: 'movie', year: 2001, isbn: null })
+  assert.deepEqual(catalogQuery({ card, draft: { name: 'x' }, kind: 'movie' }), { title: 'Spirited Away', kind: 'movie', year: 2001, isbn: null, collection: false })
   assert.equal(catalogQuery({ card: { catalog: 'none', catalog_query: 'mug' }, draft: { name: 'The Hobbit' }, kind: 'book' }).title, 'The Hobbit')
   assert.equal(catalogQuery({ draft: { name: 'x' }, kind: 'movie', title: 'Typed again' }).title, 'Typed again')
 })
@@ -111,4 +111,58 @@ test('resolveRelease reads each answer', async () => {
   assert.deepEqual(await resolveRelease(api({ status: 'existing', release: { id: 'r' } }), {}), { releaseId: 'r', existing: true })
   assert.deepEqual(await resolveRelease(api({ status: 'similar', similar: [{ id: 's' }] }), {}), { similar: [{ id: 's' }] })
   assert.ok((await resolveRelease(api({ status: 'unavailable', message: 'down' }), {})).message === 'down')
+})
+
+// --- F5: box sets ---
+
+const LOTR = ['tmdb_movie:120', 'tmdb_movie:121', 'tmdb_movie:122']
+
+test("the card's set hint goes with the search, and a set is a film search", () => {
+  const card = { catalog: 'tmdb_collection', catalog_query: 'The Lord of the Rings film trilogy', name: 'LOTR' }
+  assert.equal(catalogKind('d', byId, card), 'movie')
+  assert.equal(catalogQuery({ card, draft: { name: 'x' }, kind: 'movie' }).collection, true)
+  assert.equal(catalogQuery({ card: { ...card, catalog: 'tmdb_movie' }, draft: { name: 'x' }, kind: 'movie' }).collection, false)
+})
+
+test('a set is one choice that links its ticked films', () => {
+  assert.ok(isSet('tmdb_collection:119') && !isSet('tmdb_movie:120') && !isSet('none') && !isSet(null))
+  assert.deepEqual(workPick('tmdb_collection:119', LOTR), { refs: LOTR })
+  assert.deepEqual(workPick('tmdb_collection:119', [LOTR[1]]), { ref: LOTR[1] })     // one film left is that film
+  assert.deepEqual(workPick('tmdb_movie:120', LOTR), { ref: 'tmdb_movie:120' })       // a film ignores old ticks
+  const body = releaseBody({ ...draft, name: 'LOTR trilogy' }, { choice: 'tmdb_collection:119', parts: LOTR, kind: 'movie',
+    query: { title: 'The Lord of the Rings film trilogy' } })
+  assert.deepEqual(body.work, { refs: LOTR })
+})
+
+test('a set with every film unticked is not a choice yet', () => {
+  const result = { status: 'ok', candidates: [{ ref: 'tmdb_collection:119' }] }
+  assert.equal(needsChoice({ share: true, kind: 'movie', choice: 'tmdb_collection:119', result, parts: [] }), true)
+  assert.equal(needsChoice({ share: true, kind: 'movie', choice: 'tmdb_collection:119', result, parts: LOTR }), false)
+  assert.equal(needsChoice({ share: false, kind: 'movie', choice: 'tmdb_collection:119', result, parts: [] }), false)
+  assert.equal(makesNewWork({ kind: 'movie', choice: 'tmdb_collection:119', result }), false)
+})
+
+test('a suggested release that is a set shows its films, not one year', () => {
+  const s = { title: 'LOTR', format: '4K UHD', edition: null, work_year: 2001, work_titles: ['A', 'B', 'C'] }
+  assert.equal(releaseLine(s), 'LOTR · 4K UHD · Standard edition')
+  assert.equal(filmsLine(s.work_titles), '3 films: A, B, C')
+  assert.equal(releaseLine({ ...s, work_titles: ['A'] }), 'LOTR · 4K UHD · Standard edition · 2001')
+  assert.equal(filmsLine(['A']), '')
+  assert.equal(filmsLine(undefined), '')
+})
+
+// --- F5 review ---
+
+test('untick a film and tick it again: the set keeps its own film order (finding 1)', () => {
+  const cand = { ref: 'tmdb_collection:119', parts: LOTR.map((ref) => ({ ref })) }
+  const clicked = [LOTR[1], LOTR[2], LOTR[0]]                // Fellowship unticked, then ticked again: last in click order
+  assert.deepEqual(setFilms(cand, clicked), LOTR)
+  assert.deepEqual(workPick(cand.ref, setFilms(cand, clicked)), { refs: LOTR })
+  assert.deepEqual(setFilms(cand, [LOTR[2], LOTR[0]]), [LOTR[0], LOTR[2]])
+  assert.deepEqual(setFilms(null, LOTR), [])
+})
+
+test("a typed search drops the AI's year, ISBN and set hint (finding 4)", () => {
+  const q = { title: 'The Lord of the Rings film trilogy', kind: 'movie', year: 2001, isbn: null, collection: true }
+  assert.deepEqual(typedQuery(q, 'Spirited Away'), { title: 'Spirited Away', kind: 'movie', year: null, isbn: null, collection: false })
 })

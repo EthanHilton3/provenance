@@ -83,10 +83,12 @@ class WorkRef(_M):
 
 
 class ReleaseRef(_M):
-    """What the item shares with everyone: a barcode release, or a release of a catalog work. Never both a barcode
-    and its own title, format or edition: a barcode release has those empty (they stay on the item)."""
+    """What the item shares with everyone: a barcode release, or a release of a catalog work, or of a box set's works
+    (`works`, F5: its films in the box's order, each checked like `work`). Never both a barcode and its own title,
+    format or edition: a barcode release has those empty (they stay on the item)."""
     barcode: BarcodeRef | None = None
     work: WorkRef | None = None
+    works: list[WorkRef] | None = Field(default=None, min_length=2, max_length=50)
     title: str | None = Field(default=None, min_length=1, max_length=300)    # default: the item's name
     format: str | None = Field(default=None, max_length=100)
     edition: str | None = Field(default=None, max_length=100)
@@ -94,11 +96,18 @@ class ReleaseRef(_M):
 
     @model_validator(mode='after')
     def _shape(self):
-        if self.barcode is None and self.work is None:
+        if self.work is not None and self.works is not None:
+            raise ValueError('a release takes one work or a set\'s works, not both')
+        if self.barcode is None and self.work is None and self.works is None:
             raise ValueError('a release needs a barcode or a catalog work')
+        if self.works is not None and len({w.ref for w in self.works}) != len(self.works):
+            raise ValueError('a set lists each work once')
         if self.barcode is not None and (self.title or self.format or self.edition):
             raise ValueError('a barcode release takes its title from the catalog; keep format and edition on the item')
         return self
+
+    def all_works(self) -> list[WorkRef]:
+        return self.works or ([self.work] if self.work else [])
 
 
 class ItemE(_M):
@@ -318,8 +327,9 @@ def check(manifest: Manifest, *, manifest_path: Path | None = None, today: date 
             errs.append(f'{where}: giver "{i.giver}" is not in people')
         r = i.release
         if r:
-            if r.work and not REF_RE.match(r.work.ref):
-                errs.append(f'{where}: "{r.work.ref}" is not a catalog reference (tmdb_movie:N, tmdb_tv:N, ol_work:OLxxxW)')
+            for w in r.all_works():   # a set lists its films, each checked, never a collection's ref
+                if not REF_RE.match(w.ref) or w.ref.startswith('tmdb_collection:'):
+                    errs.append(f'{where}: "{w.ref}" is not a catalog reference (tmdb_movie:N, tmdb_tv:N, ol_work:OLxxxW)')
             if r.barcode:
                 try:
                     code = gtin.parse(r.barcode.code).code

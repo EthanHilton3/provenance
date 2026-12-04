@@ -47,9 +47,10 @@ class Lookup(BaseModel):
 
 
 def _public_release(r: dict) -> dict:
+    """`work`: the release's first work (S12); `works`: all of them in order, so a box set shows every film (F5)."""
     links = sorted(r.get('release_works') or [], key=lambda rw: (rw.get('position') is None, rw.get('position') or 0))
-    work = next((rw['works'] for rw in links if rw.get('works')), None)
-    return {**{k: r.get(k) for k in RELEASE_COLUMNS.split(',')}, 'work': work}
+    works = [rw['works'] for rw in links if rw.get('works')]
+    return {**{k: r.get(k) for k in RELEASE_COLUMNS.split(',')}, 'work': works[0] if works else None, 'works': works}
 
 
 def _product_of(release: dict) -> dict:

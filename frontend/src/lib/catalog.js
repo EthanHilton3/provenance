@@ -62,7 +62,30 @@ export function catalogQuery({ card = null, draft = {}, kind = null, barcode = n
   const useCard = card?.catalog_query && card?.catalog !== 'none' && !(kind === 'game' && renamed(card, draft))
   const raw = title ?? (useCard ? card.catalog_query : draft.name)
   const { title: clean, year } = splitYear(raw)
-  return { title: clean, kind, year, isbn: kind === 'book' ? isbnOf(draft.attributes?.isbn, barcode) : null }
+  return { title: clean, kind, year, isbn: kind === 'book' ? isbnOf(draft.attributes?.isbn, barcode) : null,
+    collection: card?.catalog === 'tmdb_collection' }
+}
+
+/** A box set (F5): a TMDB collection's ref. Picking it links the films kept ticked (`parts`), all of them by default. */
+export const isSet = (choice) => typeof choice === 'string' && choice.startsWith('tmdb_collection:')
+
+/**
+ * A set's ticked films in the set's own order (oldest first), whatever order they were ticked in: the release keeps
+ * this order (release_works.position) for everyone.
+ */
+export function setFilms(candidate, ticked = []) {
+  return (candidate?.parts || []).map((p) => p.ref).filter((ref) => ticked.includes(ref))
+}
+
+/** A search the owner typed: his title alone, without the AI's year, ISBN or set hint. */
+export function typedQuery(query, title) {
+  return { ...query, title, year: null, isbn: null, collection: false }
+}
+
+/** The work a release is made with: one catalog entry, or a set's ticked films (one film left is just that film). */
+export function workPick(choice, parts = []) {
+  if (!isSet(choice)) return { ref: choice }
+  return parts.length === 1 ? { ref: parts[0] } : { refs: [...parts] }
 }
 
 /** The kind a new work gets: a film-or-show the owner didn't narrow down is filed as a film. */
@@ -79,7 +102,7 @@ export const newWorkTitle = (query, name) => String(query?.title || name || '').
  * POST /api/releases: the release from the approved draft, and its work: the catalog entry the owner picked, or
  * (for "none of these", or a game) a new work from the search title and year.
  */
-export function releaseBody(draft, { choice = null, query = {}, kind = null, barcode = null, declined = [] } = {}) {
+export function releaseBody(draft, { choice = null, parts = [], query = {}, kind = null, barcode = null, declined = [] } = {}) {
   const a = draft.attributes || {}
   const format = !blank(a.format) ? a.format : !blank(a.platform) ? a.platform : null
   // Discs keep packaging apart from the edition, but a steelbook is a different release from the plain case, so it
@@ -88,7 +111,7 @@ export function releaseBody(draft, { choice = null, query = {}, kind = null, bar
   const edition = [blank(a.edition) ? null : String(a.edition).trim(), packaging]
     .filter((v, i, all) => v && all.findIndex((w) => w?.toLowerCase() === v.toLowerCase()) === i).join(', ') || null
   const work = choice && choice !== 'none'
-    ? { ref: choice }
+    ? workPick(choice, parts)
     : { new: { title: newWorkTitle(query, draft.name), year: query.year || null, kind: workKind(kind) } }
   return {
     title: draft.name.trim(),
@@ -100,8 +123,12 @@ export function releaseBody(draft, { choice = null, query = {}, kind = null, bar
   }
 }
 
-/** The owner must say which work it is before sharing: a candidate, or "none of these". Games have no search. */
-export function needsChoice({ share, kind, choice, result }) {
+/**
+ * The owner must say which work it is before sharing: a candidate, or "none of these". Games have no search. A set
+ * with every film unticked is no choice yet.
+ */
+export function needsChoice({ share, kind, choice, result, parts = [] }) {
+  if (share && isSet(choice) && !parts.length) return true
   if (!share || !searchable(kind) || choice) return false
   return result?.status === 'ok' && (result.candidates?.length ?? 0) > 0
 }
@@ -130,5 +157,13 @@ export function candidateLine(c) {
 }
 
 export function releaseLine(r) {
-  return [r.title, r.format, r.edition || 'Standard edition', r.work_year ? String(r.work_year) : null].filter(Boolean).join(' · ')
+  const set = (r.work_titles?.length ?? 0) > 1
+  return [r.title, r.format, r.edition || 'Standard edition', !set && r.work_year ? String(r.work_year) : null]
+    .filter(Boolean).join(' · ')
+}
+
+/** A box set's films, for a line under it: "3 films: A, B, C". Empty for one film or none. */
+export function filmsLine(titles) {
+  const t = titles || []
+  return t.length > 1 ? `${t.length} films: ${t.join(', ')}` : ''
 }

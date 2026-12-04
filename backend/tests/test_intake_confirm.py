@@ -283,7 +283,8 @@ def image_content(colour) -> list[dict]:
             {'type': 'input_image', 'image_url': 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()}]
 
 
-@pytest.mark.parametrize('colour,name', [((220, 30, 30), 'Zelda'), ((30, 200, 30), 'Spirited'), ((30, 30, 220), 'mug')])
+@pytest.mark.parametrize('colour,name', [((220, 30, 30), 'Zelda'), ((30, 200, 30), 'Spirited'), ((30, 30, 220), 'mug'),
+                                         ((230, 200, 40), 'Trilogy')])   # F5: yellow is a box set
 def test_fake_model_answers_by_colour_with_valid_cards(colour, name):
     card, usage = asyncio.run(FakeAIClient().parse(MODES['single'], '', image_content(colour), CATEGORIES.card))
     assert name in card.name and usage['cost_usd'] == 0

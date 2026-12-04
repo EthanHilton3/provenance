@@ -11,6 +11,14 @@ Order, stopping at the first step that finds a plausible title:
    end, without the year filter.
 4. Nothing: the card offers "none of these", which can create a user work (create_user_release()).
 
+Box sets (F5): when a film title names a set ("The Lord of the Rings film trilogy", names_a_set()) or the AI's card
+says the catalog is `tmdb_collection`, TMDB's collections are searched too (`/search/collection`, with the title cleaned
+of set words, then once more with its franchise word if that finds nothing: "Pokémon Diamond and Pearl" -> "Pokémon"),
+and the best two are read (`/collection/{id}`) for their films. A collection is offered first, as one choice that
+links all its films (the card lets the owner untick any not in the box), next to the single films and "none of these".
+Only films already out are listed (TMDB's collections carry announced ones). A search that looked for sets is always
+'weak': a set is never preselected.
+
 Ranking: title likeness first (exact, after normalizing case, punctuation and a leading "The"), then the year hint.
 `strength` is 'strong' only for an exact title that the year confirms, or the only exact title when there is no year,
 and never when step 3 took set words off (a set's leftover name is often one film's title too, names_a_set()).
@@ -55,23 +63,27 @@ BACKOFF_SECONDS = 0.5
 HIT_TTL = timedelta(days=30)
 MISS_TTL = timedelta(days=7)
 MAX_CANDIDATES = 6
-REF_RE = re.compile(r'^(tmdb_movie|tmdb_tv|ol_work):[A-Za-z0-9]{1,40}$')
+MAX_SETS = 2           # collections offered (each costs one more TMDB call the first time)
+MAX_PARTS = 40         # films kept from one collection
+REF_RE = re.compile(r'^(tmdb_movie|tmdb_tv|tmdb_collection|ol_work):[A-Za-z0-9]{1,40}$')
+FILM_REF_RE = re.compile(r'^(tmdb_movie|tmdb_tv|ol_work):[A-Za-z0-9]{1,40}$')   # a ref that is one work
 
 Kind = Literal['movie', 'tv', 'screen', 'book', 'game', 'other']   # screen: a film or a show, not known which
-Step = Literal['isbn', 'exact', 'loose', 'none']
+Step = Literal['isbn', 'exact', 'loose', 'set', 'none']
 
 
 @dataclass
 class Candidate:
-    ref: str                 # 'tmdb_movie:128', 'tmdb_tv:246', 'ol_work:OL27482W'
+    ref: str                 # 'tmdb_movie:128', 'tmdb_tv:246', 'ol_work:OL27482W', 'tmdb_collection:119'
     title: str
     year: int | None
-    kind: Literal['movie', 'tv', 'book']
+    kind: Literal['movie', 'tv', 'book', 'collection']
     source: Literal['tmdb', 'open_library']
-    detail: str | None = None   # original title, or authors
+    detail: str | None = None   # original title, or authors, or a collection's "3 films, 2001 to 2003"
     popularity: float = 0.0
     score: float = 0.0
     exact: bool = False
+    parts: list[dict] | None = None   # a collection's films, in order: {ref, title, year, kind, source}
 
 
 @dataclass
@@ -187,6 +199,69 @@ def names_a_set(title: str | None, kind: str | None = None) -> bool:
     return norm_title(work_title(title, kind)) != norm_title(work_title(title, kind, sets=False))
 
 
+def set_queries(title: str, kind: str | None) -> list[str]:
+    """What to ask TMDB's collection search for a set's title: the title without its copy and set words, then (if
+    that differs) its franchise: the part before a colon, or else, for a name of three words or more, its first word
+    ("Pokémon Diamond and Pearl" -> "Pokémon"), since TMDB names a collection after the franchise ("Pokémon
+    Collection"). A two-word name has no fallback: "Princess Mononoke" -> "Princess" only finds other films' sets.
+    The fallback's answers count only if the collection's name is inside the title (keep_fallback())."""
+    base = work_title(title, kind) or (title or '').strip()
+    out = [base] if base else []
+    head = re.split(r'\s*[:\-–—]\s+', base, maxsplit=1)[0] if base else ''
+    if head == base:
+        words = base.split()
+        head = words[0] if len(words) > 2 and words[0].lower() not in ('a', 'an', 'the') and len(norm_title(words[0])) >= 3 else ''
+    if head and norm_title(head) and norm_title(head) != norm_title(base):
+        out.append(head)
+    return out
+
+
+SET_NAME_RE = re.compile(r'\s*\b(?:collection|saga|series)\s*$', re.I)
+SET_STOP = {'the', 'of', 'a', 'an', 'and', 'to', 'in', 'on', 'at', 'for', 'collection', 'saga', 'series', 'film',
+            'films', 'movie', 'movies', 'trilogy'}
+
+
+def _content(text: str) -> set[str]:
+    return set(norm_title(SET_NAME_RE.sub('', text or '')).split()) - SET_STOP
+
+
+def rank_sets(cands: list['Candidate'], query: str) -> list['Candidate']:
+    """Collections by how much of their name (without "Collection" and filler words) the query shares; one shared
+    content word at least ("Pirates of the Caribbean Collection" shares nothing with "The Lord of the Rings"). TMDB's
+    order breaks ties."""
+    q = _content(query)
+    for c in cands:
+        n = _content(c.title)
+        c.exact = bool(q) and n == q
+        c.score = round(1.0 if c.exact else (len(q & n) / len(q | n) if n and q & n else 0.0), 3)
+    return sorted((c for c in cands if c.score > 0), key=lambda c: -c.score)
+
+
+def keep_fallback(name: str, base: str) -> bool:
+    """A collection the franchise fallback found is kept only if its name (without "Collection") is inside the set's
+    title, as whole words: "Pokémon Collection" for "Pokémon Diamond and Pearl", never "The Princess Diaries
+    Collection" for "Princess Mononoke"."""
+    n = norm_title(SET_NAME_RE.sub('', name or ''))
+    return bool(n) and f' {n} ' in f' {norm_title(base)} '
+
+
+# For a film-or-show ('screen') title, collections are searched only when its set words are about films: TMDB's
+# collections are films only, and "The Complete Series" is a show ("Avatar: The Last Airbender The Complete Series"
+# must not be offered James Cameron's Avatar Collection).
+FILM_SET_RE = re.compile(r'\b(?:trilogy|quadrilogy|double feature|motion picture|(?:\d+|two|three|four|five|six|seven|eight)'
+                         r'[- ](?:film|movie)s?|(?:film|movie) (?:collection|set|pack))\b', re.I)
+SERIES_RE = re.compile(r'\b(?:series|seasons?|episodes?|volumes?|vol\.?)\b', re.I)
+
+
+def wants_sets(title: str, kind: str | None, hint: bool = False) -> bool:
+    """Whether to search TMDB's collections for this title."""
+    if kind == 'movie':
+        return hint or names_a_set(title, kind)
+    if kind == 'screen':
+        return bool(FILM_SET_RE.search(title or '')) and not SERIES_RE.search(title or '') and names_a_set(title, kind)
+    return False
+
+
 def loosen(title: str, kind: str | None = None) -> str:
     """The looser search title (never written anywhere): bracketed text and format, platform and edition words removed
     wherever they are, after work_title() has taken set and distributor words off a film or show's end."""
@@ -282,6 +357,39 @@ def _tmdb_item(kind: str, r: dict) -> dict | None:
             'popularity': float(r.get('popularity') or 0)}
 
 
+def _collection_item(r: dict) -> dict | None:
+    """A /search/collection result: no films yet (those come from /collection/{id})."""
+    if not isinstance(r, dict) or not isinstance(r.get('id'), int):
+        return None
+    name = clean_text(r.get('name'), 300)
+    if not name:
+        return None
+    original = clean_text(r.get('original_name'), 300)
+    return {'ref': f'tmdb_collection:{r["id"]}', 'title': name, 'kind': 'collection', 'source': 'tmdb', 'year': None,
+            'detail': original if original and original != name else None, 'popularity': 0.0}
+
+
+def _collection_full(body: dict, today: str | None = None) -> dict | None:
+    """A /collection/{id} answer: the collection and its films that are out, oldest first. None if none are."""
+    item = _collection_item(body)
+    if not item:
+        return None
+    today = today or datetime.now(timezone.utc).date().isoformat()
+    films = []
+    for p in body.get('parts') or []:
+        film = _tmdb_item('movie', p) if isinstance(p, dict) and p.get('media_type', 'movie') == 'movie' else None
+        date = (p.get('release_date') or '') if film else ''
+        if film and re.match(r'^\d{4}-\d{2}-\d{2}$', date) and date <= today:   # announced films are not in a box yet
+            films.append((date, film))
+    films.sort(key=lambda d: (d[0], d[1]['title']))
+    parts = [f for _, f in films][:MAX_PARTS]
+    if not parts:
+        return None
+    years = [f['year'] for f in parts if f['year']]
+    span = f', {years[0]} to {years[-1]}' if years and years[0] != years[-1] else f', {years[0]}' if years else ''
+    return {**item, 'detail': f'{len(parts)} film{"s" if len(parts) != 1 else ""}{span}', 'parts': parts}
+
+
 def _ol_item(doc: dict) -> dict | None:
     key = (doc or {}).get('key') or ''
     m = re.fullmatch(r'/works/(OL[0-9]+W)', key)
@@ -304,6 +412,15 @@ class Tmdb:
             params['year' if kind == 'movie' else 'first_air_date_year'] = str(year)
         st, body, h = await get_json(self.http, f'{self.base}/search/{kind}', params)
         return answer_of(st, body, h, lambda b: [i for i in (_tmdb_item(kind, r) for r in (b.get('results') or [])[:10]) if i])
+
+    async def search_collection(self, query: str) -> Answer:
+        params = {'api_key': self._key, 'query': query, 'include_adult': 'false', 'language': 'en-US'}
+        st, body, h = await get_json(self.http, f'{self.base}/search/collection', params)
+        return answer_of(st, body, h, lambda b: [i for i in (_collection_item(r) for r in (b.get('results') or [])[:10]) if i])
+
+    async def collection(self, tmdb_id: str) -> Answer:
+        st, body, h = await get_json(self.http, f'{self.base}/collection/{tmdb_id}', {'api_key': self._key, 'language': 'en-US'})
+        return answer_of(st, body, h, lambda b: [i for i in [_collection_full(b)] if i])
 
     async def details(self, kind: str, tmdb_id: str) -> Answer:
         st, body, h = await get_json(self.http, f'{self.base}/{kind}/{tmdb_id}', {'api_key': self._key, 'language': 'en-US'})
@@ -383,7 +500,11 @@ class Catalog:
             raise Unavailable('The catalog is busy' if ans.outcome == 'rate_limited' else "The catalog didn't answer")
         await self._store(key, {'items': ans.items}, HIT_TTL if ans.items else MISS_TTL)
         for item in ans.items:   # each candidate by its ref, so linking reads the catalog's facts, not the client's
+            if item.get('kind') == 'collection' and not item.get('parts'):
+                continue         # a search result: its films come with /collection/{id}, stored then
             await self._store(f'work:{item["ref"]}', item, HIT_TTL)
+            for part in item.get('parts') or []:   # a collection's films, so a set's save reads them from here
+                await self._store(f'work:{part["ref"]}', part, HIT_TTL)
         return ans.items
 
     async def _step(self, kinds: list[str], title: str, year: int | None) -> tuple[list[Candidate], int]:
@@ -403,7 +524,50 @@ class Catalog:
             out += [Candidate(**i) for i in items]
         return out, failed
 
-    async def search(self, title: str, kind: Kind | None, year: int | None = None, isbn: str | None = None) -> dict:
+    async def _sets(self, title: str, kind: str) -> tuple[list[Candidate], int]:
+        """Up to MAX_SETS collections with their films, and how many TMDB calls could not be made."""
+        found, failed = [], 0
+        queries = set_queries(title, kind)
+        for n, query in enumerate(queries):
+            q = query.lower()[:200]
+            try:
+                items = await self._ask('tmdb', f'tmdb:collection:search:{q}', lambda qq=query: self.tmdb.search_collection(qq))
+            except Unavailable:
+                return [], failed + 1
+            cands = [Candidate(**i) for i in items]
+            if n:   # the franchise fallback: only collections named inside the title, scored against the whole title
+                cands = [c for c in cands if keep_fallback(c.title, queries[0])]
+            found = rank_sets(cands, queries[0] if n else query)
+            if found:
+                break
+        out = []
+        for c in found[:MAX_SETS]:
+            ident = c.ref.split(':', 1)[1]
+            try:
+                full = await self._ask('tmdb', f'tmdb:collection:{ident}', lambda i=ident: self.tmdb.collection(i))
+            except Unavailable:
+                failed += 1
+                continue
+            if full:
+                out.append(Candidate(**{**full[0], 'score': c.score, 'exact': c.exact}))
+        return out, failed
+
+    async def search(self, title: str, kind: Kind | None, year: int | None = None, isbn: str | None = None,
+                     collection: bool = False) -> dict:
+        found = await self._search(title, kind, year, isbn)
+        clean = split_year(clean_text(title, 300) or '')[0]
+        if not clean or not wants_sets(clean, kind, collection):
+            return found
+        sets, failed = await self._sets(clean, kind)
+        films = [Candidate(**{k: v for k, v in c.items()}) for c in found['candidates']]
+        if not sets and failed and not films:
+            return found if found['status'] == 'unavailable' else result('unavailable', 'none', [], None)
+        if not sets and not films:
+            return found
+        # Looked like a set: never preselect, whether the answer is a collection or one of the films.
+        return result('ok', found['step'] if films else 'set', sets + films, 'weak')
+
+    async def _search(self, title: str, kind: Kind | None, year: int | None = None, isbn: str | None = None) -> dict:
         if kind not in ('movie', 'tv', 'screen', 'book'):
             return result('skipped', 'none', [], None)
         title, year_in_title = split_year(clean_text(title, 300) or '')
@@ -445,7 +609,8 @@ class Catalog:
         return result('unavailable' if unavailable else 'ok', 'none', [], None)
 
     async def work(self, ref: str) -> dict:
-        """A candidate's catalog facts by its ref: the cache, else the catalog. Raises Unavailable or LookupError."""
+        """A candidate's catalog facts by its ref: the cache, else the catalog. Raises Unavailable or LookupError.
+        A collection's facts list its films (`parts`), each with its own ref, title and year."""
         if not REF_RE.match(ref):
             raise LookupError('Not a catalog reference')
         cached = await self._cached(f'work:{ref}')
@@ -454,6 +619,8 @@ class Catalog:
         source, ident = ref.split(':', 1)
         if source == 'ol_work':
             items = await self._ask('openlibrary', f'work:{ref}:fetch', lambda: self.ol.work(ident))
+        elif source == 'tmdb_collection':
+            items = await self._ask('tmdb', f'work:{ref}:fetch', lambda: self.tmdb.collection(ident))
         else:
             kind = source.removeprefix('tmdb_')
             items = await self._ask('tmdb', f'work:{ref}:fetch', lambda: self.tmdb.details(kind, ident))
@@ -463,9 +630,11 @@ class Catalog:
 
 
 def result(status: str, step: Step, cands: list[Candidate], strong: str | None) -> dict:
-    cands = cands[:MAX_CANDIDATES]
+    cands = ([c for c in cands if c.kind == 'collection'][:MAX_SETS]
+             + [c for c in cands if c.kind != 'collection'][:MAX_CANDIDATES])
     return {'status': status, 'step': step, 'strength': strong,
-            'candidates': [{k: v for k, v in asdict(c).items() if k not in ('popularity',)} for c in cands],
+            'candidates': [{k: v for k, v in asdict(c).items() if k != 'popularity' and not (k == 'parts' and v is None)}
+                           for c in cands],
             'sources': sorted({c.source for c in cands}),
             'message': "The catalog can't be reached right now; you can still save" if status == 'unavailable' else None}
 
@@ -481,10 +650,12 @@ class Search(BaseModel):
     kind: Kind | None = None
     year: int | None = Field(default=None, ge=1000, le=3000)
     isbn: str | None = Field(default=None, pattern=r'^97[89][0-9]{10}$')
+    collection: bool = False    # the AI's card says it is a set (catalog tmdb_collection): look for TMDB collections too
 
 
 @router.post('/catalog/search')
 async def search(body: Search, catalog: Catalog = Depends(catalog_for)):
     """status: ok (with candidates, maybe none), skipped (this kind has no catalog), unavailable (can't ask now).
-    strength: strong (preselect it) or weak (show, preselect nothing). step: which fallback answered."""
-    return await catalog.search(body.title, body.kind, body.year, body.isbn)
+    strength: strong (preselect it) or weak (show, preselect nothing). step: which fallback answered ('set': only
+    collections). A candidate of kind 'collection' is a box set: `parts` lists its films, and picking it links them all."""
+    return await catalog.search(body.title, body.kind, body.year, body.isbn, body.collection)

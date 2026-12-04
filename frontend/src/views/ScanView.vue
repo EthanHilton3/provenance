@@ -71,7 +71,7 @@
           <OccasionPicker :model-value="draft.occasion_id" @update:model-value="onDraft({ ...draft, occasion_id: $event })" />
         </fieldset>
         <CatalogMatch v-if="searchable(kind) || result.release.work" v-model="catalog" :query="query" :kind="kind"
-          :linked-work="result.release.work" />
+          :linked-work="result.release.work" :linked-works="result.release.works" />
         <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
         <div class="two">
           <button type="button" class="btn btn-soft" :disabled="busy" @click="reset">Scan another</button>
@@ -91,7 +91,7 @@ import ItemForm from '../components/ItemForm.vue'
 import OccasionPicker from '../components/OccasionPicker.vue'
 import { api } from '../lib/backend'
 import { categoryForKind, displayBarcode, editionQuestion, lookupToDraft, missText, parseBarcode } from '../lib/barcode'
-import { candidateLine, isbnOf, searchable } from '../lib/catalog'
+import { candidateLine, isSet, isbnOf, searchable, workPick } from '../lib/catalog'
 import { categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, clearFlags, confirmItem, followUps } from '../lib/intake'
 import { loadOccasions } from '../lib/occasions'
@@ -203,14 +203,16 @@ async function save() {
   }
 }
 
-/** Links the release to the picked work, if it has none. A failure doesn't stop the save: it's said after. */
+/** Links the release to the picked work (or a set's ticked films), if it has none. A failure doesn't stop the save. */
 async function linkWork() {
   const ref_ = catalog.value?.choice
   const release = result.value.release
   if (release.work || !ref_ || ref_ === 'none') return ''
+  if (isSet(ref_) && !catalog.value.parts?.length) return 'Not linked to the catalog: no film of the set was ticked.'
   try {
-    const r = await api.linkReleaseWork(release.id, ref_)
-    return r.linked ? '' : `Someone already linked this release to ${candidateLine(r.work)}; it stays that way.`
+    const r = await api.linkReleaseWork(release.id, workPick(ref_, catalog.value.parts))
+    const had = (r.works?.length ?? 0) > 1 ? `a set of ${r.works.length} films` : candidateLine(r.work)
+    return r.linked ? '' : `Someone already linked this release to ${had}; it stays that way.`
   } catch (e) {
     return `Not linked to the catalog: ${e.message}`
   }

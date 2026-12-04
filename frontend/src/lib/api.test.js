@@ -193,3 +193,20 @@ test('an added photo is deleted through the unattached-only route', async () => 
   assert.equal(fetch.calls[0].url, '/api/photos/x1/unattached')
   assert.equal(fetch.calls[0].init.method, 'DELETE')
 })
+
+test('F5: the set hint, a set linked by its films, and a release read with its works', async () => {
+  const fetch = fakeFetch(200, {})
+  const api = createApi({ getToken: async () => 't', fetch })
+  await api.searchCatalog({ title: 'LOTR trilogy', kind: 'movie', collection: true })
+  await api.searchCatalog({ title: 'Spirited Away', kind: 'movie' })
+  await api.linkReleaseWork('r1', { refs: ['tmdb_movie:120', 'tmdb_movie:121'] })
+  await api.linkReleaseWork('r1', 'tmdb_movie:120')
+  await api.getRelease('r 1')
+  const [set, film, linkSet, linkOne, get] = fetch.calls
+  assert.deepEqual(JSON.parse(set.init.body), { title: 'LOTR trilogy', kind: 'movie', collection: true })
+  assert.deepEqual(JSON.parse(film.init.body), { title: 'Spirited Away', kind: 'movie' })   // no new field unless set
+  assert.deepEqual(JSON.parse(linkSet.init.body), { refs: ['tmdb_movie:120', 'tmdb_movie:121'] })
+  assert.deepEqual(JSON.parse(linkOne.init.body), { ref: 'tmdb_movie:120' })
+  assert.equal(get.url, '/api/releases/r%201')
+  assert.equal(get.init.method, 'GET')
+})
