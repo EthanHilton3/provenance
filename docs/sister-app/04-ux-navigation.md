@@ -188,7 +188,8 @@ sentence → a goal card in the reply → Add goal. The app hands you to the AI 
 
 | Route | Purpose | Primary action | Secondary actions | Reached from | Back |
 |---|---|---|---|---|---|
-| `/signin` | Sign in or create an account (tabs in one card) | Sign in / Create account | Switch tab | Any page signed out | n/a |
+| `/welcome` | The front page (built in U6, [VISUAL_DIRECTION §7](../VISUAL_DIRECTION.md)): what it is, three steps with pictures, the three tabs, Private by default, credits | Log in | How it works | `/` signed out, sign out | n/a |
+| `/login` (was `/signin`) | Log in or create an account (a Segmented switch; the jar over "Welcome back") | Log in / Create account | Switch tab, back to `/welcome` | Log in on the front page; any private page signed out (it brings you back) | The wordmark to `/welcome` |
 | `/` My things | Every item, grouped by leaf category (foldable, remembered) | Open an item | Add from photos card, Scan card, + Add item FAB, Load more | Wordmark, most "Back" links | n/a |
 | `/items/new` | Add an item by hand, with optional photos | Save item | Take photo / Choose photos, More details | FAB, empty state, scan miss | "‹ Back" → `/` |
 | `/items/:id` | One item: category path, fields, photos | Edit (replaces the page with a form) | Delete, Take / Choose photos, photo viewer (Delete photo) | A list row | "‹ My things" → `/` |
@@ -300,7 +301,7 @@ Continuity's is). Ship with Add and My things, add Who & When in S14 and Sets in
 | Occasions (`OccasionPicker` today) | Who & When tab: occasions as cards (like Who & Where's groups), people as rows ("gave you 4 things · Christmas") | `/who-when`, `/who-when/occasion/:id` | Page; rename, merge, delete in a sheet (like NameSheet) |
 | Sets (S15) | Sets tab: set cards with a ring ("7 of 9"), complete ones folded away; set page with an owned or missing grid | `/sets`, `/sets/:id` | Page |
 | About and credits (`AboutView`) | Account sheet → "About Provenance" and Credits rows | `/about` opens the sheet | Sheet |
-| Sign in / sign up | Front door + sign-in page | `/welcome`, `/signin` | Pages, outside the frame |
+| Sign in / sign up | Front door + sign-in page | `/welcome`, `/login` (`/signin` redirects) | Pages, outside the frame |
 
 ### 4.3 Wireframes
 

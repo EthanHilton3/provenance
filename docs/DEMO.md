@@ -13,7 +13,7 @@ About five minutes: add, browse, edit, photos. Written from a real run of the ap
 
 ## Steps
 
-1. **Sign up.** Create account with an email and a password of 6+ characters. You land on an empty "Nothing catalogued yet" screen with an Add button.
+1. **Sign up.** Open the app signed out: it lands on the front page. Log in, then Create account on the log-in page, with an email and a password of 8+ characters (see the front-door demo below). You land on an empty "Nothing catalogued yet" screen with an Add button.
 2. **Add a game.** Name it "Zelda: Tears of the Kingdom". In Category type `video game` and pick Video Games › Games. The form now shows Region (inherited from the parent Video Games), Platform, Edition and Completeness (the category's own). Set Platform to Switch, add a photo, Save. *Point out: the picker searches names and descriptions, and the fields change with the category.*
 3. **Add an album.** Name it "Rumours", category `album` → Music › Albums. Set Format to Vinyl and Record size, Speed and Pressing appear; switch Format to CD and they disappear (and come back with their values if you switch back). Add a photo, Save.
 4. **Add a mug.** Name "Blue diner mug", category `mug` → Kitchen › Drinkware (Material, Pieces). Open "More details" and set Brand to Pyrex. Add a photo, Save. *Point out: franchise, brand and signed by are on every item, whatever the category.*
@@ -459,3 +459,32 @@ made up.
   to try again from Edit.
 - **Not covered:** a real phone, the real model, the cloud (the migration is local until Ethan's yes), a group photo's
   rows (they have no release, so no Full price).
+
+# Front door demo (U6)
+
+About two minutes: the front page, the log-in page, and the way in and out. No cost, no photos, no model. Runs on the
+core demo's setup (local Supabase, the backend and the frontend, pointed at the local stack as in the S10 demo: the
+dev frontend defaults to whatever `frontend\.env.local` says, so set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
+first for a local walk).
+
+## Steps
+
+1. **Signed out, open the app.** Open http://localhost:5174/ in a window with no session: it lands on **/welcome**, not on a
+   form. Top bar (the jar and "Provenance" left, a green **Log in** right), the big jar, "Know exactly what you have.",
+   "How it works" in three steps with a picture each (front, back and a barcode; a box set's films ticked; set progress
+   and thank-yous), the three tabs, "Private by default.", and "Ready when you are." with the credits.
+2. **Scroll.** The top bar stays; its Log in is the same green button as the one under the headline and the one at the end.
+3. **Phone and laptop.** Narrow the window under 1024 px: the jar moves above the headline and the steps stack; the content is
+   the same. Wide: words left, the 300 px jar right, steps and tabs in threes.
+4. **Log in from the bottom.** The page is its own: the wordmark top left with a back arrow (to the front page), an 80 px jar
+   over "Welcome back" (on a laptop a panel with the big jar beside the form), then Log in | Create account.
+5. **Log in.** You land on Items. Open /welcome by hand: it sends you straight back to Items.
+6. **Sign out** (top bar): you land on /welcome. Open /items/anything signed out: it goes to the log-in page and, after logging in, back there.
+
+## Known rough edges
+
+- **IGDB is credited in the footer ("Game details come from IGDB") though video games have no catalog yet.** It is the
+  board's wording; change it if you don't want to say so before the catalog exists.
+- **The pictures are made-up stand-ins** (gradients in the scheme's colours, not photos), and the words are the board's first drafts.
+- **No "show password"** and no "How it works" link in the bar yet (Continuity has both; not in the board).
+- **Not covered:** a real phone, the cloud project, the Home Screen install and motion (U6's polish stays open).

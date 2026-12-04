@@ -80,6 +80,15 @@ Current state only. Session records are in [progress/](progress/), linked from [
   occasion) and "Thank-you" with the gift icon. A full price is more than 0 and at most 1,000,000, and one that can't be
   saved holds the Save. Review: 8 findings, 8 fixed. Migrations `20261204000000_release_msrp.sql` and
   `20261204001000_release_msrp_positive.sql` (local only). Prompt unchanged (v4), $0; fakes only.
+- **U6 built, front door only** (the front page and the log-in page, in batch run B2; [record](progress/u6-front-door.md)).
+  A signed-out visitor to `/` lands on **/welcome** (Continuity's order: a top bar that stays put with the jar, the
+  wordmark and a green **Log in**; the hero with the big bell jar, above the headline on a phone and 300 px to its right
+  on a laptop; "How it works" in three steps with sample pictures; the three tab cards; "Private by default."; a closing
+  Log in with TMDB's logo and notice, Open Library and IGDB). Fixed sample data, no server calls. Any other private page
+  signed out goes to **/login** and back; signed in, /welcome and /login go to Items; sign out lands on /welcome.
+  The log-in page has the wordmark back to the front page, an 80 px jar over "Welcome back" (a panel with the big jar
+  from 1024 px) and the Log in | Create account switch. One green Log in button everywhere. `/signin` redirects to `/login`.
+  No migration, $0. U6's polish and deleting the legacy CSS stay open (After Dec 10).
 - **T1 built** (Tailwind and the base of the Ledger look, in batch run B; [record](progress/t1-tailwind.md)). Tailwind 3.4
   with Continuity's role-colour preset; `theme/schemes.css` holds Ledger in light and dark (following the device); the old
   CSS variables are swept to roles; Fraunces and Inter; `scripts/check_colors.mjs` runs first in `npm run build` (4.5:1 in
@@ -119,7 +128,7 @@ F3, F5, F6, P1, D1's tooling.
 
 | Day | Work |
 |---|---|
-| Dec 3 night | **Batch run B2** ([plan](docs/BATCH_B2_PLAN.md)): F7 (a box set's films from the box), T5 (the look picks), P2 (barcodes read off photos, daily counters), R1 (full price on releases, a migration), U6 (front page and log-in, moved up) |
+| Dec 3 night | **Batch run B2** ([plan](docs/BATCH_B2_PLAN.md)): F7 (a box set's films from the box), T5 (the look picks), P2 (barcodes read off photos, daily counters), R1 (full price on releases, a migration), U6 (front page and log-in, moved up; built) |
 | Dec 4 | Merge #25 to #30, then B2's PRs; cloud push for B2's migrations; phone and desktop checks; D1 local import; **batch run C** (S14, Already own it?, S15) |
 | Dec 5 | Batch C's checks; U1 (top bar, three tabs, rail, floating +), U3 (the one item page) |
 | Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
@@ -160,6 +169,10 @@ catch-up, S9 to S12).
 - P2: on the phone, Add from photos with a real disc's back (barcode showing): the tile says "Barcode read" quickly
   (the iPhone decodes with the ponyfill: how long does a 12 MP photo take?), and the card offers the release
   ([record](progress/p2-barcode-photos.md#for-ethan-to-check)).
+
+- U6: signed out, open the app on the phone and on the laptop, light and dark: the front page, scroll (the bar stays),
+  Log in from the top and the bottom, log in, sign out ([record](progress/u6-front-door.md#for-ethan-to-check)).
+  Say if the words, the sample pictures or the IGDB line should change.
 
 - R1: save a card with both prices, open the item (tag rows and the saving line, gift rows once it has a giver), then
   Edit another item of the same release: Full price is read-only ([record](progress/r1-full-price.md#for-ethan-to-check)).
