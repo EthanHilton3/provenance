@@ -74,6 +74,10 @@
         The AI sees {{ card.item_count }} things in this photo. Saving makes one item; for a shelf, use "Many items".
       </Message>
 
+      <!-- AO: my own items like this one; a question, never a block. -->
+      <OwnedQuestion v-if="ready && !already && owned.asking.value" :matches="owned.matches.value" :format="ownedFormat"
+        :nudge="owned.nudge.value" :busy="locked" intake @another="saveAnother" @discard="asking = true" />
+
       <Skeleton v-if="!ready" variant="card" label="Preparing the card" />
       <template v-else>
         <FollowUps :ai-question="question" :questions="questions" @answer="onAnswer" />
@@ -132,6 +136,7 @@ import FollowUps from './FollowUps.vue'
 import IntakePhoto from './IntakePhoto.vue'
 import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'
+import OwnedQuestion from './OwnedQuestion.vue'
 import { api } from '../lib/backend'
 import { ADDED_FULL_HINT, ADDED_PHOTO_HINT } from '../lib/hints'
 import { HIT_PENDING_HINT, categoryForKind, displayBarcode, editionQuestion, hitState, lookupToDraft, releaseFacts } from '../lib/barcode'
@@ -141,6 +146,7 @@ import { categories, categoryFields, cleanDraft, loadCategories } from '../lib/c
 import { answer, cardToDraft, clearFlags, confirmItem, followUps, itemErrors } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
 import { fullPriceNote, fullPriceOf, priceProblem } from '../lib/money'
+import { candidateOf, pickedRefs, useOwnedCheck } from '../lib/owned'
 import { canAddPhoto, cardLocked, cardPhotos, dropAddedPhotos, photoChoice } from '../lib/stacks'
 
 const props = defineProps({ job: { type: Object, required: true } })
@@ -323,8 +329,27 @@ const error = ref('')
 const errors = ref({})
 const already = ref(null)
 
+// AO: my own items like this one: the release a used barcode hit links, the barcode kept on the card, a picked film,
+// or a close name in the category. The words read off the photo are only compared with my own items' names.
+const owned = useOwnedCheck(api, () => candidateOf({ draft: draft.value, releaseId: offer.value?.release?.id || null,
+  workRefs: pickedRefs(catalog.value) }), { enabled: () => ready.value && !already.value })
+const ownedFormat = computed(() => {
+  const f = offer.value?.release?.format || draft.value?.attributes?.format
+  return typeof f === 'string' ? f : ''
+})
+
+function saveAnother() {
+  owned.anotherCopy()
+  save()
+}
+
 async function save() {
   if (!canSave.value || locked.value) return
+  // Asks again on Save for a match this card never showed (saved since, in another tab); one it showed doesn't.
+  busy.value = true
+  const go = await owned.beforeSave()
+  busy.value = false
+  if (!go) return
   if (offer.value) return saveOnHit()
   const c = catalog.value
   const sharing = shareable(kind.value) && c?.share

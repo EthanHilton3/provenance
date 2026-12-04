@@ -8,6 +8,10 @@
 
     <Message v-if="loadError" tone="stop">{{ loadError }}</Message>
 
+    <!-- AO: asked once the name and category are set (above the form, where you are typing), and again on Save. -->
+    <OwnedQuestion v-if="!created && owned.asking.value" :matches="owned.matches.value" :format="ownedFormat"
+      :nudge="owned.nudge.value" :busy="busy" @another="saveAnother" />
+
     <fieldset class="card card-pad stack" :disabled="!!created">
       <ItemForm v-model:draft="draft" :errors="fieldErrors" />
     </fieldset>
@@ -45,12 +49,14 @@ import Icon from '../components/ui/Icon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ItemForm from '../components/ItemForm.vue'
+import OwnedQuestion from '../components/OwnedQuestion.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'
 import UploadList from '../components/UploadList.vue'
 import { api } from '../lib/backend'
 import { displayBarcode, parseBarcode } from '../lib/barcode'
 import { cleanDraft, loadCategories } from '../lib/categories'
 import { createBody, emptyDraft } from '../lib/item'
+import { candidateOf, useOwnedCheck } from '../lib/owned'
 import { forgetCover } from '../lib/photos'
 import { useUploads } from '../lib/uploads'
 
@@ -70,11 +76,25 @@ onMounted(() => loadCategories().catch((e) => { loadError.value = `Could not loa
 
 const canSave = computed(() => draft.value.name.trim() && draft.value.category_id)
 
+// AO: my own items like this one (a close name in the category, or the barcode kept from a scan miss).
+const owned = useOwnedCheck(api, () => candidateOf({ draft: draft.value }), { enabled: () => !!canSave.value && !created.value })
+const ownedFormat = computed(() => (typeof draft.value.attributes?.format === 'string' ? draft.value.attributes.format : ''))
+
+function saveAnother() {
+  owned.anotherCopy()
+  save()
+}
+
 async function save() {
-  if (!canSave.value) return
+  if (!canSave.value || busy.value) return
   error.value = ''
   fieldErrors.value = {}
   busy.value = true
+  // Asks again on Save for a match this card never showed (saved since, in another tab); one it showed doesn't.
+  if (!(await owned.beforeSave())) {
+    busy.value = false
+    return
+  }
   try {
     // The item first: photos are uploaded to an item, so it has to exist.
     created.value = await api.createItem(createBody(await cleanDraft(draft.value)))

@@ -565,3 +565,33 @@ an occasion and a giver (`PATCH /api/items/{id}`).
 - **Grouping covers the loaded things** (50 at a time, "Load more"), as the category grouping always has.
 - **The thank-yous leave out inheritances** (an occasion of kind Inherited): no thank-you is owed to an estate.
 - **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), the frame U1 brings.
+
+# Already own it? demo (AO)
+
+About three minutes: the question before saving, on every place an item is added. No cost, no model: the S12 setup
+(local Supabase, the fake worker, the fake TMDB and UPCitemdb, `EMBEDDINGS_FAKE=true`). Photos: two **green** ones (the
+fake model's Spirited Away on disc) and one grey photo sent as **Many items** (the fake shelf).
+
+## Steps
+
+1. **The barcode card.** Scan a barcode, type `826663208511` and save the card. Type it again: right under "Found by
+   barcode", "You have this already: Nausicaa …, the same release", with **Save another copy** and **Open the one I
+   have**. *Point out: it asks in the store, before anything is saved; it never stops you.* Open the one I have opens a
+   new tab, so the card stays as it is.
+2. **Another format.** Review the first green photo: Blu-ray, Save (shared, as in S12). Review the second: "You have
+   Spirited Away on Blu-ray already". Pick DVD: "You have Spirited Away on Blu-ray; this is the DVD." **Discard this
+   photo** opens the card's Discard sheet; Cancel, then Save another copy.
+3. **The shelf.** Review the shelf: the Spirited Away row has a **You have this** mark and stays ticked. Tap the mark:
+   the question, with Leave this one out instead of Discard (the photo holds the other rows too).
+4. **Add by hand.** Type "Two slice toaster, chrome", pick Kitchen › Appliances: once both are set, the question appears
+   above the form ("a close name in the same category", from the shelf's toaster).
+5. **Two tabs.** Open a card in two tabs, save it in one, then Save in the other: it asks once more ("Also: …"); the
+   next tap saves. *Point out: a match you've already been shown never asks twice.*
+
+## Known rough edges
+
+- **The close-name threshold is a placeholder** (0.45, `OWNED_NAME_THRESHOLD`) until the Eval after D1's import picks
+  it from real items with `scripts/owned_threshold.py`.
+- **Only my own items are compared:** another user who owns the same release is never mentioned, either way.
+- **Open the one I have is a new tab** on a phone too (in the installed app it opens the browser).
+- **Not covered:** a real phone, the real model and catalogs, the cloud (the migration is local until Ethan's yes).
