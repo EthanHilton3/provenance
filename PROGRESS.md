@@ -16,6 +16,10 @@ Current state only. Session records are in [progress/](progress/), linked from [
   `u6-front-door`, with Ethan's answers to its questions on the last; [plan](docs/BATCH_B2_PLAN.md),
   [answers](progress/b2-answers.md)): merge in order. Batch run B's twelve questions are
   [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b).
+- **Batch run C is planned** ([plan](docs/BATCH_C_PLAN.md)): five stacked parts, S14a (nested collections, the list
+  top and tile, sharing by link), S14b (occasions and people on Items, thank-yous), AO (Already own it?), S15a (private
+  sets, the Sets tab, New set) and S15b (a set's page, the item page's sections, the load test). $0 cap, fakes only,
+  migrations local only. After it: Ethan's checks, the cloud dry run, and the close-name threshold Eval after D1's import.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -129,8 +133,8 @@ F3, F5, F6, P1, D1's tooling.
 | Day | Work |
 |---|---|
 | Dec 3 night | **Batch run B2** ([plan](docs/BATCH_B2_PLAN.md)): F7 (a box set's films from the box), T5 (the look picks), P2 (barcodes read off photos, daily counters), R1 (full price on releases, a migration), U6 (front page and log-in, moved up; built) |
-| Dec 4 | Merge #25 to #30, then B2's PRs; cloud push for B2's migrations; phone and desktop checks; D1 local import; **batch run C** (S14, Already own it?, S15) |
-| Dec 5 | Batch C's checks; U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
+| Dec 4 | Merge #25 to #30, then B2's PRs; cloud push for B2's migrations; phone and desktop checks; **batch run C** (S14, Already own it?, S15; [plan](docs/BATCH_C_PLAN.md)) |
+| Dec 5 | Batch C's checks and the cloud dry run for its migrations; **D1 local import** (after batch C: its `db reset`s would wipe it); the close-name threshold Eval (~0.5 h, $0); U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
 | Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
 | Dec 8–10 | Buffer; S19 submit |
 
@@ -187,7 +191,8 @@ catch-up, S9 to S12).
 - V3: read [VISUAL_DIRECTION.md](docs/VISUAL_DIRECTION.md) against the canvas's "V2: one system" page, and the new S14
   and S15 scopes in DESIGN.md ([record](progress/v2-direction.md#for-ethan-to-check)).
 - D1 photos: shot and sorted into `demo-photos/` (gitignored). Empty `_review/` and write `notes.txt` (how, when,
-  from whom, condition) before D1's import ([record](progress/d1-photos.md)).
+  from whom, condition) before D1's import ([record](progress/d1-photos.md)). The notes are written and order
+  history is matched ([record](progress/d1-order-match.md)); the review-page answers are still to merge.
 - D1 tooling: the dry run on the sample, the manifest format in [scripts/demo/README.md](scripts/demo/README.md), and the
   skip rule (name and category) ([record](progress/d1-import-tool.md#for-ethan-to-check)).
 - ~~Phone camera button, HEIC from the phone, the real model and real catalogs on the cloud~~: checked 2026-12-03 on
@@ -244,9 +249,11 @@ Known rough edges:
 
 ## Still for Ethan to decide
 
-- Sets someone makes: shared like other catalog facts, or private? Blocks S15 (its first step).
 - Still open from batch run B2: where "Most exact, if it has one." sits on Items' Scan a barcode card (a third line, as
   built, or in place of its second line); Ethan decides in the manual check.
+
+Answered 2026-12-04 for batch C ([plan](docs/BATCH_C_PLAN.md)): a set someone makes is **private**; Already own it?'s
+close-name threshold is a **placeholder** (0.45) until an Eval after D1's import.
 
 Answered 2026-12-04 ([record](progress/b2-answers.md)): a box with no list from it ticks no film, and the scan page
 says a photo of the back ticks them; no collection hides the single films (kept); a card takes 15 added photos; a
