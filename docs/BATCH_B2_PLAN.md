@@ -113,7 +113,7 @@ about the product, so it lives on the **shared release** (filled once, everyone 
 the item (it already exists: `items.price_paid`).
 
 1. **Migration (new file):** `releases.msrp numeric(10,2) check (msrp >= 0)` and `releases.msrp_currency char(3)` (ISO
-   4217, default `'USD'`, both null or both set). Readable as other release facts. Written only through a
+   4217, both null or both set; `'USD'` is the functions' default, not the column's, as built). Readable as other release facts. Written only through a
    service-role function, **`set_release_msrp(release, amount, currency)`, which fills it only when empty** (as
    `link_release_works` keeps existing films); `create_user_release` takes it too. Update DESIGN.md "Data model (ERD)".
 2. **API:** release replies carry `msrp` and `msrp_currency`; confirm and the item edit accept an optional full price
@@ -126,8 +126,8 @@ the item (it already exists: `items.price_paid`).
 5. **Never shared:** price paid, giver and occasion stay owner-only (RLS unchanged); only `msrp` is a catalog fact.
    Test fixtures use made-up prices.
 
-**Tests:** DB (fill once, kept after, both-or-neither currency, non-negative, service-role only, anon and other users
-can read but not write), API (confirm with and without, kept), the item page's rows and the saving line. **Walk:** save
+**Tests:** DB (fill once, kept after, both-or-neither currency, non-negative, service-role only, other signed-in users
+read but don't write, anon reads nothing), API (confirm with and without, kept), the item page's rows and the saving line. **Walk:** save
 a card with both prices; open the item; edit another item of the same release (full price read-only).
 
 ## U6: the front page and the log-in page (moved before Dec 10)

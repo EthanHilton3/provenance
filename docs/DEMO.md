@@ -424,3 +424,38 @@ the shared catalog and the cache, so a walk never spends the real daily lookups.
 - **"Barcode read" is the device's reading only;** whether the catalog knows it shows on the card.
 - **The counters are the last 24 hours,** as the limits count them, called "today".
 - **Not covered:** an iPhone decoding a 12 MP photo (the ponyfill), real UPCitemdb, the real model, the cloud.
+
+
+# Full price and the item page's icons demo (R1)
+
+About three minutes, on the S12 setup (local Supabase with R1's migration, the fake worker, the fake catalogs,
+`EMBEDDINGS_FAKE=true`; no cost). Photos: two **green** ones (the fake model's Spirited Away on disc). Prices here are
+made up.
+
+## Steps
+
+1. **Both prices on a card.** Review the first green photo: answer Format (Blu-ray). Under Acquired and Where from:
+   **Price paid** ("Only you see this.") and, because the card shares the release, **Full price** with a currency
+   (USD first). Type 39.99 and 59.99, Save. *Point out: what you paid stays on your item; the full price goes on the
+   shared release, once.*
+2. **Kept, and said so.** The second green photo: Blu-ray, Price paid 30, Full price 49.99, Save, then **Use this one**
+   on "This looks like a release that's already in the shared catalog". The saved line says "The shared catalog already
+   had a full price for this ($59.99), so it was kept."
+3. **The item page.** Open the first item: **Price paid $39.99** and **Full price $59.99** with the tag icon, and under
+   them **You paid $39.99 · $20.00 off (33%)** in the `good` colour. An item with a giver shows **From** ("Aunt ·
+   Birthday 2026") and **Thank-you** ("Not sent yet") with the gift icon. (No screen sets a giver yet, S14; for the demo
+   set one with the API, `PATCH /api/items/{id}` with `giver_id`.)
+4. **Read-only on another copy.** Open the second item, Edit: Full price reads "$59.99, from the shared catalog", with
+   nothing to type. Change Price paid to 25 and Save: "You paid $25.00 · $34.99 off (58%)".
+
+## Known rough edges
+
+- **Price paid has no currency of its own;** it is taken as USD, so the saving line shows only when the full price is
+  in USD too, and only when you paid less.
+- **A full price is filled once and never changed** from the app; a wrong one is fixed in the database for now. So it
+  must be more than 0 and at most 1,000,000, and a price that can't be saved (39.999, 59,99) holds the Save.
+- **"Save without sharing"** (when the duplicate check can't run) says a typed full price isn't saved.
+- **The full price is added after the item is saved;** if that step fails, the item is still saved and the note says
+  to try again from Edit.
+- **Not covered:** a real phone, the real model, the cloud (the migration is local until Ethan's yes), a group photo's
+  rows (they have no release, so no Full price).

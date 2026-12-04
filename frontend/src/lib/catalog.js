@@ -162,7 +162,7 @@ export async function resolveRelease(api, body) {
   const r = await api.createRelease(body)
   if (r.status === 'similar') return { similar: r.similar }
   if (r.status === 'unavailable') return { message: r.message || "Couldn't check the shared catalog right now." }
-  return { releaseId: r.release.id, existing: r.status === 'existing' }
+  return { releaseId: r.release.id, existing: r.status === 'existing', release: r.release }
 }
 
 export const SOURCE_LABEL = { tmdb: 'TMDB', open_library: 'Open Library' }

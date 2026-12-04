@@ -23,7 +23,7 @@ import logging
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -32,7 +32,7 @@ from .auth import AuthUser, current_user, db_for, storage_for
 from .barcodes import RELEASE_SELECT, _product_of, _public_release
 from .upc import hints
 from .db import DbError, Rest
-from .items import ItemCreate
+from .items import ItemCreate, with_full_price
 from .storage import SIGNED_URL_SECONDS, Storage, StorageError
 
 logger = logging.getLogger(__name__)
@@ -247,12 +247,13 @@ async def get_job(job_id: UUID, db: Rest = Depends(db_for), storage: Storage = D
 
 
 @router.post('/intake/jobs/{job_id}/confirm')
-async def confirm_job(job_id: UUID, body: Confirm, user: AuthUser = Depends(current_user), db: Rest = Depends(db_for),
-                      storage: Storage = Depends(storage_for)):
+async def confirm_job(job_id: UUID, body: Confirm, request: Request, user: AuthUser = Depends(current_user),
+                      db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
     """Saves the items and finishes the job. 409 (with the job and the items it already made) if it was confirmed
     already or is not ready; 422 if an item's category, occasion, person or parent is not yours. One item: every photo
     of the job goes onto it (`main_photo_id` first, else the job's first), then `extra_photo_ids` in order; an added
-    photo that is not yours is a 404, one already on an item or in intake a 409."""
+    photo that is not yours is a 404, one already on an item or in intake a 409. R1: an item's `full_price` fills its
+    release's full price after the save, only if the release has none; that item's `full_price` in the reply says so."""
     job = await _job_row(db, job_id)
     if job['status'] == 'done':
         raise HTTPException(409, detail={'message': 'These items are already saved', 'job': _public(job)})
@@ -279,7 +280,7 @@ async def confirm_job(job_id: UUID, body: Confirm, user: AuthUser = Depends(curr
             logger.error('Could not copy the group photo for job %s: %s', job_id, first)
             raise HTTPException(502, detail={'message': 'Could not copy the photo for each item; nothing was saved, try again'})
 
-    items = [i.model_dump(mode='json') for i in body.items]
+    items = [i.row() for i in body.items]
     args = {'p_job_id': str(job_id), 'p_items': items, 'p_copies': copies}
     if body.main_photo_id:
         args['p_main_photo'] = str(body.main_photo_id)
@@ -295,6 +296,10 @@ async def confirm_job(job_id: UUID, body: Confirm, user: AuthUser = Depends(curr
         if code == '23503':
             raise HTTPException(422, detail={'message': 'An occasion, person or containing item is not yours or no longer exists'}) from None
         raise
+    # The items come back in the order sent. The full price goes after the commit: the release is shared and the
+    # item is already saved, so a failure here only leaves the release without one (the reply says so).
+    for n, sent in enumerate(body.items[:len(created)]):
+        created[n] = await with_full_price(request.app.state.http, created[n], sent.full_price)
     return {'items': created, 'job': (await _with_urls([await _job_row(db, job_id)], storage))[0]}
 
 
