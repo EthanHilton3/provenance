@@ -69,10 +69,16 @@ export function unstack(list, stackId) {
   })
 }
 
-/** Adds a photo to a stack (the camera's "+ Another photo of this item"), or false when the stack is full. */
 /** How many photos are in a stack. */
 export const stackSize = (list, stackId) => list.filter((e) => e.stack === stackId).length
-export const canAddTo = (list, stackId) => list.filter((e) => e.stack === stackId).length < MAX_STACK
+
+/** True while a stack has room for the camera's "+ Another photo of this item" (it holds MAX_STACK). */
+export const canAddTo = (list, stackId) => stackSize(list, stackId) < MAX_STACK
+
+/** Photos a review card can take beyond the ones the AI read (its "Add photo" slot); the backend's MAX_EXTRA is the same. */
+export const MAX_ADDED = 10
+/** True while a card has room for another added photo. */
+export const canAddPhoto = (added) => added.length < MAX_ADDED
 
 /** Stacks ready to send to the AI: every photo uploaded and not sent yet. As lists of photo ids, in order. */
 export function readyStacks(list) {

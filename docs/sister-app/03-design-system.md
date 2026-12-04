@@ -109,7 +109,7 @@ Every value is written as `R G B` in `themes.css` (e.g. `--accent: 240 177 63`) 
 | `lamp-body` | the mascot's body | `#2A2433` | `#232845` | `#2D2343` | `#35222B` | `#1F2B37` | `#1E302C` |
 | `text` | words | `#EEEAE2` | same | same | same | same | same |
 | `muted` | second step of grey text | `#A5A3AE` | same | same | same | same | same |
-| `faint` | third step (labels, placeholders, notes) | `#8E8C98` | same | same | same | same | same |
+| `faint` | third step (labels, placeholders, notes) | `#8E8C98` (Provenance's Ledger: light `#5E645C`, dark `#9795A1`, changed 2026-12-03, §5.3) | same | same | same | same | same |
 | `line` | hairlines and washes; white at an opacity | `255 255 255` | same | same | same | same | same |
 
 **The `line` role is special** (`tailwind.config.js`). Used bare (`border-line`, `divide-line`) it is white at **9%**.
@@ -757,7 +757,7 @@ accent, good and warn-text on ground, card, field and chip; on-accent on accent;
 | `mark-body` (Continuity: `lamp-body`) | `#E3DFD6` | `#2A322C` | not used by the bell jar yet; kept as Continuity's lamp-body role |
 | `text` | `#1D211F` | `#EEEAE2` | dark identical to Continuity |
 | `muted` | `#545B56` | `#A5A3AE` | dark identical to Continuity |
-| `faint` | `#5E645C` | `#9795A1` | **fixes today's failing faint**; **changed 2026-12-03:** a touch darker (was `#61675F` and `#8E8C98`), so it passes 4.5:1 on `raised` too (4.57 and 4.60) |
+| `faint` | `#5E645C` | `#9795A1` | **fixes today's failing faint**; **changed 2026-12-03:** light a touch darker (was `#61675F`), dark a touch lighter (was `#8E8C98`), so it passes 4.5:1 on `raised` too (4.57 and 4.60) |
 | `line` | `29 33 31` (ink) | `255 255 255` | hairline alpha: .12 light, .09 dark |
 
 ---

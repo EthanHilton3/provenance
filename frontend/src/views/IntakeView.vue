@@ -32,7 +32,7 @@
           <input class="sr-only" type="file" accept="image/*" capture="environment" :disabled="busy" @change="anotherShot" />
         </label>
         <span v-if="canAddTo(uploads.state.list, cameraStack)" class="muted small">{{ stackHint(stackSize(uploads.state.list, cameraStack)) }}</span>
-        <span v-else class="muted small">That's 4 photos, the most for one item.</span>
+        <span v-else class="muted small">That's {{ MAX_STACK }} photos, the most for one item.</span>
         <button type="button" class="btn btn-quiet" :disabled="busy" @click="cameraStack = null">Next item</button>
       </div>
 
@@ -138,7 +138,7 @@ import { hasPending, jobsKey, nextDelay, statusText } from '../lib/intake'
 import { forgetDraft, loadDraft } from '../lib/intakeDrafts'
 import { loadOccasions, occasionName } from '../lib/occasions'
 import {
-  addedIds, canAddTo, stackSize, countText, dropAddedPhotos, followMerge, newStack, placeInStack, readyStacks, stackLabel,
+  MAX_STACK, addedIds, canAddTo, stackSize, countText, dropAddedPhotos, followMerge, newStack, placeInStack, readyStacks, stackLabel,
   stackTogether, stacksOf, unstack,
 } from '../lib/stacks'
 import { useUploads } from '../lib/uploads'

@@ -15,6 +15,7 @@
       <span class="text">
         <span class="name">Add from photos</span>
         <span class="sub">{{ toReview ? `${toReview} ${toReview === 1 ? 'photo' : 'photos'} waiting for you` : 'The AI fills in the card; you check it' }}</span>
+        <span class="sub hint">{{ ENOUGH_HINT }}</span>
       </span>
       <Icon name="chevron-right" :size="20" class="chev" />
     </RouterLink>
@@ -77,7 +78,7 @@ import ListRow from '../components/ui/ListRow.vue'
 import Thumb from '../components/ui/Thumb.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../lib/backend'
-import { BARCODE_HINT } from '../lib/hints'
+import { BARCODE_HINT, ENOUGH_HINT } from '../lib/hints'
 import { categories, loadCategories } from '../lib/categories'
 import { covers, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
@@ -194,4 +195,5 @@ const vVisible = {
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { color: rgb(var(--muted)); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub.hint { white-space: normal; }
+.intake.pending .sub.hint { color: rgb(var(--muted)); font-weight: 400; }
 </style>

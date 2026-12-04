@@ -18,7 +18,7 @@ const lum = ([r, g, b]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * 
 const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05) }
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 
-test('faint is a touch darker in both schemes (light #5E645C, dark #9795A1), and passes on raised', () => {
+test('faint is a touch darker in light (#5E645C) and a touch lighter, for more contrast, in dark (#9795A1), and passes on raised', () => {
   const css = read('theme', 'schemes.css')
   assert.match(css, /--faint:\s+94 100 92;/)
   assert.match(css, /--faint:\s+151 149 161;/)
@@ -64,7 +64,7 @@ test('the screens show them: Add from photos (the line and the camera count), th
   const intake = read('views', 'IntakeView.vue')
   assert.match(intake, /Each photo is its own item\. Front and back of one thing\? Stack them\. \{\{ ENOUGH_HINT \}\}/, 'the stacking sentence stays')
   assert.match(intake, /\{\{ stackHint\(stackSize\(uploads\.state\.list, cameraStack\)\) \}\}/)
-  assert.match(read('components', 'IntakeCard.vue'), /\{\{ ADDED_PHOTO_HINT \}\}/)
+  assert.match(read('components', 'IntakeCard.vue'), /ADDED_PHOTO_HINT : ADDED_FULL_HINT/)
   const items = read('views', 'ItemsView.vue')
   assert.match(items, /<span class="name">Scan a barcode<\/span>[\s\S]*\{\{ BARCODE_HINT \}\}/)
 })
@@ -73,4 +73,41 @@ test('no screen that offers a barcode scan leaves out its second line', () => {
   // Today the Items card is the one place a scan is offered (the Scan page is the scan itself).
   const offers = ['views/ItemsView.vue', 'views/IntakeView.vue', 'components/IntakeCard.vue'].filter((f) => /to="\/scan"/.test(read(...f.split('/'))))
   assert.deepEqual(offers, ['views/ItemsView.vue'])
+})
+
+test('a review card takes at most 10 added photos, the same as the backend, and says so at the cap (review 1)', async () => {
+  const { MAX_ADDED, canAddPhoto } = await import('./stacks.js')
+  const { ADDED_FULL_HINT } = await import('./hints.js')
+  const backend = readFileSync(join(src, '..', '..', 'backend', 'app', 'intake.py'), 'utf8')
+  assert.equal(MAX_ADDED, Number(backend.match(/^MAX_EXTRA = (\d+)/m)[1]), 'the client cap is the backend\'s MAX_EXTRA')
+  const ten = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}` }))
+  assert.equal(canAddPhoto(ten.slice(0, 9)), true)
+  assert.equal(canAddPhoto(ten), false, 'an 11th is refused')
+  assert.equal(ADDED_FULL_HINT, "That's 10 photos, the most for one card.")
+  const card = read('components', 'IntakeCard.vue')
+  assert.match(card, /<li v-if="canAddPhoto\(added\)">/, 'the slot goes at the cap')
+  assert.match(card, /canAddPhoto\(added\) \? ADDED_PHOTO_HINT : ADDED_FULL_HINT/)
+  assert.match(card, /if \(!file \|\| !canAddPhoto\(added\.value\)\) return/, 'a stray 11th file is ignored')
+})
+
+test('Items\' Add from photos card carries the front-and-back hint (review 2), and the intake page names the cap from MAX_STACK (review 6)', () => {
+  assert.match(read('views', 'ItemsView.vue'), /<span class="name">Add from photos<\/span>[\s\S]*\{\{ ENOUGH_HINT \}\}[\s\S]*<span class="name">Scan a barcode<\/span>/)
+  const intake = read('views', 'IntakeView.vue')
+  assert.match(intake, /That's \{\{ MAX_STACK \}\} photos, the most for one item\./)
+  assert.doesNotMatch(intake, /That's 4 photos/)
+})
+
+test('canAddTo uses stackSize and the doc comment sits on it (review 6)', () => {
+  const s = read('lib', 'stacks.js')
+  assert.match(s, /export const canAddTo = \(list, stackId\) => stackSize\(list, stackId\) < MAX_STACK/)
+  assert.ok(s.indexOf('export const stackSize') < s.indexOf('export const canAddTo'))
+})
+
+test('the dark faint is called lighter, not darker (review 3), and 03\'s table says so (review 4)', () => {
+  const css = read('theme', 'schemes.css')
+  assert.match(css, /--faint:\s+151 149 161;[^\n]*lighter/)
+  assert.doesNotMatch(css, /151 149 161;[^\n]*darker/)
+  const doc = readFileSync(join(src, '..', '..', 'docs', 'sister-app', '03-design-system.md'), 'utf8')
+  assert.match(doc, /\| `faint` \| third step[^\n]*`#9795A1`/)
+  assert.match(doc, /dark a touch lighter \(was `#8E8C98`\)/)
 })

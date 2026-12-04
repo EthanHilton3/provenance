@@ -55,7 +55,7 @@ Current state only. Session records are in [progress/](progress/), linked from [
   migration, prompt unchanged (v4), $0; fakes only.
 - **T5 built** (the look picks, in batch run B2; [record](progress/t5-look-picks.md)). Every sheet's header is Continuity's:
   the title at the left, a round 44 px close button at the right, no "Cancel" in the header (a confirm keeps its two bottom
-  buttons); the Edit panel blurs and dims the page behind it. `faint` is a touch darker (light `#5E645C`, dark `#9795A1`)
+  buttons); the Edit panel's blur and dim, already built, are now the spec's words. `faint` has more contrast (light a touch darker, `#5E645C`; dark a touch lighter, `#9795A1`)
   and the colour check no longer exempts faint on `raised`. New hints: Add from photos says front and back is enough, the
   camera shows "2 of 4 · front and back is enough", a review card's Add photo slot says those photos are not sent to the AI,
   and Scan a barcode says "Most exact, if it has one." No migration, $0.

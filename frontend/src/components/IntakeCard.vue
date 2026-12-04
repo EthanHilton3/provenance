@@ -24,7 +24,7 @@
             <span v-if="i === 0 && photos.length > 1" class="main-tag" aria-hidden="true">Main</span>
           </button>
         </li>
-        <li>
+        <li v-if="canAddPhoto(added)">
           <label class="thumb add" :class="{ busy: adding }">
             <span aria-hidden="true">+</span><span class="add-text">{{ adding ? 'Adding…' : 'Add photo' }}</span>
             <input class="sr-only" type="file" accept="image/*" :disabled="busy || adding || !!already" @change="addPhoto" />
@@ -35,7 +35,7 @@
         <button type="button" class="btn btn-soft btn-sm" :disabled="busy" @click="mainId = shown.id">Make main</button>
         <button v-if="shown.added" type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="removeAdded(shown)">Remove</button>
       </div>
-      <p v-if="!already" class="muted small">{{ ADDED_PHOTO_HINT }}</p>
+      <p v-if="!already" class="muted small">{{ canAddPhoto(added) ? ADDED_PHOTO_HINT : ADDED_FULL_HINT }}</p>
       <p v-if="added.length" class="muted small">Added photos are saved with the item.</p>
       <p v-if="photoError" class="field-error" role="alert">{{ photoError }}</p>
     </div>
@@ -103,12 +103,12 @@ import IntakePhoto from './IntakePhoto.vue'
 import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'
 import { api } from '../lib/backend'
-import { ADDED_PHOTO_HINT } from '../lib/hints'
+import { ADDED_FULL_HINT, ADDED_PHOTO_HINT } from '../lib/hints'
 import { catalogKind, catalogQuery, choiceMessage, filmTitles, needsChoice, releaseBody, resolveRelease, shareable } from '../lib/catalog'
 import { categories, categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, cardToDraft, clearFlags, confirmItem, followUps, itemErrors } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
-import { cardLocked, cardPhotos, dropAddedPhotos, photoChoice } from '../lib/stacks'
+import { canAddPhoto, cardLocked, cardPhotos, dropAddedPhotos, photoChoice } from '../lib/stacks'
 
 const props = defineProps({ job: { type: Object, required: true } })
 const emit = defineEmits(['finished'])
@@ -156,7 +156,7 @@ const shownIndex = computed(() => photos.value.indexOf(shown.value))
 async function addPhoto(e) {
   const file = e.target.files?.[0]
   e.target.value = ''
-  if (!file) return
+  if (!file || !canAddPhoto(added.value)) return // the slot is gone at the cap; the server refuses an 11th too
   adding.value = true
   photoError.value = ''
   try {

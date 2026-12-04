@@ -14,7 +14,7 @@ Commit: see the branch. PR: none yet.
   Cancel-left, title-centred bar is gone: the `header` and `closeLabel` props too. `ConfirmSheet` keeps its two bottom buttons
   and leaves the round close off (`show-close` false). `/kit`'s Escape-only sheet no longer passes `close-label`.
 - **Edit panel:** no code change; it already blurs and dims the page behind (§5.2's words were fixed in the spec).
-- **Faint, a touch darker:** light `#5E645C` (94 100 92), dark `#9795A1` (151 149 161), in `theme/schemes.css`. `faint` on
+- **Faint, more contrast:** light `#5E645C` (94 100 92, a touch darker), dark `#9795A1` (151 149 161, a touch lighter), in `theme/schemes.css`. `faint` on
   `raised` is 4.57 (light) and 4.60 (dark). **`scripts/check_colors.mjs` no longer exempts faint on `raised`:** every text role is
   held to 4.5:1 on ground, card, field, chip, flag and raised (`npm run build` passes). 03 §5.3's two values, its "lowest pairs"
   line and its token-file draft are updated, marked "changed 2026-12-03".
@@ -53,8 +53,8 @@ Commit: see the branch. PR: none yet.
 
 ### Checks
 
-- DB 179 passed (unchanged; no database change), backend 552 passed and 15 skipped (unchanged), frontend `npm test` 225 passed (217
-  before; 8 new: 7 in `lookPicks.test.js`, and `sheets.test.js` went from one header test to two), `npm run build` passes
+- DB 179 passed (unchanged; no database change), backend 552 passed and 15 skipped (unchanged), frontend `npm test` 229 passed (217
+  before; 12 new, 8 of them before the review: 7 in `lookPicks.test.js`, and `sheets.test.js` went from one header test to two), `npm run build` passes
   (check_colors ok, with faint on `raised` checked).
 - **Browser walk** (local Supabase, `EMBEDDINGS_FAKE`, backend 8001 and frontend 5174, no worker, nothing paid; Chrome at a
   1920 px viewport (the window would not narrow), a 386 px same-origin iframe for the phone; dark by the device, light by
@@ -75,7 +75,25 @@ Commit: see the branch. PR: none yet.
 
 ### Review
 
-pending (reviewer)
+`/code-review medium` (fresh Opus): 6 findings, 6 fixed. Frontend `npm test` 229 passed (225 + 4 new in `lookPicks.test.js`), build passes.
+
+1. **Important:** the hint says "Add as many as you like" but the backend takes at most 10 added photos (`MAX_EXTRA`) and the slot had no
+   cap, so an 11th failed on Save with no message. `MAX_ADDED = 10` and `canAddPhoto` are in `lib/stacks.js` (a test reads the backend's
+   `MAX_EXTRA` so they cannot drift); at 10 the Add photo slot goes and the line reads "That's 10 photos, the most for one card."; a
+   stray 11th file is ignored. Test: the cap, the hint and the card's wiring.
+2. (Nit) the spec puts "Front and back is enough…" under the photo option on Items too: Items' Add from photos card has it (muted, also
+   when photos are waiting). Test: the string is on that card.
+3. (Nit) the dark faint is lighter, not darker (that is what raises its contrast): the comment, the test title and PROGRESS.md say so.
+4. (Nit) 03's role table still had faint `#8E8C98`: that row now names Provenance's two values; its §5.3 row says light darker, dark lighter.
+5. (Nit) PROGRESS.md said T5 added the Edit panel's blur: reworded (it was already built; only the spec's words changed).
+6. (Nit) `stackSize` sat between `canAddTo` and its doc comment, and the intake page said "4 photos" literally: `canAddTo` uses
+   `stackSize`, and the line uses `MAX_STACK`. Test: both.
+
+### Questions for Ethan
+
+- The review card's hint says "Add as many as you like", but a card holds 10 added photos at most (the backend's cap). I capped the
+  slot at 10 with "That's 10 photos, the most for one card." Raise the 10 (a backend and database change), or keep the cap and
+  change the hint's words?
 
 ### Not checked, and not done
 
