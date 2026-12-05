@@ -1,4 +1,4 @@
-## G1: several givers, and groups that give (built, waits for review and Ethan's check)
+## G1: several givers, and groups that give (built and reviewed, waits for Ethan's check)
 
 Branch `g1-givers`, stacked on `c-check-views` (CK3, batch run C2 part 3). Builds [docs/G1_PLAN.md](../docs/G1_PLAN.md)
 as batch run C2's fourth part, to VISUAL_DIRECTION §7 "Items" (G1), "The item page" part 6 (changed 2026-12-04) and §4
@@ -171,5 +171,5 @@ trigger failed. This matters before the cloud push: without it, deleting an acco
 
 - A From picker on the many-items review grid, if wanted.
 
-**Model:** Opus (builder subagent). **Hours:** 2026-12-04T21:50:43-07:00 to the end time in the batch report (the lead
-logs it). **OpenAI spend:** $0.
+**Model:** Opus (builder subagent). **Hours:** 2026-12-04 21:50 to 23:30 (build, review, fixes, the lead's
+final test run; unattended agent time, CLAUDE.md K): **1.75 h**, plus Ethan's review of the batch when it is measured. **OpenAI spend:** $0.
