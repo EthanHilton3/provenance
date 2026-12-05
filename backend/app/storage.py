@@ -84,7 +84,8 @@ def user_storage(client: httpx.AsyncClient, token: str) -> Storage:
 
 def service_storage(client: httpx.AsyncClient) -> Storage:
     """Bypasses the bucket policies. The intake worker uses it after its owner checks, and the shared-collection page
-    (S14a) to sign the main photos of the things get_shared_collection() listed for the token, and no others."""
+    (S14a, CK3) to sign the main photos of the things shared_collection_tree() returned for the token and the uploaded
+    covers of its collections, and no others."""
     key = get_settings().supabase_service_role_key.get_secret_value()
     if not key:
         raise RuntimeError('SUPABASE_SERVICE_ROLE_KEY is not set')

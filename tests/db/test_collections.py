@@ -1,6 +1,7 @@
 """S14a in the database: collections nest at most two deep (insert and move, a dragged subtree counted, no loops,
 same owner only), the counts every level below, cover photos, and the share link's function (catalog-safe fields,
 nothing without the token, nothing after it is cleared)."""
+import datetime
 import threading
 import uuid
 
@@ -550,7 +551,7 @@ def test_remove_from_one_collection_leaves_the_others_and_refuses_another_owner(
 # --- sharing --------------------------------------------------------------------------------------------------------
 
 SAFE = ['collection_id', 'collection_name', 'parent_id', 'depth', 'has_cover', 'sets', 'mosaic_item_ids',
-        'item_id', 'item_name', 'category', 'release_title', 'edition', 'format', 'condition_grade', 'sealed', 'added_at']
+        'item_id', 'item_name', 'category', 'release_title', 'edition', 'format', 'condition_grade', 'sealed', 'newest_rank']
 
 
 def shared(conn, token, collection=None):
@@ -578,13 +579,42 @@ def test_share_function_gives_catalog_facts_for_the_tree_and_nothing_else(owner,
     own = {(r['collection_name'], r['item_name']) for r in rows}
     assert own == {('Manga', 'Akira vol 1'), ('Manga', 'Trigun vol 1'), ('Trigun', 'Trigun vol 1'), ('Trigun', 'Trigun vol 2')}
     assert {r['release_title'] for r in rows} >= {'Trigun 1 (paperback)'}
-    assert all(r['added_at'] is not None for r in rows)
+    # No time at all (review 1): only an order, one rank per thing over the whole tree, 1 the newest.
+    ranks = {r['item_name']: r['newest_rank'] for r in rows}
+    assert sorted(ranks.values()) == [1, 2, 3]
+    assert len({(r['item_id'], r['newest_rank']) for r in rows}) == 3   # Trigun vol 1, in two places, has one rank
     # Per collection, counted from it and below: the Sets on the owner's tab (Trigun and Akira), and the mosaic's things.
     by = {r['collection_name']: r for r in rows}
     assert (by['Manga']['sets'], by['Trigun']['sets']) == (2, 1)
     assert set(by['Manga']['mosaic_item_ids']) == {stocked['t1'], stocked['t2'], stocked['ak']}
     assert set(by['Trigun']['mosaic_item_ids']) == {stocked['t1'], stocked['t2']}
     assert by['Manga']['has_cover'] is False
+
+
+def test_the_share_function_returns_no_time_or_date_column(owner, tree, stocked, admin):
+    """Review 1: when a thing went into a collection is not a catalog fact; nothing of a date or time type goes to anon."""
+    # The fixture puts everything in in one transaction (one time): give each a different day, Poster the latest.
+    for days, key in ((1, 'ak'), (2, 't2'), (3, 't1'), (4, 'poster')):
+        admin.execute("update collection_items set added_at = '2026-12-01'::timestamptz + %s * interval '1 day' "
+                      'where item_id = %s', (days, stocked[key]))
+    with connect() as conn:
+        with as_role(conn, 'authenticated', owner):
+            token = conn.execute('select share_collection(%s)', (tree['top'],)).fetchone()[0]
+        types = conn.execute(
+            "select format_type(t, null) from pg_proc p, unnest(p.proallargtypes) with ordinality a(t, n) "
+            "join unnest(p.proargmodes) with ordinality m(mode, n2) on m.n2 = a.n "
+            "where p.proname = 'shared_collection_tree' and m.mode = 't'").fetchall()
+        with as_role(conn, 'anon'):
+            cur = conn.execute('select * from shared_collection_tree(%s)', (token,))
+            rows = cur.fetchall()
+    kinds = {t[0] for t in types}
+    assert kinds and not {k for k in kinds if 'time' in k or k == 'date'}, kinds
+    assert not any(isinstance(v, (datetime.date, datetime.datetime)) for r in rows for v in r)
+    # One rank per thing over the whole tree, 1 the newest; Trigun vol 1, in two collections, has one rank.
+    with connect() as conn, as_role(conn, 'anon'):
+        named = set(conn.execute('select item_name, newest_rank from shared_collection_tree(%s) where item_id is not null',
+                                 (token,)).fetchall())
+    assert named == {('Poster', 1), ('Trigun vol 1', 2), ('Trigun vol 2', 3), ('Akira vol 1', 4)}
 
 
 def test_a_collection_inside_the_link_opens_and_one_outside_it_doesnt(owner, tree, stocked, make_user):
@@ -695,6 +725,28 @@ def test_an_uploaded_cover_is_set_and_cleared_only_through_its_function_and_only
         with as_role(conn, 'authenticated', owner):
             assert conn.execute('select set_collection_cover_photo(%s, null)', (tree['mid'],)).fetchone()[0] == second
             assert summaries(conn)['Manga']['cover_path'] is None
+
+
+def test_delete_returns_the_covers_of_exactly_what_it_deletes(owner, tree, make_user):
+    """Review 2: read under the owner's lock with the delete, so a collection moved out first keeps its cover."""
+    other = make_user('other')
+    paths = {k: cover_file(owner) for k in ('top', 'mid', 'low', 'shelf')}
+    with connect() as conn:
+        with as_role(conn, 'authenticated', owner):
+            for k, p in paths.items():
+                conn.execute('select set_collection_cover_photo(%s, %s)', (tree[k], p))
+            move(conn, tree['low'], tree['shelf'])                       # Trigun leaves the subtree
+            gone = conn.execute('select delete_collection(%s)', (tree['top'],)).fetchone()[0]
+            left = {r[0] for r in conn.execute('select cover_path from collections where cover_path is not null')}
+        assert sorted(gone) == sorted([paths['top'], paths['mid']])
+        assert left == {paths['low'], paths['shelf']}
+        with as_role(conn, 'authenticated', owner):
+            mine = make(conn, 'Bare')
+            assert conn.execute('select delete_collection(%s)', (mine,)).fetchone()[0] == []
+        with pytest.raises(psycopg.Error) as exc:                         # not mine: nothing deleted, nothing returned
+            with as_role(conn, 'authenticated', other):
+                conn.execute('select delete_collection(%s)', (tree['shelf'],))
+        assert exc.value.diag.sqlstate == 'PT404'
 
 
 def test_the_shared_link_says_which_collections_have_a_cover_and_signs_only_theirs(owner, tree, stocked, make_user):

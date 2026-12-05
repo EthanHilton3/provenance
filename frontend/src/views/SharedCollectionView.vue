@@ -66,7 +66,7 @@ import CollectionBody from '../components/CollectionBody.vue'
 import Wordmark from '../components/Wordmark.vue'
 import { auth } from '../lib/auth'
 import { api } from '../lib/backend'
-import { photosStale, sharedTo, statRow, viewKey } from '../lib/collections'
+import { latestOnly, photosStale, sharedTo, statRow, viewKey } from '../lib/collections'
 
 const props = defineProps({
   token: { type: String, required: true },
@@ -84,20 +84,27 @@ let refreshing = false
 /** The back row's collection: the one this is directly inside, while it is inside the link. */
 const parent = computed(() => shared.value?.path?.at(-1) ?? null)
 
+// Opening one collection and then another quickly can answer out of order: only the latest load is shown (review 4).
+const loads = latestOnly()
+
 async function load() {
+  const ticket = loads.next()
   loading.value = true
   error.value = ''
   gone.value = false
   shared.value = null
   try {
-    shared.value = await api.getSharedCollection(props.token, props.cid || null)
+    const out = await api.getSharedCollection(props.token, props.cid || null)
+    if (!loads.isLatest(ticket)) return
+    shared.value = out
     loadedAt = Date.now()
-    document.title = `${shared.value.collection.name} · Provenance`
+    document.title = `${out.collection.name} · Provenance`
   } catch (e) {
+    if (!loads.isLatest(ticket)) return
     if (e.status === 404) gone.value = true
     else error.value = e.message
   } finally {
-    loading.value = false
+    if (loads.isLatest(ticket)) loading.value = false
   }
 }
 watch(() => [props.token, props.cid], load, { immediate: true })
@@ -106,9 +113,10 @@ watch(() => [props.token, props.cid], load, { immediate: true })
 async function refreshPhotos() {
   if (refreshing || !shared.value || !photosStale(loadedAt)) return
   refreshing = true
+  const ticket = loads.next()
   try {
     const fresh = await api.getSharedCollection(props.token, props.cid || null)
-    if (fresh.collection.id === shared.value?.collection.id) shared.value = fresh
+    if (loads.isLatest(ticket) && fresh.collection.id === shared.value?.collection.id) shared.value = fresh
   } catch {
     // Stopped sharing meanwhile, or offline: keep what is shown, with tints where photos failed.
   } finally {

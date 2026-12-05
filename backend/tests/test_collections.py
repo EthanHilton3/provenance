@@ -171,11 +171,12 @@ def test_rename_and_move_send_only_what_changed(client):
 
 
 def test_delete(client):
-    fake = use(client, FakeSupabase([(200, []), (200, None), (200, []), (400, {'code': 'PT404', 'message': 'No such collection'})]))
+    fake = use(client, FakeSupabase([(200, []), (400, {'code': 'PT404', 'message': 'No such collection'})]))
     assert client.delete(f'/api/collections/{COL}', headers=AUTH).status_code == 204
-    assert fake.calls[1].url.path == '/rest/v1/rpc/delete_collection' and body(fake.calls[1]) == {'p_collection_id': COL}
-    assert len(fake.calls) == 2                                   # no covers: nothing to delete in storage
+    assert fake.calls[0].url.path == '/rest/v1/rpc/delete_collection' and body(fake.calls[0]) == {'p_collection_id': COL}
+    assert len(fake.calls) == 1                                   # no covers: nothing to delete in storage
     assert client.delete(f'/api/collections/{COL}', headers=AUTH).status_code == 404
+    assert len(fake.calls) == 2
 
 
 def test_add_and_remove_things(client):
@@ -301,15 +302,23 @@ def test_removing_the_cover_deletes_its_file_and_brings_the_things_back(client):
     assert len(fake.calls) == 3
 
 
-def test_deleting_a_collection_deletes_the_covers_of_it_and_every_collection_inside(client):
-    covers = {COL: f'{USER_A}/covers/a.jpg', KID: f'{USER_A}/covers/b.jpg', TOP: f'{USER_A}/covers/c.jpg'}
-    rows = [{'id': TOP, 'parent_id': None, 'cover_path': covers[TOP]}, {'id': COL, 'parent_id': TOP, 'cover_path': covers[COL]},
-            {'id': KID, 'parent_id': COL, 'cover_path': covers[KID]}, {'id': ITEM2, 'parent_id': COL, 'cover_path': None}]
-    fake = use(client, FakeSupabase([(200, rows), (200, None), (200, [])]))
+def test_deleting_a_collection_deletes_exactly_the_covers_the_function_returns(client):
+    """Review 2: the function reads its deleted rows' covers under the owner's lock; the route reads nothing itself
+    and removes exactly those (a child moved out meanwhile isn't in the list, so its file stays)."""
+    gone = [f'{USER_A}/covers/a.jpg', f'{USER_A}/covers/b.jpg']
+    fake = use(client, FakeSupabase([(200, gone), (200, [])]))
     assert client.delete(f'/api/collections/{COL}', headers=AUTH).status_code == 204
-    select, rpc, remove = fake.calls
+    rpc, remove = fake.calls
     assert rpc.url.path == '/rest/v1/rpc/delete_collection'
-    assert sorted(body(remove)['prefixes']) == sorted([covers[COL], covers[KID]])     # never the one above it
+    assert remove.method == 'DELETE' and body(remove) == {'prefixes': gone}
+
+
+def test_a_cover_file_that_wont_store_is_a_plain_502_and_sets_nothing(client):
+    """Review 8: storage refusing the upload says so in plain words; the collection is never touched."""
+    fake = use(client, FakeSupabase([(500, {'message': 'storage down'})]))
+    r = client.post(f'/api/collections/{COL}/cover-photo', headers=AUTH, files={'file': ('a.jpg', P.make('JPEG'), 'image/jpeg')})
+    assert r.status_code == 502 and r.json()['detail']['message'] == 'Could not save the photo, try again.'
+    assert len(fake.calls) == 1 and 'storage down' not in r.text
 
 
 def test_a_cover_shows_on_the_tile_as_a_signed_url(client):
@@ -323,11 +332,11 @@ def test_a_cover_shows_on_the_tile_as_a_signed_url(client):
 
 # ---- the share page -----------------------------------------------------------------------------------------------
 
-def shared_row(cid, name, depth, parent, item=None, item_name=None, sets=0, mosaic=(), cover=False, added='2026-12-04T10:00:00+00:00'):
+def shared_row(cid, name, depth, parent, item=None, item_name=None, sets=0, mosaic=(), cover=False, rank=1):
     return {'collection_id': cid, 'collection_name': name, 'parent_id': parent, 'depth': depth, 'has_cover': cover,
             'sets': sets, 'mosaic_item_ids': list(mosaic), 'item_id': item, 'item_name': item_name,
             'category': 'Manga' if item else None, 'release_title': None, 'edition': None, 'format': None,
-            'condition_grade': None, 'sealed': None, 'added_at': added if item else None}
+            'condition_grade': None, 'sealed': None, 'newest_rank': rank if item else None}
 
 
 DEEP = '88888888-8888-4888-8888-888888888888'
@@ -337,11 +346,11 @@ ITEM3 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 
 def shared_tree():
     """Manga (shared) > Trigun > Deep, and Manga > Empty. Akira 1 in Manga; Trigun 1 in Trigun and Deep; Trigun 2 in Deep."""
-    return [shared_row(COL, 'Manga', 0, None, ITEM, 'Akira 1', sets=2, mosaic=[ITEM2, ITEM]),
+    return [shared_row(COL, 'Manga', 0, None, ITEM, 'Akira 1', sets=2, mosaic=[ITEM2, ITEM], rank=3),
             shared_row(EMPTY, 'Empty', 1, COL),
-            shared_row(KID, 'Trigun', 1, COL, ITEM2, 'Trigun 1', sets=1, mosaic=[ITEM2, ITEM3], cover=True),
-            shared_row(DEEP, 'Deep', 2, KID, ITEM3, 'Trigun 2', mosaic=[ITEM3, ITEM2], added='2026-12-05T10:00:00+00:00'),
-            shared_row(DEEP, 'Deep', 2, KID, ITEM2, 'Trigun 1', mosaic=[ITEM3, ITEM2])]
+            shared_row(KID, 'Trigun', 1, COL, ITEM2, 'Trigun 1', sets=1, mosaic=[ITEM2, ITEM3], cover=True, rank=2),
+            shared_row(DEEP, 'Deep', 2, KID, ITEM3, 'Trigun 2', mosaic=[ITEM3, ITEM2], rank=1),
+            shared_row(DEEP, 'Deep', 2, KID, ITEM2, 'Trigun 1', mosaic=[ITEM3, ITEM2], rank=2)]
 
 
 def test_share_page_needs_no_sign_in_and_is_laid_out_like_a_collection(client):
@@ -376,6 +385,9 @@ def test_share_page_needs_no_sign_in_and_is_laid_out_like_a_collection(client):
     assert body(sign) == {'expiresIn': 600, 'paths': sorted([p1, p2, cover])}
     for field in ('price_paid', 'location', 'notes', 'giver', 'occasion', 'owner_id', 'storage_path', 'cover_path', 'secret'):
         assert field not in r.text
+    # Review 1: no time goes out, anywhere in the reply; an order-only rank instead.
+    assert 'added_at' not in r.text and 'created_at' not in r.text
+    assert {t['name']: t['newest_rank'] for t in out['inside']} == {'Akira 1': 3, 'Trigun 1': 2, 'Trigun 2': 1}
 
 
 def test_a_collection_inside_the_link_opens_with_its_way_back_and_signs_only_what_it_shows(client):

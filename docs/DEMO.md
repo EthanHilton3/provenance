@@ -749,8 +749,9 @@ small photo of a shelf on the laptop.
 2. **The chosen things wait underneath.** Open the sheet again: it opens on Upload a photo with **Remove the photo**;
    Choose things says "Your uploaded photo shows while it is set". Remove the photo: the 2 × 2 mosaic is back.
 3. **Everything inside.** On Anime and manga, Show **Everything inside**: every thing at every level once, under
-   foldable headings by collection ("Manga", "Manga › Trigun", "Anime and manga"). Filter and sort: **Arrange by**
-   Category (tiles tagged with where they are) or Item (one grid, tagged); **Order** A to Z, Z to A, Newest, Oldest
+   foldable headings by collection ("Manga", "Manga › Trigun", "Anime and manga"), each tile tagged top left with where
+   it is (one line; a long path ends in "…", the whole of it on hover). Filter and sort: **Arrange by** Category or
+   Item (one grid); **Order** A to Z, Z to A, Newest, Oldest
    (the groups too). Fold all, Open all. Reload: the choices are kept for this collection on this device.
 4. **The shared link.** Share Anime and manga, open the link signed out (a private window): "Shared by link · read
    only", the stat row, the Show switch with its sort, Manga as a tile. Open Manga, then Trigun: each opens inside the

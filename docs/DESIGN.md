@@ -297,7 +297,7 @@ then the newest) and counts a set only when it is on the owner's Sets tab (`user
 collection deleted) is deleted by statement triggers through `prune_collection_covers()`, and the TMDB-film rule is
 checked only when a piece is made or its work changes.
 
-CK3 (Dec 4; `20261204210000_collection_views.sql`): `collections.cover_path` is one uploaded cover per collection,
+CK3 (Dec 4; `20261204210000_collection_views.sql`, review `20261204213000_collection_views_review.sql`): `collections.cover_path` is one uploaded cover per collection,
 cleaned like an item photo and kept at `<owner>/covers/<uuid>.jpg` in the private bucket (the bucket's own-folder
 policies already cover it; a check ties the column to that folder and `unique` keeps a file to one collection). It is
 set or cleared only through `set_collection_cover_photo()` (security definer, owner checked, under the per-owner
@@ -306,9 +306,11 @@ lock), which returns the old path for the backend to delete; while set it replac
 `collection_summaries()` also returns `cover_path`. The shared link is laid out like a collection's page:
 `shared_collection_tree(token, collection id)` replaces `get_shared_collection()` and returns, for anon, the tree under
 the shared collection, each collection with its own things (name, category, release title, edition, format,
-condition, sealed, when it was put in), and per collection whether it has a cover, its Sets count and its mosaic's four
+condition, sealed, and a rank for Newest and Oldest, never a date), and per collection whether it has a cover, its Sets count and its mosaic's four
 things; an id outside the tree gives nothing, as a wrong token does. `shared_collection_photos(token)` and
 `shared_collection_covers(token)` give the service role the paths of exactly those things and covers.
+`delete_collection()` returns the cover paths of every collection it deletes, read under the lock, for the backend to
+delete.
 
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 

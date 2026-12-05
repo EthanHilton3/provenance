@@ -239,9 +239,17 @@ def test_if_the_cleanup_also_fails_it_is_logged_with_the_path(client, caplog):
     assert 'Orphaned photo file' in caplog.text and USER_A in caplog.text
 
 
+def test_storage_refusing_an_upload_is_a_plain_502_too(client):
+    """CK3 review 8: a 4xx from storage (a policy, a size) is our failure to save, said in plain words, never storage's."""
+    use(client, FakeSupabase([(403, {'message': 'new row violates row-level security policy'})]))
+    r = upload(client, P.make(), url='/api/photos')
+    assert r.status_code == 502 and r.json()['detail']['message'] == 'Could not save the photo, try again.'
+
+
 def test_failed_upload_to_storage_writes_no_row(client):
     fake = use(client, FakeSupabase([(200, [{'id': ITEM}]), (200, []), (500, {'message': 'storage down'})]))
-    assert upload(client, P.make()).status_code == 502
+    r = upload(client, P.make())
+    assert r.status_code == 502 and r.json()['detail']['message'] == 'Could not save the photo, try again.'  # CK3 review 8
     assert len(calls_to(fake, '/rest/v1/photos')) == 1  # only the position lookup
 
 

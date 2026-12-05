@@ -26,7 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .auth import AuthUser, current_user, db_for, storage_for
 from .db import DbError, Rest, anon_db, service_db
-from .photos import read_clean
+from .photos import read_clean, store_file
 from .storage import Storage, StorageError, service_storage
 
 logger = logging.getLogger(__name__)
@@ -286,14 +286,10 @@ async def _discard_covers(storage: Storage, paths: list[str]) -> None:
 @router.delete('/collections/{collection_id}', status_code=204)
 async def delete_collection(collection_id: UUID, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
     """The collections inside it go too; the things in them are never deleted. Their uploaded covers' files go after
-    the rows (the database can't reach the bucket)."""
-    rows = await db.select('collections', {'select': 'id,parent_id,cover_path'})
-    going, frontier = {str(collection_id)}, {str(collection_id)}
-    while frontier:
-        frontier = {r['id'] for r in rows if r['parent_id'] in frontier} - going
-        going |= frontier
-    await _db(db.rpc('delete_collection', {'p_collection_id': str(collection_id)}))
-    await _discard_covers(storage, [r['cover_path'] for r in rows if r['id'] in going and r.get('cover_path')])
+    the rows (the database can't reach the bucket): the ones delete_collection() says it deleted, and no others."""
+    # The function reads the covers of exactly the rows it deletes, under the owner's lock (CK3 review 2).
+    paths = await _db(db.rpc('delete_collection', {'p_collection_id': str(collection_id)}))
+    await _discard_covers(storage, [p for p in (paths or []) if p])
 
 
 @router.post('/collections/{collection_id}/items')
@@ -325,7 +321,7 @@ async def upload_cover_photo(collection_id: UUID, file: UploadFile, user: AuthUs
     first; if the collection refuses it (not mine, gone), the new file is deleted again. Returns its signed URL."""
     photo = await read_clean(file)
     path = f'{user.id}/covers/{uuid4()}.jpg'
-    await storage.upload(path, photo.jpeg)
+    await store_file(storage, path, photo.jpeg)
     try:
         old = await _db(db.rpc('set_collection_cover_photo', {'p_collection_id': str(collection_id), 'p_path': path}))
     except Exception:
@@ -364,7 +360,7 @@ def _gone() -> HTTPException:
     return HTTPException(404, detail={'message': LINK_GONE})
 
 
-SHARED_THING = ('name', 'category', 'release_title', 'edition', 'format', 'condition_grade', 'sealed', 'added_at')
+SHARED_THING = ('category', 'release_title', 'edition', 'format', 'condition_grade', 'sealed', 'newest_rank')
 
 
 async def _shared(request: Request, response: Response, token: str, collection_id: str | None) -> dict:
@@ -384,9 +380,9 @@ async def _shared(request: Request, response: Response, token: str, collection_i
             'id': r['collection_id'], 'name': r['collection_name'], 'parent_id': r['parent_id'], 'depth': r['depth'],
             'has_cover': r['has_cover'], 'sets': r['sets'], 'mosaic_item_ids': r['mosaic_item_ids'] or [], 'own': []})
         if r['item_id']:
-            n['own'].append((r['item_id'], r['added_at']))
-            facts.setdefault(r['item_id'], {'id': r['item_id'], 'name': r['item_name'],
-                                            **{k: r[k] for k in SHARED_THING if k not in ('name', 'added_at')}})
+            n['own'].append(r['item_id'])
+            # No times go out (CK3 review 1): `newest_rank` (1 the newest, one per thing over the tree) orders them.
+            facts.setdefault(r['item_id'], {'id': r['item_id'], 'name': r['item_name'], **{k: r[k] for k in SHARED_THING}})
     root = next(n for n in nodes.values() if n['depth'] == 0)
     me = nodes.get(collection_id) if collection_id else root
     if me is None:                     # the function checks this too; never show the wrong collection
@@ -410,7 +406,7 @@ async def _shared(request: Request, response: Response, token: str, collection_i
         return names
 
     mine = below(me['id'])
-    shown_items = {i for n in mine for i, _ in n['own']}
+    shown_items = {i for n in mine for i in n['own']}
     children = kids(me['id'])
 
     # Sign only the photos of things shown here (all of them returned by the function) and the children's covers.
@@ -429,21 +425,19 @@ async def _shared(request: Request, response: Response, token: str, collection_i
     except DbError as e:               # the page still opens, with tints
         logger.warning('Could not read shared photo paths: %s', e)
 
-    def thing(item_id, added_at):
-        return {**facts[item_id], 'added_at': added_at, 'photo_url': item_urls.get(item_id)}
+    def thing(item_id):
+        return {**facts[item_id], 'photo_url': item_urls.get(item_id)}
 
     def counts(n):
         sub = below(n['id'])
-        return {'subcollections': len(sub) - 1, 'things': len({i for x in sub for i, _ in x['own']}), 'sets': n['sets']}
+        return {'subcollections': len(sub) - 1, 'things': len({i for x in sub for i in x['own']}), 'sets': n['sets']}
 
     inside: dict[str, dict] = {}
     for n in mine:
-        for item_id, added_at in n['own']:
+        for item_id in n['own']:
             t = inside.get(item_id)
             if t is None:
-                t = inside[item_id] = {**thing(item_id, added_at), 'places': []}
-            elif added_at and (t['added_at'] is None or added_at > t['added_at']):
-                t['added_at'] = added_at
+                t = inside[item_id] = {**thing(item_id), 'places': []}
             t['places'].append(path_to(n['id']))
     for t in inside.values():          # this collection itself first, then by the names
         t['places'].sort(key=lambda p: (len(p) > 0, [x.lower() for x in p]))
@@ -461,7 +455,7 @@ async def _shared(request: Request, response: Response, token: str, collection_i
                       'mosaic': [{'item_id': i, 'name': facts[i]['name'], 'url': item_urls.get(i)}
                                  for i in k['mosaic_item_ids'] if i in facts]}
                      for k in children],
-        'things': [thing(i, a) for i, a in me['own']],
+        'things': [thing(i) for i in me['own']],
         'inside': list(inside.values()),
     }
 

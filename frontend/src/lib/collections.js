@@ -135,15 +135,23 @@ export function viewQuiet(view) {
   return { lead: 'Arranged by', value: `${arrange} · ${order}` }
 }
 
-const when = (t) => String(t.added_at ?? t.created_at ?? '')
+/**
+ * How recent a thing is, bigger the newer: when it went in (the owner's pages), or, on a shared link, which carries no
+ * times (CK3 review 1), its `newest_rank` (1 the newest).
+ */
+export function recency(t) {
+  if (typeof t.newest_rank === 'number') return -t.newest_rank
+  const ms = Date.parse(t.added_at ?? t.created_at ?? '')
+  return Number.isNaN(ms) ? -Infinity : ms
+}
 
 /** Things in an Order: A to Z, Z to A (by name, numbers in number order), Newest or Oldest (when it went in). */
 export function orderThings(list, order = 'newest') {
   const out = [...list]
   if (order === 'az') return out.sort(byName)
   if (order === 'za') return out.sort((a, b) => byName(b, a))
-  if (order === 'oldest') return out.sort((a, b) => when(a).localeCompare(when(b)) || byName(a, b))
-  return out.sort((a, b) => when(b).localeCompare(when(a)) || byName(a, b))
+  if (order === 'oldest') return out.sort((a, b) => recency(a) - recency(b) || byName(a, b))
+  return out.sort((a, b) => recency(b) - recency(a) || byName(a, b))
 }
 
 /** Where a thing inside is, for its tag and its Collection group: its first place ("Manga › Trigun"), or this
@@ -155,29 +163,42 @@ export function placeName(places = [], selfName = '') {
 
 /**
  * Everything inside, arranged and ordered: a list of groups { id, name, items }. Collection groups by the thing's first
- * place, Category by its category's name; Item is one group (id null, no heading). The groups follow the Order too: A
- * to Z by name, Newest by their newest thing, Oldest by their oldest.
+ * place, Category by its category; Item is one group (id null, no heading). A group's id is its place's path (or the
+ * category's id), never its words, so a collection's own things and a collection inside it with the same name stay
+ * apart (CK3 review 6). The groups follow the Order too: A to Z by name, Newest by their newest thing, Oldest by their
+ * oldest.
  */
 export function arrangeInside(things, { arrange = 'collection', order = 'newest', selfName = '', categoryOf = (t) => t.category } = {}) {
   if (arrange === 'item') return [{ id: null, name: '', items: orderThings(things, order) }]
   const map = new Map()
   for (const t of things) {
-    const name = arrange === 'collection' ? placeName(t.places, selfName) : (categoryOf(t) || 'No category')
-    if (!map.has(name)) map.set(name, [])
-    map.get(name).push(t)
+    const [key, name] = arrange === 'collection'
+      ? [JSON.stringify(t.places?.[0] ?? []), placeName(t.places, selfName)]
+      : [String(t.category_id ?? categoryOf(t) ?? ''), categoryOf(t) || 'No category']
+    if (!map.has(key)) map.set(key, { name, items: [] })
+    map.get(key).items.push(t)
   }
-  const groups = [...map].map(([name, items]) => {
-    const sorted = orderThings(items, order)
-    const times = items.map(when).sort()
-    return { id: `${arrange}:${name}`, name, items: sorted, newest: times.at(-1) ?? '', oldest: times[0] ?? '' }
+  const groups = [...map].map(([key, { name, items }]) => {
+    const times = items.map(recency)
+    return { id: `${arrange}:${key}`, name, items: orderThings(items, order), newest: Math.max(...times), oldest: Math.min(...times) }
   })
   const byGroup = {
     az: (a, b) => byName(a, b),
     za: (a, b) => byName(b, a),
-    newest: (a, b) => b.newest.localeCompare(a.newest) || byName(a, b),
-    oldest: (a, b) => a.oldest.localeCompare(b.oldest) || byName(a, b),
+    newest: (a, b) => b.newest - a.newest || byName(a, b),
+    oldest: (a, b) => a.oldest - b.oldest || byName(a, b),
   }[order] ?? ((a, b) => byName(a, b))
   return groups.sort(byGroup).map(({ newest, oldest, ...g }) => g)
+}
+
+/**
+ * Keeps only the latest of several loads that can overlap (CK3 review 4 and 5): `const ticket = loads.next()` before
+ * the await, then `if (!loads.isLatest(ticket)) return` after it, so an older answer arriving last never replaces a
+ * newer one or ends its loading state.
+ */
+export function latestOnly() {
+  let n = 0
+  return { next: () => ++n, isLatest: (ticket) => ticket === n }
 }
 
 /** Where a collection's groups' folds are kept: per collection and per arrangement (lib/groupings' readFolded). */

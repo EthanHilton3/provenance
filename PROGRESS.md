@@ -97,8 +97,9 @@ Current state only. Session records are in [progress/](progress/), linked from [
   with Filter and sort's Arrange by (Collection, Category, Item) and Order (A to Z, Z to A, Newest, Oldest), kept per
   collection on the device. The shared link is laid out like a collection's page: stat row, Show switch, Collections
   inside as tiles that open inside the link (`/s/<token>/<id>`, a back row), through `shared_collection_tree()`
-  (catalog-safe fields only; an id outside the link is "This link doesn't work any more"). Migration
-  `20261204210000_collection_views.sql` (local only). $0.
+  (catalog-safe fields only, no dates; an id outside the link is "This link doesn't work any more"). Reviewed
+  (`/code-review` high, 9 findings fixed). Migrations `20261204210000_collection_views.sql` and
+  `20261204213000_collection_views_review.sql` (local only). $0.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).

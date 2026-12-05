@@ -6,8 +6,8 @@
            this collection's own things as plain tiles, in the chosen Order.
          - Everything inside: every thing at every level once. Filter and sort's Arrange by: Collection or Category (the
            things under foldable headings, section 6.3, with Fold all and Open all in the quiet line) or Item (one grid);
-           Order: A to Z, Z to A, Newest, Oldest (the groups and the things in each). Arranged by category or item, each
-           tile is tagged top left with where it is ("Manga › Trigun").
+           Order: A to Z, Z to A, Newest, Oldest (the groups and the things in each). Each tile is tagged top left with
+           where it is ("Manga › Trigun"), arranged by collection too (CK3 review 3).
        The choices, and the folded groups, are kept per collection on this device. Sort only for now: U4's filters join
        this sheet later. -->
   <div class="grid gap-5">
@@ -79,8 +79,8 @@
         </TileGrid>
 
         <template v-else>
-        <section v-for="g in groups" :key="g.id" class="grid gap-3" data-inside-group>
-          <button type="button" class="group-head" :aria-expanded="!folded.has(g.id)" :aria-controls="gid(g)" @click="toggle(g.id)">
+        <section v-for="(g, i) in groups" :key="g.id" class="grid gap-3" data-inside-group>
+          <button type="button" class="group-head" :aria-expanded="!folded.has(g.id)" :aria-controls="gid(i)" @click="toggle(g.id)">
             <Icon name="chevron-right" :size="18" class="chev" :class="{ open: !folded.has(g.id) }" />
             <span class="gname">{{ g.name }}</span>
             <span class="count tabular-nums">{{ g.items.length }}</span>
@@ -88,10 +88,10 @@
               <Thumb v-for="t in g.items.slice(0, 3)" :key="t.id" :src="t.photo_url" :name="t.name" :size="30" />
             </span>
           </button>
-          <TileGrid v-show="!folded.has(g.id)" :id="gid(g)" :label="g.name">
+          <TileGrid v-show="!folded.has(g.id)" :id="gid(i)" :label="g.name">
             <li v-for="t in g.items" :key="t.id">
               <Tile :to="thingTo ? thingTo(t) : undefined" :name="t.name" :meta="thingMeta(t, categoryOf(t))" :src="t.photo_url"
-                    :tag="view.arrange === 'collection' ? '' : placeName(t.places, title)" @photo-error="emit('photo-error')" />
+                    :tag="placeName(t.places, title)" @photo-error="emit('photo-error')" />
             </li>
           </TileGrid>
         </section>
@@ -172,7 +172,8 @@ watch(scope, (s) => {
   folded.clear()
   for (const id of readFolded(s)) folded.add(id)
 })
-const gid = (g) => `${uid}-g-${g.id.replace(/[^A-Za-z0-9_-]/g, '_')}`
+// A group's element id by its place in the list (CK3 review 7): names like "Pokémon" and "Pokémón" never collide.
+const gid = (i) => `${uid}-g-${i}`
 function toggle(id) {
   folded.has(id) ? folded.delete(id) : folded.add(id)
   writeFolded(scope.value, folded)

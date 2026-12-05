@@ -175,7 +175,7 @@ import { api } from '../lib/backend'
 import { categories, categoryPath, loadCategories } from '../lib/categories'
 import {
   COVER_ACCEPT, COVER_WAYS, MAX_COVERS, SHARE_SAYS, addLabel, addMenu, allItems, canHoldCollections, collectionMeta, coverLabel,
-  deleteMessage, moreThings, moveChoices, placeLine, plural, shareLink, statRow, viewKey,
+  deleteMessage, latestOnly, moreThings, moveChoices, placeLine, plural, shareLink, statRow, viewKey,
 } from '../lib/collections'
 
 const props = defineProps({ id: { type: String, required: true } })
@@ -292,17 +292,21 @@ const coverPreview = ref('')
 const inside = ref(null)
 const insideLoading = ref(false)
 const insideError = ref('')
+// Two reads can overlap (the cover sheet opening while Everything inside loads, or a change reloading it): only the
+// latest one fills the list or ends the loading state (review 5).
+const insideLoads = latestOnly()
 async function loadInside() {
+  const ticket = insideLoads.next()
   insideLoading.value = true
   insideError.value = ''
   const id = c.value.id
   try {
     const things = (await api.collectionInside(id)).things
-    if (c.value?.id === id) inside.value = things
+    if (insideLoads.isLatest(ticket) && c.value?.id === id) inside.value = things
   } catch (e) {
-    insideError.value = e.message
+    if (insideLoads.isLatest(ticket)) insideError.value = e.message
   } finally {
-    insideLoading.value = false
+    if (insideLoads.isLatest(ticket)) insideLoading.value = false
   }
 }
 const moveTo = ref([])

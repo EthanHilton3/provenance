@@ -33,7 +33,7 @@
         <img v-if="src && !failed" :src="src" :alt="''" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="failed = true; emit('photo-error')" />
       </template>
 
-      <span v-if="tag" class="photo-tag absolute left-2 top-2 inline-flex min-h-6 max-w-[calc(100%-16px)] items-center rounded-[12px] px-2.5 py-1 text-[11px] font-semibold leading-tight [overflow-wrap:anywhere]" data-tile-tag>{{ tag }}</span>
+      <span v-if="tag" class="photo-tag absolute left-2 top-2 inline-flex h-6 max-w-[calc(100%-16px)] items-center rounded-full px-2.5 text-[11px] font-semibold" :title="tag" data-tile-tag><span class="one-line">{{ tag }}</span></span>
 
       <div class="overlay absolute inset-x-0 bottom-0" :class="{ plain: !hasPicture }">
         <p class="m-0 break-words text-[15px] font-semibold leading-snug" :class="hasPicture ? 'photo-ink' : 'font-display text-[17px] text-text'">{{ name }}</p>
@@ -56,8 +56,8 @@ import { mosaicSlots } from '../../lib/collections'
 const props = defineProps({
   name: { type: String, required: true },
   meta: { type: String, default: '' },
-  /** A short word at the top left ("Limited"), or where a thing is in Everything inside ("Manga › Trigun"); 24 px high,
-   * and a long one wraps inside the tile rather than being cut. */
+  /** A short word at the top left ("Limited"), or where a thing is in Everything inside ("Manga › Trigun"): one line,
+   * 24 px, 11 px 600 (section 6.2); a long one ends in an ellipsis, its full words in its title and in the tile's link. */
   tag: { type: String, default: '' },
   /** The photo's URL; none (or one that fails) shows the tint with the name. */
   src: { type: String, default: null },
@@ -95,6 +95,7 @@ const variant = computed(() => (props.missing ? 'missing' : props.progress !== n
 .photo-ink { color: rgb(var(--pv-photo-ink)); }
 .photo-ink-soft { color: rgb(var(--pv-photo-ink) / 0.82); }
 .photo-tag { background: rgb(var(--pv-photo-scrim) / 0.55); color: rgb(var(--pv-photo-ink)); }
+.one-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar { background: rgb(var(--pv-photo-ink) / 0.3); }
 .missing { border: 1.5px dashed rgb(var(--faint) / 0.7); }
 .missing-action { cursor: pointer; transition: background-color 0.15s; }

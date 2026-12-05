@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  ARRANGES, COVER_ACCEPT, COVER_WAYS, DEFAULT_VIEW, ORDERS, SHOWS, arrangeInside, foldScope, orderThings, placeName, readView,
-  sharedTo, viewKey, viewQuiet, writeView,
+  ARRANGES, COVER_ACCEPT, COVER_WAYS, DEFAULT_VIEW, ORDERS, SHOWS, arrangeInside, foldScope, latestOnly, orderThings, placeName,
+  readView, recency, sharedTo, viewKey, viewQuiet, writeView,
 } from './collections.js'
 import { createApi } from './api.js'
 
@@ -111,8 +111,9 @@ test('CollectionBody: the Show switch under the stat row, Arrange by only for Ev
   assert.ok(t.indexOf('Collections inside') < t.indexOf('>Things<'))
   assert.match(s, /orderThings\(props\.things\.filter/)
   // Everything inside: one grid (Item) with tags, or groups with 48 px foldable headings, Fold all and Open all.
-  assert.match(t, /:tag="placeName\(t\.places, title\)"/)
-  assert.match(t, /:tag="view\.arrange === 'collection' \? '' : placeName\(t\.places, title\)"/)
+  // Section 7: every tile in Everything inside is tagged with its collection, under every arrangement (review 3).
+  assert.equal(t.match(/:tag="placeName\(t\.places, title\)"/g).length, 2)
+  assert.doesNotMatch(t, /:tag="view\.arrange/)
   assert.match(t, /class="group-head" :aria-expanded="!folded\.has\(g\.id\)"/)
   assert.match(s, /\.group-head \{[^}]*min-height: 48px/)
   assert.match(s, /\.chev\.open \{ transform: rotate\(90deg\); \}/)
@@ -183,4 +184,103 @@ test('the shared link: laid out like a collection, collections inside open insid
   // A collection outside the link is the backend's 404: the same words as a wrong link.
   assert.match(s, /if \(e\.status === 404\) gone\.value = true/)
   for (const field of ['price', 'location', 'notes', 'giver', 'occasion']) assert.doesNotMatch(t, new RegExp(field))
+})
+
+// CK3's review ---------------------------------------------------------------------------------------------------------
+
+test('review 1: the shared page orders Newest and Oldest by the rank it is given, never a date', () => {
+  const shared = [
+    { id: 'x', name: 'Akira 1', newest_rank: 3 },
+    { id: 'y', name: 'Trigun 1', newest_rank: 1 },
+    { id: 'z', name: 'Trigun 2', newest_rank: 2 },
+  ]
+  assert.deepEqual(names(orderThings(shared, 'newest')), ['Trigun 1', 'Trigun 2', 'Akira 1'])
+  assert.deepEqual(names(orderThings(shared, 'oldest')), ['Akira 1', 'Trigun 2', 'Trigun 1'])
+  assert.ok(recency({ newest_rank: 1 }) > recency({ newest_rank: 2 }))
+  assert.equal(recency({ added_at: '2026-12-01T00:00:00Z' }), Date.parse('2026-12-01T00:00:00Z'))   // the owner's page
+  assert.equal(recency({}), -Infinity)
+  // Grouped too: the group holding rank 1 is newest.
+  const groups = arrangeInside(shared.map((t) => ({ ...t, places: [[t.name.split(' ')[0]]] })),
+    { arrange: 'collection', order: 'newest', selfName: 'Shelf' })
+  assert.deepEqual(groups.map((g) => g.name), ['Trigun', 'Akira'])
+})
+
+test('review 6: a collection\'s own things and a child of the same name stay two groups', () => {
+  const things = [
+    { id: 'own', name: 'Poster', added_at: '2026-12-01T00:00:00Z', places: [[]] },
+    { id: 'kid', name: 'Cartridge', added_at: '2026-12-02T00:00:00Z', places: [['Zelda']] },
+    { id: 'deep', name: 'Guide', added_at: '2026-12-03T00:00:00Z', places: [['Zelda', 'Zelda']] },
+  ]
+  const groups = arrangeInside(things, { arrange: 'collection', order: 'az', selfName: 'Zelda' })
+  assert.equal(groups.length, 3)
+  assert.deepEqual(groups.map((g) => g.items.map((t) => t.id)).sort(), [['deep'], ['kid'], ['own']])
+  assert.equal(new Set(groups.map((g) => g.id)).size, 3)                     // fold keys are distinct too
+  // By category: keyed by the category's id, so two categories with one name don't merge.
+  const byCat = arrangeInside([
+    { id: 'a', name: 'A', category_id: 'c1', category: 'Games', places: [[]] },
+    { id: 'b', name: 'B', category_id: 'c2', category: 'Games', places: [[]] },
+  ], { arrange: 'category', order: 'az' })
+  assert.equal(byCat.length, 2)
+  assert.deepEqual(byCat.map((g) => g.name), ['Games', 'Games'])
+})
+
+test('review 7: group ids come from the group\'s place in the list, so names that differ only by accents never collide', () => {
+  const s = read('components/CollectionBody.vue')
+  const t = template('components/CollectionBody.vue')
+  assert.match(t, /v-for="\(g, i\) in groups"/)
+  assert.match(s, /const gid = \(i\) => `\$\{uid\}-g-\$\{i\}`/)
+  assert.doesNotMatch(t, /gid\(g\./)
+  const groups = arrangeInside([
+    { id: '1', name: 'A', places: [['Pokémon']] },
+    { id: '2', name: 'B', places: [['Pokémón']] },
+  ], { arrange: 'collection', order: 'az', selfName: 'Games' })
+  assert.equal(groups.length, 2)
+  const ids = groups.map((_, i) => `u-g-${i}`)
+  assert.equal(new Set(ids).size, 2)
+})
+
+test('review 3: the tag is one line at 24 px, cut with an ellipsis, the whole path in its title', () => {
+  const t = template('components/ui/Tile.vue')
+  const s = read('components/ui/Tile.vue')
+  assert.match(t, /<span v-if="tag" class="photo-tag[^"]*\bh-6\b[^"]*max-w-\[calc\(100%-16px\)\][^"]*text-\[11px\] font-semibold" :title="tag"/)
+  assert.match(t, /<span class="one-line">\{\{ tag \}\}<\/span>/)
+  assert.match(s, /\.one-line \{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; \}/)
+})
+
+test('reviews 4 and 5: only the latest of two overlapping loads is used, whatever order they answer in', async () => {
+  const loads = latestOnly()
+  let shown = null
+  let loading = true
+  const answers = {}
+  const fetchOne = (name) => new Promise((resolve) => { answers[name] = resolve })
+  async function load(name) {
+    const ticket = loads.next()
+    loading = true
+    const out = await fetchOne(name)
+    if (!loads.isLatest(ticket)) return
+    shown = out
+    loading = false
+  }
+  const first = load('Manga')
+  const second = load('Trigun')
+  answers.Trigun('Trigun')                                                   // the later one answers first
+  await second
+  assert.equal(shown, 'Trigun')
+  assert.equal(loading, false)
+  answers.Manga('Manga')                                                     // the stale one answers after
+  await first
+  assert.equal(shown, 'Trigun')
+  assert.equal(loading, false)
+  // Both pages use it: the shared page's load and refresh, the owner's Everything inside.
+  const shared = read('views/SharedCollectionView.vue')
+  assert.match(shared, /const loads = latestOnly\(\)/)
+  assert.match(shared, /const out = await api\.getSharedCollection\(props\.token, props\.cid \|\| null\)\s*if \(!loads\.isLatest\(ticket\)\) return\s*shared\.value = out/)
+  assert.match(shared, /if \(!loads\.isLatest\(ticket\)\) return\s*if \(e\.status === 404\)/)
+  assert.match(shared, /finally \{\s*if \(loads\.isLatest\(ticket\)\) loading\.value = false/)
+  assert.match(shared, /if \(loads\.isLatest\(ticket\) && fresh\.collection\.id === shared\.value\?\.collection\.id\) shared\.value = fresh/)
+  const own = read('views/CollectionView.vue')
+  assert.match(own, /const insideLoads = latestOnly\(\)/)
+  assert.match(own, /if \(insideLoads\.isLatest\(ticket\) && c\.value\?\.id === id\) inside\.value = things/)
+  assert.match(own, /if \(insideLoads\.isLatest\(ticket\)\) insideError\.value = e\.message/)
+  assert.match(own, /finally \{\s*if \(insideLoads\.isLatest\(ticket\)\) insideLoading\.value = false/)
 })

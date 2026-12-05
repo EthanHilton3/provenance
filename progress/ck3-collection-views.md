@@ -3,8 +3,8 @@
 Branch `c-check-views`, stacked on `c-check-thanks` (CK2) at 9dd7f27. Builds [BATCH_C2_PLAN.md](../docs/BATCH_C2_PLAN.md)
 part CK3 (batch run C2, part 3), to [VISUAL_DIRECTION](../docs/VISUAL_DIRECTION.md) §6.2 (an uploaded cover) and §7 "A
 collection" (the Show switch, Filter and sort, the cover sheet's Upload, the shared page; changed 2026-12-04).
-Migration: `20261204210000_collection_views.sql` (local only, waits for the C2 dry run and Ethan's yes). Intake prompt:
-unchanged. Commit: see the branch (one local commit), PR not opened.
+Migrations: `20261204210000_collection_views.sql` and the review's `20261204213000_collection_views_review.sql` (local only, waits for the C2 dry run and Ethan's yes). Intake prompt:
+unchanged. Commits: see the branch (the build and the review fixes), PR not opened.
 
 ### What was built
 
@@ -13,7 +13,8 @@ unchanged. Commit: see the branch (one local commit), PR not opened.
   upright, at most 2048 px, JPEG, no EXIF, GPS or XMP), stores it as me at `<my id>/covers/<uuid>.jpg` in the private
   bucket, sets it through `set_collection_cover_photo()` and deletes the old file; a refused set deletes the new file.
   `DELETE .../cover-photo` takes it off and deletes the file; deleting a collection deletes its and its subcollections'
-  cover files after the rows. While set, the tile (Collections, Collections inside, the shared link) shows the photo
+  cover files after the rows (`delete_collection()` returns their paths, read under the owner's lock). A file storage
+  won't take is a 502, "Could not save the photo, try again.", as for item photos. While set, the tile (Collections, Collections inside, the shared link) shows the photo
   filling it (`collectionPicture()`); removing it brings the chosen things or the newest four back. The cover sheet is
   **Upload a photo · Choose things** (a Segmented): a preview tile, Choose a photo / Choose another photo, Use this photo,
   Remove the photo; Choose things says the photo shows while it is set.
@@ -21,14 +22,15 @@ unchanged. Commit: see the branch (one local commit), PR not opened.
   switch (By collection · Everything inside) under the stat row, Filter and sort with **Arrange by** (Collection,
   Category, Item; only shown for Everything inside) and **Order** (A to Z, Z to A, Newest, Oldest; also orders By
   collection's own things), the quiet line ("Sorted by newest first", "Arranged by category · A to Z"), foldable
-  headings (§6.3: 48 px, chevron, count, three 30 px peeks when folded) with Fold all · Open all, and tiles tagged with
-  where the thing is. The choices are kept per collection on the device (`provenance.collection-view.<id>`), the folds
+  headings (§6.3: 48 px, chevron, count, three 30 px peeks when folded) with Fold all · Open all, and every tile tagged
+  top left with where the thing is (§7; one line, 24 px, cut with an ellipsis, the whole path in its title). The choices are kept per collection on the device (`provenance.collection-view.<id>`), the folds
   per collection and arrangement. The owner's page reads everything inside from `GET /collections/{id}/inside` (CK1's)
   when it is first shown and again after any change.
 - **The shared link like a collection:** `shared_collection_tree(token, collection id)` (replaces and drops
   `get_shared_collection`). Its columns: `collection_id, collection_name, parent_id, depth, has_cover, sets,
-  mosaic_item_ids, item_id, item_name, category, release_title, edition, format, condition_grade, sealed, added_at`;
-  never price paid, location, notes, giver, occasion, created_by, the owner or any path. `GET /api/shared/{token}` and
+  mosaic_item_ids, item_id, item_name, category, release_title, edition, format, condition_grade, sealed, newest_rank`;
+  never price paid, location, notes, giver, occasion, created_by, the owner, any path or any date: `newest_rank` is one
+  number per thing over the shared tree (1 the newest), enough for Newest and Oldest. `GET /api/shared/{token}` and
   `/api/shared/{token}/{collection id}` build the page from it (stat row, children with cover or mosaic, own things,
   everything inside with places, the way back up inside the link) and sign, for ten minutes, only the main photos of
   things it returned under the collection shown and the covers of the collections directly inside it
@@ -50,9 +52,8 @@ unchanged. Commit: see the branch (one local commit), PR not opened.
   chosen things come straight back.
 - **A thing in two collections inside shows once, under its first place** (this collection itself first, then by
   name, as the cover sheet orders places); its tag names that place.
-- **Tags only where they add something:** arranged by Category or Item every tile is tagged; arranged by Collection the
-  heading already names it, so the tiles are not. A long tag wraps inside the tile, never cut (min 24 px high).
-- **Newest and Oldest** go by when the thing was put in the collection (for a thing in two places, the latest);
+- **Newest and Oldest** go by when the thing was put in the collection (for a thing in two places, the latest; on the
+  shared page by its rank, which follows the same times);
   groups follow their newest or oldest thing. Reset puts Arrange by and Order back to Collection and Newest and leaves
   the Show switch.
 - **The shared page keeps its own view per collection** (`provenance.collection-view.shared.<id>`), so the owner's
@@ -65,7 +66,10 @@ unchanged. Commit: see the branch (one local commit), PR not opened.
 ### Where it differs from the plan
 
 - The storage policy is the column's check (above), not a new bucket policy.
-- No spec text disagreed; VISUAL_DIRECTION is unchanged. DEMO.md's S14a step 7 (the shared page with groups) now points
+- The first build differed from the spec, and the review caught it: it left tiles untagged under Arrange by Collection
+  and let a long tag wrap. §7 tags every tile in Everything inside and §6.2 makes the tag 24 px, 11 px 600, so every
+  tile is now tagged and the tag is one line, cut with an ellipsis (fixed in the review commit). VISUAL_DIRECTION is
+  unchanged. DEMO.md's S14a step 7 (the shared page with groups) now points
   to the CK3 section.
 
 ### Checks
@@ -98,7 +102,35 @@ unchanged. Commit: see the branch (one local commit), PR not opened.
 
 ### Review
 
-Waits for the reviewer (`/code-review high`).
+Review (`/code-review` high): 9 findings, 9 fixed. Migration `20261204213000_collection_views_review.sql` (the first
+CK3 migration is untouched).
+
+1. **Important: the shared link gave anon when each thing was put in** (`added_at`). The function now returns
+   `newest_rank` (row_number over the latest time in the tree, item id as tiebreak) and the shared page orders Newest
+   and Oldest by it (`recency()`). Tests: DB, no time or date column or value is returned and the ranks follow the
+   times, one per thing; backend, no `added_at` or `created_at` key anywhere in the reply; frontend, ordering and
+   grouping by rank.
+2. **Important: deleting a collection read its covers outside the owner's lock.** `delete_collection()` now collects
+   the subtree's cover paths under the lock, deletes, and returns them; the route deletes exactly those files. Tests:
+   DB, it returns only the deleted subtree's paths (a child moved out first keeps its cover), `{}` for none, PT404 for
+   another owner's; backend, the route removes exactly what the function returned.
+3. **Nit, spec difference: tags** (see "Where it differs"). Every tile in Everything inside is tagged; the tag is one
+   line at 24 px with an ellipsis and its whole text in `title`. Tests: the tag on both grids, the Tile's markup and rule.
+4. **Nit: the shared page could show an older answer that arrived last.** `latestOnly()` in `load()` and the refresh.
+   Test: two loads answered out of order keep the later one and its loading state; the page's wiring.
+5. **Nit: Everything inside could be refilled by an older read** and lose its loading state early. The same guard in
+   `loadInside()`. Test: as 4, and the wiring.
+6. **Nit: groups were keyed by their words**, merging a collection's own things with a child of the same name. Keyed by
+   the place's path (and the category's id), the label kept apart. Test: "Zelda" inside "Zelda" stays apart, as do two
+   categories with one name.
+7. **Nit: heading ids could collide for names that differ only by accents.** Ids now come from the group's index.
+   Test: the wiring, and "Pokémon" and "Pokémón" as two groups.
+8. **Nit: a file storage refused was a bare 500.** `photos.store_file()` turns it into a 502, "Could not save the photo,
+   try again.", for covers and item photos. Tests: one each, nothing set when the cover won't store.
+9. **Nit: `storage.py`'s docstring named the dropped function.** Now names `shared_collection_tree()` and the covers.
+
+After the fixes: DB 378 passed; backend 784 passed, 15 skipped; frontend 452 passed; `npm run build` passes. No
+browser re-walk (the fixes are covered by the tests above; the walk before review stands for the rest).
 
 ### Not checked, and not done
 

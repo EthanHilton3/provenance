@@ -216,7 +216,7 @@ test("the cover sheet: everything inside, each row saying where it is, up to fou
   const t = template('views/CollectionView.vue')
   assert.match(t, /<TickList v-model="coverPicks" :items="inside \?\? \[\]" :loading="insideLoading" :max="MAX_COVERS"[\s\S]*?:line="\(t\) => placeLine\(t\.places, c\?\.name\)"/)
   const s = read('views/CollectionView.vue')
-  assert.match(s, /const things = \(await api\.collectionInside\(id\)\)\.things\s+if \(c\.value\?\.id === id\) inside\.value = things/)
+  assert.match(s, /const things = \(await api\.collectionInside\(id\)\)\.things\s+if \(insideLoads\.isLatest\(ticket\) && c\.value\?\.id === id\) inside\.value = things/)
   assert.match(s, /coverPicks\.value = inside\.value\.filter\(\(t\) => t\.cover_rank\)\.sort\(\(a, b\) => a\.cover_rank - b\.cover_rank\)/)
   assert.doesNotMatch(s, /data\.value\.things\.filter\(\(t\) => t\.cover_rank\)/)
 }) 

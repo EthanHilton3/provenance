@@ -68,6 +68,16 @@ async def read_clean(file: UploadFile) -> CleanPhoto:
         raise HTTPException(422, detail={'message': str(e)}) from None
 
 
+async def store_file(storage: Storage, path: str, data: bytes) -> None:
+    """Puts a cleaned photo in the bucket, or says plainly that it couldn't (a 502, logged): nothing was saved, so trying
+    again is safe. Item photos and a collection's uploaded cover (CK3) both come through here."""
+    try:
+        await storage.upload(path, data)
+    except StorageError as e:
+        logger.error('Could not store photo file %s: %s', path, e)
+        raise HTTPException(502, detail={'message': 'Could not save the photo, try again.'}) from None
+
+
 async def _store(file: UploadFile, user: AuthUser, db: Rest, storage: Storage, item_id: UUID | None) -> dict:
     photo = await read_clean(file)
     photo_id = uuid4()
@@ -80,7 +90,7 @@ async def _store(file: UploadFile, user: AuthUser, db: Rest, storage: Storage, i
                                           'order': 'position.desc', 'limit': '1'})
         row.update(item_id=str(item_id), position=last[0]['position'] + 1 if last else 0)
 
-    await storage.upload(path, photo.jpeg)
+    await store_file(storage, path, photo.jpeg)
     try:
         rows = await db.insert('photos', row)
     except DbError:
