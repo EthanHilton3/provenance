@@ -247,9 +247,19 @@ catch-up, S9 to S12).
 
 - V3: read [VISUAL_DIRECTION.md](docs/VISUAL_DIRECTION.md) against the canvas's "V2: one system" page, and the new S14
   and S15 scopes in DESIGN.md ([record](progress/v2-direction.md#for-ethan-to-check)).
-- D1 photos: shot and sorted into `demo-photos/` (gitignored). Empty `_review/` and write `notes.txt` (how, when,
-  from whom, condition) before D1's import ([record](progress/d1-photos.md)). The notes are written and order
-  history is matched ([record](progress/d1-order-match.md)); the review-page answers are still to merge.
+- D1 photos: shot and sorted into `demo-photos/` (gitignored), notes written ([record](progress/d1-photos.md)) and
+  order history matched ([record](progress/d1-order-match.md)).
+- Purchase history (D5): the merged list is `demo-data/all-purchases.csv` (private; [record](progress/d5-merge.md)).
+  **Next: the photo review (D1).** It settles the one open family-account order and the one unsure demo match; its
+  answers are still to merge into the notes. Also open: one preorder.
+- Purchase history, source files in `demo-data/` still to check (after a fix, rerun `demo-photos/build_purchases.py`):
+  - Email: rows marked "some sold", and anything wrongly left out ([record](progress/d5a-gmail-purchases.md#for-ethan-to-check)).
+  - Nintendo: rows with no line price, and add-ons ([record](progress/d5-nintendo.md#for-ethan-to-check)).
+  - eBay: sales marked "probably" or not Ethan's, refunds and noted purchases ([record](progress/d5-ebay.md#for-ethan-to-check)).
+  - Textbooks: the four rows ([record](progress/d5-bookstore.md#for-ethan-to-check)).
+  - Walmart: rows marked shipped or returned, and which undelivered 2021 orders Ethan has
+    ([record](progress/d5-walmart.md#for-ethan-to-check)).
+  - Amazon registry gifts: the rows marked returned ([record](progress/d5-amazon.md#for-ethan-to-check)).
 - D1 tooling: the dry run on the sample, the manifest format in [scripts/demo/README.md](scripts/demo/README.md), and the
   skip rule (name and category) ([record](progress/d1-import-tool.md#for-ethan-to-check)).
 - ~~Phone camera button, HEIC from the phone, the real model and real catalogs on the cloud~~: checked 2026-12-03 on
