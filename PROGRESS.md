@@ -40,6 +40,10 @@ Current state only. Session records are in [progress/](progress/), linked from [
   merge never dates a thank-you, "Show N things" counts each thing once, an empty group can't be picked, deleting a
   group or person gives their things a new version, and a 409 carries the givers. Migration
   `20261204223000_givers_review.sql` (local only, joins the dry run).
+- **Deleting a user works again** (a bug from S14a, fixed in G1's branch; [record](progress/g1-givers.md#also-fixed-a-bug-from-s14a)):
+  the auth service's delete failed on the collections triggers, which ran as the auth role. They run as definer now.
+  Migration `20261204224000_auth_delete_triggers.sql` (local only). **Push it with the others before anyone deletes an
+  account in the cloud.**
 - **S14a built** (batch run C part 1, branch `s14-collections`; [record](progress/s14a-collections.md)). Collections nest
   two deep (a trigger refuses a third level and a loop, under a per-owner lock), their counts (Subcollections · Things ·
   Sets, every level below) and mosaic come from one query, and Collections (a top-bar link until U1), a collection's

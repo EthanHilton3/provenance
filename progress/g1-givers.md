@@ -3,7 +3,7 @@
 Branch `g1-givers`, stacked on `c-check-views` (CK3, batch run C2 part 3). Builds [docs/G1_PLAN.md](../docs/G1_PLAN.md)
 as batch run C2's fourth part, to VISUAL_DIRECTION §7 "Items" (G1), "The item page" part 6 (changed 2026-12-04) and §4
 (the group icon). Migrations: `20261204220000_givers_and_groups.sql`, then the review's
-`20261204223000_givers_review.sql` (both local only). Intake prompt: unchanged.
+`20261204223000_givers_review.sql` and `20261204224000_auth_delete_triggers.sql` (all local only). Intake prompt: unchanged.
 Commit: see the batch report. No PR (the lead opens them).
 
 ### What was built
@@ -96,12 +96,12 @@ Commit: see the batch report. No PR (the lead opens them).
   with both as chips; turned "Needs a thank-you" on (the rows appeared); deleted a group (the gift lists each person).
   1280 px, and 390 px (frames) in dark and light (light by switching the dark rules off in the frames). Fixed from the
   walk: the item page's Thank-yous heading sat on the baseline (the page's `h2` rule); now centred.
-- After the review: DB 419 passed (10 in `test_givers_review.py`), backend 828 passed,
+- After the review: DB 421 passed (10 in `test_givers_review.py`, 2 in `test_user_delete.py`), backend 828 passed,
   15 skipped, frontend 478 passed (5 in `src/lib/giversReview.test.js`), `npm run build` passes. Re-walked locally: Items
   by Person's count, Edit with a refused giver then the retry, and a 409 with changed givers.
 - Paid runs: none. $0.
 - Failures that are not this session's: deleting a local user through the auth admin API failed ("permission denied for
-  table collections" for `supabase_auth_admin`). A bug from S14a, fixed in its own commit.
+  table collections" for `supabase_auth_admin`). A bug from S14a, fixed here: see "Also fixed" below.
 
 ### Review (`/code-review` high): 11 findings, 11 fixed
 
@@ -137,6 +137,17 @@ edited); DB tests in `tests/db/test_givers_review.py`, each failing before its f
 10. **From CK2: marking an already-sent thank-you sent again overwrote its date.** It keeps its date now. DB test.
 11. **From S14b: `merge_occasions` moved items in no set order.** It locks them in id order first, as `merge_people`
     does. DB test reads the function (a two-session deadlock test wasn't practical); noted here.
+
+### Also fixed: a bug from S14a
+
+Deleting a user (Supabase's auth service, as `supabase_auth_admin`) failed with "permission denied for table
+collections": the cascade fires `collection_items_touch()`, `collections_touch_parents()` and
+`collections_touch_after_delete()`, which were security invoker and write to tables that role can't touch. They are
+security definer now (search path still empty), and nobody can call them directly (execute revoked from public, anon
+and authenticated). Migration `20261204224000_auth_delete_triggers.sql`, its own commit. `tests/db/test_user_delete.py`
+seeds a user with one of everything (nested collections with a cover, things in them, a photo, an occasion, people, a
+group and its gift with a sent thank-you, a set with pieces) and deletes them as the auth service does; no other
+trigger failed. This matters before the cloud push: without it, deleting an account in the cloud fails.
 
 ### Not checked, and not done
 
