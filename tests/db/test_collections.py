@@ -329,6 +329,40 @@ def test_a_cover_that_leaves_the_collection_stops_showing(owner, tree, stocked):
     assert s['t2'] not in rows['Anime and manga']['mosaic_item_ids']
 
 
+def test_a_cover_taken_out_and_put_back_below_is_not_a_cover_again(owner, tree, stocked, admin):
+    """CK1 review 2: a cover thing taken out (the chip's ×) loses its cover row, so putting it back in a collection below
+    doesn't make it the cover again unchosen; a thing still inside another way keeps its cover."""
+    s = stocked
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        photo(conn, owner, s['ak'])                                   # photos first: Akira leads once no cover is chosen
+        conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['t2']]))
+        conn.execute('select set_collection_covers(%s, %s)', (tree['mid'], [s['t1']]))
+        conn.execute('select remove_collection_items(%s, %s)', (tree['low'], [s['t2'], s['t1']]))
+        assert covers(conn, tree['top']) == []
+        assert covers(conn, tree['mid']) == [(s['t1'], 1)]            # t1 is still in Manga itself
+        conn.execute('select add_collection_items(%s, %s)', (tree['mid'], [s['t2']]))
+        first = summaries(conn)['Anime and manga']['mosaic_item_ids'][0]
+    assert covers(admin, tree['top']) == []
+    assert first != s['t2'] and first == s['ak']
+
+
+def test_a_cover_goes_when_its_collection_below_moves_out_or_is_deleted(owner, tree, stocked, admin):
+    """CK1 review 2: moving the collection that held a cover thing out of the tree, or deleting it, or a direct delete
+    under RLS, takes that cover off the collections above; covers still inside stay."""
+    s = stocked
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['t2'], s['ak']]))
+        move(conn, tree['low'], tree['shelf'])                        # Trigun (with t2) leaves Anime and manga
+        assert covers(conn, tree['top']) == [(s['ak'], 2)]
+        move(conn, tree['low'], tree['mid'])                          # back: t2 isn't a cover again
+        assert covers(conn, tree['top']) == [(s['ak'], 2)]
+        conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['t2'], s['ak']]))
+        conn.execute('select delete_collection(%s)', (tree['low'],))
+        assert covers(conn, tree['top']) == [(s['ak'], 2)]
+        conn.execute('delete from collection_items where collection_id = %s and item_id = %s', (tree['mid'], s['ak']))
+    assert covers(admin, tree['top']) == []
+
+
 def test_old_cover_ranks_moved_to_their_own_table(admin):
     """cover_rank is gone from collection_items (its covers were copied to collection_covers by the migration)."""
     cols = {r[0] for r in admin.execute("select column_name from information_schema.columns "

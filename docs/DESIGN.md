@@ -276,7 +276,10 @@ ids, read from the collection's cached facts, and drops the duplicates it unlink
 it, written only through `set_collection_covers()` (security definer, owner checked, under the per-owner lock);
 `collection_items.cover_rank` is gone. `collection_inside(id)` lists every thing in a collection and below with the
 collection it is in (the cover sheet). `collection_summaries()` gives four mosaic photos (the covers still inside first,
-then the newest) and counts a set only when it is on the owner's Sets tab (`user_sets`; Ethan, 2026-12-04).
+then the newest) and counts a set only when it is on the owner's Sets tab (`user_sets`; Ethan, 2026-12-04). Its review
+(`20261204193000_check_fixes_review.sql`): a cover whose thing leaves the collection's subtree (taken out, moved, a
+collection deleted) is deleted by statement triggers through `prune_collection_covers()`, and the TMDB-film rule is
+checked only when a piece is made or its work changes.
 
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 

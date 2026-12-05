@@ -624,7 +624,8 @@ saved with its catalog film, as in the F5 demo).
 ## Known rough edges
 
 - **A set's tile opens its page** (S15b, next section): rename, delete, Remove from my sets and filling a piece later are there.
-- **Under 430 px the top bar has no About link** until U1 (Collections, Sets and Sign out fill it); /about still works.
+- **Under 430 px the top bar has no About link** until U1 (Collections, Sets and Sign out fill it; since CK1 no Items
+  link either, the wordmark goes there); /about still works.
 - **Not covered:** a real phone, the real TMDB (only the fake), the cloud (the migration is local until Ethan's yes).
 
 # A set's page and the item page's sections demo (S15b)
@@ -690,11 +691,12 @@ Akira 1 in Manga and the Trigun books in Trigun.
    these 2 things: the tile leads with them and the newest two fill the rest. A fifth tick does nothing.
 6. **Remove from this collection.** Open Trigun Deluxe 1: under In collections, tap × on "… › Trigun". The sheet starts on
    Cancel; Remove: that chip goes, the Manga chip stays, and the thing is still in Items.
-7. **The top bar.** Items · Collections · Sets · Sign out. On a phone (under 430 px) the jar shows without the word.
+7. **The top bar.** Items · Collections · Sets · About · Sign out. On a phone (under 430 px) Items and About step out;
+   the wordmark goes to Items.
 
 ## Known rough edges
 
-- **The jar without the word** under 430 px is a stopgap until U1's app bar, for Ethan to confirm.
-- **A cover thing that leaves the collection** stops showing at once; its row goes on the next cover save.
+- **No Items link under 430 px** until U1's tab bar: the wordmark is the way to Items there.
+- **A cover thing that leaves the collection** stops being a cover (put back later, it isn't one again unless chosen).
 - **Uploading a cover photo** is CK3.
 - **Not covered:** a real phone, the real TMDB (the fake only), the cloud.

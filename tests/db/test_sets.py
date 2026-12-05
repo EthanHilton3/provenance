@@ -438,6 +438,24 @@ def test_the_repair_relinks_a_broken_collection_set_to_the_films_by_their_ids(tw
         admin.execute('delete from catalog_cache where key = %s', (f'work:tmdb_collection:{ext}',))
 
 
+def test_a_piece_the_repair_left_can_be_renumbered_but_not_given_another_non_film(admin, made):
+    """CK1 review 3: the TMDB-film rule checks a piece when it is made or its work changes, so a broken piece the repair
+    couldn't place can still be renumbered; giving it another work that isn't a film is still refused."""
+    bad, other = work(admin, made, 'A piece with no TMDB id'), work(admin, made, 'Another non-film')
+    good = film(admin, made, 'A real film')
+    admin.execute('alter table set_members disable trigger set_members_check')   # as the old seed did
+    try:
+        sid = catalog_set(admin, made, 'Left broken', [bad], 'tmdb_collection', ext_id())
+    finally:
+        admin.execute('alter table set_members enable trigger set_members_check')
+    admin.execute('update set_members set position = 7 where set_id = %s', (sid,))
+    assert admin.execute('select position from set_members where set_id = %s', (sid,)).fetchone()[0] == 7
+    with pytest.raises(psycopg.Error) as exc:
+        admin.execute('update set_members set work_id = %s where set_id = %s', (other, sid))
+    assert exc.value.diag.sqlstate == 'PT422' and exc.value.diag.message_detail == 'collection_piece'
+    admin.execute('update set_members set work_id = %s where set_id = %s', (good, sid))   # a film is fine
+
+
 # --- progress -------------------------------------------------------------------------------------------------------
 
 def test_progress_counts_work_owned_and_hand_filled_pieces_once(two, category_id, admin, made):

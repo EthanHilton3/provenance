@@ -4,9 +4,10 @@
     <RouterView v-if="route.meta.bare" />
     <template v-else>
     <header v-if="auth.user" class="topbar">
-      <RouterLink to="/" class="brand"><BellJar :size="24" /><span class="brand-word">Provenance</span></RouterLink>
+      <RouterLink to="/" class="brand"><BellJar :size="24" />Provenance</RouterLink>
       <nav class="nav">
-        <!-- Before U1 (the tab bar and the rail): Items, Collections and Sets are reached from here; Items stays at /. -->
+        <!-- Before U1 (the tab bar and the rail): Items, Collections and Sets are reached from here; Items stays at /. Under
+             430 px the Items link steps out and the wordmark (which also goes to /) is the way to Items (style.css). -->
         <RouterLink to="/" class="btn btn-quiet btn-sm" data-nav="items">Items</RouterLink>
         <RouterLink to="/collections" class="btn btn-quiet btn-sm" data-nav="collections">Collections</RouterLink>
         <RouterLink to="/sets" class="btn btn-quiet btn-sm" data-nav="sets">Sets</RouterLink>

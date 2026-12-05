@@ -245,13 +245,15 @@ test('the top bar has Items, Collections and Sets until U1 (CK1)', () => {
   assert.match(t, /<RouterLink to="\/" class="btn btn-quiet btn-sm" data-nav="items">Items<\/RouterLink>/)
 })
 
-test('before U1 the top bar fits 390 px with Sets in it: About steps out under 430 px, the page never scrolls sideways', () => {
+test('before U1 the top bar fits 390 px: About and Items step out under 430 px, the wordmark keeps its word', () => {
   const css = read('style.css')
-  const under430 = css.match(/@media \(max-width: 429px\) \{([\s\S]*?)\n\}/)[1]
-  assert.match(under430, /\.nav \[data-nav="about"\] \{ display: none; \}/)
-  // CK1: with Items in the bar the word "Provenance" steps out of sight too (the jar stays, screen readers keep the word)
-  assert.match(under430, /\.brand-word \{[^}]*position: absolute;[^}]*clip: rect\(0 0 0 0\)/)
-  assert.match(template('App.vue'), /class="brand"><BellJar :size="24" \/><span class="brand-word">Provenance<\/span><\/RouterLink>/)
+  const under430 = css.match(/@media \(max-width: 429px\) \{(.*)\}$/m)[1]
+  assert.match(under430, /\.nav \[data-nav="about"\], \.nav \[data-nav="items"\] \{ display: none; \}/)
+  // CK1 review: the wordmark is the jar beside "Provenance" at every width (VISUAL_DIRECTION 3 and 5.1); it goes to /,
+  // so on a phone it is the way to Items until U1
+  assert.doesNotMatch(css, /brand-word/)
+  assert.doesNotMatch(under430, /\.brand/)
+  assert.match(template('App.vue'), /<RouterLink to="\/" class="brand"><BellJar :size="24" \/>Provenance<\/RouterLink>/)
   assert.match(template('App.vue'), /to="\/about"[^>]*data-nav="about"/)
   assert.match(template('views/KitView.vue'), /<Stepper v-model="kitHave"[\s\S]*<RangeSlider v-model="kitDone"/)
 })

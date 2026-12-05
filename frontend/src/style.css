@@ -136,17 +136,12 @@ a { color: rgb(var(--accent)); text-decoration: underline; }
 .nav { display: flex; align-items: center; gap: 0; }
 .nav .btn { white-space: nowrap; }
 /* Before U1 the bar holds Items, Collections, Sets, About and Sign out: on a narrow phone the links' padding tightens so the
-   bar never scrolls sideways, and under 430 px (where they no longer fit beside the wordmark, since S15a added Sets) About
-   steps out of the bar until U1 (the page stays at /about, and a catalog card's TMDB line links it). Since CK1 added Items,
-   the word "Provenance" steps out there too and the jar stays (screen readers still hear the word), so the bar fits at 360
-   and 390 px. Where the word shows it stays 19 px (VISUAL_DIRECTION section 3) and the links keep btn-sm's 14 px type.
-   U1 replaces this bar with the tab bar and the account sheet. */
+   bar never scrolls sideways, and under 430 px (where they no longer fit beside the wordmark) About and Items step out of
+   the bar until U1. About's page stays at /about (a catalog card's TMDB line links it); Items is /, where the wordmark
+   already goes (CK1 review: the wordmark keeps its word, VISUAL_DIRECTION sections 3 and 5.1). The wordmark stays 19 px
+   and the links keep btn-sm's 14 px type. U1 replaces this bar with the tab bar and the account sheet. */
 @media (max-width: 479px) { .nav .btn { padding-left: 7px; padding-right: 7px; } }
-@media (max-width: 429px) {
-  .nav [data-nav="about"] { display: none; }
-  .brand { min-width: var(--tap); }
-  .brand-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
+@media (max-width: 429px) { .nav [data-nav="about"], .nav [data-nav="items"] { display: none; } }
 /* The page column is .page-col (above); the Items screen's floating button needs room under the last row. */
 .page-col { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 .stack { display: grid; gap: 16px; }
