@@ -1,7 +1,7 @@
 <template>
   <div class="stack">
     <div class="row flex items-center justify-between">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />My things</RouterLink>
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to Items"><Icon name="chevron-left" :size="18" />Items</RouterLink>
       <Menu v-if="item && !editing && !loading" :items="MENU" :label="`Options for ${item.name}`" @select="onMenu" />
     </div>
 
@@ -13,7 +13,7 @@
     <section v-else-if="notFound" class="card card-pad stack">
       <h1 class="page-title">Item not found</h1>
       <p class="muted">It may have been deleted on another device.</p>
-      <RouterLink to="/" class="btn btn-soft">Back to my things</RouterLink>
+      <RouterLink to="/" class="btn btn-soft">Back to Items</RouterLink>
     </section>
 
     <Message v-else-if="error" tone="stop">

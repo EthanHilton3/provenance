@@ -240,7 +240,7 @@ def test_list_still_works_when_signing_fails(client):
 def test_occasions(client):
     fake = use(client, FakeSupabase([(200, []), (201, [{'id': OCC, 'name': 'Christmas 2025', 'owner_id': USER_A}])]))
     client.get('/api/occasions', headers=AUTH)
-    assert fake.calls[0].url.params['order'] == 'occurred_on.desc.nullslast,created_at.desc'
+    assert fake.calls[0].url.params['order'] == 'occurred_on.desc.nullslast,created_at.desc,id'
     r = client.post('/api/occasions', headers=AUTH, json={'name': ' Christmas 2025 ', 'occurred_on': '2025-12-25'})
     assert r.status_code == 201 and 'owner_id' not in r.json()
     assert json.loads(fake.calls[1].content) == {'name': 'Christmas 2025', 'kind': 'other', 'occurred_on': '2025-12-25',

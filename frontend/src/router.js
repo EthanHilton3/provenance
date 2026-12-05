@@ -15,6 +15,9 @@ const router = createRouter({
     // Collections (S14a). Items stays at / until U1 makes Collections home; the top bar links here.
     { path: '/collections', name: 'collections', component: () => import('./views/CollectionsView.vue'), meta: { wide: true } },
     { path: '/collections/:id', name: 'collection', component: () => import('./views/CollectionView.vue'), props: true, meta: { wide: true } },
+    // An occasion's and a person's page (S14b), opened from Items' Occasion and Person groups.
+    { path: '/occasions/:id', name: 'occasion', component: () => import('./views/GroupingView.vue'), props: (r) => ({ kind: 'occasion', id: r.params.id }), meta: { wide: true } },
+    { path: '/people/:id', name: 'person', component: () => import('./views/GroupingView.vue'), props: (r) => ({ kind: 'person', id: r.params.id }), meta: { wide: true } },
     // A collection shared by link: public and read-only, with the front door's top bar (bare, like the front page).
     { path: '/s/:token', name: 'shared', component: () => import('./views/SharedCollectionView.vue'), props: true, meta: { public: true, bare: true } },
     // The front door: a signed-out visitor's first page and the log-in page. Both are public and "bare": the whole width,

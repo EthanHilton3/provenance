@@ -17,7 +17,7 @@ About five minutes: add, browse, edit, photos. Written from a real run of the ap
 2. **Add a game.** Name it "Zelda: Tears of the Kingdom". In Category type `video game` and pick Video Games › Games. The form now shows Region (inherited from the parent Video Games), Platform, Edition and Completeness (the category's own). Set Platform to Switch, add a photo, Save. *Point out: the picker searches names and descriptions, and the fields change with the category.*
 3. **Add an album.** Name it "Rumours", category `album` → Music › Albums. Set Format to Vinyl and Record size, Speed and Pressing appear; switch Format to CD and they disappear (and come back with their values if you switch back). Add a photo, Save.
 4. **Add a mug.** Name "Blue diner mug", category `mug` → Kitchen › Drinkware (Material, Pieces). Open "More details" and set Brand to Pyrex. Add a photo, Save. *Point out: franchise, brand and signed by are on every item, whatever the category.*
-5. **Browse.** Back on My things, the three items are grouped by category with thumbnails. Fold a group by tapping its header (it is remembered on this device).
+5. **Browse.** Back on Items, the three items are grouped by category with thumbnails. Fold a group by tapping its header (it is remembered on this device).
 6. **Open and edit.** Open the game: read-only rows for its fields, then Edit, change Platform to Switch 2 and Condition to Like new, Save. The "Saved." banner shows and the list now carries "Like new".
 7. **Change a photo.** On the game, Choose photos to add a second, tap the first, Delete photo, confirm. One photo remains and becomes the thumbnail.
 8. **Category change keeps your data.** Edit the album, change its category to Kitchen › Drinkware. Artist and Format are kept under "Other details" instead of being thrown away. Cancel (or Save if you mean it).
@@ -32,7 +32,7 @@ Said out loud if asked; none of these block the flow.
 - **No date, unit or "required" field types.** The library has text, number, yes/no and choice. Dates are only the item's own "Acquired" field.
 - **The backend checks that a field value is one plain value but not that its key belongs to the category.** That is deliberate (an old category's values must survive), so a wrong-category key is kept, not rejected.
 - **Category fields from a previous category show as "Other details"**, with a label made from the key ("Piece count"), not the original label ("Pieces").
-- **No search or filter on My things**, and no "all Video Games" roll-up: groups are the leaf categories only. The API can already filter by category.
+- **No filter on Items beyond sort** (S14b added search and the grouping switch), and no "all Video Games" roll-up: groups are the leaf categories only. The API can already filter by category.
 - **The first photo is the thumbnail**; there is no reorder or "make cover".
 - **Deleting is permanent** (no trash). On the hosted project a photo you already viewed can keep loading for a short while after deleting it (CDN cache; see the README).
 - **No barcode scan, collections or occasion views yet** (S11 onward). AI intake from photos is below (S10).
@@ -53,7 +53,7 @@ About five minutes: a batch of single photos, one shelf photo, the follow-up que
 
 ## Steps
 
-1. **Batch.** My things › Add from photos. Choose a red, a green, a blue and a black photo. Keep "One item". In "All from an occasion" pick "+ New occasion…", type Christmas 2025, Add occasion. Upload and read 4 photos. *Point out: one job per photo; the list checks for progress on its own and stops checking once nothing is waiting.*
+1. **Batch.** Items › Add from photos. Choose a red, a green, a blue and a black photo. Keep "One item". In "All from an occasion" pick "+ New occasion…", type Christmas 2025, Add occasion. Upload and read 4 photos. *Point out: one job per photo; the list checks for progress on its own and stops checking once nothing is waiting.*
 2. **The sure card.** Review the game. The photo sits beside the form; Platform is already Switch, Region US. Tap "Complete in box" in the question box. Sealed shows Opened with "AI guess": sealed is never shown as certain. The occasion is Christmas 2025. Save item: the next card opens.
 3. **The unsure card.** On the mug, the name is marked "The AI was not sure what this is", and the AI's own question is shown as written. Change the name: the mark goes away.
 4. **Two tabs.** Open the same mug card in a second tab, Save there, then Save in the first: "Already saved" with a link to the one item. Nothing is duplicated.
@@ -120,7 +120,7 @@ About four minutes: a scan that finds the release with no AI call, a miss handed
 
 ## Steps
 
-1. **Scan.** My things › Scan a barcode. Tap Scan with camera (on the phone) and hold the Lord of the Rings box in the frame, or type `883929704736` and Look up. The card appears straight away: "Found by barcode and added to the shared catalog". *Point out: no AI call; the first person to scan a barcode adds it to the shared catalog for everyone.*
+1. **Scan.** Items › Scan a barcode. Tap Scan with camera (on the phone) and hold the Lord of the Rings box in the frame, or type `883929704736` and Look up. The card appears straight away: "Found by barcode and added to the shared catalog". *Point out: no AI call; the first person to scan a barcode adds it to the shared catalog for everyone.*
 2. **The edition is a question, not a guess.** Tap "Extended & Theatrical" and Opened. Format is already 4K UHD, marked to check. Save item: "Saved … Scan the next one."
 3. **Second scan is free.** Type `0883929704736` (the EAN-13 spelling of the same box). "Found by barcode in the shared catalog": answered from `releases`, no outside call, the same release.
 4. **Misread.** Type `045496600397`: "Those digits don't pass the barcode's check digit". *Point out: this is the misread the barcode test caught.*
@@ -341,7 +341,7 @@ S12 demo: no cost. Photos: **yellow** = a 4K Lord of the Rings trilogy box set (
    chosen. *Point out: the 2027 film is a single choice but not in the set: only films already out are in a box.*
 2. **Pick it.** Its three films appear, ticked because the box lists them (F7); untick any not in your box (Untick all, then Save, says "Tick the
    films in your box"). Save.
-3. **What it made.** Open the item (My things): "In this box · 3 films" and the three titles in order. One shared
+3. **What it made.** Open the item (Items): "In this box · 3 films" and the three titles in order. One shared
    release, three works.
 4. **Use it?** A second yellow photo, pick the set, Save: "This looks like a release that's already in the shared
    catalog" with "3 films: ..." under it. Use this one.
@@ -534,3 +534,34 @@ most with a photo.
   U1 replaces it.
 - **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), the frame U1 brings (tab bar,
   floating +).
+
+# Occasions and people demo (S14b)
+
+About three minutes: Items by occasion and by person, an occasion's page with its thank-yous, and tidying up (merge,
+rename, delete). No cost, no model. Runs against the local stack as the Collections demo does. Things get an occasion
+from a review card, the scan page or the D1 import, but a giver only from the D1 import or the API (no screen sets one
+yet); for a quick demo, make a wedding occasion and three or four people (`POST /api/people`) and give five or six things
+an occasion and a giver (`PATCH /api/items/{id}`).
+
+## Steps
+
+1. **Group by occasion.** Items: the switch under the search says Category · Occasion · Person. Tap **Occasion**: the
+   newest occasion first, and "No occasion" last. Fold "Our wedding": its heading shows three small photos. Tap
+   **Person**, then back to **Occasion**: each grouping keeps its own folds on this device, and so does the choice.
+2. **Fold all.** The quiet line's "Fold all" folds every group and becomes "Open all".
+3. **Open "Our wedding".** A group's **Open** goes to its page: the date and how many things, **Thank-yous to send · N**
+   with the gift icon, grouped by who gave them, then every thing as a tile with "From ‹giver›".
+4. **Tick a thank-you.** The row stays, ticked ("Thank-you sent"), and the count goes down. *Point out: it saves through
+   the item's version check, so if the thing was changed in another tab the page says so in plain words and shows it as
+   it is now; tick again.*
+5. **Merge two people.** Open a duplicate person (Person grouping → Open), More → **Merge into…**, pick the one to keep,
+   Merge: you land on the kept person's page, "Merged … 1 thing moved here", their things together.
+6. **Rename and delete an occasion.** On an occasion's page, More → Rename. Then More → Delete: it starts on Cancel and
+   says the things are kept. Delete: back on Items, those things are under "No occasion".
+
+## Known rough edges
+
+- **No screen sets a giver yet** (not the add form, Edit or a review card): givers come from the D1 import or the API.
+- **Grouping covers the loaded things** (50 at a time, "Load more"), as the category grouping always has.
+- **The thank-yous leave out inheritances** (an occasion of kind Inherited): no thank-you is owed to an estate.
+- **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), the frame U1 brings.

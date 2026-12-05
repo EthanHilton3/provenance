@@ -28,6 +28,13 @@ Current state only. Session records are in [progress/](progress/), linked from [
   order for moves (through `move_collection()`), a collection of hundreds of things opens, the shared page refreshes
   expired photo links. Migrations `20261204120000_nested_collections.sql` and
   `20261204130000_collections_review_fixes.sql` (local only). $0.
+- **S14b built** (batch run C part 2, branch `s14-occasions-people`; [record](progress/s14b-occasions-people.md)); with it
+  **S14 is done**. Items groups by Category · Occasion · Person (the shared list top, groups that fold, kept per grouping
+  on the device; "No occasion" and "Not a gift" last); an occasion's and a person's page (`/occasions/<id>`,
+  `/people/<id>`, from each group's Open link) with its things as tiles, Rename, Merge into… and Delete (the things are
+  kept); "Thank-yous to send · N" ticks save through the item's version check. People have an API now. Merging runs in
+  one database function per kind (both rows locked, another owner's refused, never into itself). Migration
+  `20261204140000_occasions_people.sql` (local only). $0. No screen sets a giver yet (D1's import and the API do).
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -300,6 +307,9 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
   never scraping a site that forbids it. **First step: a Plan session that plans the planning** (the questions to
   answer, the sources to check, what to read), after Dec 10.
 - Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
+- Limited editions in the Items lede ("N things · M limited editions", VISUAL_DIRECTION §7 Items): nothing records one
+  yet (S14b review).
+- A "From" picker (who gave it) on the add form, Edit and the review card: no screen sets a giver yet (S14b).
 
 ## Decisions still in force
 

@@ -171,6 +171,20 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
 
     listOccasions: () => request('GET', '/occasions'),
     createOccasion: (occasion) => request('POST', '/occasions', occasion),
+    // An occasion's and a person's page (S14b): {occasion | person, things}; each thing has its version, giver and
+    // occasion names, whether it still wants a thank-you, and a signed photo_url.
+    getOccasion: (id) => request('GET', `/occasions/${enc(id)}`),
+    renameOccasion: (id, name) => request('PATCH', `/occasions/${enc(id)}`, { name }),
+    deleteOccasion: (id) => request('DELETE', `/occasions/${enc(id)}`),
+    /** Everything from occasion `id` moves to `intoId`, and `id` goes. {moved, into}. */
+    mergeOccasion: (id, intoId) => request('POST', `/occasions/${enc(id)}/merge`, { into: intoId }),
+    /** Each person with `things` (what they gave) and `thanks_to_send`. */
+    listPeople: () => request('GET', '/people'),
+    createPerson: (person) => request('POST', '/people', person),
+    getPerson: (id) => request('GET', `/people/${enc(id)}`),
+    renamePerson: (id, name) => request('PATCH', `/people/${enc(id)}`, { name }),
+    deletePerson: (id) => request('DELETE', `/people/${enc(id)}`),
+    mergePerson: (id, intoId) => request('POST', `/people/${enc(id)}/merge`, { into: intoId }),
 
     /** `open: true` lists only jobs still waiting on the AI or on you. */
     listIntakeJobs: ({ open = false, limit = 50 } = {}) => request('GET', `/intake/jobs?${new URLSearchParams({ open: String(open), limit: String(limit) })}`),

@@ -214,6 +214,16 @@ privilege to update `parent_id` directly is gone), deletes through `delete_colle
 `add_collection_items()` and `remove_collection_items()`; deleting one inside another touches the ones above it; and
 `collection_things(id)` gives a collection's own things with their main photo paths in one call.
 
+S14b (Dec 4) adds no columns. `people_summaries()` gives each person how many things they gave and how many still want a
+thank-you; `occasion_things(id)` and `person_things(id)` give an occasion's or a person's things with their main photo
+path, version, giver and occasion names, and `needs_thanks` (a giver, no thank-you, and not an inheritance), all security
+invoker. `merge_occasions(keep, merged)` and `merge_people(keep, merged)` move every item of the merged row to the kept one
+and delete the merged row in one transaction (the owner's advisory lock, then both rows `for no key update` in id order,
+so an item save's foreign key check never deadlocks with it (S14b review); another owner's row is "not there", a
+self-merge is refused); merging occasions also re-points the owner's intake jobs through `move_intake_occasion()`
+(security definer, owner checked, and only inside a merge, since only the server writes jobs). Deleting an occasion or a
+person keeps the things (the same-owner keys set the link to null).
+
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 
 - **Categories** are a tree (`parent_id`) sorted by one axis, what the thing physically is: 19 built-in top-level categories and 79 children ([CATEGORY_REDESIGN.md](CATEGORY_REDESIGN.md)). Each has a `description` written like a docstring (what it holds, examples, and "not for" pointers to the right category), which the picker searches and the intake prompt will read. A `field_template` lists the fields for that kind of thing and children inherit them; a field may be tagged `"scope": "product"` (a fact about the release, not my copy) or carry `"show_if": {"key", "equals"}` (Albums: record size only when the format is Vinyl). The tree is defined once in `supabase/category_tree.json`, with shared fields such as `completeness` defined once and included by key, and `scripts/build_category_migration.py` generates the migration from it.
@@ -385,7 +395,7 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
 - [x] **S13: Thu Dec 3** (1.5 h): **milestone: intake end to end** on my 26 items; log accuracy against the feasibility test
 - [x] **S13 fixes F1 to F3, before D1's import** (3 h, [plan](S13_FIXES_PLAN.md)): F1 pick-list values, set numbers and shelf kinds (fixes 1, 7, 4; built 2026-12-02); F2 shared works from cleaned titles (fix 2; built 2026-12-02); F6 two formats on one disc (built 2026-12-03, its migration not yet on the cloud); F3 eval of the new prompt and 1,024 px (fix 6; done 2026-12-03, 1,024 px did not help, edge stays 768; found a wrong strong match on a film set, EVALUATION fix 9, fixed in its review)
 - [x] **P1: several photos of one item, before D1's import (then F5)** (3 h, [plan](MULTI_PHOTO_PLAN.md)): stack 2 to 4 photos of one thing for one AI call, and "Add photo" on the review card; plain controls now, restyled in U2 and U5 (added 2026-12-03); built 2026-12-03 in batch run B, migration `20261203193000_multi_photo_stacks.sql` (local only), intake prompt v4 ([record](../progress/p1-multi-photo.md))
-- [ ] **S14: Fri Dec 4** (4 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §6 and §7.
+- [x] **S14: Fri Dec 4** (4 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §6 and §7. Built 2026-12-04 in batch run C as S14a (nested collections, the list top and tile, sharing by link; [record](../progress/s14a-collections.md)) and S14b (occasions and people on Items, their pages, merge, thank-yous; [record](../progress/s14b-occasions-people.md)); migrations `20261204120000`, `20261204130000` and `20261204140000` (local only)
   - **The Collections tab** (home once U1 lands): collections nested **at most two deep** (a new migration: `parent_id`
     on `collections`, a trigger that refuses a third level and a loop, DB tests); a collection's counts
     (Subcollections · Things · Sets, every level below) from one query; its things shown loose; its + menu (add things,
