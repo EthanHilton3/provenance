@@ -16,12 +16,12 @@ Current state only. Session records are in [progress/](progress/), linked from [
   `u6-front-door`, with Ethan's answers to its questions on the last; [plan](docs/BATCH_B2_PLAN.md),
   [answers](progress/b2-answers.md)): merge in order. Batch run B's twelve questions are
   [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b).
-- **Batch run C is built** ([plan](docs/BATCH_C_PLAN.md)), in five stacked PRs to merge in order: `s14-collections`,
-  `s14-occasions-people`, `already-own-it`, `s15-sets`, `s15-set-page` (each part below). $0, fakes only. Its seven
+- **Batch run C is merged** (2026-12-04, [plan](docs/BATCH_C_PLAN.md)): five stacked PRs, `s14-collections`,
+  `s14-occasions-people`, `already-own-it`, `s15-sets`, `s15-set-page` (each part below), merged after main's D5 logs. $0, fakes only. Its seven
   migrations (`20261204120000` to `20261204180000`) are local only and wait for a dry run and Ethan's yes.
 - **Ethan checked batch C** on his laptop (2026-12-04, [record](progress/plan-c-check.md)) and approved mockups of
   his changes, now in VISUAL_DIRECTION (marked "changed 2026-12-04"). **Batch run C2 is planned**
-  ([plan](docs/BATCH_C2_PLAN.md)), stacked on `s15-set-page`: CK1 (a TMDB collection's set not counting the films I
+  ([plan](docs/BATCH_C2_PLAN.md)), from main: CK1 (a TMDB collection's set not counting the films I
   own, Merge into… with nothing chosen, Sets opening on All, Done ticks, fold buttons, an Items link, covers from
   anywhere inside, up to 4), CK2 (thank-yous opt-in, dated, confirmed, several at once) and CK3 (an uploaded cover,
   Everything inside with Arrange by and Order, the shared link laid out like a collection). Next: three answers
