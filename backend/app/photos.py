@@ -17,7 +17,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from .auth import AuthUser, current_user, db_for, storage_for
 from .db import DbError, Rest
-from .images import NotSupported, Unreadable, clean_photo
+from .images import CleanPhoto, NotSupported, Unreadable, clean_photo
 from .storage import SIGNED_URL_SECONDS, Storage, StorageError
 
 logger = logging.getLogger(__name__)
@@ -54,17 +54,22 @@ async def remove_item_photos(db: Rest, storage: Storage, item_id: UUID) -> None:
         raise HTTPException(502, detail={'message': 'Could not delete the photo files; nothing was deleted, try again'}) from None
 
 
-async def _store(file: UploadFile, user: AuthUser, db: Rest, storage: Storage, item_id: UUID | None) -> dict:
+async def read_clean(file: UploadFile) -> CleanPhoto:
+    """An upload, size-checked and cleaned by images.py (upright, at most 2048 px, JPEG, no metadata), or the plain-words
+    refusal. Item photos and a collection's uploaded cover (CK3) both come through here."""
     data = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, detail={'message': f'Photo is over the {MAX_UPLOAD_BYTES // 1024 // 1024} MB limit'})
     try:
-        photo = await run_in_threadpool(clean_photo, data)  # CPU work: keep it off the event loop
+        return await run_in_threadpool(clean_photo, data)  # CPU work: keep it off the event loop
     except NotSupported as e:
         raise HTTPException(415, detail={'message': str(e)}) from None
     except Unreadable as e:
         raise HTTPException(422, detail={'message': str(e)}) from None
 
+
+async def _store(file: UploadFile, user: AuthUser, db: Rest, storage: Storage, item_id: UUID | None) -> dict:
+    photo = await read_clean(file)
     photo_id = uuid4()
     path = f'{user.id}/{photo_id}.jpg'  # the owner prefix is what the table check and the bucket policies require
     row = {'id': str(photo_id), 'storage_path': path, 'width': photo.width, 'height': photo.height,

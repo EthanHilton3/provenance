@@ -36,7 +36,7 @@
 
     <TileGrid v-else label="Collections">
       <li v-for="c in shown" :key="c.id">
-        <Tile :to="`/collections/${c.id}`" :name="c.name" :meta="collectionMeta(c)" :mosaic="c.mosaic?.length ? c.mosaic : null" grid />
+        <Tile :to="`/collections/${c.id}`" :name="c.name" :meta="collectionMeta(c)" v-bind="collectionPicture(c)" grid />
       </li>
     </TileGrid>
 
@@ -58,7 +58,7 @@ import Tile from '../components/ui/Tile.vue'
 import TileGrid from '../components/ui/TileGrid.vue'
 import NewCollectionSheet from '../components/NewCollectionSheet.vue'
 import { api } from '../lib/backend'
-import { COLLECTION_SORTS, collectionMeta, matches, plural, sortCollections, sortWords } from '../lib/collections'
+import { COLLECTION_SORTS, collectionMeta, collectionPicture, matches, plural, sortCollections, sortWords } from '../lib/collections'
 
 const router = useRouter()
 const list = ref([])

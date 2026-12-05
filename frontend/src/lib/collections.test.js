@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  COLLECTION_SORTS, MAX_DEPTH, SHARE_SAYS, THING_SORTS, addLabel, addMenu, allItems, canHoldCollections, collectionMeta,
+  COLLECTION_SORTS, MAX_DEPTH, SHARE_SAYS, THING_SORTS, addLabel, addMenu, allItems, canHoldCollections, collectionMeta, collectionPicture,
   MAX_COVERS, coverLabel, deleteMessage, descendantsOf, heightOf, insideChoices, makeLabel, matches, moreThings, mosaicSlots, moveChoices,
   pathName, photosStale, REFRESH_GAP_MS,
   placeLine, setMeta, shareLink, sortCollections, sortThings, sortWords, statRow, thingMeta, toggleTick, treeOrder,
@@ -197,9 +197,14 @@ test("a collection's tile is a 2 x 2 grid of four; a set's keeps three (changed 
   assert.match(s, /mosaicSlots\(props\.mosaic \?\? \[\], props\.grid \? 4 : 3\)/)
   assert.deepEqual(mosaicSlots([{ url: 'a' }, { url: 'b' }], 4), [{ url: 'a' }, { url: 'b' }, null, null])
   assert.equal(MAX_COVERS, 4)
-  for (const f of ['views/CollectionsView.vue', 'views/CollectionView.vue']) {
-    assert.match(template(f), /<Tile :to="`\/collections\/\$\{[ck]\.id\}`"[^>]*:mosaic="[ck]\.mosaic\?\.length \? [ck]\.mosaic : null" grid \/>/, f)
-  }
+  assert.match(template('views/CollectionsView.vue'), /<Tile :to="`\/collections\/\$\{c\.id\}`"[^>]*v-bind="collectionPicture\(c\)" grid \/>/)
+  // A collection's page and the shared link draw their "Collections inside" through CollectionBody (CK3).
+  assert.match(template('components/CollectionBody.vue'), /<Tile :to="childTo\(k\)"[^>]*v-bind="collectionPicture\(k\)" grid/)
+  assert.match(template('views/CollectionView.vue'), /:child-to="\(k\) => `\/collections\/\$\{k\.id\}`"/)
+  // CK3: an uploaded cover fills the tile in place of the mosaic; without one, the mosaic (or the no-photo tile).
+  assert.deepEqual(collectionPicture({ cover_url: 'u', mosaic: [{ url: 'a' }] }), { src: 'u', mosaic: null })
+  assert.deepEqual(collectionPicture({ cover_url: null, mosaic: [{ url: 'a' }] }), { src: null, mosaic: [{ url: 'a' }] })
+  assert.deepEqual(collectionPicture({ mosaic: [] }), { src: null, mosaic: null })
   assert.doesNotMatch(template('views/SetsView.vue'), /<Tile[^>]* grid/)
 })
 
@@ -209,9 +214,9 @@ test("the cover sheet: everything inside, each row saying where it is, up to fou
   assert.equal(placeLine([[], ['Manga']], 'Anime and manga'), 'In Anime and manga, Manga')
   assert.equal(placeLine([], 'x'), '')
   const t = template('views/CollectionView.vue')
-  assert.match(t, /<TickList v-model="coverPicks" :items="inside" :loading="insideLoading" :max="MAX_COVERS"[\s\S]*?:line="\(t\) => placeLine\(t\.places, c\?\.name\)"/)
+  assert.match(t, /<TickList v-model="coverPicks" :items="inside \?\? \[\]" :loading="insideLoading" :max="MAX_COVERS"[\s\S]*?:line="\(t\) => placeLine\(t\.places, c\?\.name\)"/)
   const s = read('views/CollectionView.vue')
-  assert.match(s, /inside\.value = \(await api\.collectionInside\(c\.value\.id\)\)\.things/)
+  assert.match(s, /const things = \(await api\.collectionInside\(id\)\)\.things\s+if \(c\.value\?\.id === id\) inside\.value = things/)
   assert.match(s, /coverPicks\.value = inside\.value\.filter\(\(t\) => t\.cover_rank\)\.sort\(\(a, b\) => a\.cover_rank - b\.cover_rank\)/)
   assert.doesNotMatch(s, /data\.value\.things\.filter\(\(t\) => t\.cover_rank\)/)
 }) 
@@ -234,7 +239,7 @@ test('before U1: Collections is a link in the top bar, and each page\'s add butt
   const router = read('router.js')
   assert.match(router, /path: '\/collections'/)
   assert.match(router, /path: '\/collections\/:id'/)
-  assert.match(router, /path: '\/s\/:token'[^\n]*meta: \{ public: true, bare: true \}/)
+  assert.match(router, /path: '\/s\/:token\/:cid\?'[^\n]*meta: \{ public: true, bare: true \}/)
 })
 
 test('a collection page: back row, stat row, search by name, More\'s five, and delete starts on Cancel', () => {
@@ -283,7 +288,8 @@ test('review 7: a shared page refetches its photos once a batch, when the ones s
   assert.equal(photosStale(0, REFRESH_GAP_MS), true)
   assert.equal(photosStale(1000, 1000 + 11 * 60_000), true)           // past the ten minutes the URLs last
   const t = template('views/SharedCollectionView.vue')
-  assert.equal((t.match(/@photo-error="refreshPhotos"/g) ?? []).length, 2)
+  assert.equal((t.match(/@photo-error="refreshPhotos"/g) ?? []).length, 1)            // CK3: CollectionBody passes its tiles' up
+  assert.equal((template('components/CollectionBody.vue').match(/@photo-error="emit\('photo-error'\)"/g) ?? []).length, 4)
   const s = read('views/SharedCollectionView.vue')
   assert.match(s, /if \(refreshing \|\| !shared\.value \|\| !photosStale\(loadedAt\)\) return/)
   assert.match(s, /finally \{\s*loadedAt = Date\.now\(\)/)                // a failed refetch still waits a minute

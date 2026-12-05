@@ -156,6 +156,7 @@ erDiagram
         uuid parent_id FK "same owner; at most two deep (S14a)"
         string name
         string share_token "null = not shared"
+        string cover_path "an uploaded cover in the owner's covers folder, null = none (CK3)"
         timestamp updated_at "recently changed, touched up the tree (S14a)"
     }
     OCCASIONS {
@@ -296,6 +297,19 @@ then the newest) and counts a set only when it is on the owner's Sets tab (`user
 collection deleted) is deleted by statement triggers through `prune_collection_covers()`, and the TMDB-film rule is
 checked only when a piece is made or its work changes.
 
+CK3 (Dec 4; `20261204210000_collection_views.sql`): `collections.cover_path` is one uploaded cover per collection,
+cleaned like an item photo and kept at `<owner>/covers/<uuid>.jpg` in the private bucket (the bucket's own-folder
+policies already cover it; a check ties the column to that folder and `unique` keeps a file to one collection). It is
+set or cleared only through `set_collection_cover_photo()` (security definer, owner checked, under the per-owner
+lock), which returns the old path for the backend to delete; while set it replaces the chosen things on the tile.
+"Recently changed" ignores it (the touch trigger now fires only for name, description, share_token and parent_id).
+`collection_summaries()` also returns `cover_path`. The shared link is laid out like a collection's page:
+`shared_collection_tree(token, collection id)` replaces `get_shared_collection()` and returns, for anon, the tree under
+the shared collection, each collection with its own things (name, category, release title, edition, format,
+condition, sealed, when it was put in), and per collection whether it has a cover, its Sets count and its mosaic's four
+things; an id outside the tree gives nothing, as a wrong token does. `shared_collection_photos(token)` and
+`shared_collection_covers(token)` give the service role the paths of exactly those things and covers.
+
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 
 - **Categories** are a tree (`parent_id`) sorted by one axis, what the thing physically is: 19 built-in top-level categories and 79 children ([CATEGORY_REDESIGN.md](CATEGORY_REDESIGN.md)). Each has a `description` written like a docstring (what it holds, examples, and "not for" pointers to the right category), which the picker searches and the intake prompt will read. A `field_template` lists the fields for that kind of thing and children inherit them; a field may be tagged `"scope": "product"` (a fact about the release, not my copy) or carry `"show_if": {"key", "equals"}` (Albums: record size only when the format is Vinyl). The tree is defined once in `supabase/category_tree.json`, with shared fields such as `completeness` defined once and included by key, and `scripts/build_category_migration.py` generates the migration from it.
@@ -408,7 +422,7 @@ The main security boundary is between **private data** (my items, photos, prices
 | Data | Who can read | Who can write | How it's enforced |
 | --- | --- | --- | --- |
 | Items, photos, collections, occasions, people, notes, price paid, location | Owner only | Owner only | RLS `owner_id = auth.uid()`; private storage bucket, signed URLs, paths prefixed by user id |
-| Shared collection link | Anyone with the link | Owner | Random share token; shows only chosen fields, never price or location |
+| Shared collection link | Anyone with the link | Owner | Random share token; shows only chosen fields, never price or location. A collection inside it opens by id only if it is in the token's tree (CK3); photos and uploaded covers are signed for ten minutes, only for what the share function returned |
 | Works, releases, release_works | All signed-in users | API only; new releases start unverified | Service role on the backend; `created_by` kept for moderation |
 | API keys (OpenAI, TMDB, UPC lookup) | Backend only |  | Server environment; the browser never sees them |
 

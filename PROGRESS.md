@@ -91,6 +91,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
   Select ticks several, and marking sent or undoing asks first in a sheet that starts on Cancel ("Sent on", today
   unless changed). Several at once is one call, all or none, a conflict naming which. The rule is one SQL function,
   `needs_thank_you()`, for G1 to replace. Migration `20261204200000_thank_yous.sql` (local only). $0.
+- **CK3 built** (batch run C2 part 3, branch `c-check-views`; [record](progress/ck3-collection-views.md)): a collection
+  can have an uploaded cover photo (cleaned like item photos, private in my folder), filling its tile while set;
+  removing it brings the chosen things back. A collection's page has the Show switch, By collection · Everything inside,
+  with Filter and sort's Arrange by (Collection, Category, Item) and Order (A to Z, Z to A, Newest, Oldest), kept per
+  collection on the device. The shared link is laid out like a collection's page: stat row, Show switch, Collections
+  inside as tiles that open inside the link (`/s/<token>/<id>`, a back row), through `shared_collection_tree()`
+  (catalog-safe fields only; an id outside the link is "This link doesn't work any more"). Migration
+  `20261204210000_collection_views.sql` (local only). $0.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -217,6 +225,9 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- CK3: upload a cover on a collection inside another and see its tile; remove it; Everything inside with each Arrange by
+  and Order; share a collection and open it signed out on the phone, into a collection inside and back
+  ([record](progress/ck3-collection-views.md#for-ethan-to-check)).
 - CK2: on a wedding's page mark one thank-you sent with another date, then two at once with Select, then undo one; turn
   a birthday's switch on and off; on a gift's page turn "Needs a thank-you" on and off
   ([record](progress/ck2-thank-yous.md#for-ethan-to-check)).

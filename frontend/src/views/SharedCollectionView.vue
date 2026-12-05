@@ -1,9 +1,12 @@
 <template>
-  <!-- A collection shared by link (S14a): public and read-only. The front door's top bar (the jar, the wordmark, Log in), the
-       collection's name, its things as tiles with their main photo, then each collection inside it as a group. Only what
-       the share function returns: names, photos and catalog facts, never a price, a place, notes or who gave it. A wrong
-       or cleared link says "This link doesn't work any more", with no hint whether it ever did. Signed in, the bar's
-       button is "Open Provenance" instead of Log in. A photo whose ten-minute URL has run out fetches fresh ones. -->
+  <!-- A collection shared by link (S14a; laid out like a collection's page since CK3, VISUAL_DIRECTION section 7 "A
+       collection", "Shared by link", changed 2026-12-04): public and read-only. The front door's top bar (the jar, the
+       wordmark, Log in; Open Provenance when signed in), the eyebrow "Shared by link · read only", then CollectionBody as
+       on the owner's page: the title, the stat row, the Show switch with its Filter and sort, "Collections inside" as tiles
+       that open inside the link (/s/<token>/<id>, with a back row "‹ parent name"), then its own things. Only what the
+       share function returns: names, cover photos and catalog facts. A wrong or cleared link, and a collection that isn't
+       in the link, say "This link doesn't work any more", with no hint whether it ever did. A photo whose ten-minute URL
+       has run out fetches fresh ones. -->
   <div class="flex min-h-dvh flex-col bg-ground text-text" data-shared-page>
     <header class="sticky top-0 z-10 border-b border-line bg-ground/90 backdrop-blur" style="padding-top: env(safe-area-inset-top, 0px)">
       <div class="page-col-wide flex min-h-16 items-center justify-between gap-4 !py-0 lg:min-h-[72px]">
@@ -13,8 +16,8 @@
       </div>
     </header>
 
-    <main class="page-col-wide grid flex-1 content-start gap-6">
-      <div v-if="loading" class="grid gap-4">
+    <main class="page-col-wide grid flex-1 content-start gap-5">
+      <div v-if="loading && !shared" class="grid gap-4">
         <Skeleton variant="line" :count="2" label="Loading the collection" />
         <div class="grid grid-cols-2 gap-[10px] lg:grid-cols-5 lg:gap-4" aria-hidden="true">
           <Skeleton v-for="n in 4" :key="n" variant="block" height="aspect-[4/5]" label="" />
@@ -33,28 +36,20 @@
       </Message>
 
       <template v-else-if="shared">
-        <header class="grid gap-1.5">
-          <p class="eyebrow m-0">Shared collection</p>
-          <h1 class="page-title">{{ shared.name }}</h1>
-          <p class="page-lede m-0 tabular-nums">{{ lede }}</p>
-        </header>
-
-        <TileGrid v-if="shared.things.length" :label="`Things in ${shared.name}`">
-          <li v-for="t in shared.things" :key="t.id"><Tile :name="t.name" :meta="thingMeta(t)" :src="t.photo_url" @photo-error="refreshPhotos" /></li>
-        </TileGrid>
-
-        <section v-for="g in shared.groups" :key="g.id" class="grid gap-3" :aria-labelledby="`g-${g.id}`" data-shared-group>
-          <div>
-            <p v-if="g.depth === 2" class="m-0 text-[13px] text-muted">In {{ parentName(g) }}</p>
-            <h2 :id="`g-${g.id}`" class="m-0 font-display text-[22px] font-semibold">{{ g.name }}</h2>
+        <div class="-mb-3 grid gap-1">
+          <div v-if="parent" class="flex min-h-11 items-center" data-back-row>
+            <RouterLink :to="sharedTo(token, parent.id, shared.root_id)" class="btn btn-quiet btn-sm -ml-3 min-w-0" data-back>
+              <Icon name="chevron-left" :size="18" /><span class="truncate">{{ parent.name }}</span>
+            </RouterLink>
           </div>
-          <TileGrid v-if="g.things.length">
-            <li v-for="t in g.things" :key="t.id"><Tile :name="t.name" :meta="thingMeta(t)" :src="t.photo_url" @photo-error="refreshPhotos" /></li>
-          </TileGrid>
-          <p v-else class="m-0 text-[15px] text-muted">Nothing in here yet.</p>
-        </section>
-
-        <p v-if="!shared.things.length && !shared.groups.length" class="m-0 text-[15px] text-muted">Nothing in here yet.</p>
+          <p class="eyebrow m-0" data-shared-eyebrow>Shared by link · read only</p>
+        </div>
+        <CollectionBody :key="shared.collection.id" :title="shared.collection.name" :stats="statRow(shared.collection)"
+                        :search-label="`Search ${shared.collection.name}`" :store-key="viewKey(`shared.${shared.collection.id}`)"
+                        :children="shared.children" :child-to="(k) => sharedTo(token, k.id, shared.root_id)" :things="shared.things"
+                        :inside="shared.inside" @photo-error="refreshPhotos">
+          <template #empty><p class="m-0 text-[15px] text-muted">Nothing in here yet.</p></template>
+        </CollectionBody>
       </template>
     </main>
   </div>
@@ -64,16 +59,20 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Button from '../components/ui/Button.vue'
 import BellJar from '../components/ui/BellJar.vue'
+import Icon from '../components/ui/Icon.vue'
 import Message from '../components/ui/Message.vue'
 import Skeleton from '../components/ui/Skeleton.vue'
-import Tile from '../components/ui/Tile.vue'
-import TileGrid from '../components/ui/TileGrid.vue'
+import CollectionBody from '../components/CollectionBody.vue'
 import Wordmark from '../components/Wordmark.vue'
 import { auth } from '../lib/auth'
 import { api } from '../lib/backend'
-import { photosStale, plural, thingMeta } from '../lib/collections'
+import { photosStale, sharedTo, statRow, viewKey } from '../lib/collections'
 
-const props = defineProps({ token: { type: String, required: true } })
+const props = defineProps({
+  token: { type: String, required: true },
+  /** A collection inside the shared one (/s/<token>/<id>); none is the shared collection itself. */
+  cid: { type: String, default: null },
+})
 
 const shared = ref(null)
 const loading = ref(false)
@@ -82,21 +81,18 @@ const error = ref('')
 let loadedAt = 0
 let refreshing = false
 
-const total = computed(() => (shared.value ? shared.value.things.length + shared.value.groups.reduce((n, g) => n + g.things.length, 0) : 0))
-const lede = computed(() => {
-  const inside = shared.value?.groups.length ?? 0
-  return [plural(total.value, 'thing'), inside ? `${plural(inside, 'collection')} inside` : ''].filter(Boolean).join(' · ')
-})
-const parentName = (g) => shared.value.groups.find((x) => x.id === g.parent_id)?.name ?? shared.value.name
+/** The back row's collection: the one this is directly inside, while it is inside the link. */
+const parent = computed(() => shared.value?.path?.at(-1) ?? null)
 
 async function load() {
   loading.value = true
   error.value = ''
   gone.value = false
+  shared.value = null
   try {
-    shared.value = await api.getSharedCollection(props.token)
+    shared.value = await api.getSharedCollection(props.token, props.cid || null)
     loadedAt = Date.now()
-    document.title = `${shared.value.name} · Provenance`
+    document.title = `${shared.value.collection.name} · Provenance`
   } catch (e) {
     if (e.status === 404) gone.value = true
     else error.value = e.message
@@ -104,14 +100,15 @@ async function load() {
     loading.value = false
   }
 }
-watch(() => props.token, load, { immediate: true })
+watch(() => [props.token, props.cid], load, { immediate: true })
 
 /** A photo failed: its URL may have run out. Fetch the page again, quietly, once for a batch of failures. */
 async function refreshPhotos() {
   if (refreshing || !shared.value || !photosStale(loadedAt)) return
   refreshing = true
   try {
-    shared.value = await api.getSharedCollection(props.token)
+    const fresh = await api.getSharedCollection(props.token, props.cid || null)
+    if (fresh.collection.id === shared.value?.collection.id) shared.value = fresh
   } catch {
     // Stopped sharing meanwhile, or offline: keep what is shown, with tints where photos failed.
   } finally {

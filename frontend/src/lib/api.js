@@ -252,10 +252,16 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     setCollectionCovers: (id, itemIds) => request('PUT', `/collections/${enc(id)}/covers`, { item_ids: itemIds }),
     /** Every thing in it and below, once each: {things: [{id, name, category_id, photo_url, cover_rank, places}]}. */
     collectionInside: (id) => request('GET', `/collections/${enc(id)}/inside`),
+    /** An uploaded cover (CK3), in place of the chosen things while it is set: {cover_url}. */
+    uploadCollectionCover: (id, file, onProgress) => upload(`/collections/${enc(id)}/cover-photo`, file, onProgress),
+    /** Takes the uploaded cover off; the chosen things (or the newest four) show again. */
+    removeCollectionCover: (id) => request('DELETE', `/collections/${enc(id)}/cover-photo`),
     shareCollection: (id) => request('POST', `/collections/${enc(id)}/share`),
     stopSharingCollection: (id) => request('DELETE', `/collections/${enc(id)}/share`),
     /** The public page: no sign-in. A wrong or cleared link is a 404 that says "This link doesn't work any more". */
-    getSharedCollection: (token) => request('GET', `/shared/${enc(token)}`),
+    /** {root_id, collection, path, children, things, inside}; `id` opens a collection inside it (CK3). A collection
+     * outside the link is the same 404. */
+    getSharedCollection: (token, id = null) => request('GET', id ? `/shared/${enc(token)}/${enc(id)}` : `/shared/${enc(token)}`),
 
     // Sets (S15a). The sets on my tab, each {id, name, mine, total, have, need, done, added_at, mosaic}.
     listSets: () => request('GET', '/sets'),

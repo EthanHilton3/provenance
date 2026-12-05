@@ -1,10 +1,11 @@
 <template>
   <!-- A collection (docs/VISUAL_DIRECTION.md section 7, "A collection"): the back row ("‹ Collections" or the parent's name,
-       and More: Rename, Change the cover photos, Move, Share by link, Delete); the title and the stat row (Subcollections ·
-       Things · Sets, every level below); the list top; the collections directly inside it as mosaic tiles; then its own
-       things as plain tiles, newest first, with no grouping by set and no missing pieces. Add, beside the title at every
-       width until U1, opens the menu (Add things to this collection, New collection inside); two deep, the second is gone
-       and Add goes straight to adding things. -->
+       and More: Rename, Change the cover photos, Move, Share by link, Delete); then CollectionBody: the title and the stat row
+       (Subcollections · Things · Sets, every level below), the Show switch (By collection · Everything inside, CK3), the list
+       top with Filter and sort (Arrange by, Order); By collection shows the collections directly inside it as tiles, then its
+       own things as plain tiles, with no grouping by set and no pieces it lacks. Add, beside the title at every width until
+       U1, opens the menu (Add things to this collection, New collection inside); two deep, the second is gone and Add goes
+       straight to adding things. -->
   <div class="grid gap-5">
     <div class="-mb-2 flex min-h-11 items-center justify-between gap-2" data-back-row>
       <RouterLink :to="backTo" class="btn btn-quiet btn-sm -ml-3 min-w-0" data-back>
@@ -31,51 +32,27 @@
       <template #action><Button variant="quiet" size="sm" @click="load">Try again</Button></template>
     </Message>
 
-    <template v-else-if="data">
-      <ListTop v-model="query" :title="c.name" :stats="statRow(c)" :search-label="`Search ${c.name}`" :show-label="showLabel"
-               :quiet="{ lead: 'Sorted by', value: sortWords(THING_SORTS, sort) }" @reset="sort = 'newest'">
-        <template #action>
-          <Button v-if="menu.length > 1" aria-haspopup="dialog" data-add @click="adding = true">Add<Icon name="chevron-down" :size="18" /></Button>
-          <Button v-else aria-label="Add things to this collection" data-add @click="openAddThings">Add</Button>
-        </template>
-        <template #filter>
-          <div class="form-row">
-            <span id="thing-sort">Sort things</span>
-            <Segmented v-model="sort" :options="THING_SORTS" labelledby="thing-sort" />
-          </div>
-        </template>
-      </ListTop>
-
-      <Message v-if="notice" tone="good" live="status">{{ notice }}</Message>
-      <Message v-if="error" tone="stop">{{ error }}</Message>
-
-      <section v-if="children.length" class="grid gap-3" aria-labelledby="inside-h">
-        <h2 id="inside-h" class="eyebrow">Collections inside</h2>
-        <TileGrid>
-          <li v-for="k in children" :key="k.id">
-            <Tile :to="`/collections/${k.id}`" :name="k.name" :meta="collectionMeta(k)" :mosaic="k.mosaic?.length ? k.mosaic : null" grid />
-          </li>
-        </TileGrid>
-      </section>
-
-      <section v-if="things.length" class="grid gap-3" aria-labelledby="things-h">
-        <h2 id="things-h" class="eyebrow">Things</h2>
-        <TileGrid>
-          <li v-for="t in things" :key="t.id">
-            <Tile :to="`/items/${t.id}`" :name="t.name" :meta="thingMeta(t, categories.byId[t.category_id]?.name)" :src="t.photo_url" />
-          </li>
-        </TileGrid>
-      </section>
-
-      <p v-if="query && !children.length && !things.length" class="m-0 text-[15px] text-muted">Nothing here called “{{ query.trim() }}”.</p>
-
-      <section v-else-if="!data.children.length && !data.things.length" class="card card-pad grid justify-items-center gap-3 px-5 py-8 text-center">
-        <Icon name="box" :size="48" :stroke="1" class="text-faint" />
-        <h2 class="font-display text-xl text-text">Nothing in here yet</h2>
-        <p class="max-w-[38ch] text-muted">Add things you already have{{ canHoldCollections(c) ? ', or make a collection inside it' : '' }}.</p>
-        <Button @click="openAddThings">Add things</Button>
-      </section>
-    </template>
+    <CollectionBody v-else-if="data" v-model:query="query" :title="c.name" :stats="statRow(c)" :search-label="`Search ${c.name}`"
+                    :store-key="viewKey(c.id)" :children="data.children" :child-to="(k) => `/collections/${k.id}`" :things="data.things"
+                    :thing-to="(t) => `/items/${t.id}`" :category-of="(t) => categories.byId[t.category_id]?.name"
+                    :inside="inside" :inside-loading="insideLoading" :inside-error="insideError" @need-inside="loadInside">
+      <template #action>
+        <Button v-if="menu.length > 1" aria-haspopup="dialog" data-add @click="adding = true">Add<Icon name="chevron-down" :size="18" /></Button>
+        <Button v-else aria-label="Add things to this collection" data-add @click="openAddThings">Add</Button>
+      </template>
+      <template #notices>
+        <Message v-if="notice" tone="good" live="status">{{ notice }}</Message>
+        <Message v-if="error" tone="stop">{{ error }}</Message>
+      </template>
+      <template #empty>
+        <section class="card card-pad grid justify-items-center gap-3 px-5 py-8 text-center">
+          <Icon name="box" :size="48" :stroke="1" class="text-faint" />
+          <h2 class="font-display text-xl text-text">Nothing in here yet</h2>
+          <p class="max-w-[38ch] text-muted">Add things you already have{{ canHoldCollections(c) ? ', or make a collection inside it' : '' }}.</p>
+          <Button @click="openAddThings">Add things</Button>
+        </section>
+      </template>
+    </CollectionBody>
 
     <!-- Add: the menu -->
     <Sheet v-model="adding" title="Add to this collection">
@@ -108,16 +85,36 @@
       <template #footer><Button block :busy="busy" :disabled="!newName.trim()" @click="rename">Save</Button></template>
     </Sheet>
 
-    <!-- Change the cover photos: Choose things, the tick list over everything inside (its collections too), each row saying
-         where the thing is, up to four in the order picked (section 7 "A collection", changed 2026-12-04). Upload a photo
-         joins it in CK3. -->
-    <Sheet v-model="coverOpen" title="Change the cover photos" :dismissible="!busy"
-           description="Choose up to four things from anywhere inside it, in the order they show. With none chosen, the newest four show.">
-      <TickList v-model="coverPicks" :items="inside" :loading="insideLoading" :max="MAX_COVERS" :photo="(t) => t.photo_url"
-                :line="(t) => placeLine(t.places, c?.name)" label="Cover things" search-label="Search everything inside"
-                empty-text="Nothing in here yet. Add things, and the newest four show on the cover." data-cover-list />
+    <!-- Change the cover photos (section 7 "A collection", board 1): Upload a photo · Choose things. An uploaded photo fills
+         the tile while it is set (CK3); Choose things is the tick list over everything inside (its collections too), each row
+         saying where the thing is, up to four in the order picked, and shows again once the photo is removed. -->
+    <Sheet v-model="coverOpen" title="Change the cover photos" :dismissible="!busy">
+      <Segmented v-model="coverWay" :options="COVER_WAYS" label="Cover" data-cover-way />
+      <template v-if="coverWay === 'photo'">
+        <p class="m-0 text-[15px] leading-snug text-muted">One photo of your own, the whole shelf say, fills the tile in place of the things. It stays private, like your other photos, unless you share the collection.</p>
+        <div v-if="coverPreview || c?.cover_url" class="w-[168px]" data-cover-preview>
+          <Tile :name="c.name" :meta="collectionMeta(c)" :src="coverPreview || c.cover_url" />
+        </div>
+        <label class="btn btn-soft cover-pick">
+          <Icon name="photos" :size="20" />{{ coverPreview || c?.cover_url ? 'Choose another photo' : 'Choose a photo' }}
+          <input class="sr-only" type="file" :accept="COVER_ACCEPT" :disabled="busy" data-cover-file @change="pickCover" />
+        </label>
+      </template>
+      <template v-else>
+        <p class="m-0 text-[15px] leading-snug text-muted">Choose up to four things from anywhere inside it, in the order they show. With none chosen, the newest four show.</p>
+        <Message v-if="c?.has_cover" tone="info" data-cover-note>Your uploaded photo shows while it is set. Remove it to show these.</Message>
+        <TickList v-model="coverPicks" :items="inside ?? []" :loading="insideLoading" :max="MAX_COVERS" :photo="(t) => t.photo_url"
+                  :line="(t) => placeLine(t.places, c?.name)" label="Cover things" search-label="Search everything inside"
+                  empty-text="Nothing in here yet. Add things, and the newest four show on the cover." data-cover-list />
+      </template>
       <Message v-if="sheetError" tone="stop">{{ sheetError }}</Message>
-      <template #footer><Button block :busy="busy" :disabled="insideLoading || !inside.length" data-save-covers @click="saveCovers">{{ coverLabel(coverPicks.length) }}</Button></template>
+      <template #footer>
+        <div v-if="coverWay === 'photo'" class="flex flex-col gap-2.5">
+          <Button block :busy="busy" :disabled="!coverFile" data-use-photo @click="uploadCover">Use this photo</Button>
+          <Button v-if="c?.has_cover && !coverFile" variant="danger-quiet" block :disabled="busy" data-remove-photo @click="removeCover">Remove the photo</Button>
+        </div>
+        <Button v-else block :busy="busy" :disabled="insideLoading || !inside?.length" data-save-covers @click="saveCovers">{{ coverLabel(coverPicks.length) }}</Button>
+      </template>
     </Sheet>
 
     <!-- Move -->
@@ -159,12 +156,11 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '../components/ui/Button.vue'
 import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
 import Icon from '../components/ui/Icon.vue'
-import ListTop from '../components/ui/ListTop.vue'
 import Menu from '../components/ui/Menu.vue'
 import Message from '../components/ui/Message.vue'
 import Segmented from '../components/ui/Segmented.vue'
@@ -173,13 +169,13 @@ import Skeleton from '../components/ui/Skeleton.vue'
 import TabIcon from '../components/ui/TabIcon.vue'
 import TickList from '../components/ui/TickList.vue'
 import Tile from '../components/ui/Tile.vue'
-import TileGrid from '../components/ui/TileGrid.vue'
+import CollectionBody from '../components/CollectionBody.vue'
 import NewCollectionSheet from '../components/NewCollectionSheet.vue'
 import { api } from '../lib/backend'
 import { categories, categoryPath, loadCategories } from '../lib/categories'
 import {
-  MAX_COVERS, SHARE_SAYS, THING_SORTS, addLabel, addMenu, allItems, canHoldCollections, collectionMeta, coverLabel, deleteMessage,
-  matches, moreThings, moveChoices, placeLine, plural, shareLink, sortThings, sortWords, statRow, thingMeta,
+  COVER_ACCEPT, COVER_WAYS, MAX_COVERS, SHARE_SAYS, addLabel, addMenu, allItems, canHoldCollections, collectionMeta, coverLabel,
+  deleteMessage, moreThings, moveChoices, placeLine, plural, shareLink, statRow, viewKey,
 } from '../lib/collections'
 
 const props = defineProps({ id: { type: String, required: true } })
@@ -199,17 +195,13 @@ const notFound = ref(false)
 const error = ref('')
 const notice = ref('')
 const query = ref('')
-const sort = ref('newest')
 
 const c = computed(() => data.value?.collection ?? null)
 const parent = computed(() => data.value?.path?.at(-1) ?? null)
 const backTo = computed(() => (parent.value ? `/collections/${parent.value.id}` : '/collections'))
 const backName = computed(() => parent.value?.name ?? 'Collections')
 const menu = computed(() => addMenu(c.value))
-const children = computed(() => (data.value?.children ?? []).filter((k) => matches(k.name, query.value)))
-const things = computed(() => sortThings((data.value?.things ?? []).filter((t) => matches(t.name, query.value)), sort.value))
 const ownIds = computed(() => (data.value?.things ?? []).map((t) => t.id))
-const showLabel = computed(() => `Show ${plural(children.value.length + things.value.length, 'result')}`)
 const link = computed(() => (data.value?.share?.token ? shareLink(data.value.share.token) : ''))
 
 async function load() {
@@ -218,6 +210,8 @@ async function load() {
   try {
     const [out] = await Promise.all([api.getCollection(props.id), loadCategories().catch(() => null)])
     data.value = out
+    inside.value = null            // Everything inside (and the cover sheet) read it again when they need it
+    insideError.value = ''
     notFound.value = false
   } catch (e) {
     if (e.status === 404) { notFound.value = true; data.value = null } else error.value = e.message
@@ -291,8 +285,26 @@ function afterMade(newId) {
 
 const newName = ref('')
 const coverPicks = ref([])
-const inside = ref([])
+const coverWay = ref('things')
+const coverFile = ref(null)
+const coverPreview = ref('')
+// Everything inside, once each with where it is: Everything inside shows it, and the cover sheet picks from it.
+const inside = ref(null)
 const insideLoading = ref(false)
+const insideError = ref('')
+async function loadInside() {
+  insideLoading.value = true
+  insideError.value = ''
+  const id = c.value.id
+  try {
+    const things = (await api.collectionInside(id)).things
+    if (c.value?.id === id) inside.value = things
+  } catch (e) {
+    insideError.value = e.message
+  } finally {
+    insideLoading.value = false
+  }
+}
 const moveTo = ref([])
 const moveTarget = ref(null)
 const moveLoading = ref(false)
@@ -306,17 +318,13 @@ async function onMore(id) {
   if (id === 'rename') { newName.value = c.value.name; renaming.value = true }
   else if (id === 'covers') {
     coverPicks.value = []
-    inside.value = []
+    clearCoverFile()
+    coverWay.value = c.value.has_cover ? 'photo' : 'things'
+    inside.value = null            // fresh, so the picks match what is saved
     coverOpen.value = true
-    insideLoading.value = true
-    try {
-      inside.value = (await api.collectionInside(c.value.id)).things
-      coverPicks.value = inside.value.filter((t) => t.cover_rank).sort((a, b) => a.cover_rank - b.cover_rank).map((t) => t.id)
-    } catch (e) {
-      sheetError.value = e.message
-    } finally {
-      insideLoading.value = false
-    }
+    await loadInside()
+    if (insideError.value) sheetError.value = insideError.value
+    else if (inside.value) coverPicks.value = inside.value.filter((t) => t.cover_rank).sort((a, b) => a.cover_rank - b.cover_rank).map((t) => t.id)
   } else if (id === 'move') {
     moveTo.value = []           // never the last time's choices (or another collection's) while these load
     moveTarget.value = null
@@ -344,6 +352,34 @@ const saveCovers = () => run(async () => {
   await api.setCollectionCovers(c.value.id, coverPicks.value)
   coverOpen.value = false
   say(coverPicks.value.length ? 'Cover changed.' : 'The newest four show on the cover.')
+  await load()
+})
+function clearCoverFile() {
+  if (coverPreview.value) URL.revokeObjectURL(coverPreview.value)
+  coverFile.value = null
+  coverPreview.value = ''
+}
+watch(coverOpen, (open) => { if (!open) clearCoverFile() })
+onBeforeUnmount(clearCoverFile)
+function pickCover(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''              // so choosing the same file again still fires
+  if (!file) return
+  clearCoverFile()
+  sheetError.value = ''
+  coverFile.value = file
+  coverPreview.value = URL.createObjectURL(file)
+}
+const uploadCover = () => run(async () => {
+  await api.uploadCollectionCover(c.value.id, coverFile.value)
+  coverOpen.value = false
+  say('Cover photo set.')
+  await load()
+})
+const removeCover = () => run(async () => {
+  await api.removeCollectionCover(c.value.id)
+  coverOpen.value = false
+  say('Cover photo removed: the chosen things show again.')
   await load()
 })
 const move = () => run(async () => {
@@ -384,3 +420,8 @@ const remove = () => run(async () => {
   router.replace(backTo.value)
 })
 </script>
+
+<style scoped>
+.cover-pick { position: relative; }
+.cover-pick:focus-within { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+</style>

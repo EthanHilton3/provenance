@@ -33,7 +33,7 @@
         <img v-if="src && !failed" :src="src" :alt="''" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="failed = true; emit('photo-error')" />
       </template>
 
-      <span v-if="tag" class="photo-tag absolute left-2 top-2 inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-semibold">{{ tag }}</span>
+      <span v-if="tag" class="photo-tag absolute left-2 top-2 inline-flex min-h-6 max-w-[calc(100%-16px)] items-center rounded-[12px] px-2.5 py-1 text-[11px] font-semibold leading-tight [overflow-wrap:anywhere]" data-tile-tag>{{ tag }}</span>
 
       <div class="overlay absolute inset-x-0 bottom-0" :class="{ plain: !hasPicture }">
         <p class="m-0 break-words text-[15px] font-semibold leading-snug" :class="hasPicture ? 'photo-ink' : 'font-display text-[17px] text-text'">{{ name }}</p>
@@ -56,7 +56,8 @@ import { mosaicSlots } from '../../lib/collections'
 const props = defineProps({
   name: { type: String, required: true },
   meta: { type: String, default: '' },
-  /** A short word at the top left ("Limited"). */
+  /** A short word at the top left ("Limited"), or where a thing is in Everything inside ("Manga › Trigun"); 24 px high,
+   * and a long one wraps inside the tile rather than being cut. */
   tag: { type: String, default: '' },
   /** The photo's URL; none (or one that fails) shows the tint with the name. */
   src: { type: String, default: null },

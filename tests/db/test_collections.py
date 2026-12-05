@@ -549,27 +549,61 @@ def test_remove_from_one_collection_leaves_the_others_and_refuses_another_owner(
 
 # --- sharing --------------------------------------------------------------------------------------------------------
 
-SAFE = ['collection_id', 'collection_name', 'parent_id', 'depth', 'item_id', 'item_name', 'category', 'release_title',
-        'edition', 'format', 'condition_grade', 'sealed']
+SAFE = ['collection_id', 'collection_name', 'parent_id', 'depth', 'has_cover', 'sets', 'mosaic_item_ids',
+        'item_id', 'item_name', 'category', 'release_title', 'edition', 'format', 'condition_grade', 'sealed', 'added_at']
+
+
+def shared(conn, token, collection=None):
+    cur = conn.execute('select * from shared_collection_tree(%s, %s)', (token, collection))
+    cols = [d.name for d in cur.description]
+    return cols, [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
 def test_share_function_gives_catalog_facts_for_the_tree_and_nothing_else(owner, tree, stocked):
+    """CK3: the tree under the shared collection, each collection's own things, these columns and nothing else."""
     with connect() as conn:
         with as_role(conn, 'authenticated', owner):
             token = conn.execute('select share_collection(%s)', (tree['mid'],)).fetchone()[0]
             assert conn.execute('select share_collection(%s)', (tree['mid'],)).fetchone()[0] == token  # kept
         with as_role(conn, 'anon'):
-            cur = conn.execute('select * from get_shared_collection(%s)', (token,))
-            cols = [d.name for d in cur.description]
-            rows = [dict(zip(cols, r)) for r in cur.fetchall()]
+            cols, rows = shared(conn, token)
     assert cols == SAFE
+    assert not {'price_paid', 'location', 'notes', 'giver_id', 'occasion_id', 'created_by', 'owner_id', 'cover_path',
+                'storage_path', 'acquired_at'} & set(cols)
     assert len(token) == 24
     # Manga first (depth 0, no parent shown), then Trigun inside it; Anime and manga above it is not in the link.
     assert [(r['collection_name'], r['depth']) for r in rows][:1] == [('Manga', 0)]
     assert rows[0]['parent_id'] is None
     assert {r['collection_name'] for r in rows} == {'Manga', 'Trigun'}
-    assert sorted(r['item_name'] for r in rows) == ['Akira vol 1', 'Trigun vol 1', 'Trigun vol 1', 'Trigun vol 2']
+    own = {(r['collection_name'], r['item_name']) for r in rows}
+    assert own == {('Manga', 'Akira vol 1'), ('Manga', 'Trigun vol 1'), ('Trigun', 'Trigun vol 1'), ('Trigun', 'Trigun vol 2')}
     assert {r['release_title'] for r in rows} >= {'Trigun 1 (paperback)'}
+    assert all(r['added_at'] is not None for r in rows)
+    # Per collection, counted from it and below: the Sets on the owner's tab (Trigun and Akira), and the mosaic's things.
+    by = {r['collection_name']: r for r in rows}
+    assert (by['Manga']['sets'], by['Trigun']['sets']) == (2, 1)
+    assert set(by['Manga']['mosaic_item_ids']) == {stocked['t1'], stocked['t2'], stocked['ak']}
+    assert set(by['Trigun']['mosaic_item_ids']) == {stocked['t1'], stocked['t2']}
+    assert by['Manga']['has_cover'] is False
+
+
+def test_a_collection_inside_the_link_opens_and_one_outside_it_doesnt(owner, tree, stocked, make_user):
+    """/s/<token>/<id>: an id in the token's tree gives the same tree; the collection above it, another of the owner's,
+    another owner's and a made-up one give nothing, the same as a wrong token."""
+    other = make_user('other')
+    with connect() as conn:
+        with as_role(conn, 'authenticated', owner):
+            token = conn.execute('select share_collection(%s)', (tree['mid'],)).fetchone()[0]
+        with as_role(conn, 'authenticated', other):
+            theirs = make(conn, 'Theirs')
+        with as_role(conn, 'anon'):
+            _, whole = shared(conn, token)
+            _, inside = shared(conn, token, tree['low'])
+            _, itself = shared(conn, token, tree['mid'])
+            for outside in (tree['top'], tree['shelf'], theirs, uuid.uuid4()):
+                assert shared(conn, token, outside)[1] == [], outside
+            assert shared(conn, 'x' * 24, tree['low'])[1] == []
+    assert inside == whole == itself and whole
 
 
 def test_anon_sees_nothing_without_the_token_or_after_it_is_cleared(owner, tree, stocked):
@@ -578,15 +612,19 @@ def test_anon_sees_nothing_without_the_token_or_after_it_is_cleared(owner, tree,
             token = conn.execute('select share_collection(%s)', (tree['low'],)).fetchone()[0]
         with as_role(conn, 'anon'):
             for wrong in (None, '', 'short', 'x' * 24, token[:-1] + ('A' if token[-1] != 'A' else 'B')):
-                assert conn.execute('select count(*) from get_shared_collection(%s)', (wrong,)).fetchone()[0] == 0
-            assert conn.execute('select count(*) from get_shared_collection(%s)', (token,)).fetchone()[0] == 2
+                assert conn.execute('select count(*) from shared_collection_tree(%s)', (wrong,)).fetchone()[0] == 0
+                assert conn.execute('select count(*) from shared_collection_tree(%s, %s)', (wrong, tree['low'])).fetchone()[0] == 0
+            assert conn.execute('select count(*) from shared_collection_tree(%s)', (token,)).fetchone()[0] == 2
         with pytest.raises(errors.InsufficientPrivilege):
             with as_role(conn, 'anon'):
                 conn.execute('select * from collections')
+        with pytest.raises(errors.UndefinedFunction):   # the old function is gone
+            with as_role(conn, 'anon'):
+                conn.execute('select * from get_shared_collection(%s)', (token,))
         with as_role(conn, 'authenticated', owner):
             conn.execute('update collections set share_token = null where id = %s', (tree['low'],))
         with as_role(conn, 'anon'):
-            assert conn.execute('select count(*) from get_shared_collection(%s)', (token,)).fetchone()[0] == 0
+            assert conn.execute('select count(*) from shared_collection_tree(%s)', (token,)).fetchone()[0] == 0
 
 
 def test_an_empty_shared_collection_still_opens(owner, tree):
@@ -594,8 +632,9 @@ def test_an_empty_shared_collection_still_opens(owner, tree):
         with as_role(conn, 'authenticated', owner):
             token = conn.execute('select share_collection(%s)', (tree['shelf'],)).fetchone()[0]
         with as_role(conn, 'anon'):
-            rows = conn.execute('select collection_name, item_id from get_shared_collection(%s)', (token,)).fetchall()
-    assert rows == [('Shelf', None)]
+            rows = conn.execute('select collection_name, item_id, sets, mosaic_item_ids from shared_collection_tree(%s)',
+                                (token,)).fetchall()
+    assert rows == [('Shelf', None, 0, [])]
 
 
 def test_photo_paths_only_for_the_service_role_and_only_for_shared_things(owner, tree, stocked):
@@ -607,13 +646,75 @@ def test_photo_paths_only_for_the_service_role_and_only_for_shared_things(owner,
             photo(conn, owner, s['poster'])             # in Anime and manga, not in the shared Trigun
             token = conn.execute('select share_collection(%s)', (tree['low'],)).fetchone()[0]
         for role in ('anon', 'authenticated'):
-            with pytest.raises(errors.InsufficientPrivilege):
-                with as_role(conn, role, owner if role == 'authenticated' else None):
-                    conn.execute('select * from shared_collection_photos(%s)', (token,))
+            for fn in ('shared_collection_photos', 'shared_collection_covers'):
+                with pytest.raises(errors.InsufficientPrivilege):
+                    with as_role(conn, role, owner if role == 'authenticated' else None):
+                        conn.execute(f'select * from {fn}(%s)', (token,))
         with as_role(conn, 'service_role'):
             rows = conn.execute('select item_id, storage_path from shared_collection_photos(%s)', (token,)).fetchall()
             assert conn.execute('select count(*) from shared_collection_photos(%s)', ('x' * 24,)).fetchone()[0] == 0
     assert rows == [(s['t2'], main)]
+
+
+# --- an uploaded cover (CK3) ------------------------------------------------------------------------------------------
+
+def cover_file(owner):
+    return f'{owner}/covers/{uuid.uuid4()}.jpg'
+
+
+def test_an_uploaded_cover_is_set_and_cleared_only_through_its_function_and_only_in_my_folder(owner, tree, make_user):
+    other = make_user('other')
+    first, second = cover_file(owner), cover_file(owner)
+    with connect() as conn:
+        with as_role(conn, 'authenticated', owner):
+            before = conn.execute('select updated_at from collections where id = %s', (tree['mid'],)).fetchone()[0]
+            assert conn.execute('select set_collection_cover_photo(%s, %s)', (tree['mid'], first)).fetchone()[0] is None
+            assert conn.execute('select set_collection_cover_photo(%s, %s)', (tree['mid'], second)).fetchone()[0] == first
+            rows = summaries(conn)
+            after = conn.execute('select updated_at from collections where id = %s', (tree['mid'],)).fetchone()[0]
+        assert rows['Manga']['cover_path'] == second and rows['Trigun']['cover_path'] is None
+        assert after == before                          # a cover isn't a change for "recently changed"
+        # Not a path in my own covers folder: an item photo's shape, another owner's folder, a path that climbs out.
+        for bad in (f'{owner}/{uuid.uuid4()}.jpg', cover_file(other), f'{owner}/covers/../x.jpg', 'covers/x.jpg'):
+            with pytest.raises(psycopg.Error) as exc:
+                with as_role(conn, 'authenticated', owner):
+                    conn.execute('select set_collection_cover_photo(%s, %s)', (tree['low'], bad))
+            assert exc.value.diag.sqlstate == 'PT422' and exc.value.diag.message_detail == 'cover_path'
+        # Not directly, and not someone else's collection.
+        with pytest.raises(errors.InsufficientPrivilege):
+            with as_role(conn, 'authenticated', owner):
+                conn.execute('update collections set cover_path = %s where id = %s', (cover_file(owner), tree['low']))
+        with pytest.raises(psycopg.Error) as exc:
+            with as_role(conn, 'authenticated', other):
+                conn.execute('select set_collection_cover_photo(%s, %s)', (tree['mid'], cover_file(other)))
+        assert exc.value.diag.sqlstate == 'PT404'
+        with pytest.raises(errors.InsufficientPrivilege):
+            with as_role(conn, 'anon'):
+                conn.execute('select set_collection_cover_photo(%s, null)', (tree['mid'],))
+        # Cleared: the old path comes back for the backend to delete, and the chosen things show again.
+        with as_role(conn, 'authenticated', owner):
+            assert conn.execute('select set_collection_cover_photo(%s, null)', (tree['mid'],)).fetchone()[0] == second
+            assert summaries(conn)['Manga']['cover_path'] is None
+
+
+def test_the_shared_link_says_which_collections_have_a_cover_and_signs_only_theirs(owner, tree, stocked, make_user):
+    other = make_user('other')
+    path = cover_file(owner)
+    with connect() as conn:
+        with as_role(conn, 'authenticated', owner):
+            conn.execute('select set_collection_cover_photo(%s, %s)', (tree['low'], path))
+            conn.execute('select set_collection_cover_photo(%s, %s)', (tree['shelf'], cover_file(owner)))  # not shared
+            token = conn.execute('select share_collection(%s)', (tree['mid'],)).fetchone()[0]
+        with as_role(conn, 'authenticated', other):
+            theirs = make(conn, 'Theirs')
+            conn.execute('select set_collection_cover_photo(%s, %s)', (theirs, cover_file(other)))
+        with as_role(conn, 'anon'):
+            _, rows = shared(conn, token)
+        with as_role(conn, 'service_role'):
+            covers = conn.execute('select collection_id, storage_path from shared_collection_covers(%s)', (token,)).fetchall()
+            assert conn.execute('select count(*) from shared_collection_covers(%s)', ('x' * 24,)).fetchone()[0] == 0
+    assert {r['collection_name']: r['has_cover'] for r in rows} == {'Manga': False, 'Trigun': True}
+    assert covers == [(tree['low'], path)]
 
 
 def test_collection_functions_are_not_for_anon():
@@ -622,7 +723,8 @@ def test_collection_functions_are_not_for_anon():
                     "select set_collection_covers(gen_random_uuid(), '{}')", 'select share_collection(gen_random_uuid())',
                     'select move_collection(gen_random_uuid(), null)', 'select delete_collection(gen_random_uuid())',
                     "select remove_collection_items(gen_random_uuid(), '{}')",
-                    'select * from collection_things(gen_random_uuid())', 'select * from collection_inside(gen_random_uuid())'):
+                    'select * from collection_things(gen_random_uuid())', 'select * from collection_inside(gen_random_uuid())',
+                    'select set_collection_cover_photo(gen_random_uuid(), null)'):
             with pytest.raises(errors.InsufficientPrivilege):
                 with as_role(conn, 'anon'):
                     conn.execute(sql)
