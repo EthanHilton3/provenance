@@ -240,8 +240,10 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     deleteCollection: (id) => request('DELETE', `/collections/${enc(id)}`),
     addToCollection: (id, itemIds) => request('POST', `/collections/${enc(id)}/items`, { item_ids: itemIds }),
     removeFromCollection: (id, itemIds) => request('POST', `/collections/${enc(id)}/items/remove`, { item_ids: itemIds }),
-    /** Up to three of its own things, in order; [] goes back to the newest three. */
+    /** Up to four things from it or any collection inside it, in order; [] goes back to the newest four (CK1). */
     setCollectionCovers: (id, itemIds) => request('PUT', `/collections/${enc(id)}/covers`, { item_ids: itemIds }),
+    /** Every thing in it and below, once each: {things: [{id, name, category_id, photo_url, cover_rank, places}]}. */
+    collectionInside: (id) => request('GET', `/collections/${enc(id)}/inside`),
     shareCollection: (id) => request('POST', `/collections/${enc(id)}/share`),
     stopSharingCollection: (id) => request('DELETE', `/collections/${enc(id)}/share`),
     /** The public page: no sign-in. A wrong or cleared link is a 404 that says "This link doesn't work any more". */

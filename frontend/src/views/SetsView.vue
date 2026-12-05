@@ -1,7 +1,8 @@
 <template>
   <!-- Sets (docs/VISUAL_DIRECTION.md section 7 "Sets"): the title and "N sets", the list top (search, Filter and sort, the
-       quiet line "In progress · sorted by closest to done"), and the set tiles (a mosaic, "8 of 13 · 62%", the bar).
-       Filter and sort: Show, Done (a range with two handles), Have at least and Still need at most (steppers from Any),
+       quiet line "All sets · sorted by closest to done", the default since 2026-12-04), and the set tiles (a mosaic, "8 of 13 ·
+       62%", the bar). Filter and sort: Show, Done (a range with two handles and ticks at 0, 25, 50, 75 and 100%, which
+       the handles don't snap to), Have at least and Still need at most (steppers from Any),
        Sort by. A sheet on a phone, a panel under its button from 1024 px, Reset at the left and "Show N sets" at the
        bottom. New set is the labelled button beside the title at every width until U1 (then the phone gets the +). -->
   <div class="grid gap-5">
@@ -15,7 +16,7 @@
           <span id="show-label">Show</span>
           <Segmented v-model="f.show" :options="SHOWS" labelledby="show-label" class="show-choice" />
         </div>
-        <RangeSlider v-model="f.done" label="Done" />
+        <RangeSlider v-model="f.done" label="Done" :step="1" :ticks="DONE_TICKS" />
         <Stepper v-model="f.haveAtLeast" label="Have at least" :min="1" :max="maxPieces" />
         <Stepper v-model="f.needAtMost" label="Still need at most" :min="0" :max="maxPieces" />
         <div class="form-row">
@@ -75,7 +76,7 @@ import NewSetSheet from '../components/NewSetSheet.vue'
 import { api } from '../lib/backend'
 import { plural } from '../lib/collections'
 import {
-  SET_SORTS, SHOWS, defaultFilters, filterCount, filterSets, filtersAfterAdd, nothingShown, quietLine, setProgress, setTileMeta, showLabel,
+  DONE_TICKS, SET_SORTS, SHOWS, defaultFilters, filterCount, filterSets, filtersAfterAdd, nothingShown, quietLine, setProgress, setTileMeta, showLabel,
   sortSets,
 } from '../lib/sets'
 
@@ -110,7 +111,7 @@ async function load() {
 }
 
 // A set added or made shows on the tab at once, whatever the search and filters (a new set has nothing yet, and the
-// default shows sets in progress): the search clears and every filter goes to All, so the new tile is there to see.
+// filters may hide it): the search clears and every filter goes to All, so the new tile is there to see.
 async function onDone() {
   await load()
   query.value = ''

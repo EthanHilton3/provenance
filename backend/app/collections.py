@@ -2,8 +2,9 @@
 
 Every private call goes through the user's own token, so Row Level Security does the access check; the database's
 nesting trigger refuses a third level and a loop, and this module turns its errors into plain words. The counts
-(Subcollections, Things, Sets, every level below) and the mosaic's three photos come from one query,
-`collection_summaries()`.
+(Subcollections, Things, Sets, every level below; Sets only the sets on my Sets tab) and the mosaic's four photos come
+from one query, `collection_summaries()`. Covers (CK1) are up to four things from the collection or any collection below
+it, kept in their own table and set only through `set_collection_covers()`.
 
 The share page (`GET /api/shared/{token}`) needs no sign-in: it reads `get_shared_collection(token)` as the anon role,
 which returns only catalog-safe fields, then signs the main photo of each thing that function listed, and no others,
@@ -29,15 +30,16 @@ MAX_THINGS = 1000              # things picked in one go (New collection, Add th
 SHARED_PHOTO_SECONDS = 600     # a shared page's photos are signed for ten minutes
 LINK_GONE = "This link doesn't work any more"
 TOKEN_SHAPE = re.compile(r'^[A-Za-z0-9_-]{22,64}$')
-THING_COLUMNS = ('name', 'category_id', 'release_id', 'condition_grade', 'sealed', 'created_at', 'added_at', 'cover_rank')
+THING_COLUMNS = ('name', 'category_id', 'release_id', 'condition_grade', 'sealed', 'created_at', 'added_at')
+MAX_COVERS = 4
 
 # What the database's refusals mean, in plain words (the trigger's own message says the same; these are the fallback).
 REASONS = {
     'too_deep': 'Collections nest at most two deep, so this one can\'t go there.',
     'loop': 'A collection can\'t go inside itself, or inside a collection that is inside it.',
-    'not_inside': 'A cover photo has to be one of the things in this collection itself.',
-    'too_many': 'Pick at most three cover photos.',
-    'repeated': 'Pick each cover photo once.',
+    'not_inside': 'A cover thing has to be in this collection or in a collection inside it.',
+    'too_many': 'Pick at most four cover things.',
+    'repeated': 'Pick each cover thing once.',
 }
 
 
@@ -75,9 +77,10 @@ class ItemIds(BaseModel):
 
 
 class Covers(BaseModel):
-    """Up to three of the collection's own things, in order; an empty list goes back to the newest three."""
+    """Up to four things from the collection or any collection below it, in order; an empty list goes back to the four
+    newest."""
     model_config = ConfigDict(extra='forbid')
-    item_ids: list[UUID] = Field(max_length=3)
+    item_ids: list[UUID] = Field(max_length=MAX_COVERS)
 
 
 def _refusal(e: DbError) -> HTTPException | None:
@@ -198,6 +201,41 @@ async def get_collection(collection_id: UUID, db: Rest = Depends(db_for), storag
         'things': things,
         'share': {'token': share} if share else None,
     }
+
+
+def place_words(paths: dict[str, dict], collection_id: str, place_id: str) -> list[str]:
+    """Where a thing is, said from the collection being looked at: [] when it is in that collection itself, else the
+    names below it down to the collection it is in (["Manga", "Trigun"] from Anime and manga)."""
+    p = paths.get(place_id)
+    if not p:
+        return []
+    names = [x['name'] for x in p['path']] + [p['name']]
+    ids = [x['id'] for x in p['path']] + [p['id']]
+    return names[ids.index(collection_id) + 1:] if collection_id in ids else names
+
+
+@router.get('/collections/{collection_id}/inside')
+async def collection_inside(collection_id: UUID, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
+    """Every thing in this collection and the ones inside it, once each, newest first, for the cover sheet's tick list:
+    {things: [{id, name, category_id, added_at, photo_url, cover_rank, places: [[names below this collection], ...]}]}.
+    `places` says where it is ([] is this collection itself); `cover_rank` is its place among the covers (1 to 4) or
+    null. Mine only (RLS): a collection that isn't mine is 404."""
+    cid = str(collection_id)
+    paths = await collection_paths(db)
+    if cid not in paths:
+        raise HTTPException(404, detail={'message': "That collection isn't there any more."})
+    rows = await db.rpc('collection_inside', {'p_collection_id': cid})
+    urls = await _sign(storage, [r['storage_path'] for r in rows if r.get('storage_path')])
+    things: dict[str, dict] = {}
+    for r in rows:
+        t = things.setdefault(r['item_id'], {
+            'id': r['item_id'], 'name': r['name'], 'category_id': r['category_id'], 'added_at': r['added_at'],
+            'photo_url': urls.get(r['storage_path']) if r.get('storage_path') else None, 'cover_rank': r['cover_rank'],
+            'places': []})
+        t['places'].append(place_words(paths, cid, r['collection_id']))
+    for t in things.values():   # this collection itself first, then by the names
+        t['places'].sort(key=lambda p: (len(p) > 0, [n.lower() for n in p]))
+    return {'things': list(things.values())}
 
 
 @router.post('/collections', status_code=201)

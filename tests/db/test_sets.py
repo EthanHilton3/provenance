@@ -31,6 +31,15 @@ def work(admin, made, title):
     return wid
 
 
+def film(admin, made, title):
+    """A TMDB film's shared work, as work_from_catalog() makes one: keyed by its tmdb_movie ref."""
+    ref = f'tmdb_movie:{uuid.uuid4().int % 10**11}'
+    wid = admin.execute("insert into works (title, kind, catalog_ref, external_ids) values (%s, 'movie', %s, %s) returning id",
+                        (title, ref, Jsonb({'tmdb_movie': int(ref.split(':')[1])}))).fetchone()[0]
+    made['works'].append(wid)
+    return wid
+
+
 def release_of(admin, made, title, *works):
     rid = admin.execute('insert into releases (title) values (%s) returning id', (title,)).fetchone()[0]
     made['releases'].append(rid)
@@ -261,7 +270,7 @@ def ext_id() -> str:
 
 def test_a_catalog_set_from_a_collection_is_made_once(admin, made, two):
     me, _ = two
-    works = [work(admin, made, t) for t in ('One', 'Two', 'Three')]
+    works = [film(admin, made, t) for t in ('One', 'Two', 'Three')]
     ext = ext_id()
     call = "select catalog_set_from_collection('tmdb_collection', %s, %s, %s)"
     with connect() as conn, as_role(conn, 'service_role'):
@@ -289,7 +298,7 @@ def test_a_catalog_set_from_a_collection_needs_distinct_works(admin, made, ids):
 
 
 def test_two_people_adding_the_same_collection_at_once_make_one_set(admin, made):
-    works = [work(admin, made, t) for t in ('One', 'Two')]
+    works = [film(admin, made, t) for t in ('One', 'Two')]
     ext = ext_id()
     call = "select catalog_set_from_collection('tmdb_collection', %s, 'Duo', %s)"
     out = {}
@@ -343,10 +352,90 @@ def test_find_catalog_sets_by_every_word(two, admin, made):
 def test_find_catalog_sets_by_the_collections_a_search_found(two, admin, made):
     me, _ = two
     ext = ext_id()
-    tmdb = catalog_set(admin, made, 'Zzyx Collection', [work(admin, made, 'Film')], 'tmdb_collection', ext)
+    tmdb = catalog_set(admin, made, 'Zzyx Collection', [film(admin, made, 'Film')], 'tmdb_collection', ext)
     with connect() as conn, as_role(conn, 'authenticated', me):
         got = rows(conn, 'select * from find_catalog_sets(%s, 10, %s)', ('', [ext, ext_id()]))
         assert [(g['id'], g['external_id'], g['pieces']) for g in got] == [(tmdb, ext, 1)]
+
+
+# --- a TMDB collection's set is made of its films (CK1) -----------------------------------------------------------
+
+def work_from_catalog(conn, ref, title):
+    return conn.execute("select work_from_catalog(%s, %s, null, 'movie', %s, null)",
+                        (ref, title, Jsonb({'tmdb_movie': int(ref.split(':')[1])}))).fetchone()[0]
+
+
+def test_a_collection_added_after_a_box_counts_the_boxs_films(two, category_id, admin, made):
+    """Own a box set linked to the three films; add the collection: its pieces are found by their tmdb_movie ids (as
+    F5 finds a box's films), so no new work is made for a film that exists, and progress is 3 of 3."""
+    me, _ = two
+    films = [film(admin, made, t) for t in ('The Lord of the Rings: The Fellowship of the Ring',
+                                            'The Lord of the Rings: The Two Towers', 'The Lord of the Rings: The Return of the King')]
+    refs = [admin.execute('select catalog_ref from works where id = %s', (w,)).fetchone()[0] for w in films]
+    box = release_of(admin, made, 'The Lord of the Rings trilogy (4K)', *films)
+    item(admin, me, category_id, 'LOTR 4K box', box)
+    before = admin.execute('select count(*) from works').fetchone()[0]
+    with connect() as conn, as_role(conn, 'service_role'):
+        # What POST /api/sets/add does with the collection's parts (shortened titles are ignored: the ref decides).
+        found = [work_from_catalog(conn, ref, title) for ref, title in zip(refs, ('Fellowship', 'Two Towers', 'King'))]
+        out = conn.execute("select catalog_set_from_collection('tmdb_collection', %s, 'The Lord of the Rings Collection', %s)",
+                           (ext_id(), [f['id'] for f in found])).fetchone()[0]
+    made['sets'].append(out['set_id'])
+    assert [f['created'] for f in found] == [False, False, False] and [str(f['id']) for f in found] == [str(w) for w in films]
+    assert admin.execute('select count(*) from works').fetchone()[0] == before
+    add_to_tab(me, out['set_id'])
+    got = progress(me, [out['set_id']])['The Lord of the Rings Collection']
+    assert (got['total'], got['have'], got['need'], got['done']) == (3, 3, 0, 100)
+
+
+def test_a_tmdb_collections_piece_must_be_one_of_its_films(admin, made):
+    """The database refuses a TMDB collection's set whose pieces aren't TMDB films (how the broken set was made)."""
+    loose = work(admin, made, 'The Two Towers')   # no catalog_ref: a work typed by hand
+    with connect() as conn, as_role(conn, 'service_role'):
+        with pytest.raises(psycopg.Error) as e:
+            conn.execute("select catalog_set_from_collection('tmdb_collection', %s, 'x', %s)", (ext_id(), [loose]))
+    assert e.value.sqlstate == 'PT422' and e.value.diag.message_detail == 'collection_piece'
+    # A catalog set that isn't a TMDB collection (a ready-made list of games, say) may still have such works.
+    catalog_set(admin, made, 'Zelda games', [loose])
+
+
+def test_the_repair_relinks_a_broken_collection_set_to_the_films_by_their_ids(two, category_id, admin, made):
+    """A catalog set made the broken way (pieces new works with no TMDB ids and shortened titles) is relinked to the
+    works with those films' ids, read from the collection's cached facts; the duplicates go; a piece no cached film
+    matches is left. Then progress counts the box's films."""
+    me, _ = two
+    ext = ext_id()
+    films = [film(admin, made, t) for t in ('The Lord of the Rings: The Fellowship of the Ring',
+                                            'The Lord of the Rings: The Two Towers')]
+    refs = [admin.execute('select catalog_ref from works where id = %s', (w,)).fetchone()[0] for w in films]
+    box = release_of(admin, made, 'Two films', *films)
+    item(admin, me, category_id, 'Two-film box', box)
+    bad = [work(admin, made, t) for t in ('The Fellowship of the Ring', 'The Two Towers', 'The Return of the King')]
+    parts = [{'ref': refs[0], 'title': 'The Lord of the Rings: The Fellowship of the Ring', 'kind': 'movie'},
+             {'ref': refs[1], 'title': 'The Lord of the Rings: The Two Towers', 'kind': 'movie'},
+             {'ref': 'tmdb_movie:999999999999', 'title': 'The Lord of the Rings: The Return of the King', 'kind': 'movie'}]
+    admin.execute("insert into catalog_cache (key, response, fetched_at, expires_at) values (%s, %s, now(), now() + interval '1 day')",
+                  (f'work:tmdb_collection:{ext}', Jsonb({'ref': f'tmdb_collection:{ext}', 'kind': 'collection', 'parts': parts})))
+    admin.execute('alter table set_members disable trigger set_members_check')   # make it as the old seed did
+    try:
+        sid = catalog_set(admin, made, 'Broken Collection', bad, 'tmdb_collection', ext)
+    finally:
+        admin.execute('alter table set_members enable trigger set_members_check')
+    try:
+        with connect() as conn:
+            with pytest.raises(errors.InsufficientPrivilege):
+                with as_role(conn, 'authenticated', me):
+                    conn.execute('select repair_tmdb_collection_sets()')
+            with as_role(conn, 'service_role'):
+                assert conn.execute('select repair_tmdb_collection_sets()').fetchone()[0] == 2
+        got = admin.execute('select position, work_id from set_members where set_id = %s order by position', (sid,)).fetchall()
+        assert got == [(1, films[0]), (2, films[1]), (3, bad[2])]   # the third film isn't in the catalog: left
+        assert admin.execute('select count(*) from works where id = any(%s)', (bad[:2],)).fetchone()[0] == 0
+        add_to_tab(me, sid)
+        p = progress(me, [sid])['Broken Collection']
+        assert (p['total'], p['have']) == (3, 2)
+    finally:
+        admin.execute('delete from catalog_cache where key = %s', (f'work:tmdb_collection:{ext}',))
 
 
 # --- progress -------------------------------------------------------------------------------------------------------

@@ -31,7 +31,7 @@ from .catalog import Catalog, Unavailable
 from .collections import _sign, collection_paths
 from .config import get_settings
 from .db import DbError, Rest, service_db, user_db
-from .releases import catalog_fact, work_of_fact
+from .releases import catalog_fact, works_of_facts
 from .storage import Storage
 
 logger = logging.getLogger(__name__)
@@ -187,7 +187,9 @@ async def add(body: Add, request: Request, user: AuthUser = Depends(current_user
             parts = fact.get('parts') or []
             if fact.get('kind') != 'collection' or not parts:
                 raise HTTPException(422, detail={'message': 'That collection has no films in the catalog yet.'})
-            works = [await work_of_fact(svc, part, user) for part in parts]
+            # Each film found or made by its tmdb_movie id, exactly as a box set's films are (F5): the set's pieces are
+            # then the very works a box links, so "have" counts the films I own (CK1).
+            works = await works_of_facts(svc, parts, user)
             out = await svc.rpc('catalog_set_from_collection', {
                 'p_source': 'tmdb_collection', 'p_external_id': ident, 'p_name': fact['title'],
                 'p_work_ids': list(dict.fromkeys(w['id'] for w in works))})
@@ -377,9 +379,8 @@ def strip_cells(members: list[dict], fills: list[dict], item_id: str) -> list[di
 
 async def sets_that_count(db: Rest, candidates: list[str]) -> list[dict]:
     """Of the sets a thing belongs to, the ones that count on its page: the sets on MY Sets tab, with their progress.
-    This is the one place that decides it: set_progress() answers only for sets on my tab. (Ethan has still to say
-    whether every set a thing belongs to should count, or only these; to count them all, ask for the progress of
-    sets off my tab here instead.)"""
+    This is the one place that decides it for the item page: set_progress() answers only for sets on my tab. Only sets
+    on my tab count, everywhere (Ethan, 2026-12-04); collection_summaries() counts a collection's Sets the same way."""
     if not candidates:
         return []
     return await db.rpc('set_progress', {'p_set_ids': candidates})

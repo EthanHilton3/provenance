@@ -4,8 +4,8 @@
        (15 px, 600, white; long names wrap, never cut) and one meta line (12 px, white at 82%); an optional tag at the top left.
        Variants in the same frame:
          - a photo (`src`), or the tint with the name when there is none (the no-photo tile, as Thumb's placeholder);
-         - `mosaic`: three of its things (a 1.4fr | 1fr grid, two rows, 3 px gaps, the first spanning both), for a
-           collection or a set;
+         - `mosaic`: three of its things (a 1.4fr | 1fr grid, two rows, 3 px gaps, the first spanning both), for a set;
+           with `grid`, four of them as a 2 x 2 grid (3 px gaps), for a collection (changed 2026-12-04);
          - `progress` (0 to 1) adds the set's 5 px bar under the meta line;
          - `missing`: a set's missing piece, no photo, a dashed edge, its number in Fraunces and its name, centred.
        With `to` it is a link, with `action` a button; the whole tile is one target, named by its name and meta. A photo that fails to load
@@ -23,8 +23,8 @@
 
     <template v-else>
       <!-- The picture: one photo, a mosaic, or the tint. -->
-      <div v-if="mosaic" class="mosaic absolute inset-0 grid gap-[3px]" aria-hidden="true">
-        <div v-for="(p, i) in slots" :key="i" class="relative overflow-hidden" :class="[i === 0 ? 'row-span-2' : '', TINTS[tintFor(p?.name ?? name)]]">
+      <div v-if="mosaic" class="mosaic absolute inset-0 grid gap-[3px]" :class="{ quad: grid }" aria-hidden="true">
+        <div v-for="(p, i) in slots" :key="i" class="relative overflow-hidden" :class="[i === 0 && !grid ? 'row-span-2' : '', TINTS[tintFor(p?.name ?? name)]]">
           <img v-if="p?.url && !broken[i]" :src="p.url" alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="broken[i] = true; emit('photo-error')" />
         </div>
       </div>
@@ -60,8 +60,10 @@ const props = defineProps({
   tag: { type: String, default: '' },
   /** The photo's URL; none (or one that fails) shows the tint with the name. */
   src: { type: String, default: null },
-  /** [{ url, name }]: three of the things inside, for a collection or a set. */
+  /** [{ url, name }]: three of the things inside a set, or four inside a collection (with `grid`). */
   mosaic: { type: Array, default: null },
+  /** The mosaic as a 2 x 2 grid of four: a collection's cover. */
+  grid: Boolean,
   /** 0 to 1: a set's progress bar. */
   progress: { type: Number, default: null },
   /** A set's missing piece, with its `number`. */
@@ -79,13 +81,14 @@ watch(() => props.src, () => { failed.value = false })
 // Which mosaic slots failed. New photos (a refreshed list, or a tile reused for another collection) get a fresh try.
 const broken = reactive({})
 watch(() => props.mosaic, () => { for (const k of Object.keys(broken)) delete broken[k] })
-const slots = computed(() => mosaicSlots(props.mosaic ?? []))
+const slots = computed(() => mosaicSlots(props.mosaic ?? [], props.grid ? 4 : 3))
 const hasPicture = computed(() => Boolean(props.mosaic) || Boolean(props.src && !failed.value))
 const variant = computed(() => (props.missing ? 'missing' : props.progress !== null ? 'set' : props.mosaic ? 'mosaic' : props.src ? 'photo' : 'no-photo'))
 </script>
 
 <style scoped>
 .mosaic { grid-template-columns: 1.4fr 1fr; grid-template-rows: 1fr 1fr; }
+.mosaic.quad { grid-template-columns: 1fr 1fr; }
 .overlay { padding: 34px 12px 11px; background: linear-gradient(to bottom, transparent, rgb(var(--pv-photo-scrim) / 0.78)); }
 .overlay.plain { background: none; }
 .photo-ink { color: rgb(var(--pv-photo-ink)); }

@@ -53,7 +53,7 @@
         <h2 id="inside-h" class="eyebrow">Collections inside</h2>
         <TileGrid>
           <li v-for="k in children" :key="k.id">
-            <Tile :to="`/collections/${k.id}`" :name="k.name" :meta="collectionMeta(k)" :mosaic="k.mosaic?.length ? k.mosaic : null" />
+            <Tile :to="`/collections/${k.id}`" :name="k.name" :meta="collectionMeta(k)" :mosaic="k.mosaic?.length ? k.mosaic : null" grid />
           </li>
         </TileGrid>
       </section>
@@ -108,13 +108,16 @@
       <template #footer><Button block :busy="busy" :disabled="!newName.trim()" @click="rename">Save</Button></template>
     </Sheet>
 
-    <!-- Change the cover photos -->
+    <!-- Change the cover photos: Choose things, the tick list over everything inside (its collections too), each row saying
+         where the thing is, up to four in the order picked (section 7 "A collection", changed 2026-12-04). Upload a photo
+         joins it in CK3. -->
     <Sheet v-model="coverOpen" title="Change the cover photos" :dismissible="!busy"
-           description="Pick up to three, in the order they show. With none picked, the newest three show.">
-      <TickList v-model="coverPicks" :items="sortThings(data?.things ?? [], sort)" :max="3" :photo="(t) => t.photo_url" label="Cover photos" search-label="Search this collection"
-                empty-text="Covers come from the things in this collection itself. Its things are in the collections inside it, so the newest three of those show." />
+           description="Choose up to four things from anywhere inside it, in the order they show. With none chosen, the newest four show.">
+      <TickList v-model="coverPicks" :items="inside" :loading="insideLoading" :max="MAX_COVERS" :photo="(t) => t.photo_url"
+                :line="(t) => placeLine(t.places, c?.name)" label="Cover things" search-label="Search everything inside"
+                empty-text="Nothing in here yet. Add things, and the newest four show on the cover." data-cover-list />
       <Message v-if="sheetError" tone="stop">{{ sheetError }}</Message>
-      <template #footer><Button block :busy="busy" :disabled="!data?.things.length" @click="saveCovers">{{ coverLabel(coverPicks.length) }}</Button></template>
+      <template #footer><Button block :busy="busy" :disabled="insideLoading || !inside.length" data-save-covers @click="saveCovers">{{ coverLabel(coverPicks.length) }}</Button></template>
     </Sheet>
 
     <!-- Move -->
@@ -175,8 +178,8 @@ import NewCollectionSheet from '../components/NewCollectionSheet.vue'
 import { api } from '../lib/backend'
 import { categories, categoryPath, loadCategories } from '../lib/categories'
 import {
-  SHARE_SAYS, THING_SORTS, addLabel, addMenu, allItems, canHoldCollections, collectionMeta, coverLabel, deleteMessage,
-  matches, moreThings, moveChoices, plural, shareLink, sortThings, sortWords, statRow, thingMeta,
+  MAX_COVERS, SHARE_SAYS, THING_SORTS, addLabel, addMenu, allItems, canHoldCollections, collectionMeta, coverLabel, deleteMessage,
+  matches, moreThings, moveChoices, placeLine, plural, shareLink, sortThings, sortWords, statRow, thingMeta,
 } from '../lib/collections'
 
 const props = defineProps({ id: { type: String, required: true } })
@@ -288,6 +291,8 @@ function afterMade(newId) {
 
 const newName = ref('')
 const coverPicks = ref([])
+const inside = ref([])
+const insideLoading = ref(false)
 const moveTo = ref([])
 const moveTarget = ref(null)
 const moveLoading = ref(false)
@@ -300,8 +305,18 @@ async function onMore(id) {
   notice.value = ''
   if (id === 'rename') { newName.value = c.value.name; renaming.value = true }
   else if (id === 'covers') {
-    coverPicks.value = data.value.things.filter((t) => t.cover_rank).sort((a, b) => a.cover_rank - b.cover_rank).map((t) => t.id)
+    coverPicks.value = []
+    inside.value = []
     coverOpen.value = true
+    insideLoading.value = true
+    try {
+      inside.value = (await api.collectionInside(c.value.id)).things
+      coverPicks.value = inside.value.filter((t) => t.cover_rank).sort((a, b) => a.cover_rank - b.cover_rank).map((t) => t.id)
+    } catch (e) {
+      sheetError.value = e.message
+    } finally {
+      insideLoading.value = false
+    }
   } else if (id === 'move') {
     moveTo.value = []           // never the last time's choices (or another collection's) while these load
     moveTarget.value = null
@@ -328,7 +343,7 @@ const rename = () => run(async () => {
 const saveCovers = () => run(async () => {
   await api.setCollectionCovers(c.value.id, coverPicks.value)
   coverOpen.value = false
-  say(coverPicks.value.length ? 'Cover photos changed.' : 'The newest three show on the cover.')
+  say(coverPicks.value.length ? 'Cover changed.' : 'The newest four show on the cover.')
   await load()
 })
 const move = () => run(async () => {

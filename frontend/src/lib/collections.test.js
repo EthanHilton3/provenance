@@ -7,9 +7,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   COLLECTION_SORTS, MAX_DEPTH, SHARE_SAYS, THING_SORTS, addLabel, addMenu, allItems, canHoldCollections, collectionMeta,
-  coverLabel, deleteMessage, descendantsOf, heightOf, insideChoices, makeLabel, matches, moreThings, mosaicSlots, moveChoices,
+  MAX_COVERS, coverLabel, deleteMessage, descendantsOf, heightOf, insideChoices, makeLabel, matches, moreThings, mosaicSlots, moveChoices,
   pathName, photosStale, REFRESH_GAP_MS,
-  setMeta, shareLink, sortCollections, sortThings, sortWords, statRow, thingMeta, toggleTick, treeOrder,
+  placeLine, setMeta, shareLink, sortCollections, sortThings, sortWords, statRow, thingMeta, toggleTick, treeOrder,
 } from './collections.js'
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -42,9 +42,9 @@ test('the sheets\' actions carry the count', () => {
   assert.equal(makeLabel(1), 'Make it · 1 thing')
   assert.equal(makeLabel(3), 'Make it · 3 things')
   assert.equal(addLabel(2), 'Add 2 things')
-  assert.equal(coverLabel(0), 'Use the newest three')
-  assert.equal(coverLabel(1), 'Use this photo')
-  assert.equal(coverLabel(3), 'Use these 3 photos')
+  assert.equal(coverLabel(0), 'Use the newest four')
+  assert.equal(coverLabel(1), 'Use this thing')
+  assert.equal(coverLabel(4), 'Use these 4 things')
 })
 
 test('delete says how many collections inside go with it, and that things are kept', () => {
@@ -180,7 +180,7 @@ test('the tile: 4:5, radius 16, the overlay and its type, the tag, and every var
   assert.match(t, /photo-tag[^"]*h-6[^"]*text-\[11px\] font-semibold/)
   assert.match(s, /\.mosaic \{ grid-template-columns: 1\.4fr 1fr; grid-template-rows: 1fr 1fr; \}/)
   assert.match(t, /gap-\[3px\]/)
-  assert.match(t, /i === 0 \? 'row-span-2'/)
+  assert.match(t, /i === 0 && !grid \? 'row-span-2'/)
   assert.match(t, /h-\[5px\]/)                                                   // the set's bar
   assert.match(s, /\.missing \{ border: 1\.5px dashed rgb\(var\(--faint\) \/ 0\.7\)/)
   assert.match(t, /font-display text-\[36px\][^"]*text-faint/)
@@ -190,6 +190,31 @@ test('the tile: 4:5, radius 16, the overlay and its type, the tag, and every var
   for (const v of ['missing', 'set', 'mosaic', 'photo', 'no-photo']) assert.match(s, new RegExp(`'${v}'`))
   assert.deepEqual(mosaicSlots([{ url: 'a' }]), [{ url: 'a' }, null, null])
 })
+
+test("a collection's tile is a 2 x 2 grid of four; a set's keeps three (changed 2026-12-04)", () => {
+  const s = read('components/ui/Tile.vue')
+  assert.match(s, /\.mosaic\.quad \{ grid-template-columns: 1fr 1fr; \}/)
+  assert.match(s, /mosaicSlots\(props\.mosaic \?\? \[\], props\.grid \? 4 : 3\)/)
+  assert.deepEqual(mosaicSlots([{ url: 'a' }, { url: 'b' }], 4), [{ url: 'a' }, { url: 'b' }, null, null])
+  assert.equal(MAX_COVERS, 4)
+  for (const f of ['views/CollectionsView.vue', 'views/CollectionView.vue']) {
+    assert.match(template(f), /<Tile :to="`\/collections\/\$\{[ck]\.id\}`"[^>]*:mosaic="[ck]\.mosaic\?\.length \? [ck]\.mosaic : null" grid \/>/, f)
+  }
+  assert.doesNotMatch(template('views/SetsView.vue'), /<Tile[^>]* grid/)
+})
+
+test("the cover sheet: everything inside, each row saying where it is, up to four in the order picked (CK1)", () => {
+  assert.equal(placeLine([['Manga', 'Trigun']], 'Anime and manga'), 'In Manga › Trigun')
+  assert.equal(placeLine([[]], 'Anime and manga'), 'In Anime and manga')
+  assert.equal(placeLine([[], ['Manga']], 'Anime and manga'), 'In Anime and manga, Manga')
+  assert.equal(placeLine([], 'x'), '')
+  const t = template('views/CollectionView.vue')
+  assert.match(t, /<TickList v-model="coverPicks" :items="inside" :loading="insideLoading" :max="MAX_COVERS"[\s\S]*?:line="\(t\) => placeLine\(t\.places, c\?\.name\)"/)
+  const s = read('views/CollectionView.vue')
+  assert.match(s, /inside\.value = \(await api\.collectionInside\(c\.value\.id\)\)\.things/)
+  assert.match(s, /coverPicks\.value = inside\.value\.filter\(\(t\) => t\.cover_rank\)\.sort\(\(a, b\) => a\.cover_rank - b\.cover_rank\)/)
+  assert.doesNotMatch(s, /data\.value\.things\.filter\(\(t\) => t\.cover_rank\)/)
+}) 
 
 test('the tile grid: 2 columns with 10 px gaps, 5 with 16 px from 1024', () => {
   assert.match(template('components/ui/TileGrid.vue'), /grid-cols-2 gap-\[10px\][^"]*lg:grid-cols-5 lg:gap-4/)

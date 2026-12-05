@@ -15,7 +15,8 @@
       </template>
       <template #between><Segmented v-model="by" :options="GROUPINGS" label="Group by" data-grouping /></template>
       <template v-if="groups.length" #quiet-after>
-        <button type="button" class="fold-all" data-fold-all @click="foldAll">{{ foldAllWord(groups, folded) }}</button>
+        <!-- Two buttons, Fold all and Open all (changed 2026-12-04; it was one word that flipped). -->
+        <span><button type="button" class="fold-all" data-fold-all @click="foldAll(true)">Fold all</button><span aria-hidden="true"> · </span><button type="button" class="fold-all" data-open-all @click="foldAll(false)">Open all</button></span>
       </template>
     </ListTop>
 
@@ -107,7 +108,7 @@ import { api } from '../lib/backend'
 import { BARCODE_HINT, ENOUGH_HINT } from '../lib/hints'
 import { categories, loadCategories } from '../lib/categories'
 import { THING_SORTS, matches, plural, sortThings, sortWords } from '../lib/collections'
-import { GROUPINGS, foldAllWord, groupItems, namesProblem, readFolded, writeFolded } from '../lib/groupings'
+import { GROUPINGS, groupItems, namesProblem, readFolded, writeFolded } from '../lib/groupings'
 import { loadOccasions, occasions } from '../lib/occasions'
 import { loadPeople, people } from '../lib/people'
 import { covers, wantCover } from '../lib/photos'
@@ -191,9 +192,8 @@ function toggle(id) {
   folded.has(id) ? folded.delete(id) : folded.add(id)
   writeFolded(by.value, folded)
 }
-function foldAll() {
-  const open = foldAllWord(groups.value, folded) === 'Open all'
-  for (const g of groups.value) open ? folded.delete(g.id) : folded.add(g.id)
+function foldAll(fold) {
+  for (const g of groups.value) fold ? folded.add(g.id) : folded.delete(g.id)
   writeFolded(by.value, folded)
 }
 

@@ -3,7 +3,7 @@
        a collection or a set; the page's add button beside the title (the `action` slot: the laptop's labelled button, used at
        every width until U1 brings the floating +); the search field and the square filter button beside it, which carries an
        accent badge with how many filters are on; and one quiet line. Items puts its grouping switch in the `between` slot,
-       and its Fold all / Open all button in the quiet line's `quiet-after` slot.
+       and its Fold all and Open all buttons in the quiet line's `quiet-after` slot.
        The filter button opens Filter and sort (the `filter` slot): a pull-up sheet on a phone, a panel under the button from
        1024 px, with Reset at the left and "Show N ..." at the bottom. -->
   <header class="grid gap-4" data-list-top>

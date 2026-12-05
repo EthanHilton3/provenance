@@ -511,8 +511,9 @@ most with a photo.
    **Add → New collection inside** again: "Trigun" with three things.
 4. **Two deep.** On Trigun, Add has no chevron and goes straight to Add things: there is no "New collection inside".
    Back (top left) to Manga, then Anime and manga: Subcollections 2, Things 5 (every level below), and Collections
-   shows "2 inside · 5 things" on its mosaic tile, the three newest things' photos.
-5. **Cover photos:** Trigun's More → Change the cover photos, tick one: Manga's tile of Trigun leads with it.
+   shows "2 inside · 5 things" on its tile, the four newest things' photos as a 2 × 2 grid (CK1).
+5. **Cover photos:** Trigun's More → Change the cover photos, tick one: Manga's tile of Trigun leads with it. Since CK1
+   the list holds everything inside, from the collections below too (see the CK1 section).
 6. **Move:** Trigun's More → Move offers Top level and the collections it can fit into (never one that would make it
    three deep). Move it and back.
 7. **Share by link:** Manga's More → Share by link says what is shared, then **Make the link and copy it**. Open the link
@@ -524,10 +525,7 @@ most with a photo.
 
 ## Known rough edges
 
-- **No way to take a thing out of a collection in the app yet**: the API has it (`POST /collections/{id}/items/remove`);
-  S15b's item page "In collections" is where the button goes.
-- **Covers come from the collection's own things**, so a collection whose things are all in collections inside it
-  can't pick covers (it shows the newest three from below).
+- **Taking a thing out of a collection** is on the item page's In collections chips since CK1 (see that section).
 - **The shared page's photos last ten minutes**; a photo that fails after that fetches fresh links once (at most once a
   minute), so a page left open mostly heals itself; one that fails again within the minute keeps its tint.
 - **The old top bar fits from 390 px** (the spec's phone); on a 360 px phone it still scrolls sideways a little until
@@ -663,10 +661,40 @@ Ghibli-style box saved with its films, and a collection Anime and manga › Mang
 
 ## Known rough edges
 
-- **Only sets on your Sets tab count** for "In sets" (and a set's page opens only for one on your tab). Ethan has not yet said
-  whether every set a thing belongs to should count.
-- **No "Remove from this collection"** on the item page yet: where it goes is Ethan's open question.
+- **Only sets on your Sets tab count**, for "In sets", a set's page and (since CK1) a collection's Sets count (Ethan,
+  2026-12-04).
+- **"Remove from this collection"** on the item page's chips came in CK1 (see that section).
 - **A box that holds several pieces is one tile** on the set's page, with all its numbers ("#4 to #7"), not four.
 - **A set with a 500-piece strip** draws very thin cells (the strip stays one row).
 - **Not covered:** a real phone, the real TMDB (the fake only), the cloud, and the real model in the load test.
 
+
+# Check fixes demo (CK1)
+
+About three minutes: the fixes from Ethan's check of batch C. No cost, no model: local Supabase, `EMBEDDINGS_FAKE=true`,
+the fake TMDB (`app/fake_catalog.py` on 8003). Have the Lord of the Rings 4K box saved with its three films, Trigun
+Deluxe 1 and Trigun Maximum Deluxe 1 to 5 as one set, Akira 1, and a collection Anime and manga › Manga › Trigun with
+Akira 1 in Manga and the Trigun books in Trigun.
+
+## Steps
+
+1. **A film series counts the box.** Sets, New set, search "Lord of the Rings", Add: the set's tile says **3 of 3 · 100%**
+   (the box's films are the collection's films; nothing new is made).
+2. **Sets' defaults.** Sets opens on "All sets · sorted by closest to done". Filter: Done has marks at 0, 25, 50, 75 and
+   100% with labels; drag a handle between two marks, it stops there. Reset goes back to All and Any.
+3. **Fold all · Open all.** Items, grouped by category: the two buttons fold and open every group.
+4. **Merge into… starts empty.** Group by occasion, open one, More, Merge into…: "Choose an occasion", Merge greyed out
+   until you pick. Close it without merging.
+5. **Covers from inside.** Collections: each tile is a 2 × 2 of photos. Open Anime and manga, More, Change the cover
+   photos: everything inside is listed with where it is ("In Manga › Trigun"). Tick Akira 1 and Trigun Deluxe 1, Use
+   these 2 things: the tile leads with them and the newest two fill the rest. A fifth tick does nothing.
+6. **Remove from this collection.** Open Trigun Deluxe 1: under In collections, tap × on "… › Trigun". The sheet starts on
+   Cancel; Remove: that chip goes, the Manga chip stays, and the thing is still in Items.
+7. **The top bar.** Items · Collections · Sets · Sign out. On a phone (under 430 px) the jar shows without the word.
+
+## Known rough edges
+
+- **The jar without the word** under 430 px is a stopgap until U1's app bar, for Ethan to confirm.
+- **A cover thing that leaves the collection** stops showing at once; its row goes on the next cover save.
+- **Uploading a cover photo** is CK3.
+- **Not covered:** a real phone, the real TMDB (the fake only), the cloud.

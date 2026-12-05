@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import {
   MIN_FIND, SET_SORTS, SHOWS, askCounter, defaultFilters, filterCount, filterSets, filtersAfterAdd, makeSetLabel,
   moveHandle, newPiece, nextPieceName,
-  nothingShown, piecesToSend, quietLine, rangeWords, resultLine, setProgress, setTileMeta, showLabel, shows, sortSets,
+  DONE_TICKS, nothingShown, piecesToSend, quietLine, rangeWords, resultLine, setProgress, setTileMeta, showLabel, shows, sortSets,
   startPieces, stepDown, stepUp, stepWords, topHandle,
 } from './sets.js'
 import { createApi } from './api.js'
@@ -31,10 +31,16 @@ const f = (over = {}) => ({ ...defaultFilters(), ...over })
 
 // ---- Filter ----
 
-test('the default is In progress, closest to done, nothing else on', () => {
-  assert.deepEqual(defaultFilters(), { show: 'progress', done: [0, 100], haveAtLeast: null, needAtMost: null, sort: 'closest' })
+test('the default is All, closest to done, nothing else on (changed 2026-12-04; it was In progress)', () => {
+  assert.deepEqual(defaultFilters(), { show: 'all', done: [0, 100], haveAtLeast: null, needAtMost: null, sort: 'closest' })
   assert.equal(filterCount(defaultFilters()), 0)
-  assert.deepEqual(ids(sortSets(filterSets(SETS, f()), 'closest')), ['t', 'm'])   // 62% then 50%
+  assert.deepEqual(ids(sortSets(filterSets(SETS, f()), 'closest')), ['r', 't', 'm', 'e', 'p'])   // every set, nearest done first
+})
+
+test('Reset goes back to All, closest to done', () => {
+  const s = read('views/SetsView.vue')
+  assert.match(s, /function reset\(\) \{\s*Object\.assign\(f, defaultFilters\(\)\)/)
+  assert.match(s, /const f = reactive\(defaultFilters\(\)\)/)
 })
 
 test('Show: all, in progress, complete, not started', () => {
@@ -65,8 +71,9 @@ test('the search field filters by name, every word, any order', () => {
 
 test('the badge counts the filters that differ from the default; sorting is not one', () => {
   assert.equal(filterCount(f({ sort: 'name' })), 0)
-  assert.equal(filterCount(f({ show: 'all' })), 1)
-  assert.equal(filterCount(f({ show: 'all', done: [10, 100], haveAtLeast: 1, needAtMost: 0 })), 4)
+  assert.equal(filterCount(f({ show: 'all' })), 0)
+  assert.equal(filterCount(f({ show: 'progress' })), 1)
+  assert.equal(filterCount(f({ show: 'progress', done: [10, 100], haveAtLeast: 1, needAtMost: 0 })), 4)
 })
 
 // ---- Sort ----
@@ -89,11 +96,12 @@ test('closest to done: a tie in share goes to the one with fewer to go', () => {
 // ---- Words ----
 
 test('the quiet line, the Show button and the empty words', () => {
-  assert.deepEqual(quietLine(defaultFilters()), { lead: 'In progress · sorted by', value: 'closest to done' })
+  assert.deepEqual(quietLine(defaultFilters()), { lead: 'All sets · sorted by', value: 'closest to done' })
+  assert.deepEqual(quietLine(f({ show: 'progress' })), { lead: 'In progress · sorted by', value: 'closest to done' })
   assert.deepEqual(quietLine(f({ show: 'all', sort: 'newest' })), { lead: 'All sets · sorted by', value: 'newest' })
   assert.equal(showLabel(1), 'Show 1 set')
   assert.equal(showLabel(4), 'Show 4 sets')
-  assert.equal(nothingShown(defaultFilters(), ''), 'No sets in progress.')
+  assert.equal(nothingShown(defaultFilters(), ''), 'No sets yet.')
   assert.equal(nothingShown(f({ show: 'complete' }), ''), 'No sets match these filters.')
   assert.equal(nothingShown(defaultFilters(), ' Zelda '), 'No set called “Zelda”.')
 })
@@ -222,9 +230,28 @@ test('the stepper and the range are real controls with names', () => {
   assert.match(r, /aria-label="`\$\{label\}: to`"/)
 })
 
+test('the Done range has labelled ticks at 0, 25, 50, 75 and 100%, and its handles still stop anywhere (CK1)', () => {
+  assert.deepEqual(DONE_TICKS, [0, 25, 50, 75, 100])
+  assert.match(template('views/SetsView.vue'), /<RangeSlider v-model="f\.done" label="Done" :step="1" :ticks="DONE_TICKS" \/>/)
+  const r = template('components/ui/RangeSlider.vue')
+  assert.match(r, /<span v-for="t in ticks" :key="t" class="tick-mark[^"]*"/)       // a mark on the track for each
+  assert.match(r, /data-range-ticks>[\s\S]*\{\{ t \}\}%<\/span>/)                    // and its label under it
+  assert.match(r, /aria-hidden="true" data-range-ticks/)                           // the inputs already say the value
+})
+
+test('the top bar has Items, Collections and Sets until U1 (CK1)', () => {
+  const t = template('App.vue')
+  assert.ok(t.indexOf('data-nav="items"') < t.indexOf('data-nav="collections"'))
+  assert.match(t, /<RouterLink to="\/" class="btn btn-quiet btn-sm" data-nav="items">Items<\/RouterLink>/)
+})
+
 test('before U1 the top bar fits 390 px with Sets in it: About steps out under 430 px, the page never scrolls sideways', () => {
   const css = read('style.css')
-  assert.match(css, /@media \(max-width: 429px\) \{ \.nav \[data-nav="about"\] \{ display: none; \} \}/)
+  const under430 = css.match(/@media \(max-width: 429px\) \{([\s\S]*?)\n\}/)[1]
+  assert.match(under430, /\.nav \[data-nav="about"\] \{ display: none; \}/)
+  // CK1: with Items in the bar the word "Provenance" steps out of sight too (the jar stays, screen readers keep the word)
+  assert.match(under430, /\.brand-word \{[^}]*position: absolute;[^}]*clip: rect\(0 0 0 0\)/)
+  assert.match(template('App.vue'), /class="brand"><BellJar :size="24" \/><span class="brand-word">Provenance<\/span><\/RouterLink>/)
   assert.match(template('App.vue'), /to="\/about"[^>]*data-nav="about"/)
   assert.match(template('views/KitView.vue'), /<Stepper v-model="kitHave"[\s\S]*<RangeSlider v-model="kitDone"/)
 })
