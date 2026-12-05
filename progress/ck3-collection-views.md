@@ -1,4 +1,4 @@
-## CK3: collection views and the shared link (built, waits for review and Ethan's check)
+## CK3: collection views and the shared link (built and reviewed, waits for Ethan's check)
 
 Branch `c-check-views`, stacked on `c-check-thanks` (CK2) at 9dd7f27. Builds [BATCH_C2_PLAN.md](../docs/BATCH_C2_PLAN.md)
 part CK3 (batch run C2, part 3), to [VISUAL_DIRECTION](../docs/VISUAL_DIRECTION.md) §6.2 (an uploaded cover) and §7 "A
@@ -152,5 +152,5 @@ browser re-walk (the fixes are covered by the tests above; the walk before revie
 
 - A thing in two places could carry a "+1" on its tag.
 
-**Model:** Opus (builder). **Hours:** 2026-12-04 20:47 to the end time in the batch report (the lead logs it).
+**Model:** Opus (builder), Opus (review). **Hours:** 2026-12-04 20:47 to 21:50 (build, review, fixes; unattended agent time, CLAUDE.md K): **1.25 h**.
 **OpenAI spend:** $0.
