@@ -157,6 +157,8 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     },
     getItem: (id) => request('GET', `/items/${enc(id)}`),
     createItem: (item) => request('POST', '/items', item),
+    /** Already own it? (AO): my items like each candidate, {matches: [[...] per candidate]}. Up to 100, in the body. */
+    checkOwned: (candidates) => request('POST', '/items/owned', { candidates }),
     /** `changes` must include the `version` you loaded. A stale one throws ConflictError with the current row. */
     updateItem: (id, changes) => request('PATCH', `/items/${enc(id)}`, changes),
     deleteItem: (id) => request('DELETE', `/items/${enc(id)}`),

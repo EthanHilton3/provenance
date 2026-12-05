@@ -48,6 +48,8 @@
     <!-- nothing in the catalog (or it can't be asked) -->
     <section v-if="phase === 'miss'" class="card card-pad stack" aria-live="polite">
       <p><strong>{{ missText(result) }}</strong> Barcode {{ shown }} is kept either way.</p>
+      <!-- AO: a code the catalog doesn't know can still be on something of mine (kept with it); asked before the two ways on. -->
+      <OwnedQuestion v-if="missMatches.length" :matches="missMatches" another-label="" />
       <div class="two">
         <RouterLink :to="{ path: '/intake', query: { barcode: result.barcode } }" class="btn btn-primary">Photograph the box</RouterLink>
         <RouterLink :to="{ path: '/items/new', query: { barcode: result.barcode } }" class="btn btn-soft">Add by hand</RouterLink>
@@ -62,6 +64,10 @@
         <p class="title">{{ result.release.title }}</p>
         <p class="muted small">Barcode {{ shown }}<span v-if="result.release.publisher"> · {{ result.release.publisher }}</span></p>
       </section>
+
+      <!-- AO: asked right after the scan, so it helps in a store too. -->
+      <OwnedQuestion v-if="owned.asking.value" :matches="owned.matches.value" :format="result.release.format || ''"
+        :nudge="owned.nudge.value" :busy="busy" :can-save="!!canSave" @another="saveAnother" />
 
       <Skeleton v-if="!ready" variant="card" label="Preparing the card" />
       <template v-else>
@@ -93,6 +99,7 @@ import CatalogMatch from '../components/CatalogMatch.vue'
 import FollowUps from '../components/FollowUps.vue'
 import ItemForm from '../components/ItemForm.vue'
 import OccasionPicker from '../components/OccasionPicker.vue'
+import OwnedQuestion from '../components/OwnedQuestion.vue'
 import { api } from '../lib/backend'
 import { categoryForKind, displayBarcode, editionQuestion, lookupToDraft, missText, parseBarcode } from '../lib/barcode'
 import { isbnOf, linkPickedWork, searchable } from '../lib/catalog'
@@ -100,6 +107,7 @@ import { categoryFields, cleanDraft, loadCategories } from '../lib/categories'
 import { answer, clearFlags, confirmItem, followUps } from '../lib/intake'
 import { fullPriceNote, priceProblem } from '../lib/money'
 import { loadOccasions } from '../lib/occasions'
+import { candidateOf, checkOne, pickedRefs, useOwnedCheck } from '../lib/owned'
 import { decodePhoto } from '../lib/scanner'
 
 const phase = ref('scan') // scan | looking | found | miss
@@ -108,6 +116,7 @@ const codeError = ref('')
 const reading = ref(false)
 const result = ref(null)
 const saved = ref(null)
+const missMatches = ref([])   // AO: my items with a code the catalog didn't know
 const shown = computed(() => (result.value ? displayBarcode(result.value.barcode) : typed.value.trim()))
 
 loadOccasions()
@@ -121,12 +130,18 @@ async function lookup(input) {
   }
   typed.value = displayBarcode(parsed.code)
   result.value = null
+  missMatches.value = []
   phase.value = 'looking'
   try {
     const r = await api.lookupBarcode(parsed.code)
     result.value = r
     if (r.status === 'found') await openCard(r)
-    else phase.value = 'miss'
+    else {
+      phase.value = 'miss'
+      const mine = await checkOne(api, { barcode: r.barcode }).catch(() => [])   // advisory
+      // Not a later scan's (result.value is Vue's proxy of r, so compare the code, not the object).
+      if (phase.value === 'miss' && result.value?.barcode === r.barcode) missMatches.value = mine
+    }
   } catch (e) {
     phase.value = 'scan'
     codeError.value = e.message
@@ -192,11 +207,26 @@ const busy = ref(false)
 const error = ref('')
 const errors = ref({})
 
+// AO: my own items like this one (the same release or barcode, the same film, a close name), asked, never a block.
+const owned = useOwnedCheck(api, () => candidateOf({ draft: draft.value, releaseId: result.value?.release?.id,
+  barcode: result.value?.barcode, workRefs: pickedRefs(catalog.value) }), { enabled: () => phase.value === 'found' && ready.value })
+
+function saveAnother() {
+  if (!canSave.value || busy.value) return   // the button is disabled then; the question stays (AO review)
+  owned.anotherCopy()
+  save()
+}
+
 async function save() {
   if (!canSave.value || busy.value) return
   busy.value = true
   error.value = ''
   errors.value = {}
+  // Asks again on Save for a match this card never showed (saved since, in another tab); one it showed doesn't.
+  if (!(await owned.beforeSave())) {
+    busy.value = false
+    return
+  }
   try {
     const note = await linkWork()
     // R1: a release that already shows its full price (read-only) is sent none.
@@ -217,6 +247,8 @@ const linkWork = () => linkPickedWork(api, result.value.release, catalog.value)
 
 function reset({ keepSaved = false } = {}) {
   if (!keepSaved) saved.value = null
+  owned.reset()
+  missMatches.value = []
   phase.value = 'scan'
   result.value = null
   draft.value = null

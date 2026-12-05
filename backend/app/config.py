@@ -2,7 +2,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     # Fake vectors instead of OpenAI, for a local walk at no cost. Refused unless Supabase is local: fake vectors in
     # a real database would make the check meaningless for everyone.
     embeddings_fake: bool = False
+
+    # Already own it? (app/owned.py): a close name in the same category counts as "you have this" at or above this
+    # pg_trgm similarity (OWNED_NAME_THRESHOLD). PROVISIONAL: a placeholder (Ethan, 2026-12-04) until the Eval after
+    # D1's import picks it from his own items with scripts/owned_threshold.py (docs/OWNED_NAME_THRESHOLD.md).
+    owned_name_threshold: float = Field(default=0.45, gt=0, le=1)
 
     cors_origins: str = 'http://localhost:5174'
 

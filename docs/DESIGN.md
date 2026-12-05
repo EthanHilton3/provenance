@@ -224,6 +224,15 @@ self-merge is refused); merging occasions also re-points the owner's intake jobs
 (security definer, owner checked, and only inside a merge, since only the server writes jobs). Deleting an occasion or a
 person keeps the things (the same-owner keys set the link to null).
 
+AO (Dec 4) adds no columns: an `items (owner_id, release_id)` index; `owned_matches(release, barcode, work refs, name,
+category, threshold, limit)` (security invoker, reads only) gives up to five of my items like a card's thing, each once at
+its strongest match (the same release, the same barcode on an item without one through `attributes.barcode` or its
+intake job, the same work in another release through `release_works`, a close name in the same category by pg_trgm),
+never another user's; `works_i_own(work_ids)` gives the works any release of my items holds, for S15. The close-name
+threshold is the caller's (`OWNED_NAME_THRESHOLD`, a placeholder until an Eval). After the review
+(`20261204170000_already_own_it_review_fixes.sql`) a close name counts only for a card with no release and no film,
+and `p_exclude_job` leaves out what the card's own intake job already saved.
+
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 
 - **Categories** are a tree (`parent_id`) sorted by one axis, what the thing physically is: 19 built-in top-level categories and 79 children ([CATEGORY_REDESIGN.md](CATEGORY_REDESIGN.md)). Each has a `description` written like a docstring (what it holds, examples, and "not for" pointers to the right category), which the picker searches and the intake prompt will read. A `field_template` lists the fields for that kind of thing and children inherit them; a field may be tagged `"scope": "product"` (a fact about the release, not my copy) or carry `"show_if": {"key", "equals"}` (Albums: record size only when the format is Vinyl). The tree is defined once in `supabase/category_tree.json`, with shared fields such as `completeness` defined once and included by key, and `scripts/build_category_migration.py` generates the migration from it.
@@ -405,7 +414,7 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
   - **Occasions and people as Items groupings** (Category · Occasion · Person, groups that fold), and an occasion's or
     person's page ("everything from our wedding"): items, rename, merge, delete.
   - **Sharing by link** (`share_token`, already in the schema): a read-only collection page for anyone with the link.
-- [ ] **Already own it?, before S15** (1.5 h): before saving, check my own items for the same release, barcode or work, or a close name in the same category, and ask "another copy, or the one you have?" on the photo card, the barcode card (on scan), the group grid and add by hand; never block or merge. DB function under RLS plus an `(owner_id, release_id)` index; name threshold from a labelled set of my own items (a placeholder, 0.45, in batch C; the real one from an Eval after D1's import, Ethan 2026-12-04); DB tests (never sees another user's items), backend and frontend tests, browser walk. S15's "what am I missing?" reuses its "works I own" query (see "Already own it?" under Intake)
+- [x] **Already own it?, before S15** (1.5 h; built in batch run C part AO, [record](../progress/already-own-it.md)): before saving, check my own items for the same release, barcode or work, or a close name in the same category, and ask "another copy, or the one you have?" on the photo card, the barcode card (on scan), the group grid and add by hand; never block or merge. DB function under RLS plus an `(owner_id, release_id)` index; name threshold from a labelled set of my own items (a placeholder, 0.45, in batch C; the real one from an Eval after D1's import, Ethan 2026-12-04); DB tests (never sees another user's items), backend and frontend tests, browser walk. S15's "what am I missing?" reuses its "works I own" query (see "Already own it?" under Intake)
 - [ ] **S15: Sat Dec 5** (4.5 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §7.
   - **The Sets tab:** set tiles with progress; Filter and sort (Show, a Done range, Have at least, Still need at most,
     Sort by). **New set:** find a checklist in the shared catalog, or make your own (a name, pieces in order).
