@@ -20,6 +20,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
   top and tile, sharing by link), S14b (occasions and people on Items, thank-yous), AO (Already own it?), S15a (private
   sets, the Sets tab, New set) and S15b (a set's page, the item page's sections, the load test). $0 cap, fakes only,
   migrations local only. After it: Ethan's checks, the cloud dry run, and the close-name threshold Eval after D1's import.
+- **S14a built** (batch run C part 1, branch `s14-collections`; [record](progress/s14a-collections.md)). Collections nest
+  two deep (a trigger refuses a third level and a loop, under a per-owner lock), their counts (Subcollections · Things ·
+  Sets, every level below) and mosaic come from one query, and Collections (a top-bar link until U1), a collection's
+  page (Add menu, More: Rename, cover photos, Move, Share by link, Delete) and the public `/s/<link>` page are built with
+  the shared `ListTop`, `Tile`, `TileGrid` and `TickList`. Its review (high) found 10, all fixed with tests: one lock
+  order for moves (through `move_collection()`), a collection of hundreds of things opens, the shared page refreshes
+  expired photo links. Migrations `20261204120000_nested_collections.sql` and
+  `20261204130000_collections_review_fixes.sql` (local only). $0.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -146,6 +154,9 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- S14a: a collection two deep with things at each level (the counts), a shared link opened in a private window on the
+  phone, Stop sharing, and two choices: the photo URLs on a shared page, and where "Remove from this collection" goes
+  ([record](progress/s14a-collections.md#for-ethan-to-check)).
 - T1: the app in light and dark against the old look (fonts, palette and the bell jar should be the only changes), the
   jar's glass edge on paper, the top bar at 320 px, and no box that lost its tint
   ([record](progress/t1-tailwind.md#for-ethan-to-check)).

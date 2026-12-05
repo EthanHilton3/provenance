@@ -460,6 +460,8 @@ made up.
 - **"Save without sharing"** (when the duplicate check can't run) says a typed full price isn't saved.
 - **The full price is added after the item is saved;** if that step fails, the item is still saved and the note says
   to try again from Edit.
+- **The old top bar fits from 390 px** (the spec's phone); on a 360 px phone it still scrolls sideways a little until
+  U1 replaces it.
 - **Not covered:** a real phone, the real model, the cloud (the migration is local until Ethan's yes), a group photo's
   rows (they have no release, so no Full price).
 
@@ -489,4 +491,46 @@ first for a local walk).
 - **No IGDB credit** until video games have a catalog (Ethan, 2026-12-04); the board had one.
 - **The pictures are made-up stand-ins** (gradients in the scheme's colours, not photos), and the words are the board's first drafts.
 - **No "show password"** and no "How it works" link in the bar yet (Continuity has both; not in the board).
+- **The old top bar fits from 390 px** (the spec's phone); on a 360 px phone it still scrolls sideways a little until
+  U1 replaces it.
 - **Not covered:** a real phone, the cloud project, the Home Screen install and motion (U6's polish stays open).
+
+# Collections demo (S14a)
+
+About four minutes: nested collections, their counts and covers, and a link anyone can open. No cost, no model. Runs
+on the core demo's setup against the local stack (as in the U6 demo: set `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_ANON_KEY` for the frontend, and the backend's `SUPABASE_*` for local Supabase), with five or six items,
+most with a photo.
+
+## Steps
+
+1. **Collections** (top bar, until U1 makes it home): "No collections yet" and **New collection** beside the title.
+2. **New collection:** name it "Anime and manga", Inside "Nothing (top level)", tick one thing in the tick list (search
+   it by a word of its name); the button says "Make it · 1 thing". It opens the new collection: the stat row reads 0 · 1 · 0.
+3. **Add → New collection inside:** "Manga", Inside already set to Anime and manga, tick a thing. Then from Manga,
+   **Add → New collection inside** again: "Trigun" with three things.
+4. **Two deep.** On Trigun, Add has no chevron and goes straight to Add things: there is no "New collection inside".
+   Back (top left) to Manga, then Anime and manga: Subcollections 2, Things 5 (every level below), and Collections
+   shows "2 inside · 5 things" on its mosaic tile, the three newest things' photos.
+5. **Cover photos:** Trigun's More → Change the cover photos, tick one: Manga's tile of Trigun leads with it.
+6. **Move:** Trigun's More → Move offers Top level and the collections it can fit into (never one that would make it
+   three deep). Move it and back.
+7. **Share by link:** Manga's More → Share by link says what is shared, then **Make the link and copy it**. Open the link
+   in a private window: the front door's bar, "Manga", its things with their photos, and Trigun as a group. No prices,
+   places, notes or givers. In the signed-in window the bar's button is **Open Provenance** instead of Log in.
+   **Stop sharing**, reload the link: "This link doesn't work any more".
+8. **Delete the middle one:** Manga's More → Delete starts on Cancel and says "The collection inside it goes too. Your
+   things are kept". Delete: you land on Anime and manga; Trigun is gone; Items still has every thing.
+
+## Known rough edges
+
+- **No way to take a thing out of a collection in the app yet**: the API has it (`POST /collections/{id}/items/remove`);
+  S15b's item page "In collections" is where the button goes.
+- **Covers come from the collection's own things**, so a collection whose things are all in collections inside it
+  can't pick covers (it shows the newest three from below).
+- **The shared page's photos last ten minutes**; a photo that fails after that fetches fresh links once (at most once a
+  minute), so a page left open mostly heals itself; one that fails again within the minute keeps its tint.
+- **The old top bar fits from 390 px** (the spec's phone); on a 360 px phone it still scrolls sideways a little until
+  U1 replaces it.
+- **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), the frame U1 brings (tab bar,
+  floating +).

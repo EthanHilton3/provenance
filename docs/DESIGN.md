@@ -87,6 +87,7 @@ erDiagram
     ITEMS |o--o{ ITEMS : "parent_item_id"
     ITEMS ||--o{ PHOTOS : "has"
     ITEMS }o--o{ COLLECTIONS : "collection_items"
+    COLLECTIONS |o--o{ COLLECTIONS : "parent_id (S14a)"
     OCCASIONS |o--o{ ITEMS : "occasion_id"
     PEOPLE |o--o{ ITEMS : "given by"
     SETS ||--o{ SET_MEMBERS : "has"
@@ -146,8 +147,11 @@ erDiagram
     }
     COLLECTIONS {
         uuid id PK
+        uuid owner_id "RLS: owner only"
+        uuid parent_id FK "same owner; at most two deep (S14a)"
         string name
-        string share_token
+        string share_token "null = not shared"
+        timestamp updated_at "recently changed, touched up the tree (S14a)"
     }
     OCCASIONS {
         uuid id PK
@@ -196,6 +200,19 @@ other release facts, and only the service-role `set_release_msrp(release, amount
 when it is empty (as `link_release_works()` keeps a release's films); `create_user_release(..., p_msrp,
 p_msrp_currency)` takes it for a new release. What I paid (`items.price_paid`), who gave it and the occasion stay on
 my private item.
+
+S14a (Dec 4) nests collections: `collections.parent_id` (a same-owner key; deleting a collection deletes the ones
+inside it, never the things) and a trigger that refuses a third level (Anime and manga › Manga › Trigun is the deepest)
+and a loop, on insert and on a move that carries a subtree, under a per-owner advisory lock. `collection_items.cover_rank`
+(1 to 3, unique per collection) holds the chosen cover photos. `collection_summaries()` (security invoker) gives every
+collection's Subcollections, Things and Sets counted over every level below, and its three mosaic photos.
+`get_shared_collection(token)` now returns the shared collection and the ones inside it, catalog-safe fields only, for
+anon; `shared_collection_photos(token)` gives the main photos' paths of exactly those things to the service role, which
+signs them for ten minutes. After the review (`20261204130000_collections_review_fixes.sql`), every change to a
+collection's place or contents takes the owner's lock before any row: moves go through `move_collection()` (the column
+privilege to update `parent_id` directly is gone), deletes through `delete_collection()`, and things in and out through
+`add_collection_items()` and `remove_collection_items()`; deleting one inside another touches the ones above it; and
+`collection_things(id)` gives a collection's own things with their main photo paths in one call.
 
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 

@@ -130,8 +130,9 @@ test('Thumb: 58 px, radius 10, the ring, the scheme shadow, the name in Fraunces
   assert.match(t, /inset_0_0_0_1px/)
   assert.match(read('lib/thumb.js'), /THUMB_SIZE = 58/)
   assert.match(readFileSync(join(src, '..', 'tailwind.config.js'), 'utf8'), /borderRadius: \{ thumb: '10px' \}/)
-  // Six tints, all from roles (the colour check would also catch a palette name).
-  assert.equal([...t.matchAll(/'bg-gradient-to-br [^']+'/g)].length, 6)
+  // Six tints, all from roles (the colour check would also catch a palette name). S14a moved them to lib/thumb.js, for Tile too.
+  assert.match(t, /TINT_CLASSES/)
+  assert.equal([...read('lib/thumb.js').matchAll(/'bg-gradient-to-br [^']+'/g)].length, 6)
 })
 
 test('ListRow has a leading slot and can be a link; DetailRow can be read-only; Items and the item page use them', () => {

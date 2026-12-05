@@ -135,6 +135,9 @@ a { color: rgb(var(--accent)); text-decoration: underline; }
 .brand { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); font-family: var(--pv-font-display); font-size: 19px; letter-spacing: -0.01em; font-weight: 600; color: rgb(var(--text)); text-decoration: none; }
 .nav { display: flex; align-items: center; gap: 0; }
 .nav .btn { white-space: nowrap; }
+/* Before U1 the bar holds Collections, About and Sign out: on a narrow phone the links' padding tightens so the bar never
+   scrolls sideways. The wordmark stays 19 px (VISUAL_DIRECTION section 3) and the links keep btn-sm's 14 px type. */
+@media (max-width: 479px) { .nav .btn { padding-left: 7px; padding-right: 7px; } }
 /* The page column is .page-col (above); the Items screen's floating button needs room under the last row. */
 .page-col { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 .stack { display: grid; gap: 16px; }

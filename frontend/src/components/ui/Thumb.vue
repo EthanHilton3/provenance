@@ -17,7 +17,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { THUMB_SIZE, nameSize, thumbHeight, tintFor } from '../../lib/thumb'
+import { THUMB_SIZE, TINT_CLASSES, nameSize, thumbHeight, tintFor } from '../../lib/thumb'
 
 const props = defineProps({
   src: { type: String, default: null },
@@ -36,15 +36,7 @@ const box = computed(() => (props.fill ? {} : {
   width: `${props.size}px`, height: `${thumbHeight(props.size, props.ratio)}px`, boxShadow: 'var(--pv-shadow-thumb)',
 }))
 
-// Six tints, each from roles, so they change with the scheme. Written out so Tailwind sees every class. Order matters: tintFor picks by index.
-const TINTS = [
-  'bg-gradient-to-br from-raised to-field',
-  'bg-gradient-to-br from-mark-body to-field',
-  'bg-gradient-to-br from-chip to-mark-body',
-  'bg-gradient-to-br from-accent-deep/35 to-field',
-  'bg-gradient-to-br from-good/20 to-field',
-  'bg-gradient-to-br from-warn/25 to-field',
-]
+const TINTS = TINT_CLASSES
 
 const failed = ref(false)
 watch(() => props.src, () => { failed.value = false })

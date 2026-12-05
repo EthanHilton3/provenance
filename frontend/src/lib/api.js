@@ -212,6 +212,25 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
       request('POST', `/intake/jobs/${enc(id)}/confirm`, {
         items, ...(mainPhotoId ? { main_photo_id: mainPhotoId } : {}), ...(extraPhotoIds.length ? { extra_photo_ids: extraPhotoIds } : {}),
       }),
+    // Collections (S14a). `scope: 'all'` lists every collection with its depth and counts, for the Inside and Move pickers.
+    listCollections: ({ scope = 'top' } = {}) => request('GET', `/collections?scope=${enc(scope)}`),
+    /** {collection, path, children, things, share}. */
+    getCollection: (id) => request('GET', `/collections/${enc(id)}`),
+    createCollection: ({ name, parentId = null, itemIds = [] }) =>
+      request('POST', '/collections', { name, ...(parentId ? { parent_id: parentId } : {}), item_ids: itemIds }),
+    renameCollection: (id, name) => request('PATCH', `/collections/${enc(id)}`, { name }),
+    /** `parentId` null is the top level. A move too deep or into itself is a 422 in plain words. */
+    moveCollection: (id, parentId) => request('PATCH', `/collections/${enc(id)}`, { parent_id: parentId }),
+    deleteCollection: (id) => request('DELETE', `/collections/${enc(id)}`),
+    addToCollection: (id, itemIds) => request('POST', `/collections/${enc(id)}/items`, { item_ids: itemIds }),
+    removeFromCollection: (id, itemIds) => request('POST', `/collections/${enc(id)}/items/remove`, { item_ids: itemIds }),
+    /** Up to three of its own things, in order; [] goes back to the newest three. */
+    setCollectionCovers: (id, itemIds) => request('PUT', `/collections/${enc(id)}/covers`, { item_ids: itemIds }),
+    shareCollection: (id) => request('POST', `/collections/${enc(id)}/share`),
+    stopSharingCollection: (id) => request('DELETE', `/collections/${enc(id)}/share`),
+    /** The public page: no sign-in. A wrong or cleared link is a 404 that says "This link doesn't work any more". */
+    getSharedCollection: (token) => request('GET', `/shared/${enc(token)}`),
+
     discardIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/discard`),
     retryIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/retry`),
   }
