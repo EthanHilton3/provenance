@@ -255,9 +255,10 @@ catch-up, S9 to S12).
   and S15 scopes in DESIGN.md ([record](progress/v2-direction.md#for-ethan-to-check)).
 - D1 photos: shot and sorted into `demo-photos/` (gitignored), notes written ([record](progress/d1-photos.md)) and
   order history matched ([record](progress/d1-order-match.md)).
-- Purchase history (D5): the merged list is `demo-data/all-purchases.csv` (private; [record](progress/d5-merge.md)).
-  **Next: the photo review (D1).** It settles the one open family-account order and the one unsure demo match; its
-  answers are still to merge into the notes. Also open: one preorder.
+- Purchase history (D5) and the photo review (D1): the merged list is `demo-data/all-purchases.csv` and the notes are
+  merged and valid (private; [record](progress/d5-purchase-history.md)). Before D1's import: the bundle price split,
+  the questions at the top of the private gaps file, and the blank fields in the notes
+  ([record](progress/d1-photo-review.md#for-ethan-to-check)). Also open: one preorder.
 - Purchase history, source files in `demo-data/` still to check (after a fix, rerun `demo-photos/build_purchases.py`):
   - Email: rows marked "some sold", and anything wrongly left out ([record](progress/d5a-gmail-purchases.md#for-ethan-to-check)).
   - Nintendo: rows with no line price, and add-ons ([record](progress/d5-nintendo.md#for-ethan-to-check)).
@@ -358,6 +359,9 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - Limited editions in the Items lede ("N things · M limited editions", VISUAL_DIRECTION §7 Items): nothing records one
   yet (S14b review).
 - U1 must give About a home on a phone (the account sheet, say): it leaves the top bar under 430 px since S15a.
+- From the photo review (D1): a figures category under video games; cushions in their own category, not with rugs and
+  curtains; bought, delivered and opened dates on an item; joint ownership of an item; an edition number field for
+  discs; facts about a coin (its metal, say) looked up once and shared.
 
 ## Decisions still in force
 
