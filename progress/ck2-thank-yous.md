@@ -46,11 +46,16 @@ Commit: see the batch report. PR: none yet (batch run).
   on again at a wedding follows the wedding again.
 - **The occasion's switch shows when it is on or any thing there has a giver,** even when nothing needs a thank-you
   (otherwise a birthday's switch could never be reached). It is never on a person's page: it belongs to the occasion.
-- **Sent lists the things that need a thank-you and have one.** Turning an occasion's switch off hides its sent ones too
-  (they keep their dates and come back when it is on).
+- **Sent is a record** (changed in the review, as Ethan asked for sent ones kept as a record): it lists every gift
+  whose thank-you was sent, whatever its switch says now, and the section shows when any thing needs one or any was
+  sent. Turning a switch off hides only the ones to send; a sent one keeps its date and its Undo, which then says "It
+  is no longer marked sent" (it doesn't go back to send, since it no longer needs one).
 - **"Sent on" is required by the API** when marking sent (the device's today by default, so the date is the user's
-  calendar, not the server's); the database still defaults to its today for other paths. A date more than a day ahead,
-  or before 1900, is refused.
+  calendar, not the server's). A date more than a day ahead, or before 1900, is refused. **Server-filled dates are the
+  UTC day; the app always sends the device's date.** The database fills one (`current_date`, the UTC day) only when
+  `thank_you_sent` turns true without a date: a review card's confirm or an item edit that sends the tick alone. No
+  screen does that today; the item create and edit bodies already take `thank_you_sent_on` with the tick, so a later
+  screen sends the device's date (review finding 4; nothing more built).
 - **Select is for marking sent only;** Undo is one at a time (the plan names several at once for marking).
 - **A Kind choice on the new-occasion form** (Other by default): without it no occasion made in the app could be a
   wedding, shower or graduation, so the defaults would never apply. The plan named only the migration's kinds.
@@ -75,12 +80,12 @@ Commit: see the batch report. PR: none yet (batch run).
   saves none and names them; another owner's thing refused with nothing saved, RLS on plain SQL; bad calls refused; anon
   closed, no owner refused; a mark waiting on a merge's lock ends in a conflict, never a deadlock. Two S14b tests
   updated for the new rule and column).
-- Backend 773 passed, 15 skipped (new `tests/test_thank_yous.py`: one call with ids in the body, undo without a date,
+- Backend 773 passed, 15 skipped before the review (new `tests/test_thank_yous.py`: one call with ids in the body, undo without a date,
   the conflict on one of several and on two in plain words, a thing not mine, bad bodies refused before the database,
   500 at most, a token needed, the switch on and off, the new kinds, an item's own choice and back to following, the
   item page reading the switch, a date ahead refused. Updated: the S14b page rows, the item select, the kinds test now
   reading the newest migration).
-- Frontend 433 passed (new or changed: to send and Sent, the switch's showing, row lines with dates, today on the
+- Frontend 433 passed before the review (new or changed: to send and Sent, the switch's showing, row lines with dates, today on the
   device, the sheet's words, the body sent, the item page's choice and its flip, the kinds against the migration, the
   page's template (groups, folds, Sent folded, the switch, Select, the sheet starting on Cancel, one call), the item
   page's switch, ConfirmSheet's `startOnCancel`); `npm run build` passes.
@@ -100,14 +105,35 @@ Commit: see the batch report. PR: none yet (batch run).
   again if it still needs it" for one, "They show..." for several; tested); the error sat above the fold after a
   conflict (now scrolled to); the Select bar could scroll away on a long list (now sticks to the bottom); the switch's
   off line read badly (now "Off: a gift here needs one only if you turn it on for that gift").
-- One thing to know: the first backend start for the walk read `.env`, so it pointed at the cloud. The seed's first
-  call (`GET /api/categories` with a local token) was refused there with a 401 and nothing was written; the walk then
-  ran with `SUPABASE_URL` and the keys set to the local stack, as DEMO.md's S10 setup says.
+- **The cloud was reached once, by mistake.** My first backend start for the walk did not export the local values, so
+  it read `.env` and pointed at the cloud project. The seed's first call (`GET /api/categories` with a local token) went
+  to the cloud's auth, was refused (401), and nothing was read or written. I stopped it and restarted both servers with
+  `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
+  from `npx supabase status -o env` (127.0.0.1), as DEMO.md's S10 setup step 2 says; the whole walk ran local.
 - Paid runs: none. $0.
 
-### Review (`/code-review` high): pending
+### Review (`/code-review` high): 6 findings, 6 fixed
 
-A separate reviewer runs it.
+No migration (no SQL changed). DB 373 passed, backend 774 and 15 skipped, frontend 435; `npm run build` passes.
+
+1. **Important:** on the item page, a "Needs a thank-you" flip that met a newer version rebuilt the item from the
+   conflict's row, which has no occasion (name or switch): after a merge in another tab the line said "It has no
+   occasion" and the next flip saved `true` as the item's own choice instead of following. The conflict now reads the
+   item again (`api.getItem`, with its occasion's name and switch), so the line and `nextNeeded()` use the occasion it
+   has now. Tested (the view's conflict path).
+2. **Sent is a record:** Sent listed only things that still need a thank-you, so turning a switch off hid dated sent
+   ones and their Undo. `thanksSent()` now lists every gift marked sent; the section shows when any needs one or any was
+   sent; Undo on one that no longer needs one says it is no longer marked sent. Tested (switch off keeps Sent and Undo,
+   the undo words). Decided here updated.
+3. **A sent date dropped silently:** the item create and edit bodies took `thank_you_sent_on` for a thing not marked
+   sent, and the database cleared it without a word. Now a 422: on create without the tick, on an edit whose body sets
+   the tick off, and on an edit that sends only the date for a thing not sent (read first; nothing written). Tested.
+4. **Server-filled dates are the UTC day:** noted in Decided here; the create and edit bodies already take a client
+   date with the tick, and no screen uses the server-filled path. No code.
+5. **Merging occasions with different switches:** Merge into… now adds "Its things will follow ‹kept›'s thank-yous:
+   on/off, unless one is set on its own page." when the picked occasion's switch differs. Tested.
+6. **A real family name in DESIGN.md's People bullet:** replaced with a made-up one. The files this branch touched were
+   searched for other family names: none (the GitHub account in PR links is the repo's own).
 
 ### Not checked, and not done
 

@@ -150,6 +150,18 @@ test('delete says the things are kept; merge says what moves and that it is for 
   assert.match(mergeSays('person', 'Gma'), /Everything “Gma” gave moves to the person you pick/)
 })
 
+test("merging occasions whose thank-you switches differ says the things follow the kept one's (review)", () => {
+  const wed = { name: 'Wedding', thank_yous: true }
+  const party = { name: 'Party', thank_yous: false }
+  assert.equal(mergeSays('occasion', 'Wedding', wed, party),
+    "Everything from “Wedding” moves to the occasion you pick, then “Wedding” goes. This can't be undone. "
+    + "Its things will follow “Party”'s thank-yous: off, unless one is set on its own page.")
+  assert.match(mergeSays('occasion', 'Party', party, wed), /follow “Wedding”'s thank-yous: on,/)
+  assert.doesNotMatch(mergeSays('occasion', 'Wedding', wed, { name: 'Shower', thank_yous: true }), /follow/)
+  assert.doesNotMatch(mergeSays('occasion', 'Wedding', wed, null), /follow/)               // nothing picked yet
+  assert.match(template('views/GroupingView.vue'), /mergeSays\(kind, row.name, row, choices.find\(\(o\) => o.id === mergeTarget\)\)/)
+})
+
 test('merge offers every other one, by name, never itself', () => {
   assert.deepEqual(mergeChoices(PEOPLE, 'zed').map((p) => p.id), ['gma'])
   assert.deepEqual(mergeChoices(OCCASIONS, 'none').map((o) => o.name), ['Christmas 2019', 'Our wedding'])
@@ -165,14 +177,26 @@ const THINGS = [
   { id: '5', name: 'Watch', giver_id: 'g', giver_name: 'grandma', needs_thank_you: false, thank_you_sent: false, version: 1 },
   { id: '6', name: 'Bowl', giver_id: 's', giver_name: 'Sam', needs_thank_you: true, thank_you_sent: true, thank_you_sent_on: '2026-12-01', version: 4 },
   { id: '7', name: 'Card', giver_id: 's', giver_name: 'Sam', needs_thank_you: true, thank_you_sent: true, thank_you_sent_on: null, version: 1 },
+  // Sent, then its switch turned off: still on the record (review).
+  { id: '8', name: 'Vase', giver_id: 's', giver_name: 'Sam', needs_thank_you: false, thank_you_sent: true, thank_you_sent_on: '2026-10-05', version: 3 },
 ]
 
 test("to send and Sent follow the server's rule; Sent newest first, an undated one last", () => {
   assert.deepEqual(thanksToSend(THINGS).map((t) => t.id), ['1', '3'])          // by giver, then name
-  assert.deepEqual(thanksSent(THINGS).map((t) => t.id), ['6', '2', '7'])
+  assert.deepEqual(thanksSent(THINGS).map((t) => t.id), ['6', '2', '8', '7'])
   assert.equal(anyThanks(THINGS), true)
-  // Nothing needs one: no section (a thing that doesn't need one never shows, even with a giver).
-  assert.equal(anyThanks(THINGS.filter((t) => !t.needs_thank_you)), false)
+  // Nothing needs one and none sent: no section (a thing that doesn't need one never asks, even with a giver).
+  assert.equal(anyThanks(THINGS.filter((t) => !t.needs_thank_you && !t.thank_you_sent)), false)
+})
+
+test('Sent is a record: a switch turned off never hides a sent one or its Undo (review)', () => {
+  const off = THINGS.map((t) => ({ ...t, needs_thank_you: false }))
+  assert.deepEqual(thanksToSend(off), [])
+  assert.deepEqual(thanksSent(off).map((t) => t.id), ['6', '2', '8', '7'])
+  assert.equal(anyThanks(off), true)                                       // the section stays for the record
+  assert.equal(anyThanks([{ ...THINGS[3], thank_you_sent: true }]), false)  // no giver: not a gift's thank-you
+  const t = template('views/GroupingView.vue')
+  assert.match(t, /<Button v-else variant="quiet" size="sm"[^>]*data-undo @click="ask\(\[t\], false\)">Undo<\/Button>/)
 })
 
 test("the occasion's switch shows on an occasion's page when it is on or a thing has a giver, never on a person's", () => {
@@ -204,6 +228,9 @@ test('the sheet asks first, one or several, and undo says the date goes', () => 
     title: 'Undo the thank-you for “Bowl”?',
     message: 'It goes back to Thank-yous to send, and its date (December 1, 2026) is cleared.', confirm: 'Undo' })
   assert.equal(markSays([THINGS[6]], false).message, 'It goes back to Thank-yous to send.')
+  // One that no longer needs a thank-you just stops being marked sent.
+  assert.equal(markSays([THINGS[7]], false).message, 'It is no longer marked sent, and its date (October 5, 2026) is cleared.')
+  assert.equal(markedSays([THINGS[7]], false), '“Vase” is no longer marked sent.')
   assert.equal(markedSays([THINGS[0], THINGS[2]], true), 'Marked 2 thank-yous sent.')
   assert.equal(markedSays([THINGS[5]], false), '“Bowl” is back in Thank-yous to send.')
 })
@@ -328,5 +355,7 @@ test('the item page: "Needs a thank-you" under From, a switch that saves with th
   assert.match(t, /<li v-if="r.id === 'from' && thanksChoice"[^>]*data-needs-thanks>[\s\S]*?Needs a thank-you[\s\S]*?<Switch :model-value="thanksChoice.on" labelledby="needs-thanks"/)
   const s = read('views/ItemDetailView.vue')
   assert.match(s, /api.updateItem\(props.id, \{ version: item.value.version, thank_you_needed: nextNeeded\(item.value, on\) \}\)/)
-  assert.match(s, /e instanceof ConflictError\) \{\s*item.value = keepNames\(e.current, item.value\)/)
+  // Review: a conflict reads the item again with its occasion (name and switch), not the bare conflict row, so the
+  // line and the next flip follow the occasion it has now.
+  assert.match(s, /e instanceof ConflictError\) \{[\s\S]*?item.value = await api.getItem\(props.id\)/)
 })

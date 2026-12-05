@@ -237,7 +237,13 @@ async function setNeeds(on) {
     item.value = keepNames(row, item.value)
   } catch (e) {
     if (e instanceof ConflictError) {
-      item.value = keepNames(e.current, item.value)
+      // Review: the conflict's row has no occasion or giver names (nor the occasion's switch), so the item is read
+      // again with them: after a merge elsewhere the line and the next flip follow the occasion it has now.
+      try {
+        item.value = await api.getItem(props.id)
+      } catch {
+        item.value = keepNames(e.current, item.value)
+      }
       needsError.value = 'This was changed somewhere else since this page opened, so nothing was saved. It shows as it is now.'
     } else if (e.status === 404) {
       notFound.value = true

@@ -136,7 +136,7 @@
     </Sheet>
 
     <!-- Merge into… -->
-    <Sheet v-model="merging" title="Merge into…" :dismissible="!busy" :description="row ? mergeSays(kind, row.name) : ''">
+    <Sheet v-model="merging" title="Merge into…" :dismissible="!busy" :description="row ? mergeSays(kind, row.name, row, choices.find((o) => o.id === mergeTarget)) : ''">
       <Skeleton v-if="choicesLoading" variant="line" :count="2" :label="`Loading your ${kind === 'occasion' ? 'occasions' : 'people'}`" />
       <p v-else-if="!choices.length && !sheetError" class="m-0 text-[15px] text-muted">
         {{ kind === 'occasion' ? 'There is no other occasion to merge it into.' : 'There is no one else to merge them into.' }}</p>

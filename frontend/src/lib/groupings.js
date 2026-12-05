@@ -111,10 +111,12 @@ export function mergeChoices(list, selfId) {
   return list.filter((r) => r.id !== selfId).sort(byName)
 }
 
-export function mergeSays(kind, name) {
-  return kind === 'occasion'
-    ? `Everything from “${name}” moves to the occasion you pick, then “${name}” goes. This can't be undone.`
-    : `Everything “${name}” gave moves to the person you pick, then “${name}” goes. This can't be undone.`
+export function mergeSays(kind, name, row = null, into = null) {
+  if (kind !== 'occasion') return `Everything “${name}” gave moves to the person you pick, then “${name}” goes. This can't be undone.`
+  const says = `Everything from “${name}” moves to the occasion you pick, then “${name}” goes. This can't be undone.`
+  // Review (CK2): the two switches differ, so which gifts need a thank-you changes; say so before the merge.
+  if (!row || !into || Boolean(row.thank_yous) === Boolean(into.thank_yous)) return says
+  return `${says} Its things will follow “${into.name}”'s thank-yous: ${into.thank_yous ? 'on' : 'off'}, unless one is set on its own page.`
 }
 
 export function deleteSays(kind, count) {
@@ -136,12 +138,15 @@ const byGiverThenName = (a, b) => (a.giver_name || '').localeCompare(b.giver_nam
 /** Thank-yous to send: things that need one, not sent yet. By giver, then name. */
 export const thanksToSend = (things) => things.filter((t) => t.needs_thank_you && !t.thank_you_sent).sort(byGiverThenName)
 
-/** Sent: things that need one and have it, newest date first (an undated one, marked before dates, last). */
-export const thanksSent = (things) => things.filter((t) => t.needs_thank_you && t.thank_you_sent)
+/**
+ * Sent, a record: every gift whose thank-you was sent, whatever its switch says now (review: turning an occasion's
+ * switch off never hides a dated one or its Undo). Newest date first; an undated one, marked before dates, last.
+ */
+export const thanksSent = (things) => things.filter((t) => t.giver_id && t.thank_you_sent)
   .sort((a, b) => (b.thank_you_sent_on || '').localeCompare(a.thank_you_sent_on || '') || byGiverThenName(a, b))
 
-/** The thank-yous section shows when any thing needs one. */
-export const anyThanks = (things) => things.some((t) => t.needs_thank_you)
+/** The thank-yous section shows when any thing needs one, or any gift's thank-you was sent (the record). */
+export const anyThanks = (things) => things.some((t) => t.needs_thank_you || (t.giver_id && t.thank_you_sent))
 
 /**
  * The occasion's switch shows on an occasion's page when it is on, or when any thing there has a giver (only a gift
@@ -177,11 +182,13 @@ export function markSays(list, sent) {
     }
   }
   const t = list[0]
+  // One that no longer needs a thank-you (its switch was turned off since) just stops being marked sent.
+  const back = t.needs_thank_you ? 'It goes back to Thank-yous to send' : 'It is no longer marked sent'
   return {
     title: one ? `Undo the thank-you for “${t.name}”?` : `Undo ${list.length} thank-yous?`,
-    message: one && t.thank_you_sent_on
-      ? `It goes back to Thank-yous to send, and its date (${longDate(t.thank_you_sent_on)}) is cleared.`
-      : `${one ? 'It goes' : 'They go'} back to Thank-yous to send.`,
+    message: one
+      ? (t.thank_you_sent_on ? `${back}, and its date (${longDate(t.thank_you_sent_on)}) is cleared.` : `${back}.`)
+      : 'They go back to Thank-yous to send.',
     confirm: 'Undo',
   }
 }
@@ -189,7 +196,8 @@ export function markSays(list, sent) {
 /** What the page says after a mark saved. */
 export function markedSays(list, sent) {
   if (sent) return list.length === 1 ? `Marked the thank-you for “${list[0].name}” sent.` : `Marked ${list.length} thank-yous sent.`
-  return list.length === 1 ? `“${list[0].name}” is back in Thank-yous to send.` : `${list.length} thank-yous are back to send.`
+  if (list.length !== 1) return `${list.length} thank-yous are back to send.`
+  return list[0].needs_thank_you ? `“${list[0].name}” is back in Thank-yous to send.` : `“${list[0].name}” is no longer marked sent.`
 }
 
 /** What a sheet sends for the things picked: their ids and the versions this page read. */

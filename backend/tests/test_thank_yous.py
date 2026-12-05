@@ -148,6 +148,32 @@ def test_the_item_page_reads_the_occasions_switch(client):
     assert 'occasion:occasions(name,thank_yous)' in fake.calls[0].url.params['select']
 
 
+def test_a_sent_date_is_never_dropped_silently(client):
+    """Review: a date for a thing that isn't marked sent was cleared by the database without a word. Now a 422."""
+    fake = use(client, FakeSupabase([]))
+    assert client.post('/api/items', headers=AUTH, json={'name': 'Quilt', 'category_id': OCC,
+                                                         'thank_you_sent_on': '2026-12-01'}).status_code == 422
+    assert client.patch(f'/api/items/{A}', headers=AUTH, json={'version': 1, 'thank_you_sent': False,
+                                                                'thank_you_sent_on': '2026-12-01'}).status_code == 422
+    assert fake.calls == []
+    # Only the date, on a thing not sent: refused after reading it, and nothing is written.
+    fake = use(client, FakeSupabase([(200, [{'thank_you_sent': False}])]))
+    r = client.patch(f'/api/items/{A}', headers=AUTH, json={'version': 1, 'thank_you_sent_on': '2026-12-01'})
+    assert r.status_code == 422 and 'marked sent' in r.json()['detail']['message']
+    assert [c.method for c in fake.calls] == ['GET']
+    # On a sent one it is a new date; with the tick in the same body it needs no read.
+    fake = use(client, FakeSupabase([(200, [{'thank_you_sent': True}]), (200, [{'id': A, 'version': 2}])]))
+    assert client.patch(f'/api/items/{A}', headers=AUTH, json={'version': 1, 'thank_you_sent_on': '2026-12-01'}).status_code == 200
+    assert [c.method for c in fake.calls] == ['GET', 'PATCH']
+    fake = use(client, FakeSupabase([(200, [{'id': A, 'version': 2}])]))
+    assert client.patch(f'/api/items/{A}', headers=AUTH, json={'version': 1, 'thank_you_sent': True,
+                                                                'thank_you_sent_on': '2026-12-01'}).status_code == 200
+    assert [c.method for c in fake.calls] == ['PATCH']
+    fake = use(client, FakeSupabase([(201, [{'id': A}])]))
+    assert client.post('/api/items', headers=AUTH, json={'name': 'Quilt', 'category_id': OCC, 'thank_you_sent': True,
+                                                         'thank_you_sent_on': '2026-12-01'}).status_code == 201
+
+
 def test_an_items_date_sent_cant_be_ahead(client):
     use(client, FakeSupabase([]))
     ahead = (date.today() + timedelta(days=3)).isoformat()

@@ -303,7 +303,7 @@ An item points to at most one release, and a release lists the works it contains
 - **Containment** (`parent_item_id`), **category** and **collections** are three different relationships: what it's physically with, what it is, and how I group it. Collections are many-to-many, like playlists.
 - **Sets** are checklists (every mainline Zelda game, every piece of a 230-piece tool kit); they power "what am I missing?". Ready-made ones are shared catalog sets; a set someone makes is private, its pieces names (S15a).
 - Two ways to browse the same items: *what it is* (the category tree) and *how I got it* (**occasions**: Christmas 2025, Birthday 2022, Yard sale 11/13/24, Black Friday '23, our wedding). An occasion holds its date once and every item from it inherits it; items with no occasion keep their own `acquired_on`. The two combine: "kitchen things from the wedding".
-- **People** record who gave what across every occasion ("everything Momma Hilton has given us"), and an occasion's thank-you switch (on from the start for weddings, showers and graduations) turns it into a
+- **People** record who gave what across every occasion ("everything Aunt Sue has given us"), and an occasion's thank-you switch (on from the start for weddings, showers and graduations) turns it into a
 thank-you tracker, each thank-you dated (CK2).
 
 Key queries:

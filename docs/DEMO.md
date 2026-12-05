@@ -718,8 +718,9 @@ with `occasion_id` and `giver_id`; no screen sets a giver until G1), and one thi
    changed in another tab meanwhile, nothing is saved and the page names it; try that by editing one in another tab
    first.*
 4. **Undo.** In Sent, Undo: "It goes back to Thank-yous to send, and its date (…) is cleared."
-5. **The switch.** Turn the switch off: the groups go, the switch stays. Open a birthday: the switch is off and there
-   are no thank-yous, until it is turned on.
+5. **The switch.** Turn the switch off: the ones to send go; Sent stays, a record with its dates and Undo. Open a
+   birthday: the switch is off and there are no thank-yous, until it is turned on. *Point out: merging two occasions
+   whose switches differ says which one the things will follow.*
 6. **One gift on its own.** Open a birthday gift: under From, **Needs a thank-you** says "As “Birthday 2025”" and is
    off. Turn it on: "On for this one; “Birthday 2025” has thank-yous off", and a "Thank-you · Not sent yet" row. It now
    shows on the birthday's page under Thank-yous to send.

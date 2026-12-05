@@ -90,6 +90,12 @@ class ItemCreate(BaseModel):
     # R1: for the item's release, never stored on the item (see the module's docstring). Ignored with no release.
     full_price: FullPrice | None = None
 
+    @model_validator(mode='after')
+    def _date_with_the_tick(self):
+        if self.thank_you_sent_on is not None and not self.thank_you_sent:
+            raise ValueError('thank_you_sent_on goes with thank_you_sent')   # review: never dropped silently
+        return self
+
     def row(self) -> dict:
         """The item's own columns, for the insert."""
         return self.model_dump(mode='json', exclude={'full_price'})
@@ -134,6 +140,8 @@ class ItemUpdate(BaseModel):
                          'attributes'):
             if required in sent and getattr(self, required) is None:
                 raise ValueError(f'{required} cannot be null')
+        if self.thank_you_sent_on is not None and 'thank_you_sent' in sent and not self.thank_you_sent:
+            raise ValueError('thank_you_sent_on goes with thank_you_sent')
         return self
 
 
@@ -219,6 +227,13 @@ async def update_item(item_id: UUID, body: ItemUpdate, request: Request, db: Res
         if not current:
             raise HTTPException(404, 'No such item')
         return await with_full_price(request.app.state.http, current[0], body.full_price)
+    if values.get('thank_you_sent_on') and 'thank_you_sent' not in values:
+        # Review (CK2): a date for a thing not marked sent would be cleared by the database without a word; refuse it.
+        current = await db.select('items', {'select': 'thank_you_sent', 'id': f'eq.{item_id}'})
+        if not current:
+            raise HTTPException(404, 'No such item')
+        if not current[0]['thank_you_sent']:
+            raise HTTPException(422, detail={'message': 'A thank-you date needs the thank-you marked sent.'})
     rows = await db.update('items', {'id': f'eq.{item_id}', 'version': f'eq.{body.version}'}, values)
     if rows:
         return await with_full_price(request.app.state.http, rows[0], body.full_price)
