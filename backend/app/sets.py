@@ -18,6 +18,7 @@ written only by the service role. The sets on my tab are `user_sets`; my own set
 
 The words typed (a set's name, a piece's name, a search) are data: stored as text or compared, never followed.
 """
+import asyncio
 import logging
 import re
 from uuid import UUID
@@ -27,7 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .auth import AuthUser, current_user, db_for, storage_for
 from .catalog import Catalog, Unavailable
-from .collections import _sign
+from .collections import _sign, collection_paths
 from .config import get_settings
 from .db import DbError, Rest, service_db, user_db
 from .releases import catalog_fact, work_of_fact
@@ -201,3 +202,214 @@ async def create(body: SetCreate, db: Rest = Depends(db_for)):
     pieces = [{'name': p.name, **({'item_id': str(p.item_id)} if p.item_id else {})} for p in body.pieces]
     new_id = await _db(db.rpc('create_private_set', {'p_name': body.name, 'p_pieces': pieces}))
     return {'id': new_id}
+
+
+# ---- A set's page (S15b) ----------------------------------------------------------------------------------------
+#
+# Everything below runs as the user, so Row Level Security does the access check: a private set, its fills and my
+# things are mine alone. Nothing here sends a list of ids in a URL: a set's pieces, the things that hold them and the
+# collections those things are in come from nested selects keyed by the one set id.
+
+PIECES_SELECT = ('position,name,work_id,works(title,release_works(releases(items(id,name,category_id,created_at,'
+                 'photos(storage_path,position,created_at),collection_items(collection_id)))))')
+FILLS_SELECT = ('position,item_id,items(id,name,category_id,created_at,photos(storage_path,position,created_at),'
+                'collection_items(collection_id))')
+
+
+class PieceFill(BaseModel):
+    """One of my things fills a piece; null empties it (a piece a thing of mine holds by its film stays held)."""
+    model_config = ConfigDict(extra='forbid')
+    item_id: UUID | None
+
+
+class Rename(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=MAX_NAME)
+
+
+def _main_photo(item: dict) -> str | None:
+    """An item's main photo is its first (P1): by position, then by when it was added."""
+    photos = sorted(item.get('photos') or [], key=lambda p: (p['position'], p['created_at']))
+    return photos[0]['storage_path'] if photos else None
+
+
+def _held_by(member: dict) -> list[dict]:
+    """My things that hold a piece through its film: the film's releases that my items are of (RLS leaves only mine)."""
+    work = member.get('works') or {}
+    return [i for rw in work.get('release_works') or [] for i in (rw.get('releases') or {}).get('items') or []]
+
+
+def piece_things(members: list[dict], fills: list[dict]) -> list[dict]:
+    """Each piece with the things that hold it: {position, name, work_id, filled, things, all_things}. A piece I filled
+    by hand is held by that thing (`things`: it alone); otherwise by the things of its film, the earliest saved first.
+    `all_things` is every thing that holds it either way (for the collections line). The same thing may hold several
+    pieces (a box)."""
+    filled = {f['position']: f['items'] for f in fills if f.get('items')}
+    out = []
+    for m in sorted(members, key=lambda m: m['position']):
+        work = m.get('works') or {}
+        by_film = {i['id']: i for i in _held_by(m)}
+        hand = filled.get(m['position'])
+        things = [hand] if hand else sorted(by_film.values(), key=lambda i: (i['created_at'], i['id']))
+        out.append({'position': m['position'], 'name': m.get('name') or work.get('title') or f"Piece {m['position']}",
+                    'work_id': m.get('work_id'), 'filled': bool(hand), 'things': things,
+                    'all_things': ([hand] if hand else []) + list(by_film.values())})
+    return out
+
+
+def _in_collections(things: list[dict], names: dict[str, dict]) -> list[dict]:
+    ids = []
+    for t in things:
+        for ci in t.get('collection_items') or []:
+            if ci['collection_id'] not in ids and ci['collection_id'] in names:
+                ids.append(ci['collection_id'])
+    return sorted((names[i] for i in ids), key=lambda c: (c['name'].lower(), c['id']))
+
+
+def _thing(item: dict, urls: dict) -> dict:
+    path = _main_photo(item)
+    return {'id': item['id'], 'name': item['name'], 'category_id': item['category_id'],
+            'photo_url': urls.get(path) if path else None}
+
+
+@router.get('/sets/{set_id}')
+async def get_set(set_id: UUID, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
+    """A set on my tab, with its pieces in number order: {set, pieces, collections}. Each piece is {position, name,
+    work_id, state: have | missing, filled (by hand), thing: {id, name, category_id, photo_url} | null}; `thing` is the
+    one of my things that holds it (a hand fill first, else the earliest saved of that film's). `collections` are mine
+    that any of those things is in, each with its path. Have, still need and done come from set_progress(), the same
+    numbers as the Sets tab. A set that isn't on my tab (or isn't mine to see) is 404."""
+    rows = await db.rpc('set_progress', {'p_set_ids': [str(set_id)]})
+    if not rows:
+        raise HTTPException(404, detail={'message': "That set isn't on your Sets tab."})
+    members = await db.select('set_members', {'select': PIECES_SELECT, 'set_id': f'eq.{set_id}', 'order': 'position.asc'})
+    fills = await db.select('set_piece_items', {'select': FILLS_SELECT, 'set_id': f'eq.{set_id}'})
+    pieces = piece_things(members, fills)
+    names = await collection_paths(db)
+    paths = [_main_photo(pc['things'][0]) for pc in pieces if pc['things']]   # only the copy each tile shows
+    urls = await _sign(storage, paths)
+    held = {t['id']: t for pc in pieces for t in pc['all_things']}.values()
+    return {
+        'set': {k: rows[0][k] for k in SET_FIELDS},
+        'pieces': [{'position': pc['position'], 'name': pc['name'], 'work_id': pc['work_id'],
+                    'state': 'have' if pc['things'] else 'missing', 'filled': pc['filled'],
+                    'thing': _thing(pc['things'][0], urls) if pc['things'] else None} for pc in pieces],
+        'collections': _in_collections(list(held), names),
+    }
+
+
+@router.patch('/sets/{set_id}')
+async def rename_set(set_id: UUID, body: Rename, db: Rest = Depends(db_for)):
+    """Renames my own set. A catalog set (or someone else's) is 404: RLS lets only the owner update it."""
+    rows = await _db(db.update('sets', {'id': f'eq.{set_id}', 'select': 'id,name'}, {'name': body.name}))
+    if not rows:
+        raise HTTPException(404, detail={'message': "That set isn't yours to rename."})
+    return rows[0]
+
+
+@router.delete('/sets/{set_id}', status_code=204)
+async def delete_set(set_id: UUID, db: Rest = Depends(db_for)):
+    """Deletes my own set with its pieces and fills; the things I filled it with are kept."""
+    rows = await _db(db.delete('sets', {'id': f'eq.{set_id}', 'select': 'id'}))
+    if not rows:
+        raise HTTPException(404, detail={'message': "That set isn't yours to delete."})
+
+
+@router.delete('/sets/{set_id}/tab', status_code=204)
+async def remove_from_my_sets(set_id: UUID, db: Rest = Depends(db_for)):
+    """Takes a catalog set off my tab (with the pieces I filled by hand). My own set is deleted instead (404 here)."""
+    rows = await _db(db.delete('user_sets', {'set_id': f'eq.{set_id}', 'select': 'set_id'}))
+    if not rows:
+        raise HTTPException(404, detail={'message': "That set isn't a ready-made one on your tab."})
+
+
+@router.put('/sets/{set_id}/pieces/{position}')
+async def fill_piece(set_id: UUID, position: int, body: PieceFill, db: Rest = Depends(db_for)):
+    """Fills a piece with one of my things by hand, or (item_id null) empties it. Owner-scoped writes under RLS: a
+    thing that isn't mine, a set that isn't on my tab and a piece that isn't there are refused by the table's keys."""
+    if position < 1 or position > MAX_PIECES:
+        raise HTTPException(404, detail={'message': "That piece isn't there."})
+    key = {'set_id': f'eq.{set_id}', 'position': f'eq.{position}', 'select': 'item_id'}
+    if body.item_id is None:
+        rows = await _db(db.delete('set_piece_items', key))
+        return {'filled': False, 'cleared': bool(rows)}
+    item = str(body.item_id)
+    try:
+        return await _fill(db, set_id, position, item, key)
+    except HTTPException as e:
+        if e.status_code == 404:
+            raise HTTPException(404, detail={'message': "That piece or that thing isn't there any more."}) from None
+        raise
+
+
+async def _fill(db: Rest, set_id: UUID, position: int, item: str, key: dict) -> dict:
+    for _ in range(2):   # a second tap racing the first: its insert meets the first's row, and then updates it
+        if await _db(db.update('set_piece_items', key, {'item_id': item})):
+            return {'filled': True}
+        try:
+            await _db(db.insert('set_piece_items', {'set_id': str(set_id), 'position': position, 'item_id': item}))
+            return {'filled': True}
+        except DbError as e:
+            if not (isinstance(e.body, dict) and e.body.get('code') == '23505'):
+                raise
+    raise HTTPException(409, detail={'message': 'That piece was just filled; try again.'})
+
+
+# ---- The item page's In sets (S15b) -----------------------------------------------------------------------------
+
+MAX_ITEM_SETS = 20   # a thing in more sets than this shows the first 20 by name, and the page says how many more
+CELLS_SELECT = 'position,name,work_id,works(title,release_works(releases(items(id))))'
+
+
+def strip_cells(members: list[dict], fills: list[dict], item_id: str) -> list[dict]:
+    """The set as a strip, one cell per piece in number order: `this` (this thing holds it, by its film or because I
+    filled the piece with it), `owned` (another of my things holds it) or `gap`."""
+    filled = {f['position']: f['item_id'] for f in fills}
+    cells = []
+    for m in sorted(members, key=lambda m: m['position']):
+        # A piece filled by hand is held by that thing alone (the same rule as piece_things): its film's things don't count.
+        holders = {filled[m['position']]} if m['position'] in filled else {i['id'] for i in _held_by(m)}
+        state = 'gap' if not holders else 'this' if item_id in holders else 'owned'
+        cells.append({'position': m['position'], 'name': m.get('name') or (m.get('works') or {}).get('title') or '',
+                      'state': state})
+    return cells
+
+
+async def sets_that_count(db: Rest, candidates: list[str]) -> list[dict]:
+    """Of the sets a thing belongs to, the ones that count on its page: the sets on MY Sets tab, with their progress.
+    This is the one place that decides it: set_progress() answers only for sets on my tab. (Ethan has still to say
+    whether every set a thing belongs to should count, or only these; to count them all, ask for the progress of
+    sets off my tab here instead.)"""
+    if not candidates:
+        return []
+    return await db.rpc('set_progress', {'p_set_ids': candidates})
+
+
+@router.get('/items/{item_id}/sets')
+async def item_sets(item_id: UUID, db: Rest = Depends(db_for)):
+    """The sets one of my things is in, for the item page's In sets: {sets: [{id, name, mine, total, have, need, done,
+    cells: [{position, name, state: this | owned | gap}], hand: [positions this thing fills by hand]}], more: N}, by
+    name. At most MAX_ITEM_SETS are shown (the first by name); `more` is how many were left out (0 for none). A thing
+    is in a set through its release's films (the set's piece is that film) or because I filled a piece with it. Only
+    sets on my Sets tab count (see sets_that_count). A thing that isn't mine or isn't there is 404."""
+    item = await db.select('items', {'select': 'id,release_id', 'id': f'eq.{item_id}'})
+    if not item:
+        raise HTTPException(404, detail={'message': "That item isn't there any more."})
+    candidates: list[str] = []
+    if item[0]['release_id']:
+        films = await db.select('release_works', {'select': 'works(set_members(set_id))',
+                                                  'release_id': f"eq.{item[0]['release_id']}"})
+        candidates += [m['set_id'] for f in films for m in (f.get('works') or {}).get('set_members') or []]
+    hand = await db.select('set_piece_items', {'select': 'set_id', 'item_id': f'eq.{item_id}'})
+    candidates += [h['set_id'] for h in hand]
+    candidates = list(dict.fromkeys(candidates))
+    found = sorted(await sets_that_count(db, candidates), key=lambda r: (r['name'].lower(), r['id']))
+    rows = found[:MAX_ITEM_SETS]   # by name first, then cut: the same sets every time
+    pieces = await asyncio.gather(*(db.select('set_members', {'select': CELLS_SELECT, 'set_id': f"eq.{r['id']}",
+                                                              'order': 'position.asc'}) for r in rows))
+    fills = await asyncio.gather(*(db.select('set_piece_items', {'select': 'position,item_id', 'set_id': f"eq.{r['id']}"})
+                                   for r in rows))
+    sets = [{**{k: r[k] for k in SET_FIELDS}, 'cells': strip_cells(m, f, str(item_id)),
+             'hand': sorted(x['position'] for x in f if x['item_id'] == str(item_id))}
+            for r, m, f in zip(rows, pieces, fills)]
+    return {'sets': sets, 'more': len(found) - len(rows)}

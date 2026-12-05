@@ -16,10 +16,10 @@ Current state only. Session records are in [progress/](progress/), linked from [
   `u6-front-door`, with Ethan's answers to its questions on the last; [plan](docs/BATCH_B2_PLAN.md),
   [answers](progress/b2-answers.md)): merge in order. Batch run B's twelve questions are
   [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b).
-- **Batch run C is planned** ([plan](docs/BATCH_C_PLAN.md)): five stacked parts, S14a (nested collections, the list
-  top and tile, sharing by link), S14b (occasions and people on Items, thank-yous), AO (Already own it?), S15a (private
-  sets, the Sets tab, New set) and S15b (a set's page, the item page's sections, the load test). $0 cap, fakes only,
-  migrations local only. After it: Ethan's checks, the cloud dry run, and the close-name threshold Eval after D1's import.
+- **Batch run C is built** ([plan](docs/BATCH_C_PLAN.md)), in five stacked PRs to merge in order: `s14-collections`,
+  `s14-occasions-people`, `already-own-it`, `s15-sets`, `s15-set-page` (each part below). $0, fakes only. Its seven
+  migrations (`20261204120000` to `20261204180000`) are local only and wait for a dry run and Ethan's yes. Next: Ethan's
+  checks and choices (below), the cloud dry run, and the close-name threshold Eval after D1's import.
 - **S14a built** (batch run C part 1, branch `s14-collections`; [record](progress/s14a-collections.md)). Collections nest
   two deep (a trigger refuses a third level and a loop, under a per-owner lock), their counts (Subcollections · Things ·
   Sets, every level below) and mosaic come from one query, and Collections (a top-bar link until U1), a collection's
@@ -33,8 +33,9 @@ Current state only. Session records are in [progress/](progress/), linked from [
   on the device; "No occasion" and "Not a gift" last); an occasion's and a person's page (`/occasions/<id>`,
   `/people/<id>`, from each group's Open link) with its things as tiles, Rename, Merge into… and Delete (the things are
   kept); "Thank-yous to send · N" ticks save through the item's version check. People have an API now. Merging runs in
-  one database function per kind (both rows locked, another owner's refused, never into itself). Migration
-  `20261204140000_occasions_people.sql` (local only). $0. No screen sets a giver yet (D1's import and the API do).
+  one database function per kind (both rows locked, another owner's refused, never into itself). Its review (high) found 6, all fixed with tests: a merge no longer stalls against a save or a card confirm in another
+  tab. Migrations `20261204140000_occasions_people.sql` and `20261204150000_occasions_people_review_fixes.sql` (local
+  only). $0. No screen sets a giver yet (D1's import and the API do).
 - **Already own it? built** (batch run C part 3, branch `already-own-it`; [record](progress/already-own-it.md)). Before
   saving, the photo card, the barcode card (right after the scan), each group grid row ("You have this", the row stays
   ticked) and add by hand ask "You have this already: ‹name›, ‹how›" (the same release or barcode, the same film in
@@ -52,6 +53,15 @@ Current state only. Session records are in [progress/](progress/), linked from [
   Done range, two steppers, five sorts). New set finds catalog sets and TMDB collections (through the catalog service;
   a collection becomes one shared set however many add it, even at once) or makes your own with numbered pieces and a
   tick to fill one. Migration `20261204180000_private_sets.sql` (local only). $0.
+- **S15b built** (batch run C part 5, branch `s15-set-page`; [record](progress/s15b-set-page.md)); with it **S15 is done**.
+  A set's page (`/sets/<id>`, from the Sets tab's tiles): Have · Still need · Done, "In your collections", search, the
+  pieces in number order with **missing tiles in their place**, a missing tile opens "Fill this piece", and More has
+  Rename and Delete for your own set or Remove from my sets for a ready-made one. The item page now has **In sets** (name,
+  "8 of 13", a strip, "This box is #4 to #7 · still need #1, #2, #3, #8 and #9", Add to a set) and **In collections**
+  (a chip with the full path, Add to a collection), as components for U3 to move. Only sets on your Sets tab count (one
+  function, for Ethan to confirm). A thing you filled a piece with by hand can be taken back out from the item page ("Take it
+  out of this set", for Ethan to confirm). The queue load test (100 photos, 2 fake workers, $0) passed: each job done once, none
+  lost or claimed twice, about 4 s ([LOAD_TEST](docs/LOAD_TEST.md)). No migration. $0.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -178,6 +188,9 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- S15b: open a set's page and fill a piece from its missing tile; the item page's In sets and In collections; two
+  choices: which sets count (only your tab is built) and where "Remove from this collection" goes
+  ([record](progress/s15b-set-page.md#for-ethan-to-check)).
 - S15a: add a film series from New set, make your own set and fill two pieces, check another account can't see it, and
   two choices: collection Sets counts (the review leans to only sets on my tab), and About leaving the narrow top bar
   until U1 ([record](progress/s15a-sets.md#for-ethan-to-check)).

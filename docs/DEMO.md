@@ -625,8 +625,48 @@ saved with its catalog film, as in the F5 demo).
 
 ## Known rough edges
 
-- **A set's tile opens nothing yet:** its page ("what am I missing?") is S15b.
-- **Rename, delete and Remove from my sets** come with the set's page (S15b); fills after making a set too.
+- **A set's tile opens its page** (S15b, next section): rename, delete, Remove from my sets and filling a piece later are there.
 - **Under 430 px the top bar has no About link** until U1 (Collections, Sets and Sign out fill it); /about still works.
 - **Not covered:** a real phone, the real TMDB (only the fake), the cloud (the migration is local until Ethan's yes).
+
+# A set's page and the item page's sections demo (S15b)
+
+About four minutes: what am I missing, the item page's In sets and In collections, and the queue load test. No cost, no
+model: local Supabase, `EMBEDDINGS_FAKE=true`, the fake TMDB (`app/fake_catalog.py` on 8003) for the trilogy. Have the S15a
+demo's sets (the Lord of the Rings set with one film saved, "Trigun manga" with 13 pieces and volumes 2, 3 and 4 filled), a
+Ghibli-style box saved with its films, and a collection Anime and manga › Manga › Trigun.
+
+## Steps
+
+1. **A set's page.** Sets, tap "Trigun manga": "‹ Sets" and More, the stat row **4 Have · 9 Still need · 31% Done**, "In
+   your collections: Trigun" (a link), "Search this set", "In number order". The tiles run 1 to 13: your volumes as photo
+   tiles ("#2"), the pieces you lack as dashed tiles with the number big and the name under it. No add button.
+2. **Fill a piece from its missing tile.** Tap the dashed "1 · Volume 1": **Fill this piece**, "#1 · Volume 1", your things
+   in a list. Tick one, tick another (the tick moves: it is one choice), "Fill piece 1". The page says "Filled.", the tile is
+   now your thing, and the stat row is 5 · 8 · 38%. To undo it, open that thing's page: under **In sets**, the set shows
+   **Take it out of this set** (only where you filled a piece with it by hand). The sheet starts on Cancel; "Take it out"
+   empties the piece, the stat row goes back to 4 · 9 · 31% and the thing is kept.
+3. **The trilogy with one film.** Sets, "The Lord of the Rings Collection": one photo tile "#1" and two dashed tiles named
+   for the missing films. More has only **Remove from my sets** (a ready-made set can't be renamed or deleted; it comes
+   off your tab with any pieces you filled by hand).
+4. **An item in two sets.** Open the box item: **In sets** lists "Studio Ghibli films · 4 of 9" with a strip of nine cells (the
+   box's four solid, the rest dashed) and "This box is #4 to #7 · still need #1, #2, #3, #8 and #9", and "Trigun manga ·
+   5 of 13" if you filled a piece with it ("This is #1 · still need #5, #6, ..."). Another piece you own shows as a paler
+   cell. Tap the set's name to go to its page. "Add to a set": pick a set, then which piece it fills. A set you only
+   have through the thing's film has no "Take it out" (nothing was chosen by hand).
+5. **A nested collection.** Under it, **In collections**: a chip "Anime and manga › Manga › **Trigun**" (the last name in
+   bold). "Add to a collection" lists every collection with its full path; pick one and its chip appears.
+6. **Rename and delete.** On your own set: More, Rename (Enter saves); More, Delete: the sheet starts on Cancel and says the
+   things are kept. Delete takes you back to Sets.
+7. **The load test** (the terminal, not the app): `.venv\Scripts\python scripts\load_test_queue.py` makes 100 jobs, runs two
+   fake workers and prints PASS with the time ([docs/LOAD_TEST.md](LOAD_TEST.md)). It uses a throwaway local user and cleans up.
+
+## Known rough edges
+
+- **Only sets on your Sets tab count** for "In sets" (and a set's page opens only for one on your tab). Ethan has not yet said
+  whether every set a thing belongs to should count.
+- **No "Remove from this collection"** on the item page yet: where it goes is Ethan's open question.
+- **A box that holds several pieces is one tile** on the set's page, with all its numbers ("#4 to #7"), not four.
+- **A set with a 500-piece strip** draws very thin cells (the strip stays one row).
+- **Not covered:** a real phone, the real TMDB (the fake only), the cloud, and the real model in the load test.
 

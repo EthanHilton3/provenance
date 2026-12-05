@@ -255,6 +255,18 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     addSet: ({ setId = null, ref = null }) => request('POST', '/sets/add', setId ? { set_id: setId } : { ref }),
     /** My own set: `pieces` [{name, item_id?}] in order. {id}. */
     createSet: ({ name, pieces }) => request('POST', '/sets', { name, pieces }),
+    // A set's page (S15b). {set, pieces: [{position, name, state, filled, thing}], collections: [{id, name, path}]}.
+    getSet: (id) => request('GET', `/sets/${enc(id)}`),
+    renameSet: (id, name) => request('PATCH', `/sets/${enc(id)}`, { name }),
+    /** My own set; its things are kept. */
+    deleteSet: (id) => request('DELETE', `/sets/${enc(id)}`),
+    /** A ready-made set off my tab (with the pieces I filled by hand). */
+    removeSetFromMine: (id) => request('DELETE', `/sets/${enc(id)}/tab`),
+    /** One of my things fills a piece by hand; `itemId` null empties it. */
+    fillPiece: (setId, position, itemId) => request('PUT', `/sets/${enc(setId)}/pieces/${enc(position)}`, { item_id: itemId }),
+    // The item page (S15b): In sets [{id, name, mine, total, have, need, done, cells: [{position, name, state}]}] and In collections [{id, name, path}].
+    itemSets: (itemId) => request('GET', `/items/${enc(itemId)}/sets`),
+    itemCollections: (itemId) => request('GET', `/items/${enc(itemId)}/collections`),
 
     discardIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/discard`),
     retryIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/retry`),
