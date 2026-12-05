@@ -1,4 +1,4 @@
-## CK2: thank-yous, opt-in per occasion, dated, several at once (built, waits for review and Ethan's check)
+## CK2: thank-yous, opt-in per occasion, dated, several at once (built and reviewed, waits for Ethan's check)
 
 Branch `c-check-thanks`, stacked on `c-check-fixes` (CK1) at 0a4b954. Builds [BATCH_C2_PLAN.md](../docs/BATCH_C2_PLAN.md)
 "CK2: thank-yous", items 1 to 4, to [VISUAL_DIRECTION.md](../docs/VISUAL_DIRECTION.md) §7 "Items" (changed 2026-12-04)
@@ -157,5 +157,5 @@ No migration (no SQL changed). DB 373 passed, backend 774 and 15 skipped, fronte
 - G1: several givers and groups, a thank-you per person, the From picker; it replaces `needs_thank_you()` and
   `mark_thank_yous()`.
 
-**Model:** Opus. **Hours:** 2026-12-04T19:57:47-07:00 to the end time in the batch report (the lead logs it).
+**Model:** Opus. **Hours:** 2026-12-04 19:57 to 20:47 (build, review, fixes; unattended agent time, CLAUDE.md K): **1.0 h**.
 **OpenAI spend:** $0.
