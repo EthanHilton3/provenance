@@ -1,4 +1,4 @@
-## D5-bookstore: textbooks from the campus bookstore and My Financial Center (done)
+## D5-bookstore: textbooks from the campus bookstore and student account (done)
 
 A data session: no branch of its own, no app code. Migration: none. Intake prompt: unchanged.
 
@@ -6,7 +6,7 @@ A data session: no branch of its own, no app code. Migration: none. Intake promp
 
 - **Campus bookstore account read, read only,** in a browser I was signed in to: purchase history, each order's items, the
   paid invoices and the returns page. Nothing was bought, returned or changed.
-- **My Financial Center:** Chrome refused to open the site, so I exported the transaction history myself and attached it.
+- **Student account:** Chrome refused to open the site, so I exported the transaction history myself and attached it.
   Only the course-material lines were used.
 - **One row per book** in the campus bookstore file under `demo-data/` (gitignored): date, item, price, order or invoice number,
   bought or rented, source page, pickup date, notes. It holds the 4 mythology books only.
@@ -16,8 +16,8 @@ A data session: no branch of its own, no app code. Migration: none. Intake promp
 
 - **The mythology books were rentals, not purchases.** The store's invoices say they were not returned and were charged
   out the following spring. I still have them.
-- **Neither Discrete Math copy shows a return**, in the store account or in the Financial Center. Neither sale was
-  charged to the Financial Center account, so this does not prove no refund was made. It no longer matters here: I do
+- **Neither Discrete Math copy shows a return**, in the store account or in the student account. Neither sale was
+  charged to the student account, so this does not prove no refund was made. It no longer matters here: I do
   not have the book.
 
 ### Decided here (tell me if you want it the other way)

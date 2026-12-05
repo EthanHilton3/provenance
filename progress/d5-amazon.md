@@ -50,4 +50,4 @@ A data session: no app code. Migration: none. Intake prompt: unchanged.
 
 1. `demo-data/amazon-registry-gifts.csv`: the rows whose `returned` column says yes.
 
-**Model:** Claude Sonnet 5.5. **Hours:** 0.75. **OpenAI spend:** $0.
+**Model:** Claude Sonnet 5.5. **Hours:** 1.0. **OpenAI spend:** $0.
