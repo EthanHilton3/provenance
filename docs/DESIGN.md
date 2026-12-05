@@ -287,9 +287,12 @@ now. A group gift is a row for each person in it at the time, so changing a grou
 deleting it keeps them, as gifts from each person (`via_group_id` goes null). All three are owner-only by RLS with
 same-owner composite keys. `items.giver_id`, `items.thank_you_sent` and `thank_you_sent_on` moved there (the data went
 with them) and are gone. The rule is `needs_thank_you(needed, occasion's switch, sent)`, per (item, person). Writes are
-`save_group(id, name, members)`, `delete_group(id)`, `set_item_givers(item, version, givers)` (replaces them all,
-checked against the item's version and bumping it, keeping each kept person's thank-you), `mark_thank_yous(rows, sent,
-on)` on [{item, person, version}], `merge_people` (moves the merged person's rows and places in groups), and
+`save_group(id, name, members)`, `delete_group(id)` and `delete_person(id)` (each bumping the versions of the things whose
+givers change), `set_item_givers(item, version, givers)` (replaces them all, checked against the item's version and
+bumping it, keeping each kept person's thank-you; a group pick's people are its members or who this gift had with it; an
+empty group is refused), `save_item(item, version, values, givers)` (an item's own columns and its givers in one
+transaction, for Add and Edit), `mark_thank_yous(rows, sent, on)` on [{item, person, version}] (one already sent keeps its
+date), `merge_people` (moves the merged person's rows and places in groups, never dating a thank-you), and
 `confirm_intake_job` (a card's `givers`), each under the owner's people lock first, then rows in id order. Reads:
 `givers_of(item)`, `people_summaries()` (with `from_them` and `with_group`), `group_summaries()`, and the page rows
 `grouping_things(occasion, person, group)` behind `occasion_things`, `person_things` and `group_things`, each thing with
@@ -550,7 +553,7 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
   shows by its name; a person's page has "With ‹group›"; changing a group never changes past gifts (a migration:
   `people_groups`, `people_group_members`, `item_givers`; `items.giver_id` moves there).
   - **Built 2026-12-04 in batch run C2** as its fourth part (branch `g1-givers`; [record](../progress/g1-givers.md);
-    migration `20261204220000_givers_and_groups.sql`, local only).
+    migration `20261204220000_givers_and_groups.sql`, local only). Its review's fixes: `20261204223000_givers_review.sql`.
 
 **Week 4: ship and report**
 

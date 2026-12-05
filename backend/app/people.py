@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from .auth import db_for, storage_for
-from .db import Rest
+from .db import DbError, Rest
 from .groupings import MAX_NAME, MergeInto, Rename, merged, things_with_photos
 from .storage import Storage
 
@@ -65,10 +65,15 @@ async def rename_person(person_id: UUID, body: Rename, db: Rest = Depends(db_for
 
 @router.delete('/people/{person_id}', status_code=204)
 async def delete_person(person_id: UUID, db: Rest = Depends(db_for)):
-    """Their things are kept; they are just no longer a giver of them, nor in any group."""
-    rows = await db.delete('people', {'id': f'eq.{person_id}', 'select': 'id'})
-    if not rows:
-        raise HTTPException(404, detail={'message': GONE})
+    """Their things are kept; they are just no longer a giver of them, nor in any group. Through delete_person() (G1
+    review), which gives those things a new version under the people lock, so a page open on one of them sees the
+    change rather than saving over it."""
+    try:
+        await db.rpc('delete_person', {'p_person_id': str(person_id)})
+    except DbError as e:
+        if isinstance(e.body, dict) and e.body.get('code') == 'PT404':
+            raise HTTPException(404, detail={'message': GONE}) from None
+        raise
 
 
 @router.post('/people/{person_id}/merge')

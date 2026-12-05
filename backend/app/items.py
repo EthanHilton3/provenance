@@ -5,8 +5,9 @@ on the item: it fills the release's price through set_release_msrp() (service ro
 and the reply's `full_price` says whether it was set or the release kept its own. What I paid (`price_paid`), who gave
 it and the occasion stay on my private item.
 
-G1: who gave it is `givers` (a list of picks, see givers.py), saved through set_item_givers() after the item's own
-columns; each giver has their own thank-you (POST /api/thank-yous). The item keeps `thank_you_needed`.
+G1: who gave it is `givers` (a list of picks, see givers.py), saved with the item's own columns in one transaction
+(save_item(), the G1 review); each giver has their own thank-you (POST /api/thank-yous). The item keeps
+`thank_you_needed`.
 """
 import logging
 from datetime import date, datetime, timedelta
@@ -19,7 +20,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validat
 
 from .auth import db_for, storage_for
 from .db import Rest, service_db
-from .givers import GIVERS_FIELD, Givers, save_givers
+from .givers import GIVERS_FIELD, Givers, save_item
 from .photos import remove_item_photos
 from .storage import Storage
 
@@ -215,28 +216,37 @@ async def with_full_price(http, row: dict, price: FullPrice | None) -> dict:
 @router.post('/items', status_code=201)
 async def create_item(body: ItemCreate, request: Request, db: Rest = Depends(db_for)):
     # owner_id is not sent: the column defaults to auth.uid() and the RLS policy requires it to match.
-    rows = await db.insert('items', body.row())
-    row = rows[0]
     if body.givers:
-        # G1: the givers in a second call. If they can't be saved (someone was deleted meanwhile), the item goes again,
-        # so a retry doesn't make it twice.
-        try:
-            saved = await save_givers(db, row['id'], row['version'], body.givers)
-        except BaseException:
-            try:
-                await db.delete('items', {'id': f'eq.{row["id"]}'})
-            except Exception:   # noqa: BLE001 - say what went wrong first; the item is left for the user to delete
-                logger.warning('Could not remove item %s after its givers failed', row['id'])
-            raise
-        row = {**row, 'version': saved['version'], 'givers': saved['givers']}
+        # G1 review: the item and its givers in one transaction (save_item()), so givers that can't be saved (someone
+        # was deleted meanwhile) leave no item behind and a retry doesn't make it twice.
+        row = await save_item(db, None, None, body.row(), body.givers)
+    else:
+        rows = await db.insert('items', body.row())
+        row = rows[0]
     return await with_full_price(request.app.state.http, row, body.full_price)
+
+
+async def current_item(db: Rest, item_id) -> dict | None:
+    """The item as it is now, with its givers (a 409's `current`, so the page's conflict panel and its next save know
+    who gave it now too)."""
+    rows = await db.select('items', {'select': '*', 'id': f'eq.{item_id}'})
+    if not rows:
+        return None
+    return {**rows[0], 'givers': await db.rpc('givers_of', {'p_item_id': str(item_id)})}
+
+
+async def changed_since(db: Rest, item_id) -> HTTPException:
+    current = await current_item(db, item_id)
+    if current is None:
+        return HTTPException(404, 'No such item')
+    return HTTPException(409, detail={'message': 'Changed since you loaded it', 'current': current})
 
 
 @router.patch('/items/{item_id}')
 async def update_item(item_id: UUID, body: ItemUpdate, request: Request, db: Rest = Depends(db_for)):
-    """The item's own columns, checked against `version`; then (G1) `givers`, when sent, through set_item_givers()
-    with the version the first save left (one check, so a stale page saves neither). The reply carries `givers` when
-    they were saved."""
+    """The item's own columns, checked against `version`. With (G1) `givers`, the columns and the givers are saved
+    together through save_item(), all or nothing (G1 review): a refused giver saves neither. The reply carries `givers`
+    when they were saved; a 409's `current` carries them always."""
     values = body.model_dump(mode='json', exclude={'version', 'full_price', 'givers'}, exclude_unset=True)
     picks = body.givers if 'givers' in body.model_fields_set else None
     if not values and picks is None:   # only a full price for the release: nothing on the item changes, no version check
@@ -244,35 +254,19 @@ async def update_item(item_id: UUID, body: ItemUpdate, request: Request, db: Res
         if not current:
             raise HTTPException(404, 'No such item')
         return await with_full_price(request.app.state.http, current[0], body.full_price)
-    if values:
+    if picks is not None:
+        try:
+            row = await save_item(db, item_id, body.version, values, picks)
+        except HTTPException as e:
+            if e.status_code == 409:
+                raise await changed_since(db, item_id) from None
+            raise
+    else:
         rows = await db.update('items', {'id': f'eq.{item_id}', 'version': f'eq.{body.version}'}, values)
         if not rows:
             # No row changed: either it does not exist or is not yours, or someone saved first.
-            current = await db.select('items', {'select': '*', 'id': f'eq.{item_id}'})
-            if not current:
-                raise HTTPException(404, 'No such item')
-            raise HTTPException(409, detail={'message': 'Changed since you loaded it', 'current': current[0]})
+            raise await changed_since(db, item_id)
         row = rows[0]
-    else:
-        row = None
-    if picks is not None:
-        try:
-            saved = await save_givers(db, item_id, row['version'] if row else body.version, picks)
-        except HTTPException as e:
-            if row is not None and e.status_code != 409:
-                # The fields are saved; say the givers weren't, with the item as it is now.
-                raise HTTPException(e.status_code, detail={**e.detail, 'saved': row}) from None
-            if e.status_code == 409:
-                current = await db.select('items', {'select': '*', 'id': f'eq.{item_id}'})
-                if current:
-                    raise HTTPException(409, detail={'message': 'Changed since you loaded it', 'current': current[0]}) from None
-            raise
-        if row is None:
-            current = await db.select('items', {'select': '*', 'id': f'eq.{item_id}'})
-            if not current:
-                raise HTTPException(404, 'No such item')
-            row = current[0]
-        row = {**row, 'version': saved['version'], 'givers': saved['givers']}
     return await with_full_price(request.app.state.http, row, body.full_price)
 
 

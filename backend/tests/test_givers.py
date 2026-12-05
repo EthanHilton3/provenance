@@ -107,50 +107,77 @@ def test_delete_says_how_many_gifts_it_keeps(client):
 
 # --- an item's givers --------------------------------------------------------------------------------------------
 
-def test_create_with_givers_saves_them_with_the_new_version(client):
-    fake = use(client, FakeSupabase([(201, [{'id': ITEM, 'version': 1}]),
-                                     (200, {'id': ITEM, 'version': 2, 'givers': GIVERS})]))
+def test_create_with_givers_saves_the_item_and_them_in_one_call(client):
+    fake = use(client, FakeSupabase([(200, {'id': ITEM, 'version': 2, 'name': 'Mixer', 'givers': GIVERS})]))
     r = client.post('/api/items', headers=AUTH, json={'name': 'Mixer', 'category_id': CAT,
                                                       'givers': [{'group': GROUP}, {'person': SUE}]})
     assert r.status_code == 201 and r.json()['version'] == 2 and r.json()['givers'] == GIVERS
-    assert 'givers' not in body(fake.calls[0])                                # not an item column
-    assert fake.calls[1].url.path == '/rest/v1/rpc/set_item_givers'
-    assert body(fake.calls[1]) == {'p_item_id': ITEM, 'p_version': 1, 'p_givers': [{'group': GROUP}, {'person': SUE}]}
+    assert len(fake.calls) == 1 and fake.calls[0].url.path == '/rest/v1/rpc/save_item'
+    sent = body(fake.calls[0])
+    assert sent['p_item_id'] is None and sent['p_version'] is None
+    assert sent['p_values']['name'] == 'Mixer' and 'givers' not in sent['p_values']   # not an item column
+    assert sent['p_givers'] == [{'group': GROUP}, {'person': SUE}]
 
 
-def test_create_whose_givers_fail_takes_the_item_back(client):
-    fake = use(client, FakeSupabase([(201, [{'id': ITEM, 'version': 1}]), (404, refusal('PT404', 'person')),
-                                     (200, [{'id': ITEM}])]))
+def test_create_whose_givers_are_refused_makes_nothing_and_says_so(client):
+    """G1 review: one transaction, so there is no item to take back (it used to insert, then delete)."""
+    fake = use(client, FakeSupabase([(404, refusal('PT404', 'person'))]))
     r = client.post('/api/items', headers=AUTH, json={'name': 'Mixer', 'category_id': CAT, 'givers': [{'person': SUE}]})
     assert r.status_code == 422 and "isn't there any more" in r.json()['detail']['message']
-    assert fake.calls[2].method == 'DELETE' and fake.calls[2].url.params['id'] == f'eq.{ITEM}'
+    assert [c.method for c in fake.calls] == ['POST']
+
+
+def test_create_without_givers_is_a_plain_insert(client):
+    fake = use(client, FakeSupabase([(201, [{'id': ITEM, 'version': 1}])]))
+    assert client.post('/api/items', headers=AUTH, json={'name': 'Mixer', 'category_id': CAT}).status_code == 201
+    assert fake.calls[0].url.path == '/rest/v1/items'
 
 
 def test_edit_only_the_givers_checks_the_version_in_the_database(client):
-    fake = use(client, FakeSupabase([(200, {'id': ITEM, 'version': 6, 'givers': GIVERS}),
-                                     (200, [{'id': ITEM, 'version': 6, 'name': 'Mixer'}])]))
+    fake = use(client, FakeSupabase([(200, {'id': ITEM, 'version': 6, 'name': 'Mixer', 'givers': GIVERS})]))
     r = client.patch(f'/api/items/{ITEM}', headers=AUTH,
                      json={'version': 5, 'givers': [{'group': GROUP, 'people': [SUE, BOB]}]})
     assert r.status_code == 200 and r.json()['version'] == 6 and r.json()['givers'] == GIVERS
-    assert body(fake.calls[0]) == {'p_item_id': ITEM, 'p_version': 5,
+    assert body(fake.calls[0]) == {'p_item_id': ITEM, 'p_version': 5, 'p_values': {},
                                    'p_givers': [{'group': GROUP, 'people': [SUE, BOB]}]}
 
 
-def test_edit_fields_and_givers_takes_one_version(client):
-    fake = use(client, FakeSupabase([(200, [{'id': ITEM, 'version': 6, 'name': 'Stand mixer'}]),
-                                     (200, {'id': ITEM, 'version': 7, 'givers': []})]))
+def test_edit_fields_and_givers_is_one_call(client):
+    fake = use(client, FakeSupabase([(200, {'id': ITEM, 'version': 6, 'name': 'Stand mixer', 'givers': []})]))
     r = client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 5, 'name': 'Stand mixer', 'givers': []})
-    assert r.status_code == 200 and r.json()['version'] == 7 and r.json()['name'] == 'Stand mixer'
-    assert fake.calls[0].url.params['version'] == 'eq.5' and 'givers' not in body(fake.calls[0])
-    assert body(fake.calls[1])['p_version'] == 6                              # the version the first save left
+    assert r.status_code == 200 and r.json()['version'] == 6 and r.json()['name'] == 'Stand mixer'
+    assert len(fake.calls) == 1 and fake.calls[0].url.path == '/rest/v1/rpc/save_item'
+    assert body(fake.calls[0]) == {'p_item_id': ITEM, 'p_version': 5, 'p_values': {'name': 'Stand mixer'},
+                                   'p_givers': []}
 
 
-def test_a_stale_edit_of_the_givers_is_a_conflict_with_the_item_as_it_is(client):
+@pytest.mark.parametrize('detail,words', [
+    ('person', "isn't there any more"), ('group', "isn't there any more"),
+    ('empty-group', 'has no one in it yet'), ('not-in-group', "isn't in it any more"),
+])
+def test_an_edit_whose_givers_are_refused_saves_nothing_and_says_why(client, detail, words):
+    """G1 review: the fields and the givers are one call, so a refusal leaves both as they were (no `saved`); the page
+    keeps its version and the retry goes through."""
+    code = 'PT404' if detail in ('person', 'group') else 'PT422'
+    fake = use(client, FakeSupabase([(int(code[2:]), refusal(code, detail))]))
+    r = client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 5, 'name': 'Stand mixer',
+                                                               'givers': [{'group': GROUP}]})
+    assert r.status_code == 422 and words in r.json()['detail']['message']
+    assert r.json()['detail']['reason'] == detail and 'saved' not in r.json()['detail']
+    assert len(fake.calls) == 1
+
+
+def test_a_stale_edit_of_the_givers_is_a_conflict_with_the_item_and_its_givers_as_they_are(client):
     now = {'id': ITEM, 'version': 9, 'name': 'Mixer'}
     use(client, FakeSupabase([(409, refusal('PT409', json.dumps({'id': ITEM, 'name': 'Mixer', 'version': 9}))),
-                              (200, [now])]))
+                              (200, [now]), (200, GIVERS)]))
     r = client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 5, 'givers': [{'person': SUE}]})
-    assert r.status_code == 409 and r.json()['detail']['current'] == now
+    assert r.status_code == 409 and r.json()['detail']['current'] == {**now, 'givers': GIVERS}
+
+
+def test_an_edit_of_an_item_thats_gone_is_404(client):
+    use(client, FakeSupabase([(404, refusal('PT404', 'item'))]))
+    assert client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 5, 'givers': []}).status_code == 404
 
 
 @pytest.mark.parametrize('bad', [

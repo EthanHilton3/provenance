@@ -424,4 +424,5 @@ def test_only_the_private_functions_read_the_giver_tables(admin):
         "select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace "
         "where n.nspname = 'public' and p.prosrc ~ '(item_givers|people_groups|people_group_members)'").fetchall()}
     assert readers == {'givers_of', 'save_group', 'delete_group', 'set_item_givers', 'mark_thank_yous', 'merge_people',
-                       'confirm_intake_job', 'people_summaries', 'group_summaries', 'grouping_things'}
+                       'confirm_intake_job', 'people_summaries', 'group_summaries', 'grouping_things',
+                       'delete_person', 'save_item'}   # the G1 review (20261204223000)

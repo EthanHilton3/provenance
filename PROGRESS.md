@@ -35,7 +35,11 @@ Current state only. Session records are in [progress/](progress/), linked from [
   keeps its gifts); a person's page has "In ‹group›", "From ‹name›" and a foldable "With ‹group› · N"; Items by Person
   gives a group its own heading and shows a thing under every heading it belongs to. `items.giver_id` and the sent
   state moved, with their data, to `item_givers` (one row per person); the rule is still one function. Migration
-  `20261204220000_givers_and_groups.sql` (local only); it joins C's and C2's in the cloud dry run. $0.
+  `20261204220000_givers_and_groups.sql` (local only); it joins C's and C2's in the cloud dry run. $0. Its review
+  (high) found 11, all fixed with tests: an item's columns and its givers save in one transaction (`save_item()`), a
+  merge never dates a thank-you, "Show N things" counts each thing once, an empty group can't be picked, deleting a
+  group or person gives their things a new version, and a 409 carries the givers. Migration
+  `20261204223000_givers_review.sql` (local only, joins the dry run).
 - **S14a built** (batch run C part 1, branch `s14-collections`; [record](progress/s14a-collections.md)). Collections nest
   two deep (a trigger refuses a third level and a loop, under a per-owner lock), their counts (Subcollections · Things ·
   Sets, every level below) and mosaic come from one query, and Collections (a top-bar link until U1), a collection's

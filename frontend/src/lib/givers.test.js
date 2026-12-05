@@ -203,7 +203,7 @@ test('the From picker: chips, the search, Groups then People, New person and New
   const form = template('components/ItemForm.vue')
   assert.match(form, /<FromPicker v-if="from" :model-value="draft.givers \|\| \[\]" :edit="edit"/)
   assert.match(read('views', 'AddItemView.vue'), /<ItemForm v-model:draft="draft" :errors="fieldErrors" from \/>/)
-  assert.match(read('views', 'ItemDetailView.vue'), /:release="release" from edit \/>/)
+  assert.match(read('views', 'ItemDetailView.vue'), /:release="release" from edit :saved-givers="savedPicks" \/>/)
   assert.match(read('components', 'IntakeCard.vue'), /<ItemForm [^>]*:release="cardRelease" from /)
 })
 

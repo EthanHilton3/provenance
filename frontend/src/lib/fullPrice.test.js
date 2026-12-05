@@ -158,7 +158,7 @@ test('the edit form: Full price beside Price paid, read-only once the release ha
   assert.match(form, /<div v-else-if="release" class="form-row">/)
   assert.match(form, /Price paid<\/span>/)
   const page = read('views', 'ItemDetailView.vue')
-  assert.match(page, /<ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" from edit \/>/)
+  assert.match(page, /<ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" from edit :saved-givers="savedPicks" \/>/)
   assert.match(page, /text-good/)
   const card = read('components', 'IntakeCard.vue')
   assert.match(card, /:release="cardRelease"/)

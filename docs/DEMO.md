@@ -802,6 +802,12 @@ Carter, one from Cousin Al alone, and one from the group (Aunt Sue and Uncle Bob
    folds with three small photos.
 7. **Delete a group.** On a group's page, Delete: "Its 1 gift stays, as a gift from each person who was in it." After
    it, that thing's From lists each person.
+8. **All or nothing** (the review). Edit a thing: change its name and tick Sam Carter. In another tab, delete Sam
+   Carter. Save: "Someone you picked isn't there any more…", and nothing is saved (the name too). Take the "Someone"
+   chip out and Save: it goes through. A group with no one in it shows greyed ("No one yet") and can't be ticked.
+9. **Changed elsewhere.** Edit a thing; in another tab add Cousin Al as a giver. Save: the conflict panel lists
+   "From", and "Save my changes on top" shows Cousin Al. Group by Person: the filter's "Show N things" counts a thing
+   under two headings once.
 
 ## Known rough edges
 

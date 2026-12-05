@@ -62,6 +62,9 @@ export function groupItems(items, by, { categoryById = {}, occasions = [], peopl
       || byName(a, b))
 }
 
+/** How many things the headings hold: each thing once, though by person it can sit under several (G1 review). */
+export const countThings = (groups = []) => new Set(groups.flatMap((g) => g.items.map((it) => it.id))).size
+
 /** What to say when the current grouping's names couldn't be loaded (null when they're fine, or not needed). */
 export function namesProblem(by, { occasions = '', people = '', groups = '' } = {}) {
   if (by === 'occasion' && occasions) return `Your occasions' names didn't load, so the groups can't say which is which. ${occasions}`

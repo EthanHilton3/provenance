@@ -51,11 +51,20 @@ export function samePicks(a = [], b = []) {
 
 export const isPicked = (picks, kind, id) => (picks || []).some((p) => (kind === 'group' ? p.group === id : p.person === id))
 
-/** Ticks a person or a group on or off. A group goes in with all its members (people: null). */
-export function togglePick(picks = [], kind, id) {
+/**
+ * Ticks a person or a group on or off. A group goes in with all its members (people: null), except in Edit when the
+ * item as saved (`saved`, its picks) had that group: then it comes back with the people who were in it for this gift,
+ * so taking a chip out and ticking it again changes nothing (their thank-yous stay; G1 review).
+ */
+export function togglePick(picks = [], kind, id, saved = []) {
   if (isPicked(picks, kind, id)) return picks.filter((p) => pickKey(p) !== `${kind === 'group' ? 'g' : 'p'}:${id}`)
-  return [...picks, kind === 'group' ? { group: id, people: null } : { person: id }]
+  if (kind !== 'group') return [...picks, { person: id }]
+  const was = (saved || []).find((p) => p.group === id && Array.isArray(p.people) && p.people.length)
+  return [...picks, { group: id, people: was ? [...was.people] : null }]
 }
+
+/** A group with no one in it gives nothing, so the picker shows it greyed and it can't be picked (G1 review). */
+export const emptyGroup = (g) => !(g?.members || []).length
 
 /** "Who was in it for this gift": the people ticked under a picked group. Null `people` means all its members now. */
 export function groupPeople(pick, group) {

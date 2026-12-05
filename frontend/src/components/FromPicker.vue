@@ -11,7 +11,7 @@
       <li v-for="c in chips" :key="c.key" class="giver-chip" data-giver-chip>
         <span class="giver-name"><Icon v-if="c.kind === 'group'" name="group" :size="16" class="shrink-0 text-muted" />{{ c.name }}</span>
         <button type="button" class="giver-remove" :aria-label="`Take out ${c.name}`" :title="`Take out ${c.name}`" data-take-out
-                @click="emitPicks(togglePick(picks, c.kind, c.id))"><Icon name="close" :size="16" /></button>
+                @click="emitPicks(togglePick(picks, c.kind, c.id, saved))"><Icon name="close" :size="16" /></button>
       </li>
     </ul>
 
@@ -41,13 +41,14 @@
         <p class="eyebrow m-0">Groups</p>
         <ul class="lit m-0 list-none overflow-hidden rounded-card p-0" aria-label="Groups">
           <li v-for="g in lists.groups" :key="g.id" class="pick-item">
-            <label class="pick-row">
+            <!-- A group with no one in it gives nothing: greyed, and it can't be picked (only taken out, if it was). -->
+            <label class="pick-row" :class="{ off: emptyGroup(g) && !isPicked(picks, 'group', g.id) }" :data-empty-group="emptyGroup(g) || null">
               <Icon name="group" :size="20" class="shrink-0 text-muted" />
               <span class="min-w-0 flex-1">
                 <span class="block break-words text-[15px] font-semibold leading-snug">{{ g.name }}</span>
                 <span class="mt-0.5 block break-words text-[13px] leading-snug text-muted">{{ membersLine(g.members) }}</span>
               </span>
-              <input type="checkbox" class="sr-only" :checked="isPicked(picks, 'group', g.id)" data-pick-group @change="emitPicks(togglePick(picks, 'group', g.id))" />
+              <input type="checkbox" class="sr-only" :checked="isPicked(picks, 'group', g.id)" :disabled="emptyGroup(g) && !isPicked(picks, 'group', g.id)" data-pick-group @change="emitPicks(togglePick(picks, 'group', g.id, saved))" />
               <span class="tick" :class="{ on: isPicked(picks, 'group', g.id) }" aria-hidden="true"><Icon v-if="isPicked(picks, 'group', g.id)" name="check" :size="16" :stroke="2.6" /></span>
             </label>
           </li>
@@ -62,7 +63,7 @@
                 <span class="block break-words text-[15px] font-semibold leading-snug">{{ p.name }}</span>
                 <span v-if="p.relationship" class="mt-0.5 block break-words text-[13px] leading-snug text-muted">{{ p.relationship }}</span>
               </span>
-              <input type="checkbox" class="sr-only" :checked="isPicked(picks, 'person', p.id)" data-pick-person @change="emitPicks(togglePick(picks, 'person', p.id))" />
+              <input type="checkbox" class="sr-only" :checked="isPicked(picks, 'person', p.id)" data-pick-person @change="emitPicks(togglePick(picks, 'person', p.id, saved))" />
               <span class="tick" :class="{ on: isPicked(picks, 'person', p.id) }" aria-hidden="true"><Icon v-if="isPicked(picks, 'person', p.id)" name="check" :size="16" :stroke="2.6" /></span>
             </label>
           </li>
@@ -112,7 +113,7 @@ import PeopleTicks from './PeopleTicks.vue'
 import { api } from '../lib/backend'
 import { plural } from '../lib/collections'
 import {
-  groupPeople, isPicked, membersLine, pickChips, pickerLists, togglePick, whoCouldBeIn,
+  emptyGroup, groupPeople, isPicked, membersLine, pickChips, pickerLists, togglePick, whoCouldBeIn,
 } from '../lib/givers'
 import { groups, loadGroups } from '../lib/groups'
 import { loadPeople, people } from '../lib/people'
@@ -121,6 +122,8 @@ const props = defineProps({
   modelValue: { type: Array, default: () => [] },
   /** Edit: under a picked group, "Who was in it for this gift". */
   edit: Boolean,
+  /** Edit: the item's picks as saved, so a group taken out and ticked again comes back with who was in it then. */
+  saved: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['update:modelValue'])
 const uid = `fp${Math.random().toString(36).slice(2, 8)}`
@@ -216,4 +219,8 @@ async function addGroup() {
 .pick-row:has(input:focus-visible) { @apply relative z-[1] ring-2 ring-inset ring-accent; }
 .tick { @apply flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-on-accent ring-2 ring-inset ring-line/25 transition-colors; }
 .tick.on { @apply bg-accent ring-0; }
+.pick-row.off { @apply cursor-default opacity-40; }
+@media (hover: hover) and (pointer: fine) {
+  .pick-row.off:hover { @apply bg-transparent; }
+}
 </style>

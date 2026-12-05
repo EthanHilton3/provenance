@@ -64,15 +64,24 @@ def test_rename(client, kind):
         assert client.patch(f'/api/{kind}/{one}', headers=AUTH, json=bad).status_code == 422
 
 
-@pytest.mark.parametrize('kind', ['people', 'occasions'])
-def test_delete_keeps_the_things(client, kind):
+def test_delete_an_occasion_keeps_the_things(client):
     """A plain delete: the database's same-owner key clears the things' link, so no item is touched here."""
-    one = PER if kind == 'people' else OCC
-    fake = use(client, FakeSupabase([(200, [{'id': one}]), (200, [])]))
-    assert client.delete(f'/api/{kind}/{one}', headers=AUTH).status_code == 204
-    assert fake.calls[0].method == 'DELETE' and fake.calls[0].url.path == f'/rest/v1/{kind}'
+    fake = use(client, FakeSupabase([(200, [{'id': OCC}]), (200, [])]))
+    assert client.delete(f'/api/occasions/{OCC}', headers=AUTH).status_code == 204
+    assert fake.calls[0].method == 'DELETE' and fake.calls[0].url.path == '/rest/v1/occasions'
     assert len(fake.calls) == 1
-    assert client.delete(f'/api/{kind}/{one}', headers=AUTH).status_code == 404
+    assert client.delete(f'/api/occasions/{OCC}', headers=AUTH).status_code == 404
+
+
+def test_delete_a_person_goes_through_the_database(client):
+    """G1 review: delete_person() keeps the things and gives each a new version, under the people lock."""
+    fake = use(client, FakeSupabase([(200, None), (404, {'code': 'PT404', 'message': 'No such person',
+                                                         'details': 'person', 'hint': None})]))
+    assert client.delete(f'/api/people/{PER}', headers=AUTH).status_code == 204
+    assert fake.calls[0].url.path == '/rest/v1/rpc/delete_person'
+    assert json.loads(fake.calls[0].content) == {'p_person_id': PER}
+    r = client.delete(f'/api/people/{PER}', headers=AUTH)
+    assert r.status_code == 404 and r.json()['detail']['message'] == "That person isn't there any more."
 
 
 # --- the pages ------------------------------------------------------------------------------------------------

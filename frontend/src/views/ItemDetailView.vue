@@ -149,7 +149,7 @@
     <form v-else-if="item && editing" class="stack" @submit.prevent="save()">
       <h1 class="page-title">Edit</h1>
       <div class="card card-pad">
-        <ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" from edit />
+        <ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" from edit :saved-givers="savedPicks" />
       </div>
 
       <ConflictPanel v-if="conflict" :base="base" :current="conflict" :draft="draft" :label-for="(k) => labels[k]"
@@ -217,7 +217,9 @@ import { api } from '../lib/backend'
 import { candidateLine } from '../lib/catalog'
 import { categoryFields, categoryPath, cleanDraft, loadCategories } from '../lib/categories'
 import { itemThanks, nextNeeded, todayIso } from '../lib/groupings'
-import { itemThankRows, rowMarkSays, rowMarkedSays, rowsBody, sentWords } from '../lib/givers'
+import { itemThankRows, picksFromGivers, rowMarkSays, rowMarkedSays, rowsBody, sentWords } from '../lib/givers'
+import { loadGroups } from '../lib/groups'
+import { loadPeople } from '../lib/people'
 import { buildPatch, detailRows, draftFrom, keepNames } from '../lib/item'
 import { fullPriceNote, priceProblem } from '../lib/money'
 import { forgetCover, setCover } from '../lib/photos'
@@ -384,6 +386,7 @@ const saving = ref(false)
 const saveError = ref('')
 const fieldErrors = ref({})
 const conflict = ref(null) // the current row after a 409
+const savedPicks = computed(() => picksFromGivers(base.value?.givers))
 
 function startEdit() {
   notice.value = ''
@@ -410,8 +413,11 @@ async function save(onto) {
     return
   }
   const patch = buildPatch(base.value, await cleanDraft(draft.value), onto || base.value)
+  // After a 409 the item is the conflict's row (G1 review: it carries the givers now), so a save that doesn't send
+  // givers shows theirs, not the ones this page loaded.
+  const shown = onto ? keepNames(onto, item.value) : item.value
   if (!patch) {
-    if (onto) item.value = keepNames(onto, item.value)
+    if (onto) item.value = shown
     editing.value = false
     conflict.value = null
     return
@@ -419,7 +425,7 @@ async function save(onto) {
   saving.value = true
   try {
     const { full_price: fp, ...row } = await api.updateItem(props.id, patch)
-    item.value = keepNames(row, item.value) // the save's row has no occasion or giver names
+    item.value = keepNames(row, shown) // the save's row has no occasion name (nor givers, unless it sent them)
     if (fp && fp.msrp !== null && fp.msrp !== undefined && release.value) {
       release.value = { ...release.value, msrp: fp.msrp, msrp_currency: fp.msrp_currency }
     }
@@ -442,6 +448,9 @@ async function save(onto) {
     } else {
       saveError.value = e.message
       fieldErrors.value = e.fields || {}
+      // G1 review: givers refused (someone was deleted or merged, or a group emptied, elsewhere). Nothing was saved, so
+      // the page keeps its version; the picker's lists are read again so the next pick is from who is there now.
+      if (e.status === 422 && e.body?.detail?.reason) { loadPeople({ fresh: true }); loadGroups({ fresh: true }) }
     }
   } finally {
     saving.value = false

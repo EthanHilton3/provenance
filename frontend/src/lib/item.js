@@ -151,8 +151,17 @@ export function differences(a, b, labelFor = () => null) {
   for (const k of new Set([...Object.keys(aa), ...Object.keys(bb)])) {
     if (!same(aa[k], bb[k])) rows.push({ key: `attributes.${k}`, label: labelFor(k) || k, from: aa[k], to: bb[k] })
   }
+  // G1 review: who gave it (a 409's row carries its givers). A side without them (an older reply) says nothing.
+  if (Array.isArray(a.givers) && Array.isArray(b.givers) && !samePicks(picksOfSide(a.givers), picksOfSide(b.givers))) {
+    rows.push({ key: 'givers', label: 'From', from: giverNames(a.givers), to: giverNames(b.givers) })
+  }
   return rows
 }
+
+// An item's givers come as rows ({person, name, group, sent...}); a draft's as picks ({person} | {group, people}).
+const isGiverRows = (list) => list.some((g) => 'sent' in g || 'name' in g)
+const picksOfSide = (list) => (isGiverRows(list) ? picksFromGivers(list) : list)
+const giverNames = (list) => (isGiverRows(list) ? fromChips(list).map((c) => c.name).join(', ') : '')
 
 /** A value as words for reading, not editing. */
 export function display(key, value, { categoryName } = {}) {

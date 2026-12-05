@@ -32,6 +32,7 @@ from .auth import AuthUser, current_user, db_for, storage_for
 from .barcodes import RELEASE_SELECT, _product_of, _public_release
 from .upc import hints
 from .db import DbError, Rest
+from .givers import PLAIN
 from .items import ItemCreate, with_full_price
 from .storage import SIGNED_URL_SECONDS, Storage, StorageError
 
@@ -296,7 +297,8 @@ async def confirm_job(job_id: UUID, body: Confirm, request: Request, user: AuthU
         if code == '23503' or (code == 'PT404' and e.body.get('details') in ('person', 'group')):
             raise HTTPException(422, detail={'message': 'An occasion, person, group or containing item is not yours or no longer exists'}) from None
         if code == 'PT422':   # G1: a giver pick set_item_givers() refused
-            raise HTTPException(422, detail={'message': e.body.get('message') or "Those givers can't be saved."}) from None
+            raise HTTPException(422, detail={'message': PLAIN.get(e.body.get('details')) or e.body.get('message')
+                                             or "Those givers can't be saved."}) from None
         raise
     # The items come back in the order sent. The full price goes after the commit: the release is shared and the
     # item is already saved, so a failure here only leaves the release without one (the reply says so).

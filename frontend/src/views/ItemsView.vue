@@ -109,7 +109,7 @@ import { api } from '../lib/backend'
 import { BARCODE_HINT, ENOUGH_HINT } from '../lib/hints'
 import { categories, loadCategories } from '../lib/categories'
 import { THING_SORTS, matches, plural, sortThings, sortWords } from '../lib/collections'
-import { GROUPINGS, groupItems, namesProblem, readFolded, writeFolded } from '../lib/groupings'
+import { GROUPINGS, countThings, groupItems, namesProblem, readFolded, writeFolded } from '../lib/groupings'
 import { loadOccasions, occasions } from '../lib/occasions'
 import { loadPeople, people } from '../lib/people'
 import { groups as groupStore, loadGroups } from '../lib/groups'
@@ -181,7 +181,7 @@ const groups = computed(() => groupItems(
   sortThings(items.value.filter((it) => matches(it.name, query.value)), sort.value),
   by.value, { categoryById: categories.byId, occasions: occasions.list, people: people.list, groups: groupStore.list },
 ))
-const showLabel = computed(() => `Show ${plural(groups.value.reduce((n, g) => n + g.items.length, 0), 'thing')}`)
+const showLabel = computed(() => `Show ${plural(countThings(groups.value), 'thing')}`)
 
 // Which groups are folded away, per grouping, on this device.
 const folded = reactive(new Set(readFolded(by.value)))

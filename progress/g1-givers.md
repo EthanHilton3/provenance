@@ -2,7 +2,8 @@
 
 Branch `g1-givers`, stacked on `c-check-views` (CK3, batch run C2 part 3). Builds [docs/G1_PLAN.md](../docs/G1_PLAN.md)
 as batch run C2's fourth part, to VISUAL_DIRECTION §7 "Items" (G1), "The item page" part 6 (changed 2026-12-04) and §4
-(the group icon). Migration: `20261204220000_givers_and_groups.sql` (local only). Intake prompt: unchanged.
+(the group icon). Migrations: `20261204220000_givers_and_groups.sql`, then the review's
+`20261204223000_givers_review.sql` (both local only). Intake prompt: unchanged.
 Commit: see the batch report. No PR (the lead opens them).
 
 ### What was built
@@ -45,14 +46,18 @@ Commit: see the batch report. No PR (the lead opens them).
 
 - **Items by Person reads each thing's givers from the list call** (`givers:item_givers(person_id,via_group_id,position)`)
   and works out the headings in the browser, rather than a new SQL function. One call, as before.
-- **Adding a thing with givers is two calls** (the item, then `set_item_givers`); if the givers can't be saved (someone
-  deleted meanwhile) the item is deleted again and the form says so. Edit saves the fields, then the givers with the new
-  version; a stale page saves neither.
-- **A mark, a giver change and a merge bump the thing's version** (another tab editing it sees the change); deleting a
-  group doesn't (the gifts' givers stay the same people).
+- **A save with givers is one call, all or nothing** (since the review): `save_item(item, version, values, givers)` saves
+  the item's own columns and its givers in one transaction, for Add and Edit. If the givers can't be saved (someone
+  deleted or merged meanwhile, a group emptied) nothing is saved and the page keeps its version, so the retry goes
+  through. (The build first used two calls, the fields then the givers; the record said "a stale page saves neither",
+  true of a stale version but not of a refused giver, which left the fields saved and the retry a 409.) A save without
+  givers is the plain update, as before.
+- **A mark, a giver change, a merge, and deleting a group or a person bump the thing's version** (another tab editing it
+  sees the change). The review added the deletes: a deleted group's gifts change from "via the group" to each person.
 - **`save_group` with no name or no members leaves that part as it is,** so Rename and Who's in it are separate calls.
-- **`set_item_givers` accepts people who have left the group** in a group pick's `people` (Edit shows them, so a gift
-  can keep who was in it).
+- **A group pick's `people` are its members now, or people this gift already had with that group** (Edit shows the ones
+  who have left, so a gift can keep who was in it); anyone else is refused (the review; it took any of my people).
+- **A group with no one in it can't be picked** (greyed, "No one yet"); `set_item_givers` refuses it as `empty-group`.
 - **A person's lede says "1 thing from them · 2 with a group"** (the board said "from her"; the app doesn't know).
 - **Delete a person now says** "they just won't be one of the givers. They leave any group they are in."
 - **The demo manifest's `thank_you_sent` marks every giver of that thing sent,** dated the import day.
@@ -91,11 +96,47 @@ Commit: see the batch report. No PR (the lead opens them).
   with both as chips; turned "Needs a thank-you" on (the rows appeared); deleted a group (the gift lists each person).
   1280 px, and 390 px (frames) in dark and light (light by switching the dark rules off in the frames). Fixed from the
   walk: the item page's Thank-yous heading sat on the baseline (the page's `h2` rule); now centred.
+- After the review: DB 419 passed (10 in `test_givers_review.py`), backend 828 passed,
+  15 skipped, frontend 478 passed (5 in `src/lib/giversReview.test.js`), `npm run build` passes. Re-walked locally: Items
+  by Person's count, Edit with a refused giver then the retry, and a 409 with changed givers.
 - Paid runs: none. $0.
-- Failures that are not this session's: deleting a local user through the auth admin API fails ("permission denied for
-  table collections" for `supabase_auth_admin`, in the database log); deleting it in SQL works. Not from G1's tables.
+- Failures that are not this session's: deleting a local user through the auth admin API failed ("permission denied for
+  table collections" for `supabase_auth_admin`). A bug from S14a, fixed in its own commit.
 
-### Review: placeholder (the batch's reviewer adds it)
+### Review (`/code-review` high): 11 findings, 11 fixed
+
+Three important, six nits, two from earlier sessions. SQL in `20261204223000_givers_review.sql` (the G1 migration is not
+edited); DB tests in `tests/db/test_givers_review.py`, each failing before its fix.
+
+1. **Important: Edit saved the fields, then the givers, in two calls.** A refused giver (deleted elsewhere) left the
+   fields saved and the page on the old version, so the retry was a 409 against your own change. Now `save_item()`
+   saves both in one transaction, for Add too (which had inserted, then deleted on failure). Tests: DB (an edit with a
+   gone person saves nothing and the retry on the same version saves both; a new item with a gone group isn't made;
+   version and column checks), backend (one call; a refusal has no `saved` and says why), frontend (the retry goes on
+   the same version; a refusal reloads the picker's lists and keeps `base`). Walked: deleted a picked person behind the
+   page, Save said so and saved nothing; took them out, Save went through.
+2. **Important: merging people made up a date.** When only the merged person's thank-you was sent, undated (before
+   CK2), the kept row flipped to sent and the date trigger filled today. Now the merged row is re-keyed to the kept
+   person instead. DB test: kept row sent, `sent_on` null.
+3. **Important: "Show N things" counted a thing once per heading** (Items by Person). Now `countThings()` counts unique
+   ids. Unit test; walked: headings summing 14, "Show 12 things".
+4. **Nit: a group with no one in it saved no one, silently, and bumped the version.** Now PT422 `empty-group`, in plain
+   words from the API, and the picker greys such a group and won't tick it. DB, backend and frontend tests.
+5. **Nit: after a 409 the page kept the old givers** (the conflict's row had none). The API's 409 `current` now carries
+   `givers`; the conflict panel lists a "From" change; "Save my changes on top" shows their givers when it doesn't send
+   its own. Backend and frontend tests; walked (the panel showed "From: Aunts and Uncles → Aunts and Uncles, Cousin
+   Al", and the saved page both).
+6. **Nit: taking a group chip out in Edit and ticking it again** sent the group as it is now, dropping past members'
+   rows and their sent thank-yous. Ticking a group the item had brings back who was in it for this gift. Unit test.
+7. **Nit: a group pick's `people` could be any of my people.** Now only its members, or people this gift already had
+   with that group (`not-in-group`); someone not mine is still "No such person". DB test.
+8. **Nit: deleting a group or a person changed things' givers without a new version.** `delete_group` and a new
+   `delete_person()` (the API's person delete uses it) bump those things under the people lock, in id order. DB and
+   backend tests.
+9. **Nit: Add caught `BaseException` and awaited a cleanup a cancel could kill.** Gone with 1: there is nothing to clean up.
+10. **From CK2: marking an already-sent thank-you sent again overwrote its date.** It keeps its date now. DB test.
+11. **From S14b: `merge_occasions` moved items in no set order.** It locks them in id order first, as `merge_people`
+    does. DB test reads the function (a two-session deadlock test wasn't practical); noted here.
 
 ### Not checked, and not done
 

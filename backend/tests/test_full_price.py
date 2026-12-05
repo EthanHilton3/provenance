@@ -100,7 +100,7 @@ def test_an_edit_saves_the_item_then_fills_the_price(client):
 def test_a_stale_edit_is_409_and_fills_nothing(client):
     fake = use(client, FakeSupabase([(200, []), (200, [{'id': ITEM, 'version': 5, 'release_id': REL}])]))
     r = client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 3, 'name': 'Mine', 'full_price': {'amount': 5}})
-    assert r.status_code == 409 and calls_to(fake, '/rpc/') == []
+    assert r.status_code == 409 and calls_to(fake, '/rpc/set_release_msrp') == []
 
 
 def test_the_item_is_saved_even_when_the_price_cannot_be(client):

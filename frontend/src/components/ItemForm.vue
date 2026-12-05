@@ -73,7 +73,7 @@
       </label>
     </div>
 
-    <FromPicker v-if="from" :model-value="draft.givers || []" :edit="edit" @update:model-value="patch({ givers: $event })" />
+    <FromPicker v-if="from" :model-value="draft.givers || []" :edit="edit" :saved="savedGivers" @update:model-value="patch({ givers: $event })" />
 
     <div class="two">
       <label class="form-row">
@@ -128,6 +128,8 @@ const props = defineProps({
   from: Boolean,
   /** G1: Edit, so a picked group shows "Who was in it for this gift". */
   edit: Boolean,
+  /** G1 review: in Edit, the item's picks as saved (a group ticked again comes back with who was in it then). */
+  savedGivers: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['update:draft', 'fields'])
 const uid = `if${Math.random().toString(36).slice(2, 8)}`
