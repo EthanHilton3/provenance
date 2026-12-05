@@ -223,9 +223,11 @@ export async function allItems(api, cap = 1000) {
  */
 export const moreThings = (cap = 1000) => `Showing your newest ${cap.toLocaleString('en-US')} things; older ones can't be picked here yet.`
 
-/** A tick list's choice after a tap: added at the end (the order is the cover order), or taken out. `max` caps it. */
+/** A tick list's choice after a tap: added at the end (the order is the cover order), or taken out. `max` caps it; with
+ * `max` 1 it is one choice, and a tap on another row moves the tick there. */
 export function toggleTick(chosen, id, max = Infinity) {
   if (chosen.includes(id)) return chosen.filter((x) => x !== id)
+  if (max === 1) return [id]
   if (chosen.length >= max) return chosen
   return [...chosen, id]
 }

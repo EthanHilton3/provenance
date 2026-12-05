@@ -100,6 +100,13 @@
         <Segmented model-value="in" disabled label="Disabled" :options="[{ value: 'in', label: 'Sign in' }, { value: 'up', label: 'Create account' }]" />
       </section>
 
+      <section class="space-y-3" aria-labelledby="k-steppers">
+        <h2 id="k-steppers" class="eyebrow">Steppers from Any and the two-handle range (Sets' Filter and sort, S15a)</h2>
+        <Stepper v-model="kitHave" label="Have at least" :min="1" :max="13" />
+        <Stepper v-model="kitNeed" label="Still need at most" :min="0" :max="13" />
+        <RangeSlider v-model="kitDone" label="Done" />
+      </section>
+
       <section class="space-y-3" aria-labelledby="k-switch">
         <h2 id="k-switch" class="eyebrow">Switch</h2>
         <div class="flex items-center justify-between gap-3">
@@ -300,6 +307,8 @@ import Segmented from '../components/ui/Segmented.vue'
 import Skeleton from '../components/ui/Skeleton.vue'
 import StatusChip from '../components/ui/StatusChip.vue'
 import Switch from '../components/ui/Switch.vue'
+import Stepper from '../components/ui/Stepper.vue'
+import RangeSlider from '../components/ui/RangeSlider.vue'
 import { ICONS } from '../components/ui/icons'
 import ListTop from '../components/ui/ListTop.vue'
 import TickList from '../components/ui/TickList.vue'
@@ -338,6 +347,9 @@ const chipOne = ref('Opened')
 const chipMany = ref(['Gift'])
 const toggleChip = (o) => { chipMany.value = chipMany.value.includes(o) ? chipMany.value.filter((x) => x !== o) : [...chipMany.value, o] }
 const segTab = ref('in')
+const kitHave = ref(null)
+const kitNeed = ref(null)
+const kitDone = ref([0, 100])
 const segSealed = ref('sealed')
 const segPill = ref('week')
 const swOn = ref(true)

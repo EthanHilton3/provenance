@@ -6,9 +6,10 @@
     <header v-if="auth.user" class="topbar">
       <RouterLink to="/" class="brand"><BellJar :size="24" />Provenance</RouterLink>
       <nav class="nav">
-        <!-- Before U1 (the tab bar and the rail): Collections is reached from here; Items stays at /. -->
+        <!-- Before U1 (the tab bar and the rail): Collections and Sets are reached from here; Items stays at /. -->
         <RouterLink to="/collections" class="btn btn-quiet btn-sm" data-nav="collections">Collections</RouterLink>
-        <RouterLink to="/about" class="btn btn-quiet btn-sm">About</RouterLink>
+        <RouterLink to="/sets" class="btn btn-quiet btn-sm" data-nav="sets">Sets</RouterLink>
+        <RouterLink to="/about" class="btn btn-quiet btn-sm" data-nav="about">About</RouterLink>
         <button class="btn btn-quiet btn-sm" @click="leave">Sign out</button>
       </nav>
     </header>

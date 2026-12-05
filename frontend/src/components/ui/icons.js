@@ -18,6 +18,7 @@ export const ICONS = {
   // controls
   close: 'M6 6l12 12M18 6L6 18',
   plus: 'M12 6v12M6 12h12',
+  minus: 'M6 12h12',
   'chevron-right': 'M9 6l6 6-6 6',
   'chevron-left': 'M15 6l-6 6 6 6',
   'chevron-up': 'M6 15l6-6 6 6',

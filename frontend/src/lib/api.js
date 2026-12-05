@@ -247,6 +247,15 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     /** The public page: no sign-in. A wrong or cleared link is a 404 that says "This link doesn't work any more". */
     getSharedCollection: (token) => request('GET', `/shared/${enc(token)}`),
 
+    // Sets (S15a). The sets on my tab, each {id, name, mine, total, have, need, done, added_at, mosaic}.
+    listSets: () => request('GET', '/sets'),
+    /** Ready-made checklists: {results: [{kind: set | collection, id, ref, name, pieces, on_tab, source}], status, message}. */
+    findSets: (query) => request('POST', '/sets/find', { query }),
+    /** A catalog set (`setId`) or a TMDB collection (`ref`) onto my tab: {set_id, added, created}. */
+    addSet: ({ setId = null, ref = null }) => request('POST', '/sets/add', setId ? { set_id: setId } : { ref }),
+    /** My own set: `pieces` [{name, item_id?}] in order. {id}. */
+    createSet: ({ name, pieces }) => request('POST', '/sets', { name, pieces }),
+
     discardIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/discard`),
     retryIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/retry`),
   }

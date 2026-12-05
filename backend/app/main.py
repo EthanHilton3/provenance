@@ -19,6 +19,7 @@ from .owned import router as owned_router
 from .people import router as people_router
 from .photos import router as photos_router
 from .releases import router as releases_router
+from .sets import router as sets_router
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(catalog_router, prefix='/api')
     app.include_router(releases_router, prefix='/api')
     app.include_router(collections_router, prefix='/api')
+    app.include_router(sets_router, prefix='/api')
     return app
 
 
