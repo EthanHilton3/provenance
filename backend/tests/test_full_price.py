@@ -137,7 +137,7 @@ def test_get_item_reads_the_names_for_the_from_line(client):
     fake = use(client, FakeSupabase([(200, [{'id': ITEM, 'occasion': {'name': 'A birthday'}, 'giver': None}])]))
     r = client.get(f'/api/items/{ITEM}', headers=AUTH)
     assert r.status_code == 200 and r.json()['occasion'] == {'name': 'A birthday'}
-    assert fake.calls[0].url.params['select'] == '*,occasion:occasions(name),giver:people(name)'
+    assert fake.calls[0].url.params['select'] == '*,occasion:occasions(name,thank_yous),giver:people(name)'   # CK2: the switch
     assert fake.calls[0].headers['authorization'] == 'Bearer good'        # the owner's own rows, through RLS
 
 

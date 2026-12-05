@@ -6,13 +6,13 @@ and the reply's `full_price` says whether it was set or the release kept its own
 it and the occasion stay on my private item.
 """
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from .auth import db_for, storage_for
 from .db import Rest, service_db
@@ -34,6 +34,17 @@ Attributes = Annotated[dict[AttrKey, AttrValue], Field(max_length=100)]
 
 
 MAX_FULL_PRICE = Decimal('1000000')
+
+
+def _not_ahead(d: date) -> date:
+    """A thank-you's date: not before 1900 and at most a day ahead of the server's today (time zones), as the
+    database's mark_thank_yous() checks."""
+    if d < date(1900, 1, 1) or d > date.today() + timedelta(days=1):
+        raise ValueError("that date can't be right")
+    return d
+
+
+SentOn = Annotated[date, AfterValidator(_not_ahead)]
 
 
 class FullPrice(BaseModel):
@@ -64,6 +75,10 @@ class ItemCreate(BaseModel):
     sealed: bool | None = None  # null = not recorded (the AI often can't tell sealed from opened)
     intent: Intent = 'keep'
     thank_you_sent: bool = False
+    # CK2: null follows the occasion's switch; true or false is this item's own choice. The date sent goes with
+    # thank_you_sent (the database sets it to today when left out, and clears it when not sent).
+    thank_you_needed: bool | None = None
+    thank_you_sent_on: SentOn | None = None
     price_paid: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
     location: str | None = Field(default=None, max_length=300)
     notes: str | None = Field(default=None, max_length=5000)
@@ -99,6 +114,8 @@ class ItemUpdate(BaseModel):
     sealed: bool | None = None
     intent: Intent | None = None
     thank_you_sent: bool | None = None
+    thank_you_needed: bool | None = None     # an explicit null: back to following the occasion
+    thank_you_sent_on: SentOn | None = None
     price_paid: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
     location: str | None = Field(default=None, max_length=300)
     notes: str | None = Field(default=None, max_length=5000)
@@ -156,8 +173,10 @@ async def list_items(
 @router.get('/items/{item_id}')
 async def get_item(item_id: UUID, db: Rest = Depends(db_for)):
     """The item, with the names of its occasion and giver (`occasion`, `giver`: {name} or null) for the item page's
-    "From" line (R1). Both are the owner's own rows (same-owner keys and RLS)."""
-    rows = await db.select('items', {'select': '*,occasion:occasions(name),giver:people(name)', 'id': f'eq.{item_id}'})
+    "From" line (R1), and the occasion's thank-you switch (CK2: "Needs a thank-you" follows it unless the item has its
+    own choice). Both are the owner's own rows (same-owner keys and RLS)."""
+    rows = await db.select('items', {'select': '*,occasion:occasions(name,thank_yous),giver:people(name)',
+                                     'id': f'eq.{item_id}'})
     if not rows:
         raise HTTPException(404, 'No such item')
     return rows[0]

@@ -136,6 +136,8 @@ erDiagram
         uuid giver_id FK
         decimal price_paid "private: what I paid"
         bool thank_you_sent
+        date thank_you_sent_on "set and cleared with thank_you_sent (CK2)"
+        bool thank_you_needed "null follows the occasion (CK2)"
         string franchise "every item; indexed"
         string brand "every item; indexed"
         string signed_by
@@ -159,8 +161,9 @@ erDiagram
     OCCASIONS {
         uuid id PK
         string name
+        string kind "graduation and shower added (CK2)"
         date occasion_date
-        bool thank_you_sent
+        bool thank_yous "on when made for weddings, showers, graduations (CK2)"
     }
     PEOPLE {
         uuid id PK
@@ -245,6 +248,18 @@ self-merge is refused); merging occasions also re-points the owner's intake jobs
 (security definer, owner checked, and only inside a merge, since only the server writes jobs). Deleting an occasion or a
 person keeps the things (the same-owner keys set the link to null).
 
+CK2 (Dec 4) makes thank-yous opt-in. `occasions.thank_yous` ("Thank-yous for this occasion": a trigger turns it on
+when made for the kinds wedding, shower and graduation, the last two new, and off for every other kind; existing rows
+were set by kind); `items.thank_you_needed` (null follows the occasion, true or false is the item's own choice);
+`items.thank_you_sent_on` (a trigger sets it to today when `thank_you_sent` becomes true without one and clears it when
+false; a check keeps it only with the tick). The rule is one function, `needs_thank_you(giver, needed, occasion's
+switch)`: a giver, and the item's choice, else the occasion's switch. `people_summaries()` and the page rows
+(`grouping_things()`, `occasion_things()`, `person_things()`, now with `needs_thank_you`, `thank_you_needed` and
+`thank_you_sent_on` in place of `needs_thanks`) use it. `mark_thank_yous(items, sent, on)` marks several sent or not in
+one transaction: the owner's occasion and people advisory locks (the merges'), the items `for no key update` in id
+order, each version checked; a stale one saves none and names them (PT409), another owner's is "not there" (PT404).
+G1 moves the giver and the sent state to one row per giver and replaces the rule.
+
 AO (Dec 4) adds no columns: an `items (owner_id, release_id)` index; `owned_matches(release, barcode, work refs, name,
 category, threshold, limit)` (security invoker, reads only) gives up to five of my items like a card's thing, each once at
 its strongest match (the same release, the same barcode on an item without one through `attributes.barcode` or its
@@ -288,7 +303,8 @@ An item points to at most one release, and a release lists the works it contains
 - **Containment** (`parent_item_id`), **category** and **collections** are three different relationships: what it's physically with, what it is, and how I group it. Collections are many-to-many, like playlists.
 - **Sets** are checklists (every mainline Zelda game, every piece of a 230-piece tool kit); they power "what am I missing?". Ready-made ones are shared catalog sets; a set someone makes is private, its pieces names (S15a).
 - Two ways to browse the same items: *what it is* (the category tree) and *how I got it* (**occasions**: Christmas 2025, Birthday 2022, Yard sale 11/13/24, Black Friday '23, our wedding). An occasion holds its date once and every item from it inherits it; items with no occasion keep their own `acquired_on`. The two combine: "kitchen things from the wedding".
-- **People** record who gave what across every occasion ("everything Momma Hilton has given us"), and `thank_you_sent` turns a wedding or shower occasion into a thank-you tracker.
+- **People** record who gave what across every occasion ("everything Momma Hilton has given us"), and an occasion's thank-you switch (on from the start for weddings, showers and graduations) turns it into a
+thank-you tracker, each thank-you dated (CK2).
 
 Key queries:
 
@@ -296,7 +312,8 @@ Key queries:
 - **What am I missing:** set members whose work has no item of mine (through `release_works`), one anti-join.
 - **Do I already own it:** my items with the same release or barcode, or the same work through `release_works`, or a close name in the same category (`pg_trgm`), before a new item is saved.
 - **Everything under Video Games:** a recursive CTE over `categories`, then items in those categories.
-- **Thank-yous left:** items in an occasion that have a giver and `thank_you_sent = false`, grouped by person.
+- **Thank-yous left:** items with a giver whose own choice, else their occasion's switch, says they need one
+  (`needs_thank_you()`, CK2), and `thank_you_sent = false`.
 
 ## System design
 

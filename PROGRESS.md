@@ -84,6 +84,13 @@ Current state only. Session records are in [progress/](progress/), linked from [
   this collection" on the item page's chips. Its review (high) found 3, all fixed with tests: the wordmark keeps its
   word, a cover thing that leaves a collection stops being a cover, a piece the repair left can be renumbered.
   Migrations `20261204190000_check_fixes.sql` and `20261204193000_check_fixes_review.sql` (local only). $0.
+- **CK2 built** (batch run C2 part 2, branch `c-check-thanks`; [record](progress/ck2-thank-yous.md)): thank-yous are
+  opt-in. An occasion has "Thank-yous for this occasion" (on from the start for weddings, showers and graduations, the
+  two new kinds); a gift follows it unless its page sets "Needs a thank-you" for that one. An occasion's or a person's
+  page shows every thing as tiles under a Thank-yous section: to send and Sent fold (Sent folded, each with its date),
+  Select ticks several, and marking sent or undoing asks first in a sheet that starts on Cancel ("Sent on", today
+  unless changed). Several at once is one call, all or none, a conflict naming which. The rule is one SQL function,
+  `needs_thank_you()`, for G1 to replace. Migration `20261204200000_thank_yous.sql` (local only). $0.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -210,6 +217,9 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- CK2: on a wedding's page mark one thank-you sent with another date, then two at once with Select, then undo one; turn
+  a birthday's switch on and off; on a gift's page turn "Needs a thank-you" on and off
+  ([record](progress/ck2-thank-yous.md#for-ethan-to-check)).
 - CK1: the top bar on the phone (the wordmark, Collections, Sets, Sign out; the wordmark goes to Items), a film series
   with its box saved ("3 of 3"), cover photos from a collection inside, Remove from a chip, Sets on All with the Done
   ticks ([record](progress/ck1-check-fixes.md#for-ethan-to-check)).

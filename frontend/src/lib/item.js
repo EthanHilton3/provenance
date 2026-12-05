@@ -1,3 +1,4 @@
+import { itemThanks, longDate } from './groupings.js'
 import { MY_CURRENCY, cleanAmount, formatMoney, fullPriceOf, savingLine } from './money.js'
 
 /**
@@ -181,8 +182,13 @@ export function detailRows(item, release = null, locale = undefined) {
     .filter(([, k]) => (k === 'sealed' ? item.sealed != null : !isEmpty(item[k])))
     .map(([label, k]) => ({ label, value: display(k, item[k]) }))
   const from = [item.giver?.name, item.occasion?.name].filter((s) => !isEmpty(s)).join(' · ')
-  if (from) rows.push({ label: 'From', value: from, icon: 'gift' })
-  if (item.giver_id) rows.push({ label: 'Thank-you', value: item.thank_you_sent ? 'Sent' : 'Not sent yet', icon: 'gift' })
+  if (from) rows.push({ id: 'from', label: 'From', value: from, icon: 'gift' })   // CK2: "Needs a thank-you" goes under it
+  // CK2: the date sent, when it was; "Not sent yet" only while it needs one.
+  if (item.giver_id && item.thank_you_sent) {
+    rows.push({ label: 'Thank-you', value: item.thank_you_sent_on ? `Sent ${longDate(item.thank_you_sent_on)}` : 'Sent', icon: 'gift' })
+  } else if (itemThanks(item)?.on) {
+    rows.push({ label: 'Thank-you', value: 'Not sent yet', icon: 'gift' })
+  }
   const paid = isEmpty(item.price_paid) ? null : item.price_paid
   const msrp = release && !isEmpty(release.msrp) ? release.msrp : null
   if (paid !== null) rows.push({ label: 'Price paid', value: formatMoney(paid, MY_CURRENCY, locale), icon: 'tag' })

@@ -1,7 +1,7 @@
 /**
  * S14b: Items grouped by Category · Occasion · Person (docs/VISUAL_DIRECTION.md sections 6.1, 6.3 and 7 "Items"), the
  * folded groups kept per grouping on this device, and an occasion's or a person's page: its words, its merge choices,
- * and the thank-yous still to send, grouped by person.
+ * and (CK2) its thank-yous to send and sent, and the item page's "Needs a thank-you".
  */
 import { plural } from './collections.js'
 
@@ -124,31 +124,100 @@ export function deleteSays(kind, count) {
     : `The ${plural(count, 'thing')} they gave ${count === 1 ? 'is' : 'are'} kept; ${count === 1 ? 'it just won\'t say' : 'they just won\'t say'} who gave ${count === 1 ? 'it' : 'them'}.`
 }
 
+// ---- thank-yous (CK2: opt-in per occasion, dated, several at once) ----
+//
+// Whether a thing needs a thank-you is the server's rule (needs_thank_you() in the database, sent as
+// `needs_thank_you`): it has a giver, and its own choice, else its occasion's switch, is on. The page never works it
+// out for itself; after a change it reads the page again.
+
+const byGiverThenName = (a, b) => (a.giver_name || '').localeCompare(b.giver_name || '', undefined, { sensitivity: 'base' })
+  || a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
+
+/** Thank-yous to send: things that need one, not sent yet. By giver, then name. */
+export const thanksToSend = (things) => things.filter((t) => t.needs_thank_you && !t.thank_you_sent).sort(byGiverThenName)
+
+/** Sent: things that need one and have it, newest date first (an undated one, marked before dates, last). */
+export const thanksSent = (things) => things.filter((t) => t.needs_thank_you && t.thank_you_sent)
+  .sort((a, b) => (b.thank_you_sent_on || '').localeCompare(a.thank_you_sent_on || '') || byGiverThenName(a, b))
+
+/** The thank-yous section shows when any thing needs one. */
+export const anyThanks = (things) => things.some((t) => t.needs_thank_you)
+
 /**
- * The thank-yous still to send: things with a giver and no thank-you (and not an inheritance; the server says which,
- * `needs_thanks`), plus any ticked on this visit, so a tick doesn't make its row jump away. Grouped by person, by name.
+ * The occasion's switch shows on an occasion's page when it is on, or when any thing there has a giver (only a gift
+ * ever asks), so a birthday's can be turned on. Never on a person's page: it belongs to the occasion.
  */
-export function thanksGroups(things, tickedHere = new Set()) {
-  const map = new Map()
-  for (const t of things) {
-    if (!t.giver_id || !(t.needs_thanks || tickedHere.has(t.id))) continue
-    if (!map.has(t.giver_id)) map.set(t.giver_id, { id: t.giver_id, name: t.giver_name || 'Someone', items: [] })
-    map.get(t.giver_id).items.push(t)
+export const showSwitch = (kind, row, things) => kind === 'occasion' && Boolean(row?.thank_yous || things.some((t) => t.giver_id))
+
+/** "December 1, 2026" for a YYYY-MM-DD date. */
+export const longDate = (iso) => occasionDate({ occurred_on: iso })
+
+/** Today on this device's calendar, YYYY-MM-DD (what "Sent on" starts at). */
+export function todayIso(now = new Date()) {
+  const p = (n) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`
+}
+
+/** A row's grey line: who gave it (or, on a person's page, the occasion), and for a sent one the date. */
+export function thanksLine(kind, t) {
+  const from = kind === 'occasion' ? (t.giver_name ? `From ${t.giver_name}` : '') : t.occasion_name || ''
+  if (!t.thank_you_sent) return from
+  const when = t.thank_you_sent_on ? `Sent ${longDate(t.thank_you_sent_on)}` : 'Sent'
+  return [when, from].filter(Boolean).join(' · ')
+}
+
+/** The sheet that asks first, for marking sent (one or several) or undoing one: {title, message, confirm}. */
+export function markSays(list, sent) {
+  const one = list.length === 1
+  if (sent) {
+    return {
+      title: one ? `Mark the thank-you for “${list[0].name}” sent?` : `Mark ${list.length} thank-yous sent?`,
+      message: one ? 'It moves to Sent, with the date below.' : 'They move to Sent, each with the date below.',
+      confirm: one ? 'Mark sent' : `Mark ${list.length} sent`,
+    }
   }
-  return [...map.values()].sort(byName)
+  const t = list[0]
+  return {
+    title: one ? `Undo the thank-you for “${t.name}”?` : `Undo ${list.length} thank-yous?`,
+    message: one && t.thank_you_sent_on
+      ? `It goes back to Thank-yous to send, and its date (${longDate(t.thank_you_sent_on)}) is cleared.`
+      : `${one ? 'It goes' : 'They go'} back to Thank-yous to send.`,
+    confirm: 'Undo',
+  }
 }
 
-/** How many still want one: the number in "Thank-yous to send · N". */
-export const thanksLeft = (things) => things.filter((t) => t.needs_thanks).length
-
-/** A thing after its tick saved (the item row the server sent back). */
-export function afterTick(t, row) {
-  const sent = Boolean(row.thank_you_sent)
-  const giver = 'giver_id' in row ? row.giver_id : t.giver_id
-  return { ...t, version: row.version, giver_id: giver, thank_you_sent: sent, needs_thanks: !sent && Boolean(giver) && t.occasion_kind !== 'inherited' }
+/** What the page says after a mark saved. */
+export function markedSays(list, sent) {
+  if (sent) return list.length === 1 ? `Marked the thank-you for “${list[0].name}” sent.` : `Marked ${list.length} thank-yous sent.`
+  return list.length === 1 ? `“${list[0].name}” is back in Thank-yous to send.` : `${list.length} thank-yous are back to send.`
 }
 
-/** What a tick that met a newer version says (the page is read again, so the row shows as it is now). */
-export function conflictSays(name) {
-  return `“${name}” was changed somewhere else since this page opened, so nothing was saved. It shows as it is now: tick it again if it still needs a thank-you.`
+/** What a sheet sends for the things picked: their ids and the versions this page read. */
+export const markBody = (list) => list.map((t) => ({ id: t.id, version: t.version }))
+
+// ---- the item page ----
+
+/**
+ * The item page's "Needs a thank-you" (CK2), or null when it has no giver (only a gift ever asks). `on` mirrors the
+ * server's rule for this one item, for the switch: its own choice, else its occasion's switch. `line` says which.
+ */
+export function itemThanks(item) {
+  if (!item?.giver_id) return null
+  const occ = item.occasion?.name || ''
+  const occOn = Boolean(item.occasion?.thank_yous)
+  const own = item.thank_you_needed !== null && item.thank_you_needed !== undefined
+  const on = own ? Boolean(item.thank_you_needed) : occOn
+  let line
+  if (!own) line = occ ? `As “${occ}”` : 'It has no occasion'
+  else if (!occ) line = on ? 'On for this one' : 'Off for this one'
+  else line = `${on ? 'On' : 'Off'} for this one; “${occ}” has thank-yous ${occOn ? 'on' : 'off'}`
+  return { on, own, line }
+}
+
+/**
+ * What a flip of the item's switch saves: back to following (null) when that gives what was picked, else its own
+ * choice. So turning one back to match its occasion follows the occasion again.
+ */
+export function nextNeeded(item, on) {
+  return on === Boolean(item?.occasion?.thank_yous) ? null : on
 }

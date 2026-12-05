@@ -78,8 +78,11 @@ test('Sheet: motion is 250 ms up, 200 ms on a laptop, and all of it stops under 
 test('ConfirmSheet is an alert dialog that starts on Cancel for a delete, and shows its error as a stop message', () => {
   const c = read('components/ui/ConfirmSheet.vue')
   assert.match(c, /role="alertdialog"/)
-  assert.match(c, /:data-autofocus="danger \? '' : undefined"/, 'Cancel takes focus for a danger confirm')
-  assert.match(c, /:data-autofocus="danger \? undefined : ''"/, 'the confirm takes it otherwise')
+  assert.match(c, /:data-autofocus="onCancel \? '' : undefined"/, 'Cancel takes focus for a danger confirm')
+  assert.match(c, /:data-autofocus="onCancel \? undefined : ''"/, 'the confirm takes it otherwise')
+  // CK2: startOnCancel starts on Cancel too, with the plain primary button (marking a thank-you sent, or undoing it).
+  assert.match(c, /const onCancel = computed\(\(\) => props\.danger \|\| props\.startOnCancel\)/)
+  assert.match(c, /<Button :variant="danger \? 'danger' : 'primary'"/)
   assert.match(c, /<Message v-if="error" tone="stop" live="none">/)
   assert.match(c, /:dismissible="!busy"/)
   assert.equal(existsSync(join(src, 'components/ConfirmSheet.vue')), false, 'the old one is gone')
@@ -91,7 +94,8 @@ test('every ConfirmSheet in the app is the ui one and every delete or discard is
     const t = readFileSync(f, 'utf8')
     for (const imp of t.matchAll(/import ConfirmSheet from '([^']+)'/g)) if (!/ui\/ConfirmSheet\.vue$/.test(imp[1])) found.push(`${f}: ${imp[1]}`)
     for (const m of template(...f.slice(src.length + 1).split(/[\\/]/)).matchAll(/<ConfirmSheet\b[\s\S]*?\/>/g)) {
-      if (!/\bdanger\b/.test(m[0])) found.push(`${f}: not danger`)
+      // CK2: marking a thank-you sent (or undoing it) isn't a delete but starts on Cancel too (start-on-cancel).
+      if (!/\bdanger\b|\bstart-on-cancel\b/.test(m[0])) found.push(`${f}: not danger`)
       if (/:open=|@cancel=/.test(m[0]) && /:open=/.test(m[0])) found.push(`${f}: the old :open prop`)
     }
   }

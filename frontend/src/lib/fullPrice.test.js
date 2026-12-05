@@ -107,12 +107,20 @@ test('prices carry the tag icon and the saving line is in good', () => {
 
 test('From (giver and occasion) and the thank-you row carry the gift icon', () => {
   const rows = detailRows(item, release, US)
-  assert.deepEqual(rows.find((r) => r.label === 'From'), { label: 'From', value: 'A made-up aunt · A made-up birthday', icon: 'gift' })
-  assert.deepEqual(rows.find((r) => r.label === 'Thank-you'), { label: 'Thank-you', value: 'Not sent yet', icon: 'gift' })
+  assert.deepEqual(rows.find((r) => r.label === 'From'), { id: 'from', label: 'From', value: 'A made-up aunt · A made-up birthday', icon: 'gift' })
+  // CK2: a birthday's thank-yous are off unless the occasion or the item turns them on.
+  assert.equal(rows.some((r) => r.label === 'Thank-you'), false, 'not needed: no "Not sent yet"')
+  const on = detailRows({ ...item, occasion: { ...item.occasion, thank_yous: true } }, release, US)
+  assert.deepEqual(on.find((r) => r.label === 'Thank-you'), { label: 'Thank-you', value: 'Not sent yet', icon: 'gift' })
+  const mine = detailRows({ ...item, thank_you_needed: true }, release, US)
+  assert.equal(mine.find((r) => r.label === 'Thank-you').value, 'Not sent yet')
+  // The date sent (CK2); one marked before dates just says Sent.
+  const dated = detailRows({ ...item, thank_you_sent: true, thank_you_sent_on: '2026-12-01' }, null, US)
+  assert.equal(dated.find((r) => r.label === 'Thank-you').value, 'Sent December 1, 2026')
   const sent = detailRows({ ...item, thank_you_sent: true, giver: null, giver_id: 'p1' }, null, US)
   assert.equal(sent.find((r) => r.label === 'Thank-you').value, 'Sent')
   assert.equal(sent.find((r) => r.label === 'From').value, 'A made-up birthday')
-  const occasionOnly = detailRows({ ...item, giver_id: null, giver: null }, null, US)
+  const occasionOnly = detailRows({ ...item, giver_id: null, giver: null, thank_you_needed: true }, null, US)
   assert.equal(occasionOnly.some((r) => r.label === 'Thank-you'), false, 'no giver, no thank-you to send')
 })
 

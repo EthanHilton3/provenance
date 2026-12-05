@@ -15,7 +15,8 @@ from .storage import Storage
 
 MAX_NAME = 120
 THING_COLUMNS = ('name', 'category_id', 'release_id', 'created_at', 'version', 'occasion_id', 'occasion_name',
-                 'occasion_kind', 'giver_id', 'giver_name', 'thank_you_sent', 'needs_thanks')
+                 'occasion_kind', 'giver_id', 'giver_name', 'thank_you_needed', 'needs_thank_you', 'thank_you_sent',
+                 'thank_you_sent_on')
 
 
 class Rename(BaseModel):

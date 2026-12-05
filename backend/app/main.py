@@ -20,6 +20,7 @@ from .people import router as people_router
 from .photos import router as photos_router
 from .releases import router as releases_router
 from .sets import router as sets_router
+from .thank_yous import router as thank_yous_router
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +65,7 @@ def create_app() -> FastAPI:
     app.include_router(intake_router, prefix='/api')
     app.include_router(occasions_router, prefix='/api')
     app.include_router(people_router, prefix='/api')
+    app.include_router(thank_yous_router, prefix='/api')
     app.include_router(barcodes_router, prefix='/api')
     app.include_router(catalog_router, prefix='/api')
     app.include_router(releases_router, prefix='/api')

@@ -174,9 +174,11 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     listOccasions: () => request('GET', '/occasions'),
     createOccasion: (occasion) => request('POST', '/occasions', occasion),
     // An occasion's and a person's page (S14b): {occasion | person, things}; each thing has its version, giver and
-    // occasion names, whether it still wants a thank-you, and a signed photo_url.
+    // occasion names, whether it needs a thank-you (`needs_thank_you`, CK2) and when one was sent, and a signed photo_url.
     getOccasion: (id) => request('GET', `/occasions/${enc(id)}`),
     renameOccasion: (id, name) => request('PATCH', `/occasions/${enc(id)}`, { name }),
+    /** CK2: "Thank-yous for this occasion" on or off. The occasion as saved. */
+    setOccasionThankYous: (id, on) => request('PATCH', `/occasions/${enc(id)}`, { thank_yous: on }),
     deleteOccasion: (id) => request('DELETE', `/occasions/${enc(id)}`),
     /** Everything from occasion `id` moves to `intoId`, and `id` goes. {moved, into}. */
     mergeOccasion: (id, intoId) => request('POST', `/occasions/${enc(id)}/merge`, { into: intoId }),
@@ -187,6 +189,12 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     renamePerson: (id, name) => request('PATCH', `/people/${enc(id)}`, { name }),
     deletePerson: (id) => request('DELETE', `/people/${enc(id)}`),
     mergePerson: (id, intoId) => request('POST', `/people/${enc(id)}/merge`, { into: intoId }),
+    /**
+     * CK2: thank-yous marked sent on `sentOn` (YYYY-MM-DD), or undone (`sent` false, no date), one or several in one
+     * call, the ids in the body: `items` is [{id, version}]. All are saved or none: a stale version on any is a 409
+     * whose message names them. {items: [{id, version, thank_you_sent, thank_you_sent_on}]}.
+     */
+    markThankYous: (items, sent, sentOn = null) => request('POST', '/thank-yous', sent ? { items, sent, sent_on: sentOn } : { items, sent }),
 
     /** `open: true` lists only jobs still waiting on the AI or on you. */
     listIntakeJobs: ({ open = false, limit = 50 } = {}) => request('GET', `/intake/jobs?${new URLSearchParams({ open: String(open), limit: String(limit) })}`),

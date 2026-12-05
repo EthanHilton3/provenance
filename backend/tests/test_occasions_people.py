@@ -21,7 +21,8 @@ def body(call):
 def row(name, path=None, **kw):
     return {'item_id': ITEM, 'name': name, 'category_id': 'c', 'release_id': None, 'created_at': 't', 'version': 3,
             'occasion_id': OCC, 'occasion_name': 'Our wedding', 'occasion_kind': 'wedding', 'giver_id': PER,
-            'giver_name': 'Sam', 'thank_you_sent': False, 'needs_thanks': True, 'storage_path': path, **kw}
+            'giver_name': 'Sam', 'thank_you_needed': None, 'needs_thank_you': True, 'thank_you_sent': False,
+            'thank_you_sent_on': None, 'storage_path': path, **kw}
 
 
 def signed(*paths):
@@ -82,13 +83,13 @@ def test_a_page_has_its_things_with_signed_photos(client, kind, one, fn, arg, ke
     path = f'{USER_A}/q.jpg'
     fake = use(client, FakeSupabase([
         (200, [{'id': one, 'name': 'Our wedding'}]),
-        (200, [row('Quilt', path), row('Mixer', None, giver_id=None, giver_name=None, needs_thanks=False)]),
+        (200, [row('Quilt', path), row('Mixer', None, giver_id=None, giver_name=None, needs_thank_you=False)]),
         signed(path),
     ]))
     out = client.get(f'/api/{kind}/{one}', headers=AUTH).json()
     assert out[key]['name'] == 'Our wedding'
     quilt, mixer = out['things']
-    assert quilt['id'] == ITEM and quilt['version'] == 3 and quilt['needs_thanks'] is True
+    assert quilt['id'] == ITEM and quilt['version'] == 3 and quilt['needs_thank_you'] is True
     assert quilt['photo_url'].endswith(f'{path}?token=t') and mixer['photo_url'] is None
     assert 'storage_path' not in json.dumps(out)
     assert fake.calls[1].url.path == f'/rest/v1/rpc/{fn}' and body(fake.calls[1]) == {arg: one}
