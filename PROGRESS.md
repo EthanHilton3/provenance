@@ -18,8 +18,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
   [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b).
 - **Batch run C is built** ([plan](docs/BATCH_C_PLAN.md)), in five stacked PRs to merge in order: `s14-collections`,
   `s14-occasions-people`, `already-own-it`, `s15-sets`, `s15-set-page` (each part below). $0, fakes only. Its seven
-  migrations (`20261204120000` to `20261204180000`) are local only and wait for a dry run and Ethan's yes. Next: Ethan's
-  checks and choices (below), the cloud dry run, and the close-name threshold Eval after D1's import.
+  migrations (`20261204120000` to `20261204180000`) are local only and wait for a dry run and Ethan's yes.
+- **Ethan checked batch C** on his laptop (2026-12-04, [record](progress/plan-c-check.md)) and approved mockups of
+  his changes, now in VISUAL_DIRECTION (marked "changed 2026-12-04"). **Batch run C2 is planned**
+  ([plan](docs/BATCH_C2_PLAN.md)), stacked on `s15-set-page`: CK1 (a TMDB collection's set not counting the films I
+  own, Merge into… with nothing chosen, Sets opening on All, Done ticks, fold buttons, an Items link, covers from
+  anywhere inside, up to 4), CK2 (thank-yous opt-in, dated, confirmed, several at once) and CK3 (an uploaded cover,
+  Everything inside with Arrange by and Order, the shared link laid out like a collection). Next: three answers
+  (below), C2, then the cloud dry run for C's and C2's migrations, and the close-name threshold Eval after D1's import.
 - **S14a built** (batch run C part 1, branch `s14-collections`; [record](progress/s14a-collections.md)). Collections nest
   two deep (a trigger refuses a third level and a loop, under a per-owner lock), their counts (Subcollections · Things ·
   Sets, every level below) and mosaic come from one query, and Collections (a top-bar link until U1), a collection's
@@ -300,6 +306,9 @@ Known rough edges:
 
 ## Still for Ethan to decide
 
+- For batch C2 ([plan](docs/BATCH_C2_PLAN.md#ethans-answers-this-plan-needs-asked-2026-12-04-not-yet-answered)):
+  which sets count everywhere (only sets on his Sets tab, recommended, or every set); "Remove from this collection"
+  on the item page's In collections (recommended); a "From" picker for givers (recommended in CK2).
 - Still open from batch run B2: where "Most exact, if it has one." sits on Items' Scan a barcode card (a third line, as
   built, or in place of its second line); Ethan decides in the manual check.
 
