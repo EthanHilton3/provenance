@@ -139,7 +139,8 @@ the badged cabinet.
 
 Other icons (search, filter, back, more, camera, photos, barcode, pencil) are plain 24-grid line icons at 1.8, as
 Continuity's `Icon.vue`. **Tag** (a price tag) marks the price rows; **gift** (a wrapped box) marks "From" and the
-thank-you row (2026-12-03).
+thank-you row (2026-12-03). **Group** (two figures, G1 2026-12-04) marks a group of people:
+`<circle cx="9" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3.5 19c.5-3.5 2.8-5 5.5-5s5 1.5 5.5 5M14.5 14.2c2.8-.6 5.4.8 6 4.8"/>`.
 
 ## 5. The frame
 
@@ -275,6 +276,15 @@ Built from the parts above; the phone board's numbers in brackets.
   by default, a record with each date). **Select** ticks several to send at once. Marking sent, or undoing it, asks
   first in a sheet that starts on Cancel, with **Sent on** (today unless changed); undo clears the date. Occasion kinds
   gain **graduation** and **shower**. **Merge into…** starts with nothing chosen.
+- **Several givers and groups (G1, 2026-12-04, boards 1 to 5; [plan](G1_PLAN.md)):** the **From picker** (add form,
+  Edit, review card) shows the chosen givers as chips, a search "Find or add a person or group", then **Groups** (each
+  with who is in it) and **People** as tick rows, and **New person** and **New group…**; under them "Pick as many as
+  gave it. Each gets their own thank-you." Items' **Person** grouping gives a group its own heading (the group icon);
+  a thing shows under every heading it belongs to. **A group's page** (`/groups/<id>`): eyebrow "Group", the name,
+  "6 people · 4 things from the group", the members as chips and **Change who's in it**, then the thank-yous section
+  (a row per person and thing) and the things as tiles. **Who's in it** is a sheet (take out, add someone) that says
+  "The 4 gifts so far stay as they were". **A person's page** says which groups they are in, shows "From ‹name›"
+  first, then a foldable "With ‹group› · N" per group, and lists their thank-yous for the group's gifts too.
 - **+ → Add items** sheet: **Take a photo** (primary, large), then **Choose photos** (from the library, several at once),
   **Scan a barcode** (looks the product up), **Type it in** (the add-an-item form). One line under them: "Photos are read
   for you and come back as cards to check, under Review."
@@ -330,10 +340,15 @@ The same page whichever list it was opened from:
    the box. Prices (2026-12-03): "Price paid" (private) and "Full price" (from the shared release), with the tag icon,
    and when both are known "You paid 39.99 · 20.00 off (33%)" in `good`. "From" and the thank-you row carry the gift
    icon.
+   **Changed 2026-12-04 (G1, board 1):** "From" is a row of chips, one per giver; a group shows by its own name with
+   the group icon and opens its page. The thank-yous are a card with **one row per person** (Mark sent, or the date
+   and Undo); a group's people fold under one row, "Aunts and Uncles · 4 of 6 sent". In Edit, under a group: "Who was
+   in it for this gift" (ticks; board 5).
 7. **In sets:** each set it belongs to: name, "8 of 13", a 13-cell strip (this item's pieces solid accent, other owned
    pieces accent at 45%, gaps dashed), "This box is #4 to #7 · still need #1, #2, #3, #8 and #9", and "Add to a set".
 8. **In collections:** a chip per collection, its full path when nested (Anime and manga › Manga › **Trigun**), and
-   "Add to a collection".
+   "Add to a collection". **Added 2026-12-04 (Ethan's answer for C2):** each chip has a quiet **Remove from this
+   collection**, which asks first, as a set's piece can be taken out.
 
 Back row: "‹ where you came from", **Edit** and More (Delete lives there). **Edit** opens the pull-up sheet with the same
 fields as the add form (photos with Main and Turn, title, category, the category's fields, condition as chips, where it came

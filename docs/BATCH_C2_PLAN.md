@@ -4,13 +4,14 @@ Written 2026-12-04 after Ethan tested batch C locally and approved the mockups (
 boards 1 to 5b). The look is now in [VISUAL_DIRECTION.md](VISUAL_DIRECTION.md), each change marked "changed
 2026-12-04". This plan says what to build; the spec says how it looks. [Record](../progress/plan-c-check.md).
 
-Three parts, stacked in this order from `main` once batch C's five PRs and this plan are merged:
+Four parts, stacked in this order from `main` once batch C's five PRs and this plan are merged:
 
 | Part | Branch | What | Builder, reviewer | Agent h |
 |---|---|---|---|---|
-| CK1 | `c-check-fixes` | The set bug, merge, Sets default, Done ticks, fold buttons, the Items link, covers from below and up to 4 | Opus high, Opus `/code-review high` | ~1.25 |
+| CK1 | `c-check-fixes` | The set bug, merge, Sets default, Done ticks, fold buttons, the Items link, covers from below and up to 4, only my tab's sets counted, Remove from this collection | Opus high, Opus `/code-review high` | ~1.5 |
 | CK2 | `c-check-thanks` | Thank-yous opt-in, dated, confirmed, several at once; occasion pages show every thing; two new occasion kinds | Opus high, Opus `/code-review high` | ~1.5 |
 | CK3 | `c-check-views` | An uploaded cover photo; a collection's Everything inside with Arrange by and Order; the shared link laid out like a collection | Opus high, Opus `/code-review high` | ~1.75 |
+| G1 | `g1-givers` | Several givers on one thing and groups that give, each person with their own thank-you; the From picker ([G1 plan](G1_PLAN.md), added 2026-12-04) | Opus high, Opus `/code-review high` | ~4.5 |
 
 **Cap: $0.** Fakes only, no live tests, no cloud push; every migration stays local and waits for a dry run and Ethan's
 yes. Rules as batch C ([BATCH_C_PLAN.md](BATCH_C_PLAN.md) intro: before U1, the components, 390 and 1280 px in light
@@ -40,6 +41,12 @@ sheet's Choose things), §7 Items (Merge into…).
    the per-owner lock, as S14a's); with none chosen, the four newest from it and below. The cover sheet's tick list
    covers everything inside, each row saying where the thing is. The tile's mosaic becomes 2 × 2 for collections (sets
    keep three). New migration.
+8. **Only sets on my Sets tab count, everywhere** (Ethan, 2026-12-04): `collection_summaries` counts a set only when it
+   is on the owner's tab (`user_sets`), as the item page's In sets and the set page do. Tests: a thing in a catalog
+   set that isn't on my tab adds nothing to its collection's Sets count; adding the set to my tab does.
+9. **"Remove from this collection"** (Ethan, 2026-12-04): a quiet action on each chip of the item page's In
+   collections, as S15b's "Take it out of this set", asking first, through `remove_collection_items()`. Tests: the
+   thing leaves that collection only; the chip goes; another owner's collection is refused.
 
 ## CK2: thank-yous
 
@@ -57,6 +64,8 @@ Spec: §7 Items (the occasion's and person's page, changed), §7 "The item page"
    clears the date. Several at once is one call (ids in the body), each item's version checked; a conflict on any says
    which and saves none.
 3. **The item page:** "Needs a thank-you" (follows the occasion unless set) beside the gift row, and the date sent.
+   **No "From" picker in CK2** (Ethan, 2026-12-04): G1 builds it for several givers and groups, and moves the
+   thank-you state from the item to each giver. Keep the needs-a-thank-you rule in one SQL function so G1 changes it once.
 4. **Tests:** DB (the rule across occasion switch and item choice; kinds; the date set and cleared; several at once
    under RLS, another owner's items refused), backend (the routes, the conflict on one of several), frontend (the
    confirm starting on Cancel, select several, folds, the switch).
@@ -82,15 +91,13 @@ shared page (changed).
    backend (upload, signing only what was returned, the cover), frontend (the switch, arrange and order, the shared
    page's navigation).
 
-## Ethan's answers this plan needs (asked 2026-12-04, not yet answered)
+## Ethan's answers (asked and answered 2026-12-04)
 
-1. **Which sets count, everywhere:** only sets on my Sets tab (recommended; the item page and set page already do), or
-   every set a thing belongs to (what a collection's Sets count does today). If "only my tab", CK1 changes
-   `collection_summaries` to match.
-2. **"Remove from this collection":** a quiet action on the item page's In collections, as S15b's "Take it out of this
-   set" (recommended), in CK1.
-3. **A "From" picker** (who gave it) on the add form, Edit and the review card: with thank-yous opt-in, a gift is only
-   useful with a giver, and no screen sets one today. Recommended in CK2.
+1. **Which sets count, everywhere: only sets on my Sets tab** (Ethan). The item page and the set page already do;
+   CK1 changes `collection_summaries` so a collection's Sets count does too (item 8 of CK1).
+2. **"Remove from this collection": yes, in CK1** (Ethan): a quiet action on the item page's In collections, as
+   S15b's "Take it out of this set" (item 9 of CK1).
+3. **A "From" picker: built in G1** (Ethan), for several givers and groups, not in CK2.
 
 ## Done, for each part
 

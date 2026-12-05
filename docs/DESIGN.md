@@ -465,6 +465,10 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
     migration `20261204180000_private_sets.sql`, local only) and S15b (a set's page with rename, delete, Remove from my sets 
     and Fill this piece; the item page's In sets and In collections; the queue load test, [LOAD_TEST](LOAD_TEST.md); no 
     migration; [record](../progress/s15b-set-page.md)).
+- [ ] **G1: several givers and groups, after C2 and before D1's import** (4.5 h agent, [plan](G1_PLAN.md)): an item's
+  givers are people, each with their own thank-you; a group ("Aunts and Uncles") gives as its members at the time and
+  shows by its name; a person's page has "With ‹group›"; changing a group never changes past gifts (a migration:
+  `people_groups`, `people_group_members`, `item_givers`; `items.giver_id` moves there).
 
 **Week 4: ship and report**
 
