@@ -1,4 +1,4 @@
-## CK1: check fixes, set counts, covers from inside, merge and Sets defaults (built, waits for review and Ethan's check)
+## CK1: check fixes, set counts, covers from inside, merge and Sets defaults (built and reviewed, waits for Ethan's check)
 
 Branch `c-check-fixes`, from main at fb23fa5. Builds [BATCH_C2_PLAN.md](../docs/BATCH_C2_PLAN.md) part CK1 (batch run C2,
 part 1), the fixes from Ethan's check of batch C ([record](plan-c-check.md)).
@@ -135,5 +135,5 @@ skipped, frontend 426, `npm run build` passes.
 
 ### Later
 
-**Model:** Opus (builder), Opus (review). **Hours:** 2026-12-04T19:01:50-07:00 to the end time in the batch report (the lead logs it).
+**Model:** Opus (builder), Opus (review). **Hours:** 2026-12-04 19:01 to 19:57 (build, review, fixes; unattended agent time, CLAUDE.md K): **1.0 h**.
 **OpenAI spend:** $0.
