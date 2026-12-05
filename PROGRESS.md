@@ -24,8 +24,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
   ([plan](docs/BATCH_C2_PLAN.md)), from main: CK1 (a TMDB collection's set not counting the films I
   own, Merge into… with nothing chosen, Sets opening on All, Done ticks, fold buttons, an Items link, covers from
   anywhere inside, up to 4), CK2 (thank-yous opt-in, dated, confirmed, several at once) and CK3 (an uploaded cover,
-  Everything inside with Arrange by and Order, the shared link laid out like a collection). Next: three answers
-  (below), C2, then the cloud dry run for C's and C2's migrations, and the close-name threshold Eval after D1's import.
+  Everything inside with Arrange by and Order, the shared link laid out like a collection). Its three questions are
+  answered (below). Next: C2 with G1 as its fourth part, then the cloud dry run for C's, C2's and G1's migrations, and the close-name
+  threshold Eval after D1's import.
+- **G1 is planned** (2026-12-04, [plan](docs/G1_PLAN.md), [record](progress/plan-g1.md)): several givers on one thing,
+  each with their own thank-you, and groups of people ("Aunts and Uncles") that give as their members at the time and
+  show by the group's name. Ethan chose one thank-you per person, a person's page with "With ‹group›", gifts that keep
+  who was in the group, and building it as C2's fourth part (`g1-givers`, ~4.5 agent h, one migration) before D1's
+  import. CK2 leaves its single-giver From picker to G1. The look is in VISUAL_DIRECTION (marked G1).
 - **S14a built** (batch run C part 1, branch `s14-collections`; [record](progress/s14a-collections.md)). Collections nest
   two deep (a trigger refuses a third level and a loop, under a per-owner lock), their counts (Subcollections · Things ·
   Sets, every level below) and mosaic come from one query, and Collections (a top-bar link until U1), a collection's
@@ -182,7 +188,7 @@ F3, F5, F6, P1, D1's tooling.
 |---|---|
 | Dec 3 night | **Batch run B2** ([plan](docs/BATCH_B2_PLAN.md)): F7 (a box set's films from the box), T5 (the look picks), P2 (barcodes read off photos, daily counters), R1 (full price on releases, a migration), U6 (front page and log-in, moved up; built) |
 | Dec 4 | Merge #25 to #30, then B2's PRs; cloud push for B2's migrations; phone and desktop checks; **batch run C** (S14, Already own it?, S15; [plan](docs/BATCH_C_PLAN.md)) |
-| Dec 5 | Batch C's checks and the cloud dry run for its migrations; **D1 local import** (after batch C: its `db reset`s would wipe it); the close-name threshold Eval (~0.5 h, $0); U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
+| Dec 5 | **Batch run C2 with G1** (several givers and groups, [plan](docs/G1_PLAN.md)); batch C's checks and the cloud dry run for its migrations; **D1 local import** (after batch C: its `db reset`s would wipe it); the close-name threshold Eval (~0.5 h, $0); U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
 | Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
 | Dec 8–10 | Buffer; S19 submit |
 
@@ -316,11 +322,11 @@ Known rough edges:
 
 ## Still for Ethan to decide
 
-- For batch C2 ([plan](docs/BATCH_C2_PLAN.md#ethans-answers-this-plan-needs-asked-2026-12-04-not-yet-answered)):
-  which sets count everywhere (only sets on his Sets tab, recommended, or every set); "Remove from this collection"
-  on the item page's In collections (recommended); a "From" picker for givers (recommended in CK2).
 - Still open from batch run B2: where "Most exact, if it has one." sits on Items' Scan a barcode card (a third line, as
   built, or in place of its second line); Ethan decides in the manual check.
+
+Answered 2026-12-04 for batch C2 ([plan](docs/BATCH_C2_PLAN.md#ethans-answers-asked-and-answered-2026-12-04)): only
+sets on his Sets tab count, everywhere; "Remove from this collection" is in CK1; G1 builds the From picker.
 
 Answered 2026-12-04 for batch C ([plan](docs/BATCH_C_PLAN.md)): a set someone makes is **private**; Already own it?'s
 close-name threshold is a **placeholder** (0.45) until an Eval after D1's import.
@@ -351,7 +357,6 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
 - Limited editions in the Items lede ("N things · M limited editions", VISUAL_DIRECTION §7 Items): nothing records one
   yet (S14b review).
-- A "From" picker (who gave it) on the add form, Edit and the review card: no screen sets a giver yet (S14b).
 - U1 must give About a home on a phone (the account sheet, say): it leaves the top bar under 430 px since S15a.
 
 ## Decisions still in force
