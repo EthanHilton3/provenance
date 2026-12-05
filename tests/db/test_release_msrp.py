@@ -229,9 +229,11 @@ def test_what_i_paid_who_gave_it_and_the_occasion_stay_mine(admin, made, two_use
         occasion = conn.execute("insert into occasions (name) values ('A made-up birthday') returning id").fetchone()[0]
     job, _ = ready_job(a)
     rows = confirm(a, job, [item(category_id, 'Steelbook', release_id=rel['id'], price_paid=39.99,
-                                 giver_id=str(person), occasion_id=str(occasion))])
+                                 givers=[{'person': str(person)}], occasion_id=str(occasion))])
     assert admin.execute('select price_paid from items where id = %s', (rows[0][0],)).fetchone()[0] == Decimal('39.99')
+    assert admin.execute('select person_id from item_givers where item_id = %s', (rows[0][0],)).fetchone()[0] == person
     with connect() as conn, as_role(conn, 'authenticated', b):     # the other owner of the same release
+        assert conn.execute('select count(*) from item_givers where item_id = %s', (rows[0][0],)).fetchone()[0] == 0
         assert conn.execute('select count(*) from items where release_id = %s', (rel['id'],)).fetchone()[0] == 0
         assert conn.execute('select count(*) from people where id = %s', (person,)).fetchone()[0] == 0
         assert conn.execute('select count(*) from occasions where id = %s', (occasion,)).fetchone()[0] == 0

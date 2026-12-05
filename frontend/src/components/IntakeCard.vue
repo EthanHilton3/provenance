@@ -83,7 +83,7 @@
         <FollowUps :ai-question="question" :questions="questions" @answer="onAnswer" />
 
         <fieldset class="card card-pad stack" :disabled="busy || !!already">
-          <ItemForm :draft="draft" :errors="errors" :flags="flags" :release="cardRelease" @update:draft="onDraft"
+          <ItemForm :draft="draft" :errors="errors" :flags="flags" :release="cardRelease" from @update:draft="onDraft"
             @fields="fields = $event" />
           <OccasionPicker :model-value="draft.occasion_id" @update:model-value="onDraft({ ...draft, occasion_id: $event })" />
         </fieldset>

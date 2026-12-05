@@ -40,6 +40,17 @@
               <Icon :name="r.icon" :size="16" />
               <span class="min-w-0 break-words py-2">{{ r.value }}</span>
             </li>
+            <!-- G1 (board 1): "From" is a chip per giver; a group by its own name, with the group icon, opens its page. -->
+            <DetailRow v-else-if="r.id === 'from'" read-only :label="r.label" :value="r.value" :icon="r.icon" data-from-row>
+              <template #value>
+                <span class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                  <RouterLink v-for="c in r.chips" :key="c.key" :to="c.to" class="from-chip" :data-from-chip="c.kind">
+                    <Icon v-if="c.kind === 'group'" name="group" :size="16" class="shrink-0 text-muted" />{{ c.name }}
+                  </RouterLink>
+                  <span v-if="r.value" class="text-muted">{{ r.chips.length ? `· ${r.value}` : r.value }}</span>
+                </span>
+              </template>
+            </DetailRow>
             <DetailRow v-else read-only :label="r.label" :value="r.value" :icon="r.icon" />
             <!-- CK2: "Needs a thank-you", under "From": it follows the occasion unless set for this one. Only a gift asks. -->
             <li v-if="r.id === 'from' && thanksChoice" class="flex min-h-[52px] items-center gap-3 px-3.5 py-1 text-[15px] font-medium text-text"
@@ -65,6 +76,48 @@
           </ol>
           <p v-else class="one">{{ candidateLine(works[0]) }}</p>
         </div>
+      </section>
+
+      <!-- G1 (board 1): the thank-yous, one row per person (Mark sent, or the date and Undo); a group's people fold under
+           one row, "Aunts and Uncles · 4 of 6 sent". Each mark asks first in CK2's sheet, starting on Cancel, with Sent on. -->
+      <section v-if="thankRowsHere.length" class="card grid" aria-labelledby="item-thanks-h" data-item-thanks>
+        <h2 id="item-thanks-h" class="thanks-h m-0 flex min-h-[52px] items-center gap-2 px-4 text-[17px] font-semibold text-text">
+          <Icon name="gift" :size="18" class="text-accent" />Thank-yous
+        </h2>
+        <ul class="m-0 list-none border-t border-line p-0" aria-label="Thank-yous">
+          <li v-for="row in thankRowsHere" :key="row.kind === 'group' ? `g:${row.id}` : row.giver.person" class="thanks-item">
+            <template v-if="row.kind === 'person'">
+              <div class="thanks-row" data-thanks-person>
+                <span class="min-w-0 flex-1">
+                  <span class="block break-words text-[15px] font-semibold leading-snug">{{ row.giver.name }}</span>
+                  <span class="mt-0.5 block text-[13px] leading-snug text-muted">{{ sentWords(row.giver) }}</span>
+                </span>
+                <Button v-if="!row.giver.sent" variant="soft" size="sm" class="shrink-0" :aria-label="`Mark ${row.giver.name}’s thank-you sent`" data-mark @click="askMark(row.giver, true)">Mark sent</Button>
+                <Button v-else variant="quiet" size="sm" class="shrink-0" :aria-label="`Undo ${row.giver.name}’s thank-you`" data-undo @click="askMark(row.giver, false)">Undo</Button>
+              </div>
+            </template>
+            <template v-else>
+              <button type="button" class="thanks-row thanks-head" :aria-expanded="openGroups.has(row.id)" :aria-controls="`thanks-g-${row.id}`" data-thanks-group @click="toggleGroup(row.id)">
+                <Icon name="chevron-right" :size="18" class="chev" :class="{ open: openGroups.has(row.id) }" />
+                <Icon name="group" :size="18" class="shrink-0 text-muted" />
+                <span class="min-w-0 flex-1 break-words text-[15px] font-semibold leading-snug">{{ row.name }} <span class="text-[13px] font-normal text-muted tabular-nums">· {{ row.sent }} of {{ row.total }} sent</span></span>
+              </button>
+              <ul v-show="openGroups.has(row.id)" :id="`thanks-g-${row.id}`" class="m-0 list-none p-0" :aria-label="row.line">
+                <li v-for="g in row.givers" :key="g.person">
+                  <div class="thanks-row inner" data-thanks-person>
+                    <span class="min-w-0 flex-1">
+                      <span class="block break-words text-[15px] font-semibold leading-snug">{{ g.name }}</span>
+                      <span class="mt-0.5 block text-[13px] leading-snug text-muted">{{ sentWords(g) }}</span>
+                    </span>
+                    <Button v-if="!g.sent" variant="soft" size="sm" class="shrink-0" :aria-label="`Mark ${g.name}’s thank-you sent`" data-mark @click="askMark(g, true)">Mark sent</Button>
+                    <Button v-else variant="quiet" size="sm" class="shrink-0" :aria-label="`Undo ${g.name}’s thank-you`" data-undo @click="askMark(g, false)">Undo</Button>
+                  </div>
+                </li>
+              </ul>
+            </template>
+          </li>
+        </ul>
+        <Message v-if="markNote" tone="good" live="status" class="m-3">{{ markNote }}</Message>
       </section>
 
       <!-- S15b: In sets and In collections (VISUAL_DIRECTION section 7, the item page's parts 7 and 8); U3 moves them. -->
@@ -96,7 +149,7 @@
     <form v-else-if="item && editing" class="stack" @submit.prevent="save()">
       <h1 class="page-title">Edit</h1>
       <div class="card card-pad">
-        <ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" />
+        <ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" from edit />
       </div>
 
       <ConflictPanel v-if="conflict" :base="base" :current="conflict" :draft="draft" :label-for="(k) => labels[k]"
@@ -110,6 +163,13 @@
         </button>
       </div>
     </form>
+
+    <!-- G1: marking one giver's thank-you sent, or undoing it, as CK2: asks first, starting on Cancel, with Sent on. -->
+    <ConfirmSheet v-model="asking" :title="says.title" :message="says.message" :confirm-label="says.confirm" start-on-cancel
+                  :busy="marking" :error="markError" data-mark-sheet @confirm="confirmMark">
+      <label v-if="askSent" class="form-row"><span>Sent on</span>
+        <input v-model="sentOn" type="date" class="field" :max="todayIso()" required data-sent-on /></label>
+    </ConfirmSheet>
 
     <ConfirmSheet :model-value="askDelete" confirm-label="Delete" :title="`Delete “${item?.name}”?`" :busy="deleting" :error="deleteError"
       @cancel="askDelete = false; deleteError = ''" @confirm="remove"
@@ -141,7 +201,8 @@ import Menu from '../components/ui/Menu.vue'
 import DetailList from '../components/ui/DetailList.vue'
 import DetailRow from '../components/ui/DetailRow.vue'
 import Switch from '../components/ui/Switch.vue'
-import { computed, nextTick, ref, watch } from 'vue'
+import Button from '../components/ui/Button.vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CategoryFields from '../components/CategoryFields.vue'
 import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
@@ -155,7 +216,8 @@ import { ConflictError } from '../lib/api'
 import { api } from '../lib/backend'
 import { candidateLine } from '../lib/catalog'
 import { categoryFields, categoryPath, cleanDraft, loadCategories } from '../lib/categories'
-import { itemThanks, nextNeeded } from '../lib/groupings'
+import { itemThanks, nextNeeded, todayIso } from '../lib/groupings'
+import { itemThankRows, rowMarkSays, rowMarkedSays, rowsBody, sentWords } from '../lib/givers'
 import { buildPatch, detailRows, draftFrom, keepNames } from '../lib/item'
 import { fullPriceNote, priceProblem } from '../lib/money'
 import { forgetCover, setCover } from '../lib/photos'
@@ -235,6 +297,8 @@ async function setNeeds(on) {
   try {
     const { full_price: _fp, ...row } = await api.updateItem(props.id, { version: item.value.version, thank_you_needed: nextNeeded(item.value, on) })
     item.value = keepNames(row, item.value)
+    // G1: which givers' thank-yous are still to send follows the switch (the server's rule), so they're read again.
+    try { item.value = await api.getItem(props.id) } catch { /* the switch is saved; the rows catch up on the next visit */ }
   } catch (e) {
     if (e instanceof ConflictError) {
       // Review: the conflict's row has no occasion or giver names (nor the occasion's switch), so the item is read
@@ -252,6 +316,56 @@ async function setNeeds(on) {
     }
   } finally {
     savingNeeds.value = false
+  }
+}
+
+// ---- G1: the thank-yous card, a row per giver. A mark is one call with this item's version; the item is read again.
+const thankRowsHere = computed(() => itemThankRows(item.value?.givers))
+const openGroups = reactive(new Set())
+const toggleGroup = (id) => (openGroups.has(id) ? openGroups.delete(id) : openGroups.add(id))
+const asking = ref(false)
+const askSent = ref(true)
+const askRow = ref(null)
+const sentOn = ref('')
+const marking = ref(false)
+const markError = ref('')
+const markNote = ref('')
+const says = computed(() => (askRow.value ? rowMarkSays([askRow.value], askSent.value) : { title: '', message: '', confirm: 'Mark sent' }))
+
+function askMark(g, sent) {
+  askRow.value = {
+    id: item.value.id, name: item.value.name, version: item.value.version, person: g.person, person_name: g.name,
+    sent_on: g.sent_on, wants: Boolean(thanksChoice.value?.on),
+  }
+  askSent.value = sent
+  sentOn.value = todayIso()
+  markError.value = ''
+  markNote.value = ''
+  asking.value = true
+}
+
+async function confirmMark() {
+  if (marking.value || !askRow.value) return
+  if (askSent.value && !sentOn.value) { markError.value = 'Pick the day it was sent.'; return }
+  marking.value = true
+  markError.value = ''
+  const r = askRow.value
+  try {
+    await api.markThankYous(rowsBody([r]), askSent.value, askSent.value ? sentOn.value : null)
+    asking.value = false
+    item.value = await api.getItem(props.id)
+    markNote.value = rowMarkedSays([r], askSent.value)
+  } catch (e) {
+    if (e.status === 409 || e.status === 404) {
+      // Changed elsewhere since this page opened: nothing was saved. The item is read again, as it is now.
+      asking.value = false
+      try { item.value = await api.getItem(props.id) } catch (err) { if (err.status === 404) notFound.value = true }
+      needsError.value = e.message
+    } else {
+      markError.value = e.message
+    }
+  } finally {
+    marking.value = false
   }
 }
 
@@ -409,6 +523,19 @@ async function remove() {
 .title { display: grid; gap: 4px; }
 .title h1 { overflow-wrap: anywhere; }
 h2 { display: flex; gap: 8px; align-items: baseline; }
+/* G1: From's chips, as the collection chips (a link each); the thank-yous card's rows, as CK2's. */
+.from-chip { @apply inline-flex min-h-[36px] max-w-full items-center gap-1.5 break-words rounded-full bg-chip px-3 py-1 text-sm font-medium text-text no-underline transition-colors; }
+.from-chip:hover { @apply bg-raised; }
+.from-chip:focus-visible { @apply outline-none ring-2 ring-inset ring-accent; }
+/* The page's h2 rule lines things up on the baseline; this heading centres its icon and words in its 52 px. */
+.thanks-h { align-items: center; }
+.thanks-row { @apply flex min-h-[60px] w-full items-center gap-3 border-t border-line px-4 py-2 text-left text-text; }
+.thanks-item:first-child > .thanks-row { @apply border-t-0; }
+.thanks-row.inner { @apply pl-11; }
+.thanks-head { @apply cursor-pointer border-x-0 border-b-0 bg-transparent; font: inherit; }
+.chev { flex: none; color: rgb(var(--muted)); transition: transform 0.15s; }
+.chev.open { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 .in-box { display: grid; gap: 4px; padding: 10px 0 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
 .films { list-style: decimal; margin: 0; padding-left: 22px; display: grid; gap: 2px; }
 .films li, .one { margin: 0; font-weight: 600; overflow-wrap: anywhere; }

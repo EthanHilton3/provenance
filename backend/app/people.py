@@ -1,8 +1,9 @@
 """People: who gave what (S14b). Private, so RLS does the access check.
 
-The list carries each person's counts (things given, thank-yous still to send) from people_summaries(); a person's
-page has their things; rename, merge and delete. Deleting a person keeps their things: the same-owner key clears the
-giver.
+The list carries each person's counts from people_summaries(): `things` (every gift they are a giver of), `from_them`
+(alone or beside other people), `with_group` (as one of a group, G1) and `thanks_to_send`. A person's page has their
+things and the groups they are in; rename, merge and delete. Deleting a person keeps their things: only their giver
+rows and their places in groups go.
 """
 from uuid import UUID
 
@@ -42,12 +43,16 @@ async def create_person(body: PersonCreate, db: Rest = Depends(db_for)):
 
 @router.get('/people/{person_id}')
 async def get_person(person_id: UUID, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
-    """The person and the things they gave, newest first, with their main photos, occasions and thank-you state."""
+    """The person, the groups they are in (`groups`: [{id, name}] by name), and the things they gave (alone or with a
+    group), newest first, with their main photos, occasions and every giver's thank-you."""
     rows = await db.select('people', {'select': COLUMNS, 'id': f'eq.{person_id}'})
     if not rows:
         raise HTTPException(404, detail={'message': GONE})
     things = await things_with_photos(db, storage, 'person_things', 'p_person_id', person_id)
-    return {'person': rows[0], 'things': things}
+    places = await db.select('people_group_members', {'select': 'group:people_groups(id,name)',
+                                                       'person_id': f'eq.{person_id}'})
+    groups = sorted((p['group'] for p in places if p.get('group')), key=lambda g: (g['name'].casefold(), g['id']))
+    return {'person': rows[0], 'groups': groups, 'things': things}
 
 
 @router.patch('/people/{person_id}')
@@ -60,7 +65,7 @@ async def rename_person(person_id: UUID, body: Rename, db: Rest = Depends(db_for
 
 @router.delete('/people/{person_id}', status_code=204)
 async def delete_person(person_id: UUID, db: Rest = Depends(db_for)):
-    """Their things are kept, with no giver."""
+    """Their things are kept; they are just no longer a giver of them, nor in any group."""
     rows = await db.delete('people', {'id': f'eq.{person_id}', 'select': 'id'})
     if not rows:
         raise HTTPException(404, detail={'message': GONE})
@@ -68,7 +73,7 @@ async def delete_person(person_id: UUID, db: Rest = Depends(db_for)):
 
 @router.post('/people/{person_id}/merge')
 async def merge_person(person_id: UUID, body: MergeInto, db: Rest = Depends(db_for)):
-    """Everything this person gave moves to `into`, then this person goes. {moved, into}."""
+    """Everything this person gave, and their places in groups, move to `into`, then this person goes. {moved, into}."""
     moved = await merged(db.rpc('merge_people', {'p_keep': str(body.into), 'p_merged': str(person_id)}),
                          "One of the two people isn't there any more.", "A person can't be merged into themselves.")
     return {'moved': moved, 'into': str(body.into)}

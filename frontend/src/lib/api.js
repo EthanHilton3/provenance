@@ -182,7 +182,7 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     deleteOccasion: (id) => request('DELETE', `/occasions/${enc(id)}`),
     /** Everything from occasion `id` moves to `intoId`, and `id` goes. {moved, into}. */
     mergeOccasion: (id, intoId) => request('POST', `/occasions/${enc(id)}/merge`, { into: intoId }),
-    /** Each person with `things` (what they gave) and `thanks_to_send`. */
+    /** Each person with `things` (every gift they are a giver of), `from_them`, `with_group` and `thanks_to_send`. */
     listPeople: () => request('GET', '/people'),
     createPerson: (person) => request('POST', '/people', person),
     getPerson: (id) => request('GET', `/people/${enc(id)}`),
@@ -190,11 +190,20 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     deletePerson: (id) => request('DELETE', `/people/${enc(id)}`),
     mergePerson: (id, intoId) => request('POST', `/people/${enc(id)}/merge`, { into: intoId }),
     /**
-     * CK2: thank-yous marked sent on `sentOn` (YYYY-MM-DD), or undone (`sent` false, no date), one or several in one
-     * call, the ids in the body: `items` is [{id, version}]. All are saved or none: a stale version on any is a 409
-     * whose message names them. {items: [{id, version, thank_you_sent, thank_you_sent_on}]}.
+     * Thank-yous marked sent on `sentOn` (YYYY-MM-DD), or undone (`sent` false, no date), one or several in one call,
+     * the ids in the body. G1: each is one giver's, so `rows` is [{item, person, version}] (the thing's version). All
+     * are saved or none: a stale version on any is a 409 whose message names them. {rows: [{item, person, version,
+     * sent, sent_on}]}.
      */
-    markThankYous: (items, sent, sentOn = null) => request('POST', '/thank-yous', sent ? { items, sent, sent_on: sentOn } : { items, sent }),
+    markThankYous: (rows, sent, sentOn = null) => request('POST', '/thank-yous', sent ? { rows, sent, sent_on: sentOn } : { rows, sent }),
+    // G1: groups of people who give together. Each listed with `members` ([{person, name}]), `people`, `things` and
+    // `thanks_to_send`; a group's page is {group, things}; delete answers {things} (its gifts, kept).
+    listGroups: () => request('GET', '/groups'),
+    createGroup: (name, members) => request('POST', '/groups', { name, members }),
+    getGroup: (id) => request('GET', `/groups/${enc(id)}`),
+    renameGroup: (id, name) => request('PATCH', `/groups/${enc(id)}`, { name }),
+    setGroupMembers: (id, members) => request('PATCH', `/groups/${enc(id)}`, { members }),
+    deleteGroup: (id) => request('DELETE', `/groups/${enc(id)}`),
 
     /** `open: true` lists only jobs still waiting on the AI or on you. */
     listIntakeJobs: ({ open = false, limit = 50 } = {}) => request('GET', `/intake/jobs?${new URLSearchParams({ open: String(open), limit: String(limit) })}`),

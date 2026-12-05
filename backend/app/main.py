@@ -10,6 +10,7 @@ from .auth import AuthUser, current_user
 from .barcodes import router as barcodes_router
 from .catalog import router as catalog_router
 from .collections import router as collections_router
+from .groups import router as groups_router
 from .config import get_settings
 from .db import DbError
 from .intake import router as intake_router
@@ -65,6 +66,7 @@ def create_app() -> FastAPI:
     app.include_router(intake_router, prefix='/api')
     app.include_router(occasions_router, prefix='/api')
     app.include_router(people_router, prefix='/api')
+    app.include_router(groups_router, prefix='/api')
     app.include_router(thank_yous_router, prefix='/api')
     app.include_router(barcodes_router, prefix='/api')
     app.include_router(catalog_router, prefix='/api')

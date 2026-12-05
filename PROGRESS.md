@@ -27,11 +27,15 @@ Current state only. Session records are in [progress/](progress/), linked from [
   Everything inside with Arrange by and Order, the shared link laid out like a collection). Its three questions are
   answered (below). Next: C2 with G1 as its fourth part, then the cloud dry run for C's, C2's and G1's migrations, and the close-name
   threshold Eval after D1's import.
-- **G1 is planned** (2026-12-04, [plan](docs/G1_PLAN.md), [record](progress/plan-g1.md)): several givers on one thing,
-  each with their own thank-you, and groups of people ("Aunts and Uncles") that give as their members at the time and
-  show by the group's name. Ethan chose one thank-you per person, a person's page with "With ‹group›", gifts that keep
-  who was in the group, and building it as C2's fourth part (`g1-givers`, ~4.5 agent h, one migration) before D1's
-  import. CK2 leaves its single-giver From picker to G1. The look is in VISUAL_DIRECTION (marked G1).
+- **G1 built** (batch run C2 part 4, branch `g1-givers`; [record](progress/g1-givers.md), [plan](docs/G1_PLAN.md)): a
+  thing has as many givers as gave it, each with their own thank-you, and groups ("Aunts and Uncles") give as the people
+  in them at the time and show by the group's name. The From picker is on the add form, Edit (with "Who was in it for
+  this gift") and the review card; the item page's From is chips and its thank-yous a card with a row per person, a
+  group's people folded ("1 of 3 sent"); a group has its page (`/groups/<id>`, Change who's in it, Rename, Delete that
+  keeps its gifts); a person's page has "In ‹group›", "From ‹name›" and a foldable "With ‹group› · N"; Items by Person
+  gives a group its own heading and shows a thing under every heading it belongs to. `items.giver_id` and the sent
+  state moved, with their data, to `item_givers` (one row per person); the rule is still one function. Migration
+  `20261204220000_givers_and_groups.sql` (local only); it joins C's and C2's in the cloud dry run. $0.
 - **S14a built** (batch run C part 1, branch `s14-collections`; [record](progress/s14a-collections.md)). Collections nest
   two deep (a trigger refuses a third level and a loop, under a per-owner lock), their counts (Subcollections · Things ·
   Sets, every level below) and mosaic come from one query, and Collections (a top-bar link until U1), a collection's
@@ -226,6 +230,10 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- G1: on a wedding gift give it a group and a person; on its page mark one of the group's people sent and undo it;
+  in Edit tick someone else in for this gift; Change who's in it on the group's page (the old gifts keep who was in
+  it); a person's page with "With ‹group›"; Items by Person; delete a group
+  ([record](progress/g1-givers.md#for-ethan-to-check)).
 - CK3: upload a cover on a collection inside another and see its tile; remove it; Everything inside with each Arrange by
   and Order; share a collection and open it signed out on the phone, into a collection inside and back
   ([record](progress/ck3-collection-views.md#for-ethan-to-check)).

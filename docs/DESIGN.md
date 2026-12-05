@@ -89,7 +89,11 @@ erDiagram
     ITEMS }o--o{ COLLECTIONS : "collection_items"
     COLLECTIONS |o--o{ COLLECTIONS : "parent_id (S14a)"
     OCCASIONS |o--o{ ITEMS : "occasion_id"
-    PEOPLE |o--o{ ITEMS : "given by"
+    PEOPLE ||--o{ ITEM_GIVERS : "gave, one row each (G1)"
+    ITEMS ||--o{ ITEM_GIVERS : "given by"
+    PEOPLE_GROUPS ||--o{ PEOPLE_GROUP_MEMBERS : "who is in it now (G1)"
+    PEOPLE ||--o{ PEOPLE_GROUP_MEMBERS : "in"
+    PEOPLE_GROUPS |o--o{ ITEM_GIVERS : "via, kept when it changes"
     SETS ||--o{ SET_MEMBERS : "has"
     WORKS |o--o{ SET_MEMBERS : "member of (none: a named piece)"
     SETS ||--o{ USER_SETS : "on my Sets tab (S15a)"
@@ -133,10 +137,7 @@ erDiagram
         uuid release_id FK "null for unique things"
         uuid parent_item_id FK "containment"
         uuid occasion_id FK
-        uuid giver_id FK
         decimal price_paid "private: what I paid"
-        bool thank_you_sent
-        date thank_you_sent_on "set and cleared with thank_you_sent (CK2)"
         bool thank_you_needed "null follows the occasion (CK2)"
         string franchise "every item; indexed"
         string brand "every item; indexed"
@@ -169,6 +170,24 @@ erDiagram
     PEOPLE {
         uuid id PK
         string name
+    }
+    PEOPLE_GROUPS {
+        uuid id PK
+        uuid owner_id "RLS: owner only (G1)"
+        string name "1 to 60, unique per owner, any case"
+    }
+    PEOPLE_GROUP_MEMBERS {
+        uuid group_id FK
+        uuid person_id FK "same owner"
+        int position "0 to 29: up to 30 people"
+    }
+    ITEM_GIVERS {
+        uuid item_id FK
+        uuid person_id FK "same owner; one row per person per item"
+        uuid via_group_id FK "the group it came with; null on its own or after the group is deleted"
+        int position
+        bool thank_you_sent "per person (G1; was on items)"
+        date thank_you_sent_on "set and cleared with thank_you_sent"
     }
     SETS {
         uuid id PK
@@ -261,6 +280,21 @@ one transaction: the owner's occasion and people advisory locks (the merges'), t
 order, each version checked; a stale one saves none and names them (PT409), another owner's is "not there" (PT404).
 G1 moves the giver and the sent state to one row per giver and replaces the rule.
 
+G1 (Dec 4) gives a thing several givers and adds groups that give. `item_givers` is one row per (item, person), with
+`via_group_id` (the group it came with), `position` and that person's own `thank_you_sent` and `thank_you_sent_on`
+(the date trigger moved with them); `people_groups` and `people_group_members` (up to 30 people) are who is in a group
+now. A group gift is a row for each person in it at the time, so changing a group never changes past gifts, and
+deleting it keeps them, as gifts from each person (`via_group_id` goes null). All three are owner-only by RLS with
+same-owner composite keys. `items.giver_id`, `items.thank_you_sent` and `thank_you_sent_on` moved there (the data went
+with them) and are gone. The rule is `needs_thank_you(needed, occasion's switch, sent)`, per (item, person). Writes are
+`save_group(id, name, members)`, `delete_group(id)`, `set_item_givers(item, version, givers)` (replaces them all,
+checked against the item's version and bumping it, keeping each kept person's thank-you), `mark_thank_yous(rows, sent,
+on)` on [{item, person, version}], `merge_people` (moves the merged person's rows and places in groups), and
+`confirm_intake_job` (a card's `givers`), each under the owner's people lock first, then rows in id order. Reads:
+`givers_of(item)`, `people_summaries()` (with `from_them` and `with_group`), `group_summaries()`, and the page rows
+`grouping_things(occasion, person, group)` behind `occasion_things`, `person_things` and `group_things`, each thing with
+its `givers`. No shared function reads the three tables.
+
 AO (Dec 4) adds no columns: an `items (owner_id, release_id)` index; `owned_matches(release, barcode, work refs, name,
 category, threshold, limit)` (security invoker, reads only) gives up to five of my items like a card's thing, each once at
 its strongest match (the same release, the same barcode on an item without one through `attributes.barcode` or its
@@ -328,8 +362,8 @@ Key queries:
 - **What am I missing:** set members whose work has no item of mine (through `release_works`), one anti-join.
 - **Do I already own it:** my items with the same release or barcode, or the same work through `release_works`, or a close name in the same category (`pg_trgm`), before a new item is saved.
 - **Everything under Video Games:** a recursive CTE over `categories`, then items in those categories.
-- **Thank-yous left:** items with a giver whose own choice, else their occasion's switch, says they need one
-  (`needs_thank_you()`, CK2), and `thank_you_sent = false`.
+- **Thank-yous left:** `item_givers` rows not sent whose item's own choice, else its occasion's switch, says they need
+  one (`needs_thank_you()`, CK2; one per person since G1).
 
 ## System design
 
@@ -511,10 +545,12 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
     migration `20261204180000_private_sets.sql`, local only) and S15b (a set's page with rename, delete, Remove from my sets 
     and Fill this piece; the item page's In sets and In collections; the queue load test, [LOAD_TEST](LOAD_TEST.md); no 
     migration; [record](../progress/s15b-set-page.md)).
-- [ ] **G1: several givers and groups, after C2 and before D1's import** (4.5 h agent, [plan](G1_PLAN.md)): an item's
+- [x] **G1: several givers and groups, after C2 and before D1's import** (4.5 h agent, [plan](G1_PLAN.md)): an item's
   givers are people, each with their own thank-you; a group ("Aunts and Uncles") gives as its members at the time and
   shows by its name; a person's page has "With ‹group›"; changing a group never changes past gifts (a migration:
   `people_groups`, `people_group_members`, `item_givers`; `items.giver_id` moves there).
+  - **Built 2026-12-04 in batch run C2** as its fourth part (branch `g1-givers`; [record](../progress/g1-givers.md);
+    migration `20261204220000_givers_and_groups.sql`, local only).
 
 **Week 4: ship and report**
 

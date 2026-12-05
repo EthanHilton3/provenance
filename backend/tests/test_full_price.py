@@ -134,11 +134,16 @@ def test_any_failure_filling_the_price_still_answers_201(client, monkeypatch, br
 
 
 def test_get_item_reads_the_names_for_the_from_line(client):
-    fake = use(client, FakeSupabase([(200, [{'id': ITEM, 'occasion': {'name': 'A birthday'}, 'giver': None}])]))
+    givers = [{'person': 'p1', 'name': 'Aunt Sue', 'group': None, 'group_name': None, 'sent': False, 'sent_on': None,
+               'to_send': False}]
+    fake = use(client, FakeSupabase([(200, [{'id': ITEM, 'occasion': {'name': 'A birthday'}}]), (200, givers)]))
     r = client.get(f'/api/items/{ITEM}', headers=AUTH)
     assert r.status_code == 200 and r.json()['occasion'] == {'name': 'A birthday'}
-    assert fake.calls[0].url.params['select'] == '*,occasion:occasions(name,thank_yous),giver:people(name)'   # CK2: the switch
-    assert fake.calls[0].headers['authorization'] == 'Bearer good'        # the owner's own rows, through RLS
+    assert fake.calls[0].url.params['select'] == '*,occasion:occasions(name,thank_yous)'   # CK2: the switch
+    # G1: the givers, in order, each with their own thank-you.
+    assert r.json()['givers'] == givers and fake.calls[1].url.path == '/rest/v1/rpc/givers_of'
+    assert json.loads(fake.calls[1].content) == {'p_item_id': ITEM}
+    assert all(c.headers['authorization'] == 'Bearer good' for c in fake.calls)   # the owner's own rows, through RLS
 
 
 # --- confirm ---------------------------------------------------------------------------------------------------------

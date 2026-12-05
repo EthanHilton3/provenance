@@ -2,7 +2,8 @@
   <!-- Items (docs/VISUAL_DIRECTION.md section 7 "Items"): the list top (section 6.1) with the Category · Occasion · Person
        switch between the search and the quiet line, then the groups, which fold (section 6.3); the folded set is kept per
        grouping on this device. Things with no occasion or no giver are the last group. An occasion's or a person's group
-       has an Open link to its page. Until U1 and U2, Add items (the type-it-in form for now) sits beside the title and the two intake cards stay. -->
+       has an Open link to its page. G1: by Person, a group that gave is a heading of its own (the group icon), and a thing
+       shows under every heading it belongs to. Until U1 and U2, Add items (the type-it-in form for now) sits beside the title and the two intake cards stay. -->
   <div class="stack">
     <ListTop v-model="query" title="Items" :lede="lede" search-label="Search your things" :show-label="showLabel"
              :quiet="{ lead: 'Sorted by', value: sortWords(THING_SORTS, sort) }" @reset="sort = 'newest'">
@@ -73,7 +74,7 @@
           <Icon name="chevron-right" :size="18" class="chev" :class="{ open: !folded.has(g.id) }" />
           <span class="gname">
             <span v-if="g.parent" class="parent">{{ g.parent }}<Icon name="chevron-right" :size="14" class="sep" /></span>
-            {{ g.name }}
+            <Icon v-if="g.icon" :name="g.icon" :size="18" class="gicon" />{{ g.name }}
           </span>
           <span class="count tabular-nums">{{ g.items.length }}</span>
           <span v-if="folded.has(g.id)" v-visible="() => g.items.slice(0, 3).forEach((it) => wantCover(it.id))" class="peek" aria-hidden="true" data-peek>
@@ -111,6 +112,7 @@ import { THING_SORTS, matches, plural, sortThings, sortWords } from '../lib/coll
 import { GROUPINGS, groupItems, namesProblem, readFolded, writeFolded } from '../lib/groupings'
 import { loadOccasions, occasions } from '../lib/occasions'
 import { loadPeople, people } from '../lib/people'
+import { groups as groupStore, loadGroups } from '../lib/groups'
 import { covers, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
 import { atLimit, lookupsBlocked, lookupsLine, photosLine } from '../lib/limits'
@@ -154,13 +156,13 @@ async function loadLimits() {
   try { limits.value = await api.limitsToday() } catch { /* the buttons work without them */ }
 }
 // The occasions' and people's names for those groupings, asked again each visit (a page may have renamed or merged one).
-onMounted(() => { reload(); countIntake(); loadLimits(); loadOccasions({ fresh: true }); loadPeople({ fresh: true }) })
+onMounted(() => { reload(); countIntake(); loadLimits(); loadOccasions({ fresh: true }); loadPeople({ fresh: true }); loadGroups({ fresh: true }) })
 
 // When this grouping's names didn't load, say so (the groups would only say "An occasion" or "Someone").
-const namesError = computed(() => namesProblem(by.value, { occasions: occasions.error, people: people.error }))
+const namesError = computed(() => namesProblem(by.value, { occasions: occasions.error, people: people.error, groups: groupStore.error }))
 function reloadNames() {
   if (by.value === 'occasion') loadOccasions({ fresh: true })
-  else if (by.value === 'person') loadPeople({ fresh: true })
+  else if (by.value === 'person') { loadPeople({ fresh: true }); loadGroups({ fresh: true }) }
 }
 
 const lede = computed(() => (items.value.length ? `${plural(items.value.length, 'thing')}${next.value ? ' loaded so far' : ''}` : ''))
@@ -177,7 +179,7 @@ function readBy() {
 
 const groups = computed(() => groupItems(
   sortThings(items.value.filter((it) => matches(it.name, query.value)), sort.value),
-  by.value, { categoryById: categories.byId, occasions: occasions.list, people: people.list },
+  by.value, { categoryById: categories.byId, occasions: occasions.list, people: people.list, groups: groupStore.list },
 ))
 const showLabel = computed(() => `Show ${plural(groups.value.reduce((n, g) => n + g.items.length, 0), 'thing')}`)
 
@@ -223,6 +225,8 @@ function subline(it) {
 .chev.open { transform: rotate(90deg); }
 .gname { flex: 1; min-width: 0; }
 .parent { color: rgb(var(--muted)); font-weight: 500; }
+/* G1: a group that gave (people who give together) has its own heading, with the group icon. */
+.gicon { display: inline-block; vertical-align: -3px; margin-right: 6px; color: rgb(var(--muted)); }
 .count { color: rgb(var(--muted)); font-size: 13px; font-weight: 400; }
 /* A folded group's three small photos, overlapping, at the right of its heading. */
 .peek { display: flex; flex: none; margin-left: auto; }

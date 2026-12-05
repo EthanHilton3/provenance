@@ -91,8 +91,9 @@ test('an edit sends the full price on its own, and an unchanged price paid not a
 
 // --- the item page's rows ------------------------------------------------------------------------------------------
 
-const item = { id: 'i1', name: 'Steelbook', price_paid: 39.99, release_id: 'r1', giver_id: 'p1', occasion_id: 'o1',
-  thank_you_sent: false, giver: { name: 'A made-up aunt' }, occasion: { name: 'A made-up birthday' }, source: 'Gift' }
+const item = { id: 'i1', name: 'Steelbook', price_paid: 39.99, release_id: 'r1', occasion_id: 'o1', source: 'Gift',
+  givers: [{ person: 'p1', name: 'A made-up aunt', group: null, group_name: null, sent: false, sent_on: null, to_send: false }],
+  occasion: { name: 'A made-up birthday' } }
 const release = { msrp: 59.99, msrp_currency: 'USD' }
 
 test('prices carry the tag icon and the saving line is in good', () => {
@@ -105,27 +106,25 @@ test('prices carry the tag icon and the saving line is in good', () => {
   assert.equal(rows.indexOf(saving), rows.indexOf(at('Full price')) + 1, 'right under the full price')
 })
 
-test('From (giver and occasion) and the thank-you row carry the gift icon', () => {
+test('From carries the gift icon: a chip per giver, with the occasion (G1); the thank-yous are a card of their own', () => {
   const rows = detailRows(item, release, US)
-  assert.deepEqual(rows.find((r) => r.label === 'From'), { id: 'from', label: 'From', value: 'A made-up aunt · A made-up birthday', icon: 'gift' })
-  // CK2: a birthday's thank-yous are off unless the occasion or the item turns them on.
-  assert.equal(rows.some((r) => r.label === 'Thank-you'), false, 'not needed: no "Not sent yet"')
-  const on = detailRows({ ...item, occasion: { ...item.occasion, thank_yous: true } }, release, US)
-  assert.deepEqual(on.find((r) => r.label === 'Thank-you'), { label: 'Thank-you', value: 'Not sent yet', icon: 'gift' })
-  const mine = detailRows({ ...item, thank_you_needed: true }, release, US)
-  assert.equal(mine.find((r) => r.label === 'Thank-you').value, 'Not sent yet')
-  // The date sent (CK2); one marked before dates just says Sent.
-  const dated = detailRows({ ...item, thank_you_sent: true, thank_you_sent_on: '2026-12-01' }, null, US)
-  assert.equal(dated.find((r) => r.label === 'Thank-you').value, 'Sent December 1, 2026')
-  const sent = detailRows({ ...item, thank_you_sent: true, giver: null, giver_id: 'p1' }, null, US)
-  assert.equal(sent.find((r) => r.label === 'Thank-you').value, 'Sent')
-  assert.equal(sent.find((r) => r.label === 'From').value, 'A made-up birthday')
-  const occasionOnly = detailRows({ ...item, giver_id: null, giver: null, thank_you_needed: true }, null, US)
-  assert.equal(occasionOnly.some((r) => r.label === 'Thank-you'), false, 'no giver, no thank-you to send')
+  assert.deepEqual(rows.find((r) => r.label === 'From'), {
+    id: 'from', label: 'From', value: 'A made-up birthday', icon: 'gift',
+    chips: [{ key: 'p:p1', kind: 'person', name: 'A made-up aunt', to: '/people/p1' }],
+  })
+  assert.equal(rows.some((r) => r.label === 'Thank-you'), false, 'G1: no thank-you row; the card has one row per person')
+  const group = detailRows({ ...item, occasion: null, givers: [
+    { person: 'p2', name: 'A made-up uncle', group: 'g1', group_name: 'Made-up aunts and uncles' },
+    { person: 'p3', name: 'A made-up aunt too', group: 'g1', group_name: 'Made-up aunts and uncles' },
+  ] }, null, US)
+  assert.deepEqual(group.find((r) => r.label === 'From').chips, [{ key: 'g:g1', kind: 'group', name: 'Made-up aunts and uncles', to: '/groups/g1' }])
+  assert.equal(group.find((r) => r.label === 'From').value, '')
+  const occasionOnly = detailRows({ ...item, givers: [] }, null, US)
+  assert.deepEqual(occasionOnly.find((r) => r.label === 'From').chips, [])
 })
 
 test('only what is known shows', () => {
-  const none = detailRows({ ...item, price_paid: null, giver_id: null, giver: null, occasion: null, occasion_id: null }, null, US)
+  const none = detailRows({ ...item, price_paid: null, givers: [], occasion: null, occasion_id: null }, null, US)
   assert.deepEqual(none.map((r) => r.label), ['Where from'])
   const paidOnly = detailRows(item, null, US)
   assert.equal(paidOnly.some((r) => r.label === 'Full price' || r.tone), false)
@@ -135,13 +134,14 @@ test('only what is known shows', () => {
   assert.equal(over.some((r) => r.tone), false, 'paid above full price: both rows, no saving line')
 })
 
-test("a save's row keeps the occasion's and giver's names while it points at the same ones", () => {
-  const saved = { ...item, giver: undefined, occasion: undefined, name: 'Renamed' }
-  delete saved.giver
+test("a save's row keeps the occasion's name while it points at the same one, and the givers unless it sent its own", () => {
+  const saved = { ...item, name: 'Renamed' }
+  delete saved.givers
   delete saved.occasion
-  assert.deepEqual(keepNames(saved, item).giver, { name: 'A made-up aunt' })
+  assert.deepEqual(keepNames(saved, item).occasion, { name: 'A made-up birthday' })
   assert.deepEqual(keepNames({ ...saved, occasion_id: 'o2' }, item).occasion, null)
-  assert.deepEqual(keepNames({ ...saved, giver_id: null }, item).giver, null)
+  assert.deepEqual(keepNames(saved, item).givers, item.givers)
+  assert.deepEqual(keepNames({ ...saved, givers: [] }, item).givers, [], 'a save that changed them carries its own')
 })
 
 // --- the screens ----------------------------------------------------------------------------------------------------
@@ -158,7 +158,7 @@ test('the edit form: Full price beside Price paid, read-only once the release ha
   assert.match(form, /<div v-else-if="release" class="form-row">/)
   assert.match(form, /Price paid<\/span>/)
   const page = read('views', 'ItemDetailView.vue')
-  assert.match(page, /<ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" \/>/)
+  assert.match(page, /<ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" from edit \/>/)
   assert.match(page, /text-good/)
   const card = read('components', 'IntakeCard.vue')
   assert.match(card, /:release="cardRelease"/)
