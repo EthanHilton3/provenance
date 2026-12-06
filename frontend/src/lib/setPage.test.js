@@ -223,7 +223,7 @@ test('A set: back to Sets and More, the stat row, Search this set, no add button
   // Delete starts on Cancel (ConfirmSheet's danger), and a delete or a remove leaves the page for the list
   assert.match(t, /<ConfirmSheet v-model="deleting"[^>]*confirm-label="Delete" danger/)
   assert.match(t, /<ConfirmSheet v-model="removing"[^>]*confirm-label="Remove" danger/)
-  assert.match(read('components/ui/ConfirmSheet.vue'), /:data-autofocus="danger \? '' : undefined"/)
+  assert.match(read('components/ui/ConfirmSheet.vue'), /:data-autofocus="onCancel \? '' : undefined"/)
   const code = read('views/SetView.vue')
   assert.match(code, /api\.deleteSet\(props\.id\)[\s\S]*?router\.replace\('\/sets'\)/)
   assert.match(code, /api\.removeSetFromMine\(props\.id\)[\s\S]*?router\.replace\('\/sets'\)/)
@@ -326,7 +326,7 @@ test('a hand-filled piece has a way out: In sets offers "Take it out of this set
   const t = template('components/ItemSets.vue')
   assert.match(t, /<Button v-if="s\.hand\?\.length" variant="quiet"[^>]*data-take-out @click="askTakeOut\(s\)">\{\{ TAKE_OUT \}\}<\/Button>/)
   assert.match(t, /<ConfirmSheet v-model="takingOut"[^>]*confirm-label="Take it out" danger/)            // danger: it starts on Cancel
-  assert.match(read('components/ui/ConfirmSheet.vue'), /:data-autofocus="danger \? '' : undefined"/)
+  assert.match(read('components/ui/ConfirmSheet.vue'), /:data-autofocus="onCancel \? '' : undefined"/)
   assert.match(read('components/ItemSets.vue'), /for \(const position of outSet\.value\.hand\) await api\.fillPiece\(outSet\.value\.id, position, null\)/)
   assert.equal(TAKE_OUT, 'Take it out of this set')
   assert.equal(takeOutTitle({ name: 'Trigun manga' }, 'Volume 2'), 'Take “Volume 2” out of “Trigun manga”?')

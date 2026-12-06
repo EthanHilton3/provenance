@@ -250,15 +250,18 @@ def test_occasions(client):
 
 
 def test_every_kind_the_database_allows_is_accepted(client):
-    """D1: the database allows 'inherited' (20261125000000_category_redesign.sql) and the API once did not."""
+    """D1: the database allows 'inherited' (20261125000000_category_redesign.sql) and the API once did not. The newest
+    migration that sets the check is the one that counts (CK2 adds graduation and shower)."""
     import re
     from pathlib import Path
     from typing import get_args
 
     from app.occasions import Kind
 
-    sql = (Path(__file__).resolve().parents[2] / 'supabase' / 'migrations' / '20261125000000_category_redesign.sql').read_text(encoding='utf8')
-    allowed = re.search(r"occasions_kind_check\s+check \(kind in \(([^)]*)\)", sql, re.S)
+    migrations = sorted((Path(__file__).resolve().parents[2] / 'supabase' / 'migrations').glob('*.sql'))
+    found = [m for m in (re.search(r"occasions_kind_check\s+check \(kind in \(([^)]*)\)", p.read_text(encoding='utf8'), re.S)
+                         for p in migrations) if m]
+    allowed = found[-1]
     db_kinds = set(re.findall(r"'([a-z]+)'", allowed.group(1)))
     assert 'inherited' in db_kinds and set(get_args(Kind)) == db_kinds
     use(client, FakeSupabase([(201, [{'id': OCC, 'name': 'Old house'}])]))

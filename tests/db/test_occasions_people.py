@@ -1,6 +1,7 @@
 """S14b in the database: merging occasions and people (every item moves, the merged row goes, nothing is left
 pointing at it; another owner's rows and a self-merge are refused), deleting one keeps its things, the people list's
-counts, and the rows an occasion's or a person's page shows (main photo, version, who still wants a thank-you)."""
+counts, and the rows an occasion's or a person's page shows (main photo, version, who needs a thank-you; CK2's rule,
+tested in full in test_thank_yous.py)."""
 import json
 import threading
 import time
@@ -204,10 +205,10 @@ def test_people_summaries_count_gifts_and_thanks_left(owner, other, category_id)
         grandma, zed = person(conn, 'grandma'), person(conn, 'Zed')
         thing(conn, category_id, 'Quilt', wed, grandma)
         thing(conn, category_id, 'Plates', wed, grandma, sent=True)
-        thing(conn, category_id, 'Watch', heir, grandma)            # an inheritance wants no thank-you
-        thing(conn, category_id, 'Card', None, grandma)              # a gift with no occasion still does
+        thing(conn, category_id, 'Watch', heir, grandma)            # an inheritance's switch is off
+        thing(conn, category_id, 'Card', None, grandma)              # CK2: no occasion and no choice of its own: none
         rows = conn.execute('select name, things, thanks_to_send from people_summaries()').fetchall()
-    assert rows == [('grandma', 4, 2), ('Zed', 0, 0)]
+    assert rows == [('grandma', 4, 1), ('Zed', 0, 0)]
 
 
 def test_an_occasions_and_a_persons_rows(owner, category_id):
@@ -230,8 +231,8 @@ def test_an_occasions_and_a_persons_rows(owner, category_id):
         assert conn.execute('select count(*) from occasion_things(null)').fetchone()[0] == 0
     assert set(at_wedding) == {'Quilt', 'Mixer'} and set(from_sam) == {'Quilt', 'Watch'}
     q = at_wedding['Quilt']
-    assert (q['storage_path'], q['version'], q['giver_name'], q['occasion_name'], q['needs_thanks']) == (path, 2, 'Sam', 'Our wedding', True)
-    assert at_wedding['Mixer']['needs_thanks'] is False and from_sam['Watch']['needs_thanks'] is False
+    assert (q['storage_path'], q['version'], q['giver_name'], q['occasion_name'], q['needs_thank_you']) == (path, 2, 'Sam', 'Our wedding', True)
+    assert at_wedding['Mixer']['needs_thank_you'] is False and from_sam['Watch']['needs_thank_you'] is False
     assert at_wedding['Mixer']['item_id'] == mixer and from_sam['Watch']['item_id'] == watch
 
 

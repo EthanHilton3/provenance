@@ -547,11 +547,9 @@ an occasion and a giver (`PATCH /api/items/{id}`).
    newest occasion first, and "No occasion" last. Fold "Our wedding": its heading shows three small photos. Tap
    **Person**, then back to **Occasion**: each grouping keeps its own folds on this device, and so does the choice.
 2. **Fold all.** The quiet line's "Fold all" folds every group and becomes "Open all".
-3. **Open "Our wedding".** A group's **Open** goes to its page: the date and how many things, **Thank-yous to send · N**
-   with the gift icon, grouped by who gave them, then every thing as a tile with "From ‹giver›".
-4. **Tick a thank-you.** The row stays, ticked ("Thank-you sent"), and the count goes down. *Point out: it saves through
-   the item's version check, so if the thing was changed in another tab the page says so in plain words and shows it as
-   it is now; tick again.*
+3. **Open "Our wedding".** A group's **Open** goes to its page: the date and how many things, the Thank-yous section
+   (changed in CK2: see the Thank-yous demo below), then every thing as a tile with "From ‹giver›".
+4. **Mark a thank-you sent.** Changed in CK2: **Mark sent** asks first, with the date (the Thank-yous demo below).
 5. **Merge two people.** Open a duplicate person (Person grouping → Open), More → **Merge into…**, pick the one to keep,
    Merge: you land on the kept person's page, "Merged … 1 thing moved here", their things together.
 6. **Rename and delete an occasion.** On an occasion's page, More → Rename. Then More → Delete: it starts on Cancel and
@@ -561,7 +559,8 @@ an occasion and a giver (`PATCH /api/items/{id}`).
 
 - **No screen sets a giver yet** (not the add form, Edit or a review card): givers come from the D1 import or the API.
 - **Grouping covers the loaded things** (50 at a time, "Load more"), as the category grouping always has.
-- **The thank-yous leave out inheritances** (an occasion of kind Inherited): no thank-you is owed to an estate.
+- **The thank-yous leave out inheritances** (an occasion of kind Inherited): its switch starts off, as every kind but
+  weddings, showers and graduations (CK2).
 - **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), the frame U1 brings.
 
 # Already own it? demo (AO)
@@ -700,3 +699,37 @@ Akira 1 in Manga and the Trigun books in Trigun.
 - **A cover thing that leaves the collection** stops being a cover (put back later, it isn't one again unless chosen).
 - **Uploading a cover photo** is CK3.
 - **Not covered:** a real phone, the real TMDB (the fake only), the cloud.
+
+# Thank-yous demo (CK2)
+
+About three minutes: thank-yous that are opt-in per occasion, dated, and marked several at once. No cost, no model:
+local Supabase and the API as in the S14b demo above. Have a wedding (kind Wedding) and a birthday (kind Birthday),
+three or four people, and five or six things from each with a giver (`POST /api/people`, then `PATCH /api/items/{id}`
+with `occasion_id` and `giver_id`; no screen sets a giver until G1), and one thing at the wedding with no giver.
+
+## Steps
+
+1. **The wedding's page.** Items, group by Occasion, Open "Our wedding": **Thank-yous** with the gift icon, the switch
+   "Thank-yous for this occasion" on (a wedding starts on), **Thank-yous to send · 5** open and **Sent · 0** folded, then
+   every thing as tiles, the one with no giver too.
+2. **Mark one sent, on another day.** Mark sent on one row: the sheet asks "Mark the thank-you for … sent?" with focus
+   on Cancel and **Sent on** today. Change the date, Mark sent: the row moves to Sent; open Sent: "Sent ‹date› · From …".
+3. **Several at once.** Select, tick two, **Mark 2 sent**, confirm: one call, both move. *Point out: if one of them was
+   changed in another tab meanwhile, nothing is saved and the page names it; try that by editing one in another tab
+   first.*
+4. **Undo.** In Sent, Undo: "It goes back to Thank-yous to send, and its date (…) is cleared."
+5. **The switch.** Turn the switch off: the ones to send go; Sent stays, a record with its dates and Undo. Open a
+   birthday: the switch is off and there are no thank-yous, until it is turned on. *Point out: merging two occasions
+   whose switches differ says which one the things will follow.*
+6. **One gift on its own.** Open a birthday gift: under From, **Needs a thank-you** says "As “Birthday 2025”" and is
+   off. Turn it on: "On for this one; “Birthday 2025” has thank-yous off", and a "Thank-you · Not sent yet" row. It now
+   shows on the birthday's page under Thank-yous to send.
+7. **A new occasion's kind.** On Add or a review card, "+ New occasion…" has a Kind (Graduation and Shower are new; a
+   wedding, a shower and a graduation start with thank-yous on).
+
+## Known rough edges
+
+- **One giver per thing** until G1, which adds several givers, groups and a thank-you per person (and the From picker).
+- **Thank-yous marked before CK2 have no date:** they show as "Sent".
+- **Undo is one at a time;** Select is for marking sent.
+- **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), the frame U1 brings.

@@ -16,6 +16,12 @@
         <input ref="nameInput" v-model="name" class="input" maxlength="120" placeholder="e.g. Christmas 2025, Yard sale" @keydown.enter.prevent="add" />
       </label>
       <label class="form-row">
+        <span>Kind</span>
+        <select v-model="kind" class="input" data-occasion-kind>
+          <option v-for="k in OCCASION_KINDS" :key="k.value" :value="k.value">{{ k.label }}</option>
+        </select>
+      </label>
+      <label class="form-row">
         <span>Date <span class="muted">optional</span></span>
         <input v-model="date" class="input" type="date" />
       </label>
@@ -32,7 +38,7 @@
 <script setup>
 import { nextTick, onMounted, ref } from 'vue'
 import { api } from '../lib/backend'
-import { loadOccasions, occasions, remember } from '../lib/occasions'
+import { OCCASION_KINDS, loadOccasions, occasions, remember } from '../lib/occasions'
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -46,6 +52,7 @@ const uid = `op${Math.random().toString(36).slice(2, 8)}`
 const adding = ref(false)
 const name = ref('')
 const date = ref('')
+const kind = ref('other')   // CK2: weddings, showers and graduations start with thank-yous on
 const busy = ref(false)
 const error = ref('')
 const nameInput = ref(null)
@@ -72,6 +79,7 @@ function cancel() {
   adding.value = false
   name.value = ''
   date.value = ''
+  kind.value = 'other'
   error.value = ''
 }
 
@@ -80,7 +88,7 @@ async function add() {
   busy.value = true
   error.value = ''
   try {
-    const o = await api.createOccasion({ name: name.value.trim(), ...(date.value ? { occurred_on: date.value } : {}) })
+    const o = await api.createOccasion({ name: name.value.trim(), kind: kind.value, ...(date.value ? { occurred_on: date.value } : {}) })
     remember(o)
     emit('update:modelValue', o.id)
     cancel()

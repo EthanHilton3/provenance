@@ -2,6 +2,23 @@
 import { reactive } from 'vue'
 import { api } from './backend'
 
+/**
+ * The kinds a new occasion can be (the database's occasions_kind_check). CK2 added graduation and shower; a wedding, a
+ * shower and a graduation start with "Thank-yous for this occasion" on, every other kind off.
+ */
+export const OCCASION_KINDS = [
+  { value: 'other', label: 'Other' },
+  { value: 'birthday', label: 'Birthday' },
+  { value: 'holiday', label: 'Holiday' },
+  { value: 'wedding', label: 'Wedding' },
+  { value: 'shower', label: 'Shower' },
+  { value: 'graduation', label: 'Graduation' },
+  { value: 'trip', label: 'Trip' },
+  { value: 'sale', label: 'Sale' },
+  { value: 'purchase', label: 'Purchase' },
+  { value: 'inherited', label: 'Inherited' },
+]
+
 export const occasions = reactive({ list: [], loaded: false, error: '' })
 let loading = null
 

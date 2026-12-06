@@ -41,8 +41,19 @@
               <span class="min-w-0 break-words py-2">{{ r.value }}</span>
             </li>
             <DetailRow v-else read-only :label="r.label" :value="r.value" :icon="r.icon" />
+            <!-- CK2: "Needs a thank-you", under "From": it follows the occasion unless set for this one. Only a gift asks. -->
+            <li v-if="r.id === 'from' && thanksChoice" class="flex min-h-[52px] items-center gap-3 px-3.5 py-1 text-[15px] font-medium text-text"
+                data-needs-thanks>
+              <Icon name="gift" :size="16" class="text-faint" />
+              <span class="min-w-0 flex-1 py-2">
+                <span id="needs-thanks" class="block">Needs a thank-you</span>
+                <span class="mt-0.5 block break-words text-[13px] font-normal leading-snug text-muted">{{ thanksChoice.line }}</span>
+              </span>
+              <Switch :model-value="thanksChoice.on" labelledby="needs-thanks" :disabled="savingNeeds" @update:model-value="setNeeds" />
+            </li>
           </template>
         </DetailList>
+        <Message v-if="needsError" tone="stop">{{ needsError }}</Message>
         <p v-if="!basics.length && !Object.keys(item.attributes || {}).length" class="muted small">
           No details yet. Tap Edit to add some.
         </p>
@@ -129,6 +140,7 @@ import Icon from '../components/ui/Icon.vue'
 import Menu from '../components/ui/Menu.vue'
 import DetailList from '../components/ui/DetailList.vue'
 import DetailRow from '../components/ui/DetailRow.vue'
+import Switch from '../components/ui/Switch.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CategoryFields from '../components/CategoryFields.vue'
@@ -143,6 +155,7 @@ import { ConflictError } from '../lib/api'
 import { api } from '../lib/backend'
 import { candidateLine } from '../lib/catalog'
 import { categoryFields, categoryPath, cleanDraft, loadCategories } from '../lib/categories'
+import { itemThanks, nextNeeded } from '../lib/groupings'
 import { buildPatch, detailRows, draftFrom, keepNames } from '../lib/item'
 import { fullPriceNote, priceProblem } from '../lib/money'
 import { forgetCover, setCover } from '../lib/photos'
@@ -208,6 +221,39 @@ async function loadPhotos() {
 watch(() => props.id, load, { immediate: true })
 
 const basics = computed(() => detailRows(item.value, release.value))
+
+// ---- CK2: "Needs a thank-you". A flip saves at once, through the item's version check; one that matches the occasion
+// goes back to following it.
+const thanksChoice = computed(() => itemThanks(item.value))
+const savingNeeds = ref(false)
+const needsError = ref('')
+async function setNeeds(on) {
+  if (savingNeeds.value || !item.value) return
+  savingNeeds.value = true
+  needsError.value = ''
+  notice.value = ''
+  try {
+    const { full_price: _fp, ...row } = await api.updateItem(props.id, { version: item.value.version, thank_you_needed: nextNeeded(item.value, on) })
+    item.value = keepNames(row, item.value)
+  } catch (e) {
+    if (e instanceof ConflictError) {
+      // Review: the conflict's row has no occasion or giver names (nor the occasion's switch), so the item is read
+      // again with them: after a merge elsewhere the line and the next flip follow the occasion it has now.
+      try {
+        item.value = await api.getItem(props.id)
+      } catch {
+        item.value = keepNames(e.current, item.value)
+      }
+      needsError.value = 'This was changed somewhere else since this page opened, so nothing was saved. It shows as it is now.'
+    } else if (e.status === 404) {
+      notFound.value = true
+    } else {
+      needsError.value = e.message
+    }
+  } finally {
+    savingNeeds.value = false
+  }
+}
 
 // Field labels for the conflict panel, from every category this item has been in during the edit.
 const labels = ref({})
