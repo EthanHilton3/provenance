@@ -517,8 +517,8 @@ most with a photo.
 6. **Move:** Trigun's More → Move offers Top level and the collections it can fit into (never one that would make it
    three deep). Move it and back.
 7. **Share by link:** Manga's More → Share by link says what is shared, then **Make the link and copy it**. Open the link
-   in a private window: the front door's bar, "Manga", its things with their photos, and Trigun as a group. No prices,
-   places, notes or givers. In the signed-in window the bar's button is **Open Provenance** instead of Log in.
+   in a private window: the front door's bar and the collection laid out like its own page (since CK3: the stat row, the
+   Show switch, Trigun as a tile that opens inside the link; see the CK3 section). No prices, places, notes or givers. In the signed-in window the bar's button is **Open Provenance** instead of Log in.
    **Stop sharing**, reload the link: "This link doesn't work any more".
 8. **Delete the middle one:** Manga's More → Delete starts on Cancel and says "The collection inside it goes too. Your
    things are kept". Delete: you land on Anime and manga; Trigun is gone; Items still has every thing.
@@ -733,3 +733,37 @@ with `occasion_id` and `giver_id`; no screen sets a giver until G1), and one thi
 - **Thank-yous marked before CK2 have no date:** they show as "Sent".
 - **Undo is one at a time;** Select is for marking sent.
 - **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), the frame U1 brings.
+
+# Collection views demo (CK3)
+
+About four minutes: an uploaded cover, Everything inside with Arrange by and Order, and the shared link laid out like a
+collection. No cost, no model: local Supabase as in the S14a demo, with Anime and manga › Manga › Trigun (Trigun Deluxe
+1 and Trigun Maximum Deluxe 1 to 5 in Trigun, Akira 1 and Trigun Deluxe 1 in Manga, a poster in Anime and manga) and a
+small photo of a shelf on the laptop.
+
+## Steps
+
+1. **Upload a cover.** Trigun's More → Change the cover photos: **Upload a photo · Choose things**. Upload a photo →
+   Choose a photo: the tile previews it; **Use this photo**. Back on Manga, Trigun's tile is the photo, filling it.
+   *Point out: it is cleaned like an item photo (upright, at most 2048 px, no EXIF or GPS) and private.*
+2. **The chosen things wait underneath.** Open the sheet again: it opens on Upload a photo with **Remove the photo**;
+   Choose things says "Your uploaded photo shows while it is set". Remove the photo: the 2 × 2 mosaic is back.
+3. **Everything inside.** On Anime and manga, Show **Everything inside**: every thing at every level once, under
+   foldable headings by collection ("Manga", "Manga › Trigun", "Anime and manga"), each tile tagged top left with where
+   it is (one line; a long path ends in "…", the whole of it on hover). Filter and sort: **Arrange by** Category or
+   Item (one grid); **Order** A to Z, Z to A, Newest, Oldest
+   (the groups too). Fold all, Open all. Reload: the choices are kept for this collection on this device.
+4. **The shared link.** Share Anime and manga, open the link signed out (a private window): "Shared by link · read
+   only", the stat row, the Show switch with its sort, Manga as a tile. Open Manga, then Trigun: each opens inside the
+   link (`/s/<token>/<id>`) with "‹ parent" back. Everything inside works there too.
+5. **A link that doesn't work.** Change the id in the address to another collection of yours (Books): "This link
+   doesn't work any more", the same as a wrong link.
+
+## Known rough edges
+
+- **A thing in two collections inside** shows once, under its first place (this collection itself, then by name), and
+  its tag names that place.
+- **Removing the cover doesn't ask first**; the photo is deleted from the app (your own copy is untouched).
+- **Light mode at 390 px** was walked with the dark rules switched off in a frame, not by the system setting.
+- **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), HEIC covers (the backend takes
+  them, as for item photos; the preview in some browsers is the tint).

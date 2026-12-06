@@ -38,6 +38,23 @@ export function mosaicSlots(photos = [], n = 3) {
 /** A collection's cover: up to four things from anywhere inside it (changed 2026-12-04, Ethan's batch C check). */
 export const MAX_COVERS = 4
 
+/**
+ * What a collection's tile shows (section 6.2, changed 2026-12-04): its uploaded cover photo, filling the tile, while it
+ * has one (CK3); otherwise the 2 x 2 mosaic of its chosen things or the newest four. Bind it on a `grid` Tile.
+ */
+export function collectionPicture(c) {
+  if (c?.cover_url) return { src: c.cover_url, mosaic: null }
+  return { src: null, mosaic: c?.mosaic?.length ? c.mosaic : null }
+}
+
+/** The cover sheet's two ways (section 7 "A collection", board 1): Upload a photo · Choose things. */
+export const COVER_WAYS = [
+  { value: 'photo', label: 'Upload a photo' },
+  { value: 'things', label: 'Choose things' },
+]
+/** The photo types the backend takes (images.py): JPEG, PNG and HEIC. */
+export const COVER_ACCEPT = 'image/jpeg,image/png,image/heic,image/heif'
+
 // ---- Sorting and search ----------------------------------------------------------------------------------------
 
 export const COLLECTION_SORTS = [
@@ -70,6 +87,125 @@ export function sortThings(list, by = 'newest') {
   if (by === 'name') return out.sort(byName)
   return out.sort((a, b) => String(b.added_at ?? b.created_at).localeCompare(String(a.added_at ?? a.created_at)) || byName(a, b))
 }
+
+// ---- A collection's views (CK3): the Show switch, Arrange by and Order ---------------------------------------------
+
+/** Show: By collection (its collections inside, then its own things) · Everything inside (every thing at every level). */
+export const SHOWS = [
+  { value: 'collection', label: 'By collection' },
+  { value: 'inside', label: 'Everything inside' },
+]
+/** Everything inside's Arrange by: Collection and Category group the things under foldable headings; Item is one list. */
+export const ARRANGES = [
+  { value: 'collection', label: 'Collection' },
+  { value: 'category', label: 'Category' },
+  { value: 'item', label: 'Item' },
+]
+/** Order, for the groups and the things in each (and By collection's own things). */
+export const ORDERS = [
+  { value: 'az', label: 'A to Z' },
+  { value: 'za', label: 'Z to A' },
+  { value: 'newest', label: 'Newest' },
+  { value: 'oldest', label: 'Oldest' },
+]
+export const DEFAULT_VIEW = Object.freeze({ show: 'collection', arrange: 'collection', order: 'newest' })
+
+const ORDER_WORDS = { az: 'A to Z', za: 'Z to A', newest: 'newest first', oldest: 'oldest first' }
+
+/** Where a collection's view is kept on this device: one per collection (a shared one by its link and id). */
+export const viewKey = (id) => `provenance.collection-view.${id}`
+
+/** The view kept for a collection, each choice checked; anything missing or unknown is the default. */
+export function readView(key, store = globalThis.localStorage) {
+  let saved = {}
+  try { saved = JSON.parse(store?.getItem(key) || '{}') ?? {} } catch { saved = {} }
+  const pick = (name, options) => (options.some((o) => o.value === saved?.[name]) ? saved[name] : DEFAULT_VIEW[name])
+  return { show: pick('show', SHOWS), arrange: pick('arrange', ARRANGES), order: pick('order', ORDERS) }
+}
+
+export function writeView(key, view, store = globalThis.localStorage) {
+  try { store?.setItem(key, JSON.stringify({ show: view.show, arrange: view.arrange, order: view.order })) } catch { /* private mode */ }
+}
+
+/** The quiet line under the list top: "Sorted by newest first", or "Arranged by collection · A to Z". */
+export function viewQuiet(view) {
+  const order = ORDER_WORDS[view.order] ?? ORDER_WORDS.newest
+  if (view.show !== 'inside') return { lead: 'Sorted by', value: order }
+  const arrange = (ARRANGES.find((a) => a.value === view.arrange) ?? ARRANGES[0]).label.toLowerCase()
+  return { lead: 'Arranged by', value: `${arrange} · ${order}` }
+}
+
+/**
+ * How recent a thing is, bigger the newer: when it went in (the owner's pages), or, on a shared link, which carries no
+ * times (CK3 review 1), its `newest_rank` (1 the newest).
+ */
+export function recency(t) {
+  if (typeof t.newest_rank === 'number') return -t.newest_rank
+  const ms = Date.parse(t.added_at ?? t.created_at ?? '')
+  return Number.isNaN(ms) ? -Infinity : ms
+}
+
+/** Things in an Order: A to Z, Z to A (by name, numbers in number order), Newest or Oldest (when it went in). */
+export function orderThings(list, order = 'newest') {
+  const out = [...list]
+  if (order === 'az') return out.sort(byName)
+  if (order === 'za') return out.sort((a, b) => byName(b, a))
+  if (order === 'oldest') return out.sort((a, b) => recency(a) - recency(b) || byName(a, b))
+  return out.sort((a, b) => recency(b) - recency(a) || byName(a, b))
+}
+
+/** Where a thing inside is, for its tag and its Collection group: its first place ("Manga › Trigun"), or this
+ * collection's own name when it is in this collection itself. `places` come this collection first, then by name. */
+export function placeName(places = [], selfName = '') {
+  const first = places[0] ?? []
+  return first.length ? first.join(' › ') : selfName
+}
+
+/**
+ * Everything inside, arranged and ordered: a list of groups { id, name, items }. Collection groups by the thing's first
+ * place, Category by its category; Item is one group (id null, no heading). A group's id is its place's path (or the
+ * category's id), never its words, so a collection's own things and a collection inside it with the same name stay
+ * apart (CK3 review 6). The groups follow the Order too: A to Z by name, Newest by their newest thing, Oldest by their
+ * oldest.
+ */
+export function arrangeInside(things, { arrange = 'collection', order = 'newest', selfName = '', categoryOf = (t) => t.category } = {}) {
+  if (arrange === 'item') return [{ id: null, name: '', items: orderThings(things, order) }]
+  const map = new Map()
+  for (const t of things) {
+    const [key, name] = arrange === 'collection'
+      ? [JSON.stringify(t.places?.[0] ?? []), placeName(t.places, selfName)]
+      : [String(t.category_id ?? categoryOf(t) ?? ''), categoryOf(t) || 'No category']
+    if (!map.has(key)) map.set(key, { name, items: [] })
+    map.get(key).items.push(t)
+  }
+  const groups = [...map].map(([key, { name, items }]) => {
+    const times = items.map(recency)
+    return { id: `${arrange}:${key}`, name, items: orderThings(items, order), newest: Math.max(...times), oldest: Math.min(...times) }
+  })
+  const byGroup = {
+    az: (a, b) => byName(a, b),
+    za: (a, b) => byName(b, a),
+    newest: (a, b) => b.newest - a.newest || byName(a, b),
+    oldest: (a, b) => a.oldest - b.oldest || byName(a, b),
+  }[order] ?? ((a, b) => byName(a, b))
+  return groups.sort(byGroup).map(({ newest, oldest, ...g }) => g)
+}
+
+/**
+ * Keeps only the latest of several loads that can overlap (CK3 review 4 and 5): `const ticket = loads.next()` before
+ * the await, then `if (!loads.isLatest(ticket)) return` after it, so an older answer arriving last never replaces a
+ * newer one or ends its loading state.
+ */
+export function latestOnly() {
+  let n = 0
+  return { next: () => ++n, isLatest: (ticket) => ticket === n }
+}
+
+/** Where a collection's groups' folds are kept: per collection and per arrangement (lib/groupings' readFolded). */
+export const foldScope = (key, arrange) => `${key}.${arrange}`
+
+/** A shared link's pages: the shared collection at /s/<token>, one inside it at /s/<token>/<id>. */
+export const sharedTo = (token, id = null, rootId = null) => (id && id !== rootId ? `/s/${token}/${id}` : `/s/${token}`)
 
 const fold = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
@@ -205,8 +341,9 @@ export const photosStale = (loadedAt, now = Date.now()) => now - loadedAt >= REF
 export const shareLink = (token, origin = globalThis.location?.origin ?? '') => `${origin}/s/${token}`
 
 /** What a link shares, said before it is made. */
-export const SHARE_SAYS = 'Anyone with the link can see this collection and the collections inside it: the names, '
-  + 'photos and catalog details of the things in them. Never what you paid, where things are, your notes, or who gave them.'
+export const SHARE_SAYS = 'Anyone with the link can see this collection and the collections inside it: their names and '
+  + 'cover photos, and the names, photos and catalog details of the things in them. Never what you paid, where things '
+  + 'are, your notes, or who gave them.'
 
 /** A shared page's or a thing tile's meta line: the category and the format, when known. */
 export function thingMeta(t, categoryName = t.category) {

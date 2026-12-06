@@ -6,20 +6,27 @@ nesting trigger refuses a third level and a loop, and this module turns its erro
 from one query, `collection_summaries()`. Covers (CK1) are up to four things from the collection or any collection below
 it, kept in their own table and set only through `set_collection_covers()`.
 
-The share page (`GET /api/shared/{token}`) needs no sign-in: it reads `get_shared_collection(token)` as the anon role,
-which returns only catalog-safe fields, then signs the main photo of each thing that function listed, and no others,
-for a few minutes (the service role reads those paths through `shared_collection_photos(token)`, which checks the
-token again). A wrong token, a cleared one and one that never existed get the same answer.
+An uploaded cover (CK3) is one photo per collection, cleaned as an item photo is (images.py) and kept in the owner's own
+folder of the private bucket (`<owner>/covers/<uuid>.jpg`); while it is set it fills the tile in place of the mosaic.
+
+The share page (`GET /api/shared/{token}` and `/api/shared/{token}/{collection id}`, CK3) needs no sign-in and is laid
+out like a collection's page. It reads `shared_collection_tree(token, id)` as the anon role, which returns only
+catalog-safe fields for the tree under the shared collection (and nothing if the id isn't in it), then signs, for a few
+minutes, the main photos of the things that function returned under the collection being shown and the uploaded covers
+of the collections inside it, and no others (the service role reads those paths through `shared_collection_photos` and
+`shared_collection_covers`, which check the token again). A wrong token, a cleared one, one that never existed and a
+collection outside the link all get the same answer.
 """
 import logging
 import re
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .auth import db_for, storage_for
+from .auth import AuthUser, current_user, db_for, storage_for
 from .db import DbError, Rest, anon_db, service_db
+from .photos import read_clean, store_file
 from .storage import Storage, StorageError, service_storage
 
 logger = logging.getLogger(__name__)
@@ -40,6 +47,7 @@ REASONS = {
     'not_inside': 'A cover thing has to be in this collection or in a collection inside it.',
     'too_many': 'Pick at most four cover things.',
     'repeated': 'Pick each cover thing once.',
+    'cover_path': 'That file can\'t be a cover photo.',
 }
 
 
@@ -120,10 +128,17 @@ def _summary(row: dict, urls: dict | None) -> dict:
     """A collection as the lists show it; the mosaic carries URLs (never storage paths) when `urls` is given."""
     out = {k: row[k] for k in ('id', 'name', 'parent_id', 'depth', 'created_at', 'updated_at', 'shared',
                                'subcollections', 'things', 'own_things', 'sets')}
+    out['has_cover'] = bool(row.get('cover_path'))
     if urls is not None:
         out['mosaic'] = [{'item_id': i, 'name': n, 'url': urls.get(p) if p else None}
                          for i, n, p in zip(row['mosaic_item_ids'], row['mosaic_names'], row['mosaic_paths'])]
+        out['cover_url'] = urls.get(row['cover_path']) if row.get('cover_path') else None
     return out
+
+
+def _pictures(rows: list[dict]) -> list[str]:
+    """The paths a collection tile may show: its uploaded cover and its mosaic's photos."""
+    return [p for r in rows for p in [r.get('cover_path'), *r['mosaic_paths']] if p]
 
 
 async def _summaries(db: Rest) -> list[dict]:
@@ -156,7 +171,7 @@ async def list_collections(scope: str = 'top', db: Rest = Depends(db_for), stora
     if scope == 'all':
         return [_summary(r, None) for r in rows]
     top = [r for r in rows if r['parent_id'] is None]
-    urls = await _sign(storage, [p for r in top for p in r['mosaic_paths']])
+    urls = await _sign(storage, _pictures(top))
     return [_summary(r, urls) for r in top]
 
 
@@ -189,8 +204,7 @@ async def get_collection(collection_id: UUID, db: Rest = Depends(db_for), storag
     # Its own things with their main photo paths in one call (a body, not ids in a URL, however many it holds).
     own = await db.rpc('collection_things', {'p_collection_id': str(collection_id)})
     token = await db.select('collections', {'select': 'share_token', 'id': f'eq.{collection_id}'})
-    urls = await _sign(storage, [p for r in [me, *children] for p in r['mosaic_paths']]
-                       + [t['storage_path'] for t in own if t.get('storage_path')])
+    urls = await _sign(storage, _pictures([me, *children]) + [t['storage_path'] for t in own if t.get('storage_path')])
     things = [{'id': t['item_id'], **{k: t[k] for k in THING_COLUMNS},
                'photo_url': urls.get(t['storage_path']) if t.get('storage_path') else None} for t in own]
     share = token[0]['share_token'] if token else None
@@ -258,10 +272,24 @@ async def update_collection(collection_id: UUID, body: CollectionUpdate, db: Res
     return rows[0]
 
 
+async def _discard_covers(storage: Storage, paths: list[str]) -> None:
+    """Deletes uploaded cover files whose rows have already let go of them. Loud if it fails, never an error for the
+    user: the change they asked for is made, and an orphaned file in their own folder costs only storage."""
+    if not paths:
+        return
+    try:
+        await storage.remove(paths)
+    except StorageError as e:
+        logger.error('Orphaned cover photo files %s (their collections let go of them; the delete failed): %s', paths, e)
+
+
 @router.delete('/collections/{collection_id}', status_code=204)
-async def delete_collection(collection_id: UUID, db: Rest = Depends(db_for)):
-    """The collections inside it go too; the things in them are never deleted."""
-    await _db(db.rpc('delete_collection', {'p_collection_id': str(collection_id)}))
+async def delete_collection(collection_id: UUID, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
+    """The collections inside it go too; the things in them are never deleted. Their uploaded covers' files go after
+    the rows (the database can't reach the bucket): the ones delete_collection() says it deleted, and no others."""
+    # The function reads the covers of exactly the rows it deletes, under the owner's lock (CK3 review 2).
+    paths = await _db(db.rpc('delete_collection', {'p_collection_id': str(collection_id)}))
+    await _discard_covers(storage, [p for p in (paths or []) if p])
 
 
 @router.post('/collections/{collection_id}/items')
@@ -285,6 +313,32 @@ async def set_covers(collection_id: UUID, body: Covers, db: Rest = Depends(db_fo
                                                'p_item_ids': [str(i) for i in body.item_ids]}))
 
 
+@router.post('/collections/{collection_id}/cover-photo', status_code=201)
+async def upload_cover_photo(collection_id: UUID, file: UploadFile, user: AuthUser = Depends(current_user),
+                             db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
+    """An uploaded cover (CK3): cleaned as an item photo is (upright, at most 2048 px, JPEG, no EXIF or GPS), stored in
+    my own folder, and set on the collection in place of the one it had (whose file is then deleted). The file goes up
+    first; if the collection refuses it (not mine, gone), the new file is deleted again. Returns its signed URL."""
+    photo = await read_clean(file)
+    path = f'{user.id}/covers/{uuid4()}.jpg'
+    await store_file(storage, path, photo.jpeg)
+    try:
+        old = await _db(db.rpc('set_collection_cover_photo', {'p_collection_id': str(collection_id), 'p_path': path}))
+    except Exception:
+        await _discard_covers(storage, [path])
+        raise
+    await _discard_covers(storage, [old] if old else [])
+    urls = await _sign(storage, [path])
+    return {'cover_url': urls.get(path)}
+
+
+@router.delete('/collections/{collection_id}/cover-photo', status_code=204)
+async def remove_cover_photo(collection_id: UUID, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
+    """Takes the uploaded cover off; the chosen things (or the newest four) show again. Its file is deleted after."""
+    old = await _db(db.rpc('set_collection_cover_photo', {'p_collection_id': str(collection_id), 'p_path': None}))
+    await _discard_covers(storage, [old] if old else [])
+
+
 @router.post('/collections/{collection_id}/share')
 async def share(collection_id: UUID, db: Rest = Depends(db_for)):
     """Makes the link (or keeps the one it has). The page is /s/<token>."""
@@ -306,42 +360,121 @@ def _gone() -> HTTPException:
     return HTTPException(404, detail={'message': LINK_GONE})
 
 
-@router.get('/shared/{token}')
-async def shared_collection(token: str, request: Request, response: Response):
-    """A shared collection, read-only: its name, its things, and each collection inside it as a group (in order,
-    each followed by the ones inside it). Catalog-safe fields only, and a photo URL good for ten minutes."""
+SHARED_THING = ('category', 'release_title', 'edition', 'format', 'condition_grade', 'sealed', 'newest_rank')
+
+
+async def _shared(request: Request, response: Response, token: str, collection_id: str | None) -> dict:
     response.headers['Cache-Control'] = 'no-store'
     if not TOKEN_SHAPE.match(token):
         raise _gone()
     http = request.app.state.http
-    rows = await anon_db(http).rpc('get_shared_collection', {'p_token': token})
+    rows = await anon_db(http).rpc('shared_collection_tree', {'p_token': token, 'p_collection_id': collection_id})
     if not rows:
         raise _gone()
-    listed = {r['item_id'] for r in rows if r['item_id']}
-    urls: dict[str, str | None] = {}
-    if listed:
-        try:
-            photos = await service_db(http).rpc('shared_collection_photos', {'p_token': token})
-            paths = {p['item_id']: p['storage_path'] for p in photos if p['item_id'] in listed}
-            signed = await _sign(service_storage(http), list(paths.values()), expires_in=SHARED_PHOTO_SECONDS)
-            urls = {i: signed.get(p) for i, p in paths.items()}
-        except DbError as e:   # the page still opens, with tints
-            logger.warning('Could not read shared photo paths: %s', e)
 
-    groups: dict[str, dict] = {}
+    # The tree, each collection with its own things in the function's order (newest first).
+    nodes: dict[str, dict] = {}
+    facts: dict[str, dict] = {}
     for r in rows:
-        g = groups.setdefault(r['collection_id'], {'id': r['collection_id'], 'name': r['collection_name'],
-                                                   'parent_id': r['parent_id'], 'depth': r['depth'], 'things': []})
+        n = nodes.setdefault(r['collection_id'], {
+            'id': r['collection_id'], 'name': r['collection_name'], 'parent_id': r['parent_id'], 'depth': r['depth'],
+            'has_cover': r['has_cover'], 'sets': r['sets'], 'mosaic_item_ids': r['mosaic_item_ids'] or [], 'own': []})
         if r['item_id']:
-            g['things'].append({
-                'id': r['item_id'], 'name': r['item_name'], 'category': r['category'],
-                'release_title': r['release_title'], 'edition': r['edition'], 'format': r['format'],
-                'condition_grade': r['condition_grade'], 'sealed': r['sealed'], 'photo_url': urls.get(r['item_id']),
-            })
-    root = next(g for g in groups.values() if g['depth'] == 0)
-    ordered = []
-    for child in (g for g in groups.values() if g['depth'] == 1):
-        ordered.append(child)
-        ordered.extend(g for g in groups.values() if g['depth'] == 2 and g['parent_id'] == child['id'])
-    return {'name': root['name'], 'things': root['things'],
-            'groups': [{k: g[k] for k in ('id', 'name', 'parent_id', 'depth', 'things')} for g in ordered]}
+            n['own'].append(r['item_id'])
+            # No times go out (CK3 review 1): `newest_rank` (1 the newest, one per thing over the tree) orders them.
+            facts.setdefault(r['item_id'], {'id': r['item_id'], 'name': r['item_name'], **{k: r[k] for k in SHARED_THING}})
+    root = next(n for n in nodes.values() if n['depth'] == 0)
+    me = nodes.get(collection_id) if collection_id else root
+    if me is None:                     # the function checks this too; never show the wrong collection
+        raise _gone()
+
+    def kids(cid):
+        return [n for n in nodes.values() if n['parent_id'] == cid]
+
+    def below(cid):                    # it and every collection below it, in tree order
+        out = [nodes[cid]]
+        for k in kids(cid):
+            out.extend(below(k['id']))
+        return out
+
+    def path_to(cid):                  # the names from just under `me` down to `cid` ([] is `me` itself)
+        names = []
+        at = nodes[cid]
+        while at['id'] != me['id']:
+            names.insert(0, at['name'])
+            at = nodes[at['parent_id']]
+        return names
+
+    mine = below(me['id'])
+    shown_items = {i for n in mine for i in n['own']}
+    children = kids(me['id'])
+
+    # Sign only the photos of things shown here (all of them returned by the function) and the children's covers.
+    item_urls: dict[str, str | None] = {}
+    cover_urls: dict[str, str | None] = {}
+    service = service_db(http)
+    try:
+        photos = await service.rpc('shared_collection_photos', {'p_token': token}) if shown_items else []
+        paths = {p['item_id']: p['storage_path'] for p in photos if p['item_id'] in shown_items}
+        child_ids = {k['id'] for k in children if k['has_cover']}
+        covers = await service.rpc('shared_collection_covers', {'p_token': token}) if child_ids else []
+        cover_paths = {c['collection_id']: c['storage_path'] for c in covers if c['collection_id'] in child_ids}
+        signed = await _sign(service_storage(http), [*paths.values(), *cover_paths.values()], expires_in=SHARED_PHOTO_SECONDS)
+        item_urls = {i: signed.get(p) for i, p in paths.items()}
+        cover_urls = {c: signed.get(p) for c, p in cover_paths.items()}
+    except DbError as e:               # the page still opens, with tints
+        logger.warning('Could not read shared photo paths: %s', e)
+
+    def thing(item_id):
+        return {**facts[item_id], 'photo_url': item_urls.get(item_id)}
+
+    def counts(n):
+        sub = below(n['id'])
+        return {'subcollections': len(sub) - 1, 'things': len({i for x in sub for i in x['own']}), 'sets': n['sets']}
+
+    inside: dict[str, dict] = {}
+    for n in mine:
+        for item_id in n['own']:
+            t = inside.get(item_id)
+            if t is None:
+                t = inside[item_id] = {**thing(item_id), 'places': []}
+            t['places'].append(path_to(n['id']))
+    for t in inside.values():          # this collection itself first, then by the names
+        t['places'].sort(key=lambda p: (len(p) > 0, [x.lower() for x in p]))
+
+    trail = []                         # the way back up inside the link: the shared collection down to the parent
+    at = me
+    while at['parent_id']:
+        at = nodes[at['parent_id']]
+        trail.insert(0, {'id': at['id'], 'name': at['name']})
+    return {
+        'root_id': root['id'],
+        'collection': {'id': me['id'], 'name': me['name'], **counts(me)},
+        'path': trail,
+        'children': [{'id': k['id'], 'name': k['name'], **counts(k), 'cover_url': cover_urls.get(k['id']),
+                      'mosaic': [{'item_id': i, 'name': facts[i]['name'], 'url': item_urls.get(i)}
+                                 for i in k['mosaic_item_ids'] if i in facts]}
+                     for k in children],
+        'things': [thing(i) for i in me['own']],
+        'inside': list(inside.values()),
+    }
+
+
+@router.get('/shared/{token}')
+async def shared_collection(token: str, request: Request, response: Response):
+    """A shared collection, read-only, laid out like a collection's page: its counts, the collections directly inside it
+    (tiles with their covers), its own things and everything inside it. Catalog-safe fields only, photos signed for ten
+    minutes."""
+    return await _shared(request, response, token, None)
+
+
+@router.get('/shared/{token}/{collection_id}')
+async def shared_collection_inside(token: str, collection_id: str, request: Request, response: Response):
+    """A collection inside a shared one, opened from its tile (`/s/<token>/<id>`). An id that isn't in the link's tree
+    gets the same answer as a wrong link."""
+    try:
+        cid = str(UUID(collection_id))
+    except ValueError:
+        response.headers['Cache-Control'] = 'no-store'
+        raise _gone() from None
+    return await _shared(request, response, token, cid)

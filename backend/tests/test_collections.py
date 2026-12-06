@@ -1,10 +1,14 @@
 """S14a's routes, with Supabase replaced by a mock transport: each route's calls, the refusals' plain words, and the
 share page (no sign-in, the same answer for every bad link, photos signed only for the things the token listed)."""
+import io
 import json
+import re
 
 import httpx
-
 import pytest
+from PIL import Image
+
+import photo_images as P
 
 from test_api import AUTH, USER_A, FakeSupabase, client, use  # noqa: F401 (fixture)
 
@@ -167,10 +171,12 @@ def test_rename_and_move_send_only_what_changed(client):
 
 
 def test_delete(client):
-    fake = use(client, FakeSupabase([(200, None), (400, {'code': 'PT404', 'message': 'No such collection'})]))
+    fake = use(client, FakeSupabase([(200, []), (400, {'code': 'PT404', 'message': 'No such collection'})]))
     assert client.delete(f'/api/collections/{COL}', headers=AUTH).status_code == 204
     assert fake.calls[0].url.path == '/rest/v1/rpc/delete_collection' and body(fake.calls[0]) == {'p_collection_id': COL}
+    assert len(fake.calls) == 1                                   # no covers: nothing to delete in storage
     assert client.delete(f'/api/collections/{COL}', headers=AUTH).status_code == 404
+    assert len(fake.calls) == 2
 
 
 def test_add_and_remove_things(client):
@@ -241,42 +247,179 @@ def test_share_and_stop_sharing(client):
 def test_every_private_route_needs_a_sign_in(client):
     use(client, FakeSupabase(auth=(401, {'msg': 'no'})))
     for method, path in (('get', '/api/collections'), ('get', f'/api/collections/{COL}'), ('post', f'/api/collections/{COL}/share'),
-                         ('delete', f'/api/collections/{COL}'), ('get', f'/api/collections/{COL}/inside')):
+                         ('delete', f'/api/collections/{COL}'), ('get', f'/api/collections/{COL}/inside'),
+                         ('delete', f'/api/collections/{COL}/cover-photo')):
         assert getattr(client, method)(path, headers=AUTH).status_code == 401
+
+
+# ---- an uploaded cover (CK3) ---------------------------------------------------------------------------------------
+
+def storage_calls(fake, part):
+    return [c for c in fake.calls if '/storage/v1/' in c.url.path and part in c.url.path]
+
+
+def test_an_uploaded_cover_is_cleaned_kept_in_my_covers_folder_and_replaces_the_old_one(client):
+    """Cleaned as an item photo is (no EXIF or GPS, upright, JPEG), stored at <me>/covers/<uuid>.jpg, set through the
+    function, and the old cover's file is deleted after; the reply is a signed URL, never the path."""
+    original = P.make('JPEG')
+    old = f'{USER_A}/covers/{ITEM}.jpg'
+    fake = use(client, FakeSupabase([(200, {'Key': 'x'}), (200, old), (200, []), (200, [])]))
+    r = client.post(f'/api/collections/{COL}/cover-photo', headers=AUTH, files={'file': ('shelf.jpg', original, 'image/jpeg')})
+    assert r.status_code == 201, r.text
+    up, rpc, remove, sign = fake.calls
+    path = up.url.path.split('/storage/v1/object/photos/')[1]
+    assert re.fullmatch(rf'{USER_A}/covers/[0-9a-f-]{{36}}\.jpg', path)
+    assert up.headers['authorization'] == 'Bearer good'           # as me: the bucket's own-folder policy applies
+    assert not any(secret in up.content for secret in P.SECRETS)
+    assert dict(Image.open(io.BytesIO(up.content)).getexif()) == {}
+    assert rpc.url.path == '/rest/v1/rpc/set_collection_cover_photo' and body(rpc) == {'p_collection_id': COL, 'p_path': path}
+    assert remove.method == 'DELETE' and body(remove) == {'prefixes': [old]}
+    assert body(sign) == {'expiresIn': 3600, 'paths': [path]}
+    assert path not in r.text
+
+
+def test_a_refused_cover_upload_leaves_no_file_behind(client):
+    fake = use(client, FakeSupabase([(200, {'Key': 'x'}), (400, {'code': 'PT404', 'message': 'No such collection'}), (200, [])]))
+    r = client.post(f'/api/collections/{COL}/cover-photo', headers=AUTH, files={'file': ('a.jpg', P.make('JPEG'), 'image/jpeg')})
+    assert r.status_code == 404
+    up, _, remove = fake.calls
+    assert body(remove) == {'prefixes': [up.url.path.split('/storage/v1/object/photos/')[1]]}
+
+
+def test_a_cover_that_isnt_a_photo_never_reaches_storage(client):
+    fake = use(client, FakeSupabase())
+    r = client.post(f'/api/collections/{COL}/cover-photo', headers=AUTH, files={'file': ('a.txt', b'not a photo', 'text/plain')})
+    assert r.status_code == 415 and fake.calls == []
+    assert client.post(f'/api/collections/{COL}/cover-photo', files={'file': ('a.jpg', P.make('JPEG'), 'image/jpeg')}).status_code == 401
+
+
+def test_removing_the_cover_deletes_its_file_and_brings_the_things_back(client):
+    old = f'{USER_A}/covers/{ITEM}.jpg'
+    fake = use(client, FakeSupabase([(200, old), (200, []), (200, None)]))
+    assert client.delete(f'/api/collections/{COL}/cover-photo', headers=AUTH).status_code == 204
+    assert body(fake.calls[0]) == {'p_collection_id': COL, 'p_path': None} and body(fake.calls[1]) == {'prefixes': [old]}
+    assert client.delete(f'/api/collections/{COL}/cover-photo', headers=AUTH).status_code == 204   # none: nothing to delete
+    assert len(fake.calls) == 3
+
+
+def test_deleting_a_collection_deletes_exactly_the_covers_the_function_returns(client):
+    """Review 2: the function reads its deleted rows' covers under the owner's lock; the route reads nothing itself
+    and removes exactly those (a child moved out meanwhile isn't in the list, so its file stays)."""
+    gone = [f'{USER_A}/covers/a.jpg', f'{USER_A}/covers/b.jpg']
+    fake = use(client, FakeSupabase([(200, gone), (200, [])]))
+    assert client.delete(f'/api/collections/{COL}', headers=AUTH).status_code == 204
+    rpc, remove = fake.calls
+    assert rpc.url.path == '/rest/v1/rpc/delete_collection'
+    assert remove.method == 'DELETE' and body(remove) == {'prefixes': gone}
+
+
+def test_a_cover_file_that_wont_store_is_a_plain_502_and_sets_nothing(client):
+    """Review 8: storage refusing the upload says so in plain words; the collection is never touched."""
+    fake = use(client, FakeSupabase([(500, {'message': 'storage down'})]))
+    r = client.post(f'/api/collections/{COL}/cover-photo', headers=AUTH, files={'file': ('a.jpg', P.make('JPEG'), 'image/jpeg')})
+    assert r.status_code == 502 and r.json()['detail']['message'] == 'Could not save the photo, try again.'
+    assert len(fake.calls) == 1 and 'storage down' not in r.text
+
+
+def test_a_cover_shows_on_the_tile_as_a_signed_url(client):
+    cover = f'{USER_A}/covers/a.jpg'
+    row = {**summary(COL, 'Anime and manga', paths=[f'{USER_A}/t.jpg'], ids=[ITEM], names=['Trigun 1']), 'cover_path': cover}
+    fake = use(client, FakeSupabase([(200, [row]), signed(cover, f'{USER_A}/t.jpg')]))
+    out = client.get('/api/collections', headers=AUTH).json()[0]
+    assert out['cover_url'].endswith(f'{cover}?token=t') and out['has_cover'] is True
+    assert 'cover_path' not in out and set(body(fake.calls[1])['paths']) == {cover, f'{USER_A}/t.jpg'}
 
 
 # ---- the share page -----------------------------------------------------------------------------------------------
 
-def shared_row(cid, name, depth, parent, item=None, item_name=None):
-    return {'collection_id': cid, 'collection_name': name, 'parent_id': parent, 'depth': depth, 'item_id': item,
-            'item_name': item_name, 'category': 'Manga' if item else None, 'release_title': None, 'edition': None,
-            'format': None, 'condition_grade': None, 'sealed': None}
+def shared_row(cid, name, depth, parent, item=None, item_name=None, sets=0, mosaic=(), cover=False, rank=1):
+    return {'collection_id': cid, 'collection_name': name, 'parent_id': parent, 'depth': depth, 'has_cover': cover,
+            'sets': sets, 'mosaic_item_ids': list(mosaic), 'item_id': item, 'item_name': item_name,
+            'category': 'Manga' if item else None, 'release_title': None, 'edition': None, 'format': None,
+            'condition_grade': None, 'sealed': None, 'newest_rank': rank if item else None}
 
 
-def test_share_page_needs_no_sign_in_and_signs_only_the_listed_things(client):
-    p1 = f'{USER_A}/one.jpg'
-    rows = [shared_row(COL, 'Manga', 0, None, ITEM, 'Akira 1'), shared_row(KID, 'Trigun', 1, COL, ITEM2, 'Trigun 1'),
-            shared_row('kid2', 'Empty', 1, COL), shared_row('deep', 'Deep', 2, KID)]
+DEEP = '88888888-8888-4888-8888-888888888888'
+EMPTY = '99999999-9999-4999-8999-999999999999'
+ITEM3 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+
+
+def shared_tree():
+    """Manga (shared) > Trigun > Deep, and Manga > Empty. Akira 1 in Manga; Trigun 1 in Trigun and Deep; Trigun 2 in Deep."""
+    return [shared_row(COL, 'Manga', 0, None, ITEM, 'Akira 1', sets=2, mosaic=[ITEM2, ITEM], rank=3),
+            shared_row(EMPTY, 'Empty', 1, COL),
+            shared_row(KID, 'Trigun', 1, COL, ITEM2, 'Trigun 1', sets=1, mosaic=[ITEM2, ITEM3], cover=True, rank=2),
+            shared_row(DEEP, 'Deep', 2, KID, ITEM3, 'Trigun 2', mosaic=[ITEM3, ITEM2], rank=1),
+            shared_row(DEEP, 'Deep', 2, KID, ITEM2, 'Trigun 1', mosaic=[ITEM3, ITEM2], rank=2)]
+
+
+def test_share_page_needs_no_sign_in_and_is_laid_out_like_a_collection(client):
+    p1, p2, cover = f'{USER_A}/one.jpg', f'{USER_A}/two.jpg', f'{USER_A}/covers/k.jpg'
     fake = use(client, FakeSupabase([
-        (200, rows),
-        # The paths function answering for something not listed (it can't, but if it did) is never signed.
-        (200, [{'item_id': ITEM, 'storage_path': p1}, {'item_id': 'not-listed', 'storage_path': f'{USER_A}/secret.jpg'}]),
-        signed(p1),
+        (200, shared_tree()),
+        # The paths functions answering for something not returned (they can't, but if they did) are never signed.
+        (200, [{'item_id': ITEM, 'storage_path': p1}, {'item_id': ITEM2, 'storage_path': p2},
+               {'item_id': 'not-listed', 'storage_path': f'{USER_A}/secret.jpg'}]),
+        (200, [{'collection_id': KID, 'storage_path': cover}, {'collection_id': 'not-listed', 'storage_path': f'{USER_A}/covers/x.jpg'}]),
+        signed(p1, p2, cover),
     ]))
     r = client.get(f'/api/shared/{TOKEN}')                       # no Authorization header at all
     assert r.status_code == 200 and r.headers['cache-control'] == 'no-store'
     out = r.json()
-    assert out['name'] == 'Manga' and [t['name'] for t in out['things']] == ['Akira 1']
-    assert out['things'][0]['photo_url'].endswith(f'{p1}?token=t')
-    assert [(g['name'], g['depth']) for g in out['groups']] == [('Trigun', 1), ('Deep', 2), ('Empty', 1)]
-    assert out['groups'][0]['things'][0]['photo_url'] is None
-    anon, service, sign = fake.calls
-    assert anon.url.path == '/rest/v1/rpc/get_shared_collection' and anon.headers['authorization'] == 'Bearer anon-test'
-    assert body(anon) == {'p_token': TOKEN}
-    assert service.url.path == '/rest/v1/rpc/shared_collection_photos' and service.headers['authorization'] == 'Bearer service-test'
-    assert body(sign) == {'expiresIn': 600, 'paths': [p1]}
-    for field in ('price_paid', 'location', 'notes', 'giver', 'occasion', 'owner_id', 'storage_path'):
+    assert out['root_id'] == COL and out['path'] == []
+    assert out['collection'] == {'id': COL, 'name': 'Manga', 'subcollections': 3, 'things': 3, 'sets': 2}
+    assert [(k['name'], k['subcollections'], k['things']) for k in out['children']] == [('Empty', 0, 0), ('Trigun', 1, 2)]
+    trigun = out['children'][1]
+    assert trigun['cover_url'].endswith(f'{cover}?token=t') and out['children'][0]['cover_url'] is None
+    assert [m['name'] for m in trigun['mosaic']] == ['Trigun 1', 'Trigun 2']
+    assert trigun['mosaic'][0]['url'].endswith(f'{p2}?token=t') and trigun['mosaic'][1]['url'] is None
+    assert [t['name'] for t in out['things']] == ['Akira 1'] and out['things'][0]['photo_url'].endswith(f'{p1}?token=t')
+    # Everything inside: each thing once, with every place it is in, said from here ([] is Manga itself).
+    assert {t['name']: t['places'] for t in out['inside']} == {
+        'Akira 1': [[]], 'Trigun 1': [['Trigun'], ['Trigun', 'Deep']], 'Trigun 2': [['Trigun', 'Deep']]}
+    anon, photos, covers, sign = fake.calls
+    assert anon.url.path == '/rest/v1/rpc/shared_collection_tree' and anon.headers['authorization'] == 'Bearer anon-test'
+    assert body(anon) == {'p_token': TOKEN, 'p_collection_id': None}
+    assert photos.url.path == '/rest/v1/rpc/shared_collection_photos' and photos.headers['authorization'] == 'Bearer service-test'
+    assert covers.url.path == '/rest/v1/rpc/shared_collection_covers' and covers.headers['authorization'] == 'Bearer service-test'
+    assert body(sign) == {'expiresIn': 600, 'paths': sorted([p1, p2, cover])}
+    for field in ('price_paid', 'location', 'notes', 'giver', 'occasion', 'owner_id', 'storage_path', 'cover_path', 'secret'):
         assert field not in r.text
+    # Review 1: no time goes out, anywhere in the reply; an order-only rank instead.
+    assert 'added_at' not in r.text and 'created_at' not in r.text
+    assert {t['name']: t['newest_rank'] for t in out['inside']} == {'Akira 1': 3, 'Trigun 1': 2, 'Trigun 2': 1}
+
+
+def test_a_collection_inside_the_link_opens_with_its_way_back_and_signs_only_what_it_shows(client):
+    p1, p2 = f'{USER_A}/one.jpg', f'{USER_A}/two.jpg'
+    fake = use(client, FakeSupabase([
+        (200, shared_tree()),
+        (200, [{'item_id': ITEM, 'storage_path': p1}, {'item_id': ITEM2, 'storage_path': p2}]),
+        signed(p2),
+    ]))
+    r = client.get(f'/api/shared/{TOKEN}/{DEEP}')
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out['root_id'] == COL and out['path'] == [{'id': COL, 'name': 'Manga'}, {'id': KID, 'name': 'Trigun'}]
+    assert out['collection']['name'] == 'Deep' and out['children'] == []
+    assert [t['name'] for t in out['things']] == ['Trigun 2', 'Trigun 1']
+    assert body(fake.calls[0]) == {'p_token': TOKEN, 'p_collection_id': DEEP}
+    # Akira 1 (in Manga, above Deep) is never signed for this page, and no covers are asked for (none inside Deep).
+    assert body(fake.calls[-1]) == {'expiresIn': 600, 'paths': [p2]} and len(fake.calls) == 3
+
+
+def test_a_collection_outside_the_link_is_the_same_as_a_wrong_link(client):
+    fake = use(client, FakeSupabase([(200, [])]))
+    r = client.get(f'/api/shared/{TOKEN}/{TOP}')
+    assert r.status_code == 404 and r.json() == {'detail': {'message': "This link doesn't work any more"}}
+    assert body(fake.calls[0]) == {'p_token': TOKEN, 'p_collection_id': TOP} and len(fake.calls) == 1
+    # Not an id at all: never reaches the database.
+    r = client.get(f'/api/shared/{TOKEN}/not-an-id')
+    assert r.status_code == 404 and r.json()['detail']['message'] == "This link doesn't work any more"
+    assert len(fake.calls) == 1
+    # If the function ever answered without the asked-for collection, the page still refuses.
+    use(client, FakeSupabase([(200, shared_tree())]))
+    assert client.get(f'/api/shared/{TOKEN}/{TOP}').status_code == 404
 
 
 @pytest.mark.parametrize('token', ['short', 'x' * 23 + '!', 'A' * 65])
@@ -284,6 +427,7 @@ def test_a_malformed_token_never_reaches_the_database(client, token):
     fake = use(client, FakeSupabase())
     r = client.get(f'/api/shared/{token}')
     assert r.status_code == 404 and r.json()['detail']['message'] == "This link doesn't work any more"
+    assert client.get(f'/api/shared/{token}/{COL}').status_code == 404
     assert fake.calls == []
 
 

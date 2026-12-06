@@ -22,7 +22,8 @@ const router = createRouter({
     { path: '/occasions/:id', name: 'occasion', component: () => import('./views/GroupingView.vue'), props: (r) => ({ kind: 'occasion', id: r.params.id }), meta: { wide: true } },
     { path: '/people/:id', name: 'person', component: () => import('./views/GroupingView.vue'), props: (r) => ({ kind: 'person', id: r.params.id }), meta: { wide: true } },
     // A collection shared by link: public and read-only, with the front door's top bar (bare, like the front page).
-    { path: '/s/:token', name: 'shared', component: () => import('./views/SharedCollectionView.vue'), props: true, meta: { public: true, bare: true } },
+    // CK3: a collection inside it opens inside the link, /s/<token>/<collection id>.
+    { path: '/s/:token/:cid?', name: 'shared', component: () => import('./views/SharedCollectionView.vue'), props: true, meta: { public: true, bare: true } },
     // The front door: a signed-out visitor's first page and the log-in page. Both are public and "bare": the whole width,
     // with their own top bar, not the app's bar and page column (App.vue).
     { path: '/welcome', name: 'welcome', component: () => import('./views/WelcomeView.vue'), meta: { public: true, bare: true } },
