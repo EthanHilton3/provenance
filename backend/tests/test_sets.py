@@ -180,6 +180,26 @@ def test_adding_a_tmdb_collection_makes_the_catalog_set_from_the_catalogs_facts(
     assert w.rpcs('add_to_my_sets') == [({'p_set_id': SET_ID}, 'user')]
 
 
+def test_adding_a_collection_finds_the_films_a_box_already_made_by_their_tmdb_ids(client):
+    """CK1: own a box linked to the trilogy's films (made by F5, keyed by tmdb_movie id); adding the collection uses
+    those very works (found by ref, not by title), so no new work is made and the set counts the box's films."""
+    w = world()
+    for n, ref in enumerate(('tmdb_movie:120', 'tmdb_movie:121', 'tmdb_movie:122'), 1):
+        w.works[ref] = {'id': f'box-film-{n}', 'title': 'from the box', 'year': None, 'kind': 'movie', 'catalog_ref': ref}
+    assert client.post('/api/sets/add', headers=AUTH, json={'ref': LOTR}).status_code == 200
+    assert len(w.works) == 3
+    made = w.rpcs('catalog_set_from_collection')
+    assert made[0][0]['p_work_ids'] == ['box-film-1', 'box-film-2', 'box-film-3']
+    assert all(b['p_ref'].startswith('tmdb_movie:') and b['p_external_ids'] == {'tmdb_movie': int(b['p_ref'].split(':')[1])}
+               for b, _ in w.rpcs('work_from_catalog'))
+
+
+def test_a_collections_films_are_made_the_way_a_boxs_are():
+    """One helper makes a box's films (F5) and a collection set's pieces (S15a), so they can't drift apart again."""
+    from app import releases, sets
+    assert sets.works_of_facts is releases.works_of_facts
+
+
 def test_adding_the_same_collection_twice_is_one_set(client):
     w = world(existing=[{'id': SET_ID}], added=False)
     r = client.post('/api/sets/add', headers=AUTH, json={'ref': LOTR})

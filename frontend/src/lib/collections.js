@@ -29,10 +29,14 @@ export function setMeta(owned, total) {
   return `${owned} of ${total} · ${pct}%`
 }
 
-/** The mosaic's three slots (a 1.4fr | 1fr grid, the first spanning both rows); an empty slot is null. */
-export function mosaicSlots(photos = []) {
-  return [0, 1, 2].map((i) => photos[i] ?? null)
+/** The mosaic's slots: a set's three (a 1.4fr | 1fr grid, the first spanning both rows) or a collection's four (2 x 2);
+ * an empty slot is null. */
+export function mosaicSlots(photos = [], n = 3) {
+  return Array.from({ length: n }, (_, i) => photos[i] ?? null)
 }
+
+/** A collection's cover: up to four things from anywhere inside it (changed 2026-12-04, Ethan's batch C check). */
+export const MAX_COVERS = 4
 
 // ---- Sorting and search ----------------------------------------------------------------------------------------
 
@@ -179,8 +183,15 @@ export const makeLabel = (n) => (n ? `Make it · ${plural(n, 'thing')}` : 'Make 
 /** The Add things sheet's action: "Add 3 things". */
 export const addLabel = (n) => (n ? `Add ${plural(n, 'thing')}` : 'Add things')
 
-/** The cover photos sheet's action. */
-export const coverLabel = (n) => (n ? `Use ${n === 1 ? 'this photo' : `these ${n} photos`}` : 'Use the newest three')
+/** The cover sheet's action. */
+export const coverLabel = (n) => (n ? `Use ${n === 1 ? 'this thing' : `these ${n} things`}` : 'Use the newest four')
+
+/** Where a thing inside is, for the cover sheet's rows: "In Manga › Trigun", "In Anime and manga" (this collection
+ * itself), several places joined. `places` are the names below this collection, one list per place ([] is itself). */
+export function placeLine(places = [], selfName = '') {
+  const words = places.map((p) => (p.length ? p.join(' › ') : selfName)).filter(Boolean)
+  return words.length ? `In ${words.join(', ')}` : ''
+}
 
 /**
  * A shared page's photos are signed for ten minutes, and its tiles load lazily, so one scrolled to later can find its

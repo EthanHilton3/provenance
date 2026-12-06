@@ -36,7 +36,7 @@
 
     <TileGrid v-else label="Collections">
       <li v-for="c in shown" :key="c.id">
-        <Tile :to="`/collections/${c.id}`" :name="c.name" :meta="collectionMeta(c)" :mosaic="c.mosaic?.length ? c.mosaic : null" />
+        <Tile :to="`/collections/${c.id}`" :name="c.name" :meta="collectionMeta(c)" :mosaic="c.mosaic?.length ? c.mosaic : null" grid />
       </li>
     </TileGrid>
 

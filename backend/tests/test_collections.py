@@ -13,10 +13,11 @@ KID = '55555555-5555-4555-8555-555555555555'
 ITEM = '33333333-3333-4333-8333-333333333333'
 ITEM2 = '66666666-6666-4666-8666-666666666666'
 TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWx'
+TOP = '77777777-7777-4777-8777-777777777777'
 
 
 def own_thing(id_, name, path=None):
-    return {'item_id': id_, 'added_at': 't', 'cover_rank': None, 'name': name, 'category_id': 'c', 'release_id': None,
+    return {'item_id': id_, 'added_at': 't', 'name': name, 'category_id': 'c', 'release_id': None,
             'condition_grade': None, 'sealed': None, 'created_at': 't', 'storage_path': path}
 
 
@@ -189,8 +190,43 @@ def test_covers(client):
     assert client.put(f'/api/collections/{COL}/covers', headers=AUTH, json={'item_ids': [ITEM]}).status_code == 204
     assert body(fake.calls[0]) == {'p_collection_id': COL, 'p_item_ids': [ITEM]}
     r = client.put(f'/api/collections/{COL}/covers', headers=AUTH, json={'item_ids': [ITEM2]})
-    assert r.status_code == 422 and 'collection itself' in r.json()['detail']['message']
-    assert client.put(f'/api/collections/{COL}/covers', headers=AUTH, json={'item_ids': [ITEM] * 4}).status_code == 422
+    assert r.status_code == 422 and 'a collection inside it' in r.json()['detail']['message']
+    # Up to four (CK1); a fifth is refused before the database.
+    assert client.put(f'/api/collections/{COL}/covers', headers=AUTH, json={'item_ids': [ITEM] * 5}).status_code == 422
+    assert len(fake.calls) == 2
+
+
+def inside_row(item, coll, name, path=None, rank=None, added='2026-12-04T10:00:00Z'):
+    return {'item_id': item, 'collection_id': coll, 'name': name, 'category_id': 'c', 'added_at': added,
+            'storage_path': path, 'cover_rank': rank}
+
+
+def test_everything_inside_for_the_cover_sheet_says_where_each_thing_is(client):
+    """The cover sheet's tick list: every thing from the collection and below, once each, with where it is said from
+    this collection ([] is the collection itself) and its cover rank; photos signed, never paths."""
+    p = f'{USER_A}/t.jpg'
+    tree = [{'id': TOP, 'name': 'Anime and manga', 'parent_id': None}, {'id': COL, 'name': 'Manga', 'parent_id': TOP},
+            {'id': KID, 'name': 'Trigun', 'parent_id': COL}]
+    fake = use(client, FakeSupabase([
+        (200, tree),
+        (200, [inside_row(ITEM, KID, 'Trigun 1', p, rank=1), inside_row(ITEM, TOP, 'Trigun 1', p, rank=1),
+               inside_row(ITEM2, COL, 'Akira 1')]),
+        signed(p),
+    ]))
+    out = client.get(f'/api/collections/{TOP}/inside', headers=AUTH)
+    assert out.status_code == 200, out.text
+    things = out.json()['things']
+    assert [(t['id'], t['cover_rank'], t['places']) for t in things] == [
+        (ITEM, 1, [[], ['Manga', 'Trigun']]), (ITEM2, None, [['Manga']])]
+    assert things[0]['photo_url'].endswith(f'{p}?token=t') and 'storage_path' not in json.dumps(things)
+    assert fake.calls[1].url.path == '/rest/v1/rpc/collection_inside' and body(fake.calls[1]) == {'p_collection_id': TOP}
+    assert fake.calls[0].headers['authorization'] == 'Bearer good'   # as the user: RLS applies
+
+
+def test_everything_inside_a_collection_that_isnt_mine_is_404(client):
+    fake = use(client, FakeSupabase([(200, [])]))
+    assert client.get(f'/api/collections/{COL}/inside', headers=AUTH).status_code == 404
+    assert len(fake.calls) == 1
 
 
 def test_share_and_stop_sharing(client):
@@ -205,7 +241,7 @@ def test_share_and_stop_sharing(client):
 def test_every_private_route_needs_a_sign_in(client):
     use(client, FakeSupabase(auth=(401, {'msg': 'no'})))
     for method, path in (('get', '/api/collections'), ('get', f'/api/collections/{COL}'), ('post', f'/api/collections/{COL}/share'),
-                         ('delete', f'/api/collections/{COL}')):
+                         ('delete', f'/api/collections/{COL}'), ('get', f'/api/collections/{COL}/inside')):
         assert getattr(client, method)(path, headers=AUTH).status_code == 401
 
 

@@ -176,7 +176,8 @@ def test_two_moves_at_once_cant_make_depth_three(owner, make_user):
 
 @pytest.fixture
 def stocked(owner, tree, category_id, admin):
-    """Things at every level, one in two places, and two of them pieces of shared sets."""
+    """Things at every level, one in two places, and two of them pieces of shared sets, both on the owner's Sets tab
+    (only sets on my tab count, CK1)."""
     works = [admin.execute("insert into works (title, kind) values (%s, 'book') returning id", (t,)).fetchone()[0]
              for t in ('Trigun 1', 'Trigun 2', 'Akira 1')]
     rel = [admin.execute('insert into releases (title) values (%s) returning id', (t,)).fetchone()[0]
@@ -187,6 +188,7 @@ def stocked(owner, tree, category_id, admin):
     akira_set = admin.execute("insert into sets (name) values ('Akira') returning id").fetchone()[0]
     admin.execute('insert into set_members (set_id, work_id, position) values (%s, %s, 1), (%s, %s, 2), (%s, %s, 1)',
                   (trigun_set, works[0], trigun_set, works[1], akira_set, works[2]))
+    admin.execute('insert into user_sets (owner_id, set_id) values (%s, %s), (%s, %s)', (owner, trigun_set, owner, akira_set))
     with connect() as conn, as_role(conn, 'authenticated', owner):
         t1 = thing(conn, category_id, 'Trigun vol 1', rel[0])
         t2 = thing(conn, category_id, 'Trigun vol 2', rel[1])
@@ -195,7 +197,7 @@ def stocked(owner, tree, category_id, admin):
         put(conn, tree['low'], t1, t2)
         put(conn, tree['mid'], ak, t1)          # t1 twice in the subtree: counted once
         put(conn, tree['top'], poster)
-    yield {'t1': t1, 't2': t2, 'ak': ak, 'poster': poster}
+    yield {'t1': t1, 't2': t2, 'ak': ak, 'poster': poster, 'trigun_set': trigun_set, 'akira_set': akira_set}
     admin.execute('delete from items where id = any(%s)', ([t1, t2, ak, poster],))
     admin.execute('delete from sets where id = any(%s)', ([trigun_set, akira_set],))
     admin.execute('delete from releases where id = any(%s)', (rel,))
@@ -210,6 +212,18 @@ def test_counts_cover_every_level_below(owner, tree, stocked):
     assert pick('Manga') == (1, 3, 2, 2)
     assert pick('Trigun') == (0, 2, 1, 2)
     assert pick('Shelf') == (0, 0, 0, 0)
+
+
+def test_only_sets_on_my_tab_count(owner, tree, stocked, admin):
+    """A thing in a catalog set that isn't on my tab adds nothing to its collection's Sets count; adding the set to my
+    tab does (Ethan, 2026-12-04: only sets on my Sets tab count, everywhere)."""
+    admin.execute('delete from user_sets where owner_id = %s and set_id = %s', (owner, stocked['akira_set']))
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        rows = summaries(conn)
+        assert [rows[n]['sets'] for n in ('Anime and manga', 'Manga', 'Trigun')] == [1, 1, 1]
+        conn.execute('select add_to_my_sets(%s)', (stocked['akira_set'],))
+        rows = summaries(conn)
+    assert [rows[n]['sets'] for n in ('Anime and manga', 'Manga', 'Trigun')] == [2, 2, 1]
 
 
 def test_counts_are_mine_only(owner, make_user, tree, stocked):
@@ -233,40 +247,141 @@ def test_mosaic_takes_covers_first_then_the_newest_with_photos(owner, tree, stoc
         p_ak = photo(conn, owner, s['ak'])
         p_poster = photo(conn, owner, s['poster'])
         rows = summaries(conn)
-        # Newest first, things with a photo before things without (t1 has none).
-        assert rows['Anime and manga']['mosaic_paths'][:3] == [p_poster, p_ak, p_t2]
+        # The four newest, things with a photo before things without (t1 has none).
+        assert rows['Anime and manga']['mosaic_paths'] == [p_poster, p_ak, p_t2, None]
+        assert rows['Anime and manga']['mosaic_item_ids'][3] == s['t1']
         assert rows['Trigun']['mosaic_item_ids'] == [s['t2'], s['t1']]
         assert rows['Trigun']['mosaic_paths'] == [p_t2, None]
         conn.execute('select set_collection_covers(%s, %s)', (tree['low'], [s['t1']]))
+        # A cover from two levels down, on the top collection: chosen first, then the newest.
+        conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['t2'], s['t1']]))
         rows = summaries(conn)
     assert rows['Trigun']['mosaic_item_ids'] == [s['t1'], s['t2']]
     assert rows['Trigun']['mosaic_names'] == ['Trigun vol 1', 'Trigun vol 2']
+    assert rows['Anime and manga']['mosaic_item_ids'] == [s['t2'], s['t1'], s['poster'], s['ak']]
 
 
 # --- covers --------------------------------------------------------------------------------------------------------
 
-def test_covers_are_unique_per_collection_and_from_its_own_things(owner, tree, stocked, admin):
+def covers(admin, collection):
+    return admin.execute('select item_id, rank from collection_covers where collection_id = %s order by rank',
+                         (collection,)).fetchall()
+
+
+def test_covers_come_from_anywhere_inside_up_to_four(owner, tree, stocked, admin):
+    """A cover thing may be in the collection or any collection below it (CK1), up to four, each once, in order; a new
+    choice replaces the old; an empty one goes back to the newest."""
     s = stocked
     with connect() as conn:
         with as_role(conn, 'authenticated', owner):
-            conn.execute('select set_collection_covers(%s, %s)', (tree['mid'], [s['ak'], s['t1']]))
-            conn.execute('select set_collection_covers(%s, %s)', (tree['mid'], [s['t1']]))  # replaces, no clash
-        assert admin.execute('select item_id, cover_rank from collection_items where collection_id = %s and cover_rank is not null',
-                             (tree['mid'],)).fetchall() == [(s['t1'], 1)]
-        with pytest.raises(errors.UniqueViolation):
-            with as_role(conn, 'authenticated', owner):
-                conn.execute('update collection_items set cover_rank = 1 where collection_id = %s and item_id = %s',
-                             (tree['mid'], s['ak']))
-        for ids, detail in (([s['poster']], 'not_inside'), ([s['ak'], s['ak']], 'repeated'),
-                            ([s['ak'], s['t1'], s['t2'], s['poster']], 'too_many')):
+            # Anime and manga holds the poster itself, Akira in Manga, the Trigun volumes two levels down.
+            conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['t2'], s['ak'], s['poster'], s['t1']]))
+        assert covers(admin, tree['top']) == [(s['t2'], 1), (s['ak'], 2), (s['poster'], 3), (s['t1'], 4)]
+        with as_role(conn, 'authenticated', owner):
+            conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['t1']]))   # replaces, no clash
+        assert covers(admin, tree['top']) == [(s['t1'], 1)]
+        for coll, ids, detail in ((tree['mid'], [s['poster']], 'not_inside'),   # the poster is above Manga, not in it
+                                  (tree['low'], [s['ak']], 'not_inside'),       # Akira is beside Trigun, not in it
+                                  (tree['shelf'], [s['t1']], 'not_inside'),
+                                  (tree['top'], [s['ak'], s['ak']], 'repeated'),
+                                  (tree['top'], [s['ak'], s['t1'], s['t2'], s['poster'], s['ak']], 'too_many')):
             with pytest.raises(psycopg.Error) as exc:
                 with as_role(conn, 'authenticated', owner):
-                    conn.execute('select set_collection_covers(%s, %s)', (tree['mid'], ids))
-            assert exc.value.diag.message_detail == detail
-        with pytest.raises(errors.CheckViolation):
-            with as_role(conn, 'authenticated', owner):
-                conn.execute('update collection_items set cover_rank = 4 where collection_id = %s and item_id = %s',
-                             (tree['mid'], s['ak']))
+                    conn.execute('select set_collection_covers(%s, %s)', (coll, ids))
+            assert exc.value.diag.sqlstate == 'PT422' and exc.value.diag.message_detail == detail
+        assert covers(admin, tree['top']) == [(s['t1'], 1)]   # a refusal changes nothing
+        with as_role(conn, 'authenticated', owner):
+            conn.execute("select set_collection_covers(%s, '{}')", (tree['top'],))
+        assert covers(admin, tree['top']) == []
+
+
+def test_covers_are_written_only_through_the_function_and_only_by_the_owner(owner, make_user, tree, stocked, admin):
+    s = stocked
+    other = make_user('other')
+    with connect() as conn:
+        for sql, args in (('insert into collection_covers (collection_id, item_id, rank) values (%s, %s, 1)', (tree['top'], s['t1'])),
+                          ('delete from collection_covers', ())):
+            with pytest.raises(errors.InsufficientPrivilege):
+                with as_role(conn, 'authenticated', owner):
+                    conn.execute(sql, args)
+        with pytest.raises(psycopg.Error) as exc:   # another owner's collection is "not there"
+            with as_role(conn, 'authenticated', other):
+                conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['t1']]))
+        assert exc.value.diag.sqlstate == 'PT404'
+        with as_role(conn, 'authenticated', owner):
+            conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['t1']]))
+        with as_role(conn, 'authenticated', other):   # and can't read mine
+            assert conn.execute('select count(*) from collection_covers').fetchone()[0] == 0
+        with pytest.raises(errors.InsufficientPrivilege):
+            with as_role(conn, 'anon'):
+                conn.execute('select * from collection_covers')
+
+
+def test_a_cover_that_leaves_the_collection_stops_showing(owner, tree, stocked):
+    """A cover thing taken out of the collection (or out of the one below it that held it) no longer shows on the tile,
+    and the tile takes the newest instead."""
+    s = stocked
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['t2']]))
+        assert summaries(conn)['Anime and manga']['mosaic_item_ids'][0] == s['t2']
+        conn.execute('select remove_collection_items(%s, %s)', (tree['low'], [s['t2']]))
+        rows = summaries(conn)
+    assert s['t2'] not in rows['Anime and manga']['mosaic_item_ids']
+
+
+def test_a_cover_taken_out_and_put_back_below_is_not_a_cover_again(owner, tree, stocked, admin):
+    """CK1 review 2: a cover thing taken out (the chip's ×) loses its cover row, so putting it back in a collection below
+    doesn't make it the cover again unchosen; a thing still inside another way keeps its cover."""
+    s = stocked
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        photo(conn, owner, s['ak'])                                   # photos first: Akira leads once no cover is chosen
+        conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['t2']]))
+        conn.execute('select set_collection_covers(%s, %s)', (tree['mid'], [s['t1']]))
+        conn.execute('select remove_collection_items(%s, %s)', (tree['low'], [s['t2'], s['t1']]))
+        assert covers(conn, tree['top']) == []
+        assert covers(conn, tree['mid']) == [(s['t1'], 1)]            # t1 is still in Manga itself
+        conn.execute('select add_collection_items(%s, %s)', (tree['mid'], [s['t2']]))
+        first = summaries(conn)['Anime and manga']['mosaic_item_ids'][0]
+    assert covers(admin, tree['top']) == []
+    assert first != s['t2'] and first == s['ak']
+
+
+def test_a_cover_goes_when_its_collection_below_moves_out_or_is_deleted(owner, tree, stocked, admin):
+    """CK1 review 2: moving the collection that held a cover thing out of the tree, or deleting it, or a direct delete
+    under RLS, takes that cover off the collections above; covers still inside stay."""
+    s = stocked
+    with connect() as conn, as_role(conn, 'authenticated', owner):
+        conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['t2'], s['ak']]))
+        move(conn, tree['low'], tree['shelf'])                        # Trigun (with t2) leaves Anime and manga
+        assert covers(conn, tree['top']) == [(s['ak'], 2)]
+        move(conn, tree['low'], tree['mid'])                          # back: t2 isn't a cover again
+        assert covers(conn, tree['top']) == [(s['ak'], 2)]
+        conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['t2'], s['ak']]))
+        conn.execute('select delete_collection(%s)', (tree['low'],))
+        assert covers(conn, tree['top']) == [(s['ak'], 2)]
+        conn.execute('delete from collection_items where collection_id = %s and item_id = %s', (tree['mid'], s['ak']))
+    assert covers(admin, tree['top']) == []
+
+
+def test_old_cover_ranks_moved_to_their_own_table(admin):
+    """cover_rank is gone from collection_items (its covers were copied to collection_covers by the migration)."""
+    cols = {r[0] for r in admin.execute("select column_name from information_schema.columns "
+                                        "where table_schema = 'public' and table_name = 'collection_items'")}
+    assert 'cover_rank' not in cols
+
+
+def test_collection_inside_lists_every_thing_below_with_where_it_is(owner, make_user, tree, stocked):
+    s = stocked
+    with connect() as conn:
+        with as_role(conn, 'authenticated', owner):
+            conn.execute('select set_collection_covers(%s, %s)', (tree['top'], [s['ak']]))
+            rows = conn.execute('select item_id, collection_id, cover_rank from collection_inside(%s)', (tree['top'],)).fetchall()
+        assert sorted((str(i), str(c), r) for i, c, r in rows) == sorted([
+            (str(s['poster']), str(tree['top']), None), (str(s['ak']), str(tree['mid']), 1),
+            (str(s['t1']), str(tree['mid']), None), (str(s['t1']), str(tree['low']), None),
+            (str(s['t2']), str(tree['low']), None)])
+        with as_role(conn, 'authenticated', make_user('other')):
+            assert conn.execute('select count(*) from collection_inside(%s)', (tree['top'],)).fetchone()[0] == 0
 
 
 # --- create, add, delete -------------------------------------------------------------------------------------------
@@ -417,6 +532,21 @@ def test_remove_takes_things_out_and_keeps_them(owner, tree, stocked):
         assert conn.execute('select count(*) from items where id = %s', (stocked['t1'],)).fetchone()[0] == 1
 
 
+def test_remove_from_one_collection_leaves_the_others_and_refuses_another_owner(owner, make_user, tree, stocked):
+    """The item page's "Remove from this collection" (CK1): t1 is in Trigun and in Manga; out of Trigun, still in Manga.
+    Another owner's call is refused as "not there" and takes nothing out."""
+    t1 = stocked['t1']
+    with connect() as conn:
+        with pytest.raises(psycopg.Error) as exc:
+            with as_role(conn, 'authenticated', make_user('other')):
+                conn.execute('select remove_collection_items(%s, %s)', (tree['low'], [t1]))
+        assert exc.value.diag.sqlstate == 'PT404'
+        with as_role(conn, 'authenticated', owner):
+            assert conn.execute('select remove_collection_items(%s, %s)', (tree['low'], [t1])).fetchone()[0] == 1
+            left = {r[0] for r in conn.execute('select collection_id from collection_items where item_id = %s', (t1,))}
+    assert left == {tree['mid']}
+
+
 # --- sharing --------------------------------------------------------------------------------------------------------
 
 SAFE = ['collection_id', 'collection_name', 'parent_id', 'depth', 'item_id', 'item_name', 'category', 'release_title',
@@ -492,7 +622,7 @@ def test_collection_functions_are_not_for_anon():
                     "select set_collection_covers(gen_random_uuid(), '{}')", 'select share_collection(gen_random_uuid())',
                     'select move_collection(gen_random_uuid(), null)', 'select delete_collection(gen_random_uuid())',
                     "select remove_collection_items(gen_random_uuid(), '{}')",
-                    'select * from collection_things(gen_random_uuid())'):
+                    'select * from collection_things(gen_random_uuid())', 'select * from collection_inside(gen_random_uuid())'):
             with pytest.raises(errors.InsufficientPrivilege):
                 with as_role(conn, 'anon'):
                     conn.execute(sql)

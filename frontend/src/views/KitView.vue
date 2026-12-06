@@ -161,7 +161,7 @@
         <TileGrid label="Tile variants">
           <li><Tile name="A photo fills it" meta="Toys · Boxed" tag="Limited" src="/favicon.svg" to="/kit" /></li>
           <li><Tile name="Trigun Stampede, the complete collector's edition with every disc" meta="No photo yet" /></li>
-          <li><Tile name="Anime and manga" :meta="collectionMeta({ subcollections: 2, things: 9 })" :mosaic="KIT_MOSAIC" to="/kit" /></li>
+          <li><Tile name="Anime and manga" :meta="collectionMeta({ subcollections: 2, things: 9 })" :mosaic="KIT_MOSAIC" grid to="/kit" /></li>
           <li><Tile name="Mainline Zelda" :meta="setMeta(8, 13)" :mosaic="KIT_MOSAIC.slice(0, 2)" :progress="8 / 13" /></li>
           <li><Tile missing :number="9" name="Twilight Princess" /></li>
         </TileGrid>
@@ -356,7 +356,7 @@ const swOn = ref(true)
 const barValue = ref(60)
 const TAB_NAMES = ['collections', 'items', 'sets']
 const ICON_NAMES = [...Object.keys(ICONS), 'more']
-const KIT_MOSAIC = [{ url: '/favicon.svg', name: 'Trigun' }, { url: null, name: 'Akira' }, { url: null, name: 'Bebop' }]
+const KIT_MOSAIC = [{ url: '/favicon.svg', name: 'Trigun' }, { url: null, name: 'Akira' }, { url: null, name: 'Bebop' }, { url: null, name: 'Totoro' }]
 const KIT_THINGS = ['Trigun vol 1', 'Trigun vol 2', 'Akira vol 1', 'Cowboy Bebop box', 'Totoro plush'].map((name, i) => ({ id: `k${i}`, name }))
 const kitQuery = ref('')
 const kitSort = ref('changed')

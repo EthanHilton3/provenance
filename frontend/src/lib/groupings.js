@@ -81,10 +81,6 @@ export function writeFolded(by, ids, store = globalThis.localStorage) {
   try { store?.setItem(foldKey(by), JSON.stringify([...ids])) } catch { /* private mode: kept for this visit only */ }
 }
 
-/** "Fold all" while any group is open, "Open all" once every one is folded. */
-export function foldAllWord(groups, folded) {
-  return groups.length && groups.every((g) => folded.has(g.id)) ? 'Open all' : 'Fold all'
-}
 
 // ---- an occasion's or a person's page ----
 

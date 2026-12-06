@@ -104,6 +104,8 @@
         {{ kind === 'occasion' ? 'There is no other occasion to merge it into.' : 'There is no one else to merge them into.' }}</p>
       <label v-else-if="choices.length" class="form-row"><span>{{ kind === 'occasion' ? 'Keep this occasion' : 'Keep this person' }}</span>
         <select v-model="mergeTarget" class="field" data-merge-target>
+          <!-- Nothing chosen to start with (changed 2026-12-04): Merge waits for a pick. -->
+          <option :value="null" disabled>{{ kind === 'occasion' ? 'Choose an occasion' : 'Choose a person' }}</option>
           <option v-for="o in choices" :key="o.id" :value="o.id">{{ o.name }}</option>
         </select></label>
       <Message v-if="sheetError" tone="stop">{{ sheetError }}</Message>
@@ -260,8 +262,7 @@ async function onMore(id) {
     merging.value = true
     choicesLoading.value = true
     try {
-      choices.value = mergeChoices(await calls.value.list(), row.value.id)
-      mergeTarget.value = choices.value[0]?.id ?? null
+      choices.value = mergeChoices(await calls.value.list(), row.value.id)   // nothing chosen: Merge waits for a pick
     } catch (e) {
       sheetError.value = e.message
     } finally {

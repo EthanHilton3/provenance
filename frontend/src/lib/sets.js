@@ -18,8 +18,9 @@ export const SET_SORTS = [
   { value: 'newest', label: 'Newest' },
 ]
 
-/** Default: In progress, closest to done; the whole Done range; Any for both steppers (null is Any). */
-export const defaultFilters = () => ({ show: 'progress', done: [0, 100], haveAtLeast: null, needAtMost: null, sort: 'closest' })
+/** Default: All, closest to done (changed 2026-12-04; it was In progress); the whole Done range; Any for both steppers
+ * (null is Any). Reset goes back to this. */
+export const defaultFilters = () => ({ show: 'all', done: [0, 100], haveAtLeast: null, needAtMost: null, sort: 'closest' })
 
 /** Which sets a Show choice keeps. A set with no pieces is "not started". */
 export function shows(s, show) {
@@ -78,7 +79,7 @@ export const filtersAfterAdd = (f) => ({ ...defaultFilters(), show: 'all', sort:
 /** What the page says when the filters hide every set (the page offers Reset beside it). */
 export function nothingShown(f, query) {
   if (query?.trim()) return `No set called “${query.trim()}”.`
-  if (filterCount(f) === 0) return 'No sets in progress.'
+  if (filterCount(f) === 0) return 'No sets yet.'
   return 'No sets match these filters.'
 }
 
@@ -107,6 +108,8 @@ export function moveHandle([lo, hi], which, to) {
  * low one (the high one can't go higher) and near 0% the high one (the low one can't go lower). */
 export const topHandle = ([lo]) => (lo >= 50 ? 'lo' : 'hi')
 export const rangeWords = ([lo, hi]) => (lo === 0 && hi === 100 ? 'Any' : `${lo}% to ${hi}%`)
+/** The Done range's tick marks, with labels (added 2026-12-04); the handles still stop anywhere between them. */
+export const DONE_TICKS = [0, 25, 50, 75, 100]
 
 // ---- Tiles ------------------------------------------------------------------------------------------------------
 
@@ -322,6 +325,11 @@ export function chipParts(c) {
   return { path: (c.path ?? []).map((p) => p.name), leaf: c.name }
 }
 export const chipWords = (c) => [...chipParts(c).path, c.name].join(' › ')
+
+/** The quiet action on each In collections chip (Ethan, 2026-12-04), asking first in a sheet that starts on Cancel. */
+export const REMOVE_FROM_COLLECTION = 'Remove from this collection'
+export const removeFromTitle = (c, itemName) => `Remove “${itemName}” from “${c.name}”?`
+export const REMOVE_FROM_SAYS = "It leaves this collection only: it stays in your things and in any other collection it's in."
 
 /** Add to a collection: the collections the thing isn't in yet, in tree order, with their full paths. */
 export function collectionsToAdd(all, inside) {

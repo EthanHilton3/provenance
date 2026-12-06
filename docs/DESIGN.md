@@ -225,7 +225,7 @@ my private item.
 S14a (Dec 4) nests collections: `collections.parent_id` (a same-owner key; deleting a collection deletes the ones
 inside it, never the things) and a trigger that refuses a third level (Anime and manga › Manga › Trigun is the deepest)
 and a loop, on insert and on a move that carries a subtree, under a per-owner advisory lock. `collection_items.cover_rank`
-(1 to 3, unique per collection) holds the chosen cover photos. `collection_summaries()` (security invoker) gives every
+(1 to 3, unique per collection) held the chosen cover photos (moved to `collection_covers` in CK1, below). `collection_summaries()` (security invoker) gives every
 collection's Subcollections, Things and Sets counted over every level below, and its three mosaic photos.
 `get_shared_collection(token)` now returns the shared collection and the ones inside it, catalog-safe fields only, for
 anon; `shared_collection_photos(token)` gives the main photos' paths of exactly those things to the service role, which
@@ -267,6 +267,19 @@ each set on my tab its total, have (a piece whose work `works_i_own()` finds, or
 still need, done % (100 only when every piece is there) and three mosaic photos, in one query.
 `find_catalog_sets()`, `create_private_set()` and `add_to_my_sets()` run as the user; `collection_summaries()` also
 counts the sets a thing fills a piece of by hand.
+
+CK1 (Dec 4, after Ethan's check of batch C; `20261204190000_check_fixes.sql`): a `tmdb_collection` catalog set's
+pieces must be TMDB films (a work whose `catalog_ref` is `tmdb_movie:<id>`; `set_members_check()`), and
+`repair_tmdb_collection_sets()` (service role) relinks the pieces of one made otherwise to the works with those films'
+ids, read from the collection's cached facts, and drops the duplicates it unlinked. Covers move to
+`collection_covers (owner_id, collection_id, item_id, rank 1 to 4)`, an item from the collection or any collection below
+it, written only through `set_collection_covers()` (security definer, owner checked, under the per-owner lock);
+`collection_items.cover_rank` is gone. `collection_inside(id)` lists every thing in a collection and below with the
+collection it is in (the cover sheet). `collection_summaries()` gives four mosaic photos (the covers still inside first,
+then the newest) and counts a set only when it is on the owner's Sets tab (`user_sets`; Ethan, 2026-12-04). Its review
+(`20261204193000_check_fixes_review.sql`): a cover whose thing leaves the collection's subtree (taken out, moved, a
+collection deleted) is deleted by statement triggers through `prune_collection_covers()`, and the TMDB-film rule is
+checked only when a piece is made or its work changes.
 
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 

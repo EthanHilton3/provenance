@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  GROUPINGS, NONE, afterTick, conflictSays, namesProblem, deleteSays, foldAllWord, foldKey, groupItems, mergeChoices, mergeSays,
+  GROUPINGS, NONE, afterTick, conflictSays, namesProblem, deleteSays, foldKey, groupItems, mergeChoices, mergeSays,
   occasionDate, pageLede, readFolded, thanksGroups, thanksLeft, tileMeta, writeFolded,
 } from './groupings.js'
 
@@ -107,11 +107,23 @@ test('a broken or missing store folds nothing', () => {
   assert.doesNotThrow(() => writeFolded('person', ['x'], { setItem: () => { throw new Error('full') } }))
 })
 
-test('Fold all while any group is open; Open all once all are folded', () => {
-  const groups = [{ id: 'a' }, { id: 'b' }]
-  assert.equal(foldAllWord(groups, new Set(['a'])), 'Fold all')
-  assert.equal(foldAllWord(groups, new Set(['a', 'b'])), 'Open all')
-  assert.equal(foldAllWord([], new Set()), 'Fold all')
+test('Fold all and Open all are two buttons in the quiet line (changed 2026-12-04; it was one word that flipped)', () => {
+  const t = template('views/ItemsView.vue')
+  assert.match(t, /<button type="button" class="fold-all" data-fold-all @click="foldAll\(true\)">Fold all<\/button>/)
+  assert.match(t, /<button type="button" class="fold-all" data-open-all @click="foldAll\(false\)">Open all<\/button>/)
+  const s = read('views/ItemsView.vue')
+  assert.match(s, /function foldAll\(fold\) \{\s*for \(const g of groups\.value\) fold \? folded\.add\(g\.id\) : folded\.delete\(g\.id\)\s*writeFolded\(by\.value, folded\)/)
+  assert.doesNotMatch(s, /foldAllWord/)
+})
+
+test('Merge into… starts with nothing chosen, and Merge waits for a pick (changed 2026-12-04)', () => {
+  const t = template('views/GroupingView.vue')
+  assert.match(t, /<select v-model="mergeTarget"[^>]*data-merge-target>\s*<option :value="null" disabled>/)
+  assert.match(t, /data-merge @click="merge"/)
+  assert.match(t, /:disabled="choicesLoading \|\| !mergeTarget"/)
+  const s = read('views/GroupingView.vue')
+  assert.match(s, /mergeTarget\.value = null\s*merging\.value = true/)
+  assert.doesNotMatch(s, /mergeTarget\.value = choices\.value\[0\]/)
 })
 
 // ---- a page ----
@@ -182,7 +194,7 @@ test('Items: the list top with the switch between the search and the quiet line,
   // Section 5.2: the labelled button beside Items' title is "Add items" (review).
   assert.match(t, /<template #action><Button to="\/items\/new" data-add>Add items<\/Button><\/template>/)
   assert.match(t, /<template #between><Segmented v-model="by" :options="GROUPINGS"/)
-  assert.match(t, /<template v-if="groups.length" #quiet-after>[\s\S]*foldAllWord\(groups, folded\)/)
+  assert.match(t, /<template v-if="groups.length" #quiet-after>[\s\S]*Fold all[\s\S]*Open all/)
   assert.doesNotMatch(t, /My things|class="[^"]*\bfab\b/)
   // Section 6.3: a folded group shows three 30 px photos; a real occasion or person has an Open link to its page.
   assert.match(t, /v-if="folded.has\(g.id\)"[^\n]*class="peek"[\s\S]*?<Thumb v-for="it in g.items.slice\(0, 3\)"[^>]*:size="30"/)

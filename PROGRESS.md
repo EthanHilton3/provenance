@@ -74,6 +74,16 @@ Current state only. Session records are in [progress/](progress/), linked from [
   function, for Ethan to confirm). A thing you filled a piece with by hand can be taken back out from the item page ("Take it
   out of this set", for Ethan to confirm). The queue load test (100 photos, 2 fake workers, $0) passed: each job done once, none
   lost or claimed twice, about 4 s ([LOAD_TEST](docs/LOAD_TEST.md)). No migration. $0.
+- **CK1 built** (batch run C2 part 1, branch `c-check-fixes`; [record](progress/ck1-check-fixes.md)), the fixes from
+  Ethan's check of batch C. A TMDB collection's set counts the films you own: the cause was sets seeded by the S15b walk
+  with made-up pieces, reused by Add; now both paths make films by their TMDB ids through one function, the database
+  refuses a collection piece that isn't a TMDB film, and a repair relinks broken sets. Merge into… starts with nothing
+  chosen; Sets opens on All, closest to done; the Done range has ticks; Fold all and Open all are two buttons; an Items
+  link in the top bar (under 430 px it steps out like About; the wordmark goes to Items); covers in their own table,
+  up to four from anywhere inside, a 2 × 2 mosaic; a collection's Sets count only counts my tab's sets; "Remove from
+  this collection" on the item page's chips. Its review (high) found 3, all fixed with tests: the wordmark keeps its
+  word, a cover thing that leaves a collection stops being a cover, a piece the repair left can be renumbered.
+  Migrations `20261204190000_check_fixes.sql` and `20261204193000_check_fixes_review.sql` (local only). $0.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
@@ -200,6 +210,9 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- CK1: the top bar on the phone (the wordmark, Collections, Sets, Sign out; the wordmark goes to Items), a film series
+  with its box saved ("3 of 3"), cover photos from a collection inside, Remove from a chip, Sets on All with the Done
+  ticks ([record](progress/ck1-check-fixes.md#for-ethan-to-check)).
 - S15b: open a set's page and fill a piece from its missing tile; the item page's In sets and In collections; two
   choices: which sets count (only your tab is built) and where "Remove from this collection" goes
   ([record](progress/s15b-set-page.md#for-ethan-to-check)).
@@ -358,7 +371,8 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
 - Limited editions in the Items lede ("N things · M limited editions", VISUAL_DIRECTION §7 Items): nothing records one
   yet (S14b review).
-- U1 must give About a home on a phone (the account sheet, say): it leaves the top bar under 430 px since S15a.
+- U1 must give About a home on a phone (the account sheet, say): it leaves the top bar under 430 px since S15a. Items
+  leaves it there too since CK1 (the wordmark goes to Items); U1's tab bar gives it back.
 - From the photo review (D1): a figures category under video games; cushions in their own category, not with rugs and
   curtains; bought, delivered and opened dates on an item; joint ownership of an item; an edition number field for
   discs; facts about a coin (its metal, say) looked up once and shared.

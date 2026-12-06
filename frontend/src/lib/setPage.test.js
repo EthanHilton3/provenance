@@ -10,6 +10,7 @@ import {
   CELL_STATES, FILL_TITLE, SET_QUIET, boxLine, cellName, chipParts, chipWords, collectionsLine, collectionsToAdd, deleteSetMessage,
   TAKE_OUT, fillLabel, fillLine, filterPieces, missingLabel, missingPieces, moreSets, noPieces, numberWords, pieceTiles,
   removeSetMessage, setCount, setMenu, setStats, stripLabel, takeOutMessage, takeOutTitle, thingTileMeta,
+  REMOVE_FROM_COLLECTION, REMOVE_FROM_SAYS, removeFromTitle,
 } from './sets.js'
 import { createApi } from './api.js'
 
@@ -267,15 +268,36 @@ test('In sets: the name (a link), "8 of 13", the strip, the box line and Add to 
   assert.match(picker, /sets\.value\.filter\(\(s\) => \(s\.need \?\? 0\) > 0\)/)   // a complete set has no piece to fill
 })
 
-test('In collections: a chip per collection with its full path, Add to a collection, and no Remove button (Ethan\'s open question)', () => {
+test('In collections: a chip per collection with its full path, Add to a collection, and Remove from this collection', () => {
   const t = template('components/ItemCollections.vue')
   assert.match(t, /<h2 id="in-collections-h">In collections/)
   assert.match(t, /chipParts\(c\)\.path/)
   assert.match(t, /<span class="leaf"[^>]*>\{\{ c\.name \}\}<\/span>/)
   assert.match(t, /Add to a collection/)
   assert.match(t, /:aria-label="chipWords\(c\)"/)
-  assert.doesNotMatch(read('components/ItemCollections.vue').replace(/<!--[\s\S]*?-->/g, ''), /Remove from|removeFromCollection/)
   assert.match(read('components/ItemCollections.vue'), /api\.addToCollection\(c\.id, \[props\.itemId\]\)/)
+  // CK1 (Ethan, 2026-12-04): each chip's quiet close button asks first, in a sheet that starts on Cancel (danger), and
+  // takes this thing out of that collection only, through remove_collection_items().
+  assert.match(t, /<button type="button" class="coll-remove" :aria-label="`\$\{REMOVE_FROM_COLLECTION\}: \$\{chipWords\(c\)\}`"[^>]*@click="askRemove\(c\)"/)
+  assert.match(t, /<ConfirmSheet v-model="removing"[^>]*confirm-label="Remove" danger/)
+  const s = read('components/ItemCollections.vue')
+  assert.match(s, /await api\.removeFromCollection\(leaving\.value\.id, \[props\.itemId\]\)\s*removing\.value = false\s*await load\(\)/)
+  assert.match(s, /\.coll-remove \{ @apply inline-flex min-h-\[44px\] w-11/)    // a 44 px target
+  assert.equal(REMOVE_FROM_COLLECTION, 'Remove from this collection')
+  assert.equal(removeFromTitle({ name: 'Trigun' }, 'Trigun Deluxe 1'), 'Remove “Trigun Deluxe 1” from “Trigun”?')
+  assert.match(REMOVE_FROM_SAYS, /stays in your things and in any other collection/)
+})
+
+test('Remove from this collection posts this one thing to that one collection', async () => {
+  const calls = []
+  const api = createApi({ getToken: async () => 't', fetch: async (url, init) => {
+    calls.push({ url: String(url), method: init.method, body: JSON.parse(init.body) })
+    return new Response('{"removed":1}', { status: 200, headers: { 'Content-Type': 'application/json' } })
+  } })
+  assert.deepEqual(await api.removeFromCollection('c1', ['i1']), { removed: 1 })
+  assert.equal(calls[0].method, 'POST')
+  assert.match(calls[0].url, /\/api\/collections\/c1\/items\/remove$/)
+  assert.deepEqual(calls[0].body, { item_ids: ['i1'] })
 })
 
 test('the backend sends no id list in a URL and decides which sets count in one place', () => {
