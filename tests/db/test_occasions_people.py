@@ -32,8 +32,17 @@ def person(conn, name):
 
 
 def thing(conn, category_id, name, occ=None, giver=None, sent=False):
-    return conn.execute('insert into items (name, category_id, occasion_id, giver_id, thank_you_sent) '
-                        'values (%s, %s, %s, %s, %s) returning id', (name, category_id, occ, giver, sent)).fetchone()[0]
+    """A thing, and (G1) its giver as an item_givers row."""
+    it = conn.execute('insert into items (name, category_id, occasion_id) values (%s, %s, %s) returning id',
+                      (name, category_id, occ)).fetchone()[0]
+    if giver:
+        conn.execute('insert into item_givers (item_id, person_id, thank_you_sent) values (%s, %s, %s)', (it, giver, sent))
+    return it
+
+
+def givers(db, item):
+    return [r[0] for r in db.execute('select person_id from item_givers where item_id = %s order by position, person_id',
+                                     (item,)).fetchall()]
 
 
 def refused(sqlstate, detail=None):
@@ -72,7 +81,7 @@ def test_merging_people_moves_every_gift(admin, owner, category_id):
         a = thing(conn, category_id, 'Quilt', giver=merged)
         b = thing(conn, category_id, 'Vase', giver=keep)
         assert conn.execute('select merge_people(%s, %s)', (keep, merged)).fetchone()[0] == 1
-    assert {r[0] for r in admin.execute('select giver_id from items where id = any(%s)', ([a, b],)).fetchall()} == {keep}
+    assert givers(admin, a) == [keep] and givers(admin, b) == [keep]
     assert admin.execute('select count(*) from people where id = %s', (merged,)).fetchone()[0] == 0
 
 
@@ -100,7 +109,10 @@ def test_another_owners_row_is_not_there(admin, owner, other, category_id, fn, m
             assert refused('PT404')(exc)
     table = 'occasions' if fn == 'merge_occasions' else 'people'
     assert admin.execute(f'select count(*) from {table} where id = any(%s)', ([mine, theirs],)).fetchone()[0] == 2
-    assert admin.execute(f'select {col} from items where id = %s', (their_item,)).fetchone()[0] == theirs
+    if col == 'giver_id':
+        assert givers(admin, their_item) == [theirs]
+    else:
+        assert admin.execute(f'select {col} from items where id = %s', (their_item,)).fetchone()[0] == theirs
 
 
 def test_the_service_role_cant_merge_without_an_owner(admin, owner):
@@ -193,8 +205,8 @@ def test_deleting_an_occasion_or_a_person_keeps_the_things(admin, owner, categor
         it = thing(conn, category_id, 'Lego set', occ, giver)
         conn.execute('delete from occasions where id = %s', (occ,))
         conn.execute('delete from people where id = %s', (giver,))
-    row = admin.execute('select occasion_id, giver_id, owner_id from items where id = %s', (it,)).fetchone()
-    assert row == (None, None, owner)
+    row = admin.execute('select occasion_id, owner_id from items where id = %s', (it,)).fetchone()
+    assert row == (None, owner) and givers(admin, it) == []
 
 
 def test_people_summaries_count_gifts_and_thanks_left(owner, other, category_id):
@@ -207,8 +219,8 @@ def test_people_summaries_count_gifts_and_thanks_left(owner, other, category_id)
         thing(conn, category_id, 'Plates', wed, grandma, sent=True)
         thing(conn, category_id, 'Watch', heir, grandma)            # an inheritance's switch is off
         thing(conn, category_id, 'Card', None, grandma)              # CK2: no occasion and no choice of its own: none
-        rows = conn.execute('select name, things, thanks_to_send from people_summaries()').fetchall()
-    assert rows == [('grandma', 4, 1), ('Zed', 0, 0)]
+        rows = conn.execute('select name, things, from_them, with_group, thanks_to_send from people_summaries()').fetchall()
+    assert rows == [('grandma', 4, 4, 0, 1), ('Zed', 0, 0, 0, 0)]
 
 
 def test_an_occasions_and_a_persons_rows(owner, category_id):
@@ -227,11 +239,12 @@ def test_an_occasions_and_a_persons_rows(owner, category_id):
         at_wedding = {r[cols.index('name')]: dict(zip(cols, r)) for r in cur.fetchall()}
         cur = conn.execute('select * from person_things(%s)', (sam,))
         from_sam = {r[cols.index('name')]: dict(zip(cols, r)) for r in cur.fetchall()}
-        assert conn.execute('select count(*) from grouping_things(null, null)').fetchone()[0] == 0
+        assert conn.execute('select count(*) from grouping_things(null, null, null)').fetchone()[0] == 0
         assert conn.execute('select count(*) from occasion_things(null)').fetchone()[0] == 0
     assert set(at_wedding) == {'Quilt', 'Mixer'} and set(from_sam) == {'Quilt', 'Watch'}
     q = at_wedding['Quilt']
-    assert (q['storage_path'], q['version'], q['giver_name'], q['occasion_name'], q['needs_thank_you']) == (path, 2, 'Sam', 'Our wedding', True)
+    assert (q['storage_path'], q['version'], q['occasion_name'], q['needs_thank_you']) == (path, 2, 'Our wedding', True)
+    assert [(g['name'], g['group'], g['sent'], g['to_send']) for g in q['givers']] == [('Sam', None, False, True)]
     assert at_wedding['Mixer']['needs_thank_you'] is False and from_sam['Watch']['needs_thank_you'] is False
     assert at_wedding['Mixer']['item_id'] == mixer and from_sam['Watch']['item_id'] == watch
 
@@ -255,8 +268,12 @@ def test_a_merge_and_an_item_save_at_once_dont_deadlock(admin, owner, category_i
                      else ('giver_id', person, 'merge_people'))
     with connect() as conn, as_role(conn, 'authenticated', owner):
         keep, merged = make(conn, 'Keep'), make(conn, 'Merged')
-        it = conn.execute(f'insert into items (name, category_id, {col}) values (%s, %s, %s) returning id',
-                          ('Held', category_id, merged)).fetchone()[0]
+        if kind == 'occasion':
+            it = conn.execute(f'insert into items (name, category_id, {col}) values (%s, %s, %s) returning id',
+                              ('Held', category_id, merged)).fetchone()[0]
+        else:   # G1: the giver is an item_givers row; a second thing gets one while the merge waits
+            it = thing(conn, category_id, 'Held', giver=merged)
+            later = thing(conn, category_id, 'Later')
     job = admin.execute('insert into intake_jobs (owner_id, occasion_id) values (%s, %s) returning id',
                         (owner, merged if kind == 'occasion' else None)).fetchone()[0]
     b = connect()
@@ -282,7 +299,9 @@ def test_a_merge_and_an_item_save_at_once_dont_deadlock(admin, owner, category_i
         t.start()
         time.sleep(1.0)            # the merge is now waiting on B's row
         try:
-            if hold == 'item':
+            if hold == 'item' and kind == 'person':
+                b.execute('insert into item_givers (item_id, person_id) values (%s, %s)', (later, merged))
+            elif hold == 'item':
                 b.execute(f'update items set {col} = %s where id = %s', (keep, it))
             else:
                 b.execute(f'insert into items (owner_id, name, category_id, {col}) values (%s, %s, %s, %s)',
@@ -296,7 +315,11 @@ def test_a_merge_and_an_item_save_at_once_dont_deadlock(admin, owner, category_i
     finally:
         b.close()
     assert results == {'merge': 'ok', 'save': 'ok'}
-    assert admin.execute(f'select count(*) from items where {col} = %s', (merged,)).fetchone()[0] == 0
-    assert admin.execute(f'select count(*) from items where owner_id = %s and {col} is null', (owner,)).fetchone()[0] == 0
+    if kind == 'person':
+        assert admin.execute('select count(*) from item_givers where person_id = %s', (merged,)).fetchone()[0] == 0
+        assert givers(admin, it) == [keep] and givers(admin, later) == [keep]
+    else:
+        assert admin.execute(f'select count(*) from items where {col} = %s', (merged,)).fetchone()[0] == 0
+        assert admin.execute(f'select count(*) from items where owner_id = %s and {col} is null', (owner,)).fetchone()[0] == 0
     if kind == 'occasion':
         assert admin.execute('select occasion_id from intake_jobs where id = %s', (job,)).fetchone()[0] == keep

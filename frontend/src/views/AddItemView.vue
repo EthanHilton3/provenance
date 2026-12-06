@@ -14,7 +14,7 @@
       :nudge="owned.nudge.value" :busy="busy" :can-save="!!canSave" @another="saveAnother" />
 
     <fieldset class="card card-pad stack" :disabled="!!created">
-      <ItemForm v-model:draft="draft" :errors="fieldErrors" />
+      <ItemForm v-model:draft="draft" :errors="fieldErrors" from />
     </fieldset>
 
     <section class="card card-pad stack">

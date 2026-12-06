@@ -18,11 +18,13 @@ def body(call):
     return json.loads(call.content) if call.content else None
 
 
+SAM = {'person': PER, 'name': 'Sam', 'group': None, 'group_name': None, 'sent': False, 'sent_on': None, 'to_send': True}
+
+
 def row(name, path=None, **kw):
     return {'item_id': ITEM, 'name': name, 'category_id': 'c', 'release_id': None, 'created_at': 't', 'version': 3,
-            'occasion_id': OCC, 'occasion_name': 'Our wedding', 'occasion_kind': 'wedding', 'giver_id': PER,
-            'giver_name': 'Sam', 'thank_you_needed': None, 'needs_thank_you': True, 'thank_you_sent': False,
-            'thank_you_sent_on': None, 'storage_path': path, **kw}
+            'occasion_id': OCC, 'occasion_name': 'Our wedding', 'occasion_kind': 'wedding', 'thank_you_needed': None,
+            'needs_thank_you': True, 'givers': [SAM], 'storage_path': path, **kw}
 
 
 def signed(*paths):
@@ -62,15 +64,24 @@ def test_rename(client, kind):
         assert client.patch(f'/api/{kind}/{one}', headers=AUTH, json=bad).status_code == 422
 
 
-@pytest.mark.parametrize('kind', ['people', 'occasions'])
-def test_delete_keeps_the_things(client, kind):
+def test_delete_an_occasion_keeps_the_things(client):
     """A plain delete: the database's same-owner key clears the things' link, so no item is touched here."""
-    one = PER if kind == 'people' else OCC
-    fake = use(client, FakeSupabase([(200, [{'id': one}]), (200, [])]))
-    assert client.delete(f'/api/{kind}/{one}', headers=AUTH).status_code == 204
-    assert fake.calls[0].method == 'DELETE' and fake.calls[0].url.path == f'/rest/v1/{kind}'
+    fake = use(client, FakeSupabase([(200, [{'id': OCC}]), (200, [])]))
+    assert client.delete(f'/api/occasions/{OCC}', headers=AUTH).status_code == 204
+    assert fake.calls[0].method == 'DELETE' and fake.calls[0].url.path == '/rest/v1/occasions'
     assert len(fake.calls) == 1
-    assert client.delete(f'/api/{kind}/{one}', headers=AUTH).status_code == 404
+    assert client.delete(f'/api/occasions/{OCC}', headers=AUTH).status_code == 404
+
+
+def test_delete_a_person_goes_through_the_database(client):
+    """G1 review: delete_person() keeps the things and gives each a new version, under the people lock."""
+    fake = use(client, FakeSupabase([(200, None), (404, {'code': 'PT404', 'message': 'No such person',
+                                                         'details': 'person', 'hint': None})]))
+    assert client.delete(f'/api/people/{PER}', headers=AUTH).status_code == 204
+    assert fake.calls[0].url.path == '/rest/v1/rpc/delete_person'
+    assert json.loads(fake.calls[0].content) == {'p_person_id': PER}
+    r = client.delete(f'/api/people/{PER}', headers=AUTH)
+    assert r.status_code == 404 and r.json()['detail']['message'] == "That person isn't there any more."
 
 
 # --- the pages ------------------------------------------------------------------------------------------------
@@ -83,13 +94,14 @@ def test_a_page_has_its_things_with_signed_photos(client, kind, one, fn, arg, ke
     path = f'{USER_A}/q.jpg'
     fake = use(client, FakeSupabase([
         (200, [{'id': one, 'name': 'Our wedding'}]),
-        (200, [row('Quilt', path), row('Mixer', None, giver_id=None, giver_name=None, needs_thank_you=False)]),
+        (200, [row('Quilt', path), row('Mixer', None, givers=[], needs_thank_you=False)]),
         signed(path),
     ]))
     out = client.get(f'/api/{kind}/{one}', headers=AUTH).json()
     assert out[key]['name'] == 'Our wedding'
     quilt, mixer = out['things']
     assert quilt['id'] == ITEM and quilt['version'] == 3 and quilt['needs_thank_you'] is True
+    assert quilt['givers'] == [SAM] and mixer['givers'] == []
     assert quilt['photo_url'].endswith(f'{path}?token=t') and mixer['photo_url'] is None
     assert 'storage_path' not in json.dumps(out)
     assert fake.calls[1].url.path == f'/rest/v1/rpc/{fn}' and body(fake.calls[1]) == {arg: one}
@@ -129,22 +141,7 @@ def test_merge_refusals_in_plain_words(client, kind, one):
         assert client.post(f'/api/{kind}/{one}/merge', headers=AUTH, json=bad).status_code == 422
 
 
-# --- the thank-you tick ---------------------------------------------------------------------------------------
-
-def test_the_thank_you_tick_goes_through_the_version_check(client):
-    fake = use(client, FakeSupabase([(200, [{'id': ITEM, 'version': 4, 'thank_you_sent': True}])]))
-    r = client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 3, 'thank_you_sent': True})
-    assert r.status_code == 200 and r.json()['thank_you_sent'] is True
-    assert fake.calls[0].url.params['version'] == 'eq.3' and body(fake.calls[0]) == {'thank_you_sent': True}
-
-
-def test_a_stale_thank_you_tick_is_a_conflict_with_the_item_as_it_is(client):
-    current = {'id': ITEM, 'version': 5, 'thank_you_sent': False, 'name': 'Quilt'}
-    use(client, FakeSupabase([(200, []), (200, [current])]))
-    r = client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 3, 'thank_you_sent': True})
-    assert r.status_code == 409 and r.json()['detail']['current'] == current
-    assert client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 3, 'thank_you_sent': None}).status_code == 422
-
+# --- occasions -------------------------------------------------------------------------------------------------
 
 def test_every_occasion_is_listed_a_page_at_a_time(client):
     """Review: the list stopped at 500, so Items' groups past that showed "An occasion". Now it reads every page."""

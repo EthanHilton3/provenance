@@ -932,3 +932,68 @@ def test_scripts_demo_ignores_everything_but_the_allowlist():
     for path in [*tracked, 'scripts/demo/import_demo.py', 'scripts/demo/README.md', 'scripts/demo/sample_collection.json',
                  'scripts/demo/sample/images/sample-mug.jpg']:
         assert not ignored(path), f'{path} is part of the tool and must not be ignored'
+
+
+# --- G1: groups and several givers ------------------------------------------------------------------------------
+
+def with_groups(raw):
+    raw['people'] += [{'key': 'uncle', 'name': 'Sample uncle'}, {'key': 'cousin', 'name': 'Sample cousin'}]
+    raw['groups'] = [{'key': 'aunts-uncles', 'name': 'Aunts and Uncles', 'members': ['aunt', 'uncle']}]
+    raw['items'][0].pop('giver', None)
+    raw['items'][0]['givers'] = ['aunts-uncles', 'cousin']
+    raw['items'][1].pop('giver', None)
+    raw['items'][1]['givers'] = [{'group': 'aunts-uncles', 'people': ['uncle']}]
+    raw['items'][1]['thank_you_sent'] = True
+    return raw
+
+
+def test_groups_and_givers_are_checked(raw):
+    raw = with_groups(raw)
+    assert problems(raw) == []
+    raw['groups'][0]['members'].append('nobody')
+    raw['items'][0]['givers'].append('nowhere')
+    raw['items'][1]['givers'][0]['group'] = 'no-group'
+    ps = problems(raw)
+    assert any('member "nobody"' in p for p in ps) and any('giver "nowhere"' in p for p in ps)
+    assert any('group "no-group"' in p for p in ps)
+    raw['items'][2]['giver'], raw['items'][2]['givers'] = 'aunt', ['cousin']        # one way or the other
+    with pytest.raises(ValidationError):
+        build(raw)
+
+
+def test_a_group_is_added_once_and_skipped_by_name(raw):
+    m = build(with_groups(raw))
+    p = pl.plan(m, pl.Existing())
+    kinds = [s.kind for s in p.steps]
+    assert ('group', 'aunts-uncles', 'add') in {(s.kind, s.key, s.action) for s in p.steps}
+    assert kinds.index('group') > max(i for i, k in enumerate(kinds) if k == 'person')   # after its people
+    ex = everything_there(m)
+    ex.groups = {pl.norm(' aunts AND uncles ')}
+    assert all(s.action == 'skip' for s in pl.plan(m, ex).steps)
+
+
+def test_givers_go_to_the_app_as_people_groups_and_some_of_a_group(raw):
+    s = StubImporter(with_groups(raw))
+    s.person_ids = {'aunt': 'P-aunt', 'uncle': 'P-uncle', 'cousin': 'P-cousin'}
+    s.group_ids = {'aunts-uncles': 'G-1'}
+    first, second, third = s.m.items[0], s.m.items[1], s.m.items[2]
+    assert s.givers_payload(first) == [{'group': 'G-1'}, {'person': 'P-cousin'}]
+    assert s.givers_payload(second) == [{'group': 'G-1', 'people': ['P-uncle']}]
+    assert s.givers_payload(third) == ([{'person': 'P-aunt'}] if third.giver else [])    # `giver` is still one key
+    s.cat_ids = {i.category: 'C' for i in s.m.items}
+    s.occasion_ids = {o.key: 'O' for o in s.m.occasions}
+    payload = s.item_payload(second, None)
+    assert payload['givers'] == [{'group': 'G-1', 'people': ['P-uncle']}]
+    assert not {'giver', 'giver_id', 'thank_you_sent'} & set(payload)
+
+
+def test_a_thank_you_sent_marks_every_giver_through_the_app(raw):
+    s = StubImporter(with_groups(raw), answers={('POST', '/api/thank-yous'): {'rows': []}})
+    made = {'id': 'I1', 'version': 2, 'givers': [{'person': 'P-aunt'}, {'person': 'P-uncle'}]}
+    run(s.mark_sent(s.m.items[1], made))
+    assert s.requests == [('POST', '/api/thank-yous', {
+        'rows': [{'item': 'I1', 'person': 'P-aunt', 'version': 2}, {'item': 'I1', 'person': 'P-uncle', 'version': 2}],
+        'sent': True, 'sent_on': mf.today_denver().isoformat()})]
+    s.requests.clear()
+    run(s.mark_sent(s.m.items[0], made))           # not marked sent in the manifest: nothing
+    assert s.requests == []

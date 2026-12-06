@@ -6,10 +6,10 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  GROUPINGS, NONE, anyThanks, deleteSays, foldKey, groupItems, itemThanks, longDate, markBody, markSays, markedSays,
-  mergeChoices, mergeSays, namesProblem, nextNeeded, occasionDate, pageLede, readFolded, showSwitch, thanksLine,
-  thanksSent, thanksToSend, tileMeta, todayIso, writeFolded,
+  GROUPINGS, NONE, deleteSays, foldKey, groupItems, itemThanks, longDate, mergeChoices, mergeSays, namesProblem,
+  nextNeeded, occasionDate, pageLede, readFolded, showSwitch, tileMeta, todayIso, writeFolded,
 } from './groupings.js'
+import { anyRows, rowLine, rowMarkSays, rowMarkedSays, rowsBody, rowsSent, rowsToSend, thankRows } from './givers.js'
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (...p) => readFileSync(join(src, ...p), 'utf8')
@@ -25,11 +25,12 @@ const OCCASIONS = [   // newest first, as the server sends them
   { id: 'xmas', name: 'Christmas 2019' },
 ]
 const PEOPLE = [{ id: 'zed', name: 'Zed' }, { id: 'gma', name: 'grandma' }]
+// G1: Items' list rows carry each thing's givers as [{person_id, via_group_id}].
 const ITEMS = [
-  { id: 'a', name: 'Quilt', category_id: 'c1', occasion_id: 'xmas', giver_id: 'gma' },
-  { id: 'b', name: 'Mixer', category_id: 'c1', occasion_id: 'wed', giver_id: 'zed' },
-  { id: 'c', name: 'Lamp', category_id: 'c2', occasion_id: null, giver_id: null },
-  { id: 'd', name: 'Vase', category_id: 'c2', occasion_id: 'wed', giver_id: null },
+  { id: 'a', name: 'Quilt', category_id: 'c1', occasion_id: 'xmas', givers: [{ person_id: 'gma', via_group_id: null }] },
+  { id: 'b', name: 'Mixer', category_id: 'c1', occasion_id: 'wed', givers: [{ person_id: 'zed', via_group_id: null }] },
+  { id: 'c', name: 'Lamp', category_id: 'c2', occasion_id: null, givers: [] },
+  { id: 'd', name: 'Vase', category_id: 'c2', occasion_id: 'wed', givers: [] },
 ]
 
 // ---- the switch ----
@@ -78,7 +79,8 @@ test("when a grouping's names don't load, Items says so with Try again (review)"
   assert.equal(namesProblem('person', {}), null)
   const t = template('views/ItemsView.vue')
   assert.match(t, /<Message v-if="namesError" tone="stop"[\s\S]*?@click="reloadNames">Try again</)
-  assert.match(read('views/ItemsView.vue'), /if \(by.value === 'occasion'\) loadOccasions\(\{ fresh: true \}\)\s*else if \(by.value === 'person'\) loadPeople\(\{ fresh: true \}\)/)
+  assert.match(read('views/ItemsView.vue'), /if \(by.value === 'occasion'\) loadOccasions\(\{ fresh: true \}\)\s*else if \(by.value === 'person'\) \{ loadPeople\(\{ fresh: true \}\); loadGroups\(\{ fresh: true \}\) \}/)
+  assert.match(namesProblem('person', { groups: 'y' }), /people who gave things didn't load.*y/)
 })
 
 // ---- the folds, per grouping ----
@@ -136,15 +138,21 @@ test("the page's words", () => {
   assert.equal(pageLede('occasion', { occurred_on: '2025-12-25' }, 3), 'December 25, 2025 · 3 things')
   assert.equal(pageLede('occasion', {}, 1), '1 thing')
   assert.equal(pageLede('person', { relationship: 'Aunt' }, 2), 'Aunt · 2 things given')
-  assert.equal(tileMeta('occasion', { giver_name: 'Sam' }), 'From Sam')
-  assert.equal(tileMeta('occasion', { giver_name: null }), '')
+  // G1: an occasion's tile names every giver, a group once by its name.
+  assert.equal(tileMeta('occasion', { givers: [{ person: 's', name: 'Sam' }] }), 'From Sam')
+  assert.equal(tileMeta('occasion', { givers: [
+    { person: 'a', name: 'Aunt Sue', group: 'g', group_name: 'Aunts and Uncles' },
+    { person: 'b', name: 'Uncle Bob', group: 'g', group_name: 'Aunts and Uncles' },
+    { person: 'c', name: 'Cousin Al', group: null },
+  ] }), 'From Aunts and Uncles and Cousin Al')
+  assert.equal(tileMeta('occasion', { givers: [] }), '')
   assert.equal(tileMeta('person', { occasion_name: 'Our wedding' }), 'Our wedding')
 })
 
 test('delete says the things are kept; merge says what moves and that it is for good', () => {
   assert.equal(deleteSays('occasion', 3), "The 3 things from it are kept; they just won't have an occasion.")
   assert.equal(deleteSays('occasion', 1), "The 1 thing from it is kept; it just won't have an occasion.")
-  assert.equal(deleteSays('person', 2), "The 2 things they gave are kept; they just won't say who gave them.")
+  assert.equal(deleteSays('person', 2), "The 2 things they gave are kept; they just won't be one of the givers. They leave any group they are in.")
   assert.equal(deleteSays('person', 0), 'Nothing else is deleted.')
   assert.match(mergeSays('occasion', 'Wedding'), /Everything from “Wedding” moves.*can't be undone/)
   assert.match(mergeSays('person', 'Gma'), /Everything “Gma” gave moves to the person you pick/)
@@ -167,34 +175,35 @@ test('merge offers every other one, by name, never itself', () => {
   assert.deepEqual(mergeChoices(OCCASIONS, 'none').map((o) => o.name), ['Christmas 2019', 'Our wedding'])
 })
 
-// ---- thank-yous (CK2) ----
+// ---- thank-yous (CK2; G1: a row per person and thing) ----
 
+const giver = (person, name, extra = {}) => ({ person, name, group: null, group_name: null, sent: false, sent_on: null, to_send: false, ...extra })
 const THINGS = [
-  { id: '1', name: 'Quilt', giver_id: 'g', giver_name: 'grandma', occasion_name: 'Our wedding', needs_thank_you: true, thank_you_sent: false, version: 2 },
-  { id: '2', name: 'Plates', giver_id: 'g', giver_name: 'grandma', needs_thank_you: true, thank_you_sent: true, thank_you_sent_on: '2026-11-02', version: 1 },
-  { id: '3', name: 'Mixer', giver_id: 's', giver_name: 'Sam', needs_thank_you: true, thank_you_sent: false, version: 1 },
-  { id: '4', name: 'Lamp', giver_id: null, needs_thank_you: false, thank_you_sent: false, version: 1 },
-  { id: '5', name: 'Watch', giver_id: 'g', giver_name: 'grandma', needs_thank_you: false, thank_you_sent: false, version: 1 },
-  { id: '6', name: 'Bowl', giver_id: 's', giver_name: 'Sam', needs_thank_you: true, thank_you_sent: true, thank_you_sent_on: '2026-12-01', version: 4 },
-  { id: '7', name: 'Card', giver_id: 's', giver_name: 'Sam', needs_thank_you: true, thank_you_sent: true, thank_you_sent_on: null, version: 1 },
+  { id: '1', name: 'Quilt', occasion_name: 'Our wedding', needs_thank_you: true, version: 2, givers: [giver('g', 'grandma', { to_send: true })] },
+  { id: '2', name: 'Plates', needs_thank_you: true, version: 1, givers: [giver('g', 'grandma', { sent: true, sent_on: '2026-11-02' })] },
+  { id: '3', name: 'Mixer', needs_thank_you: true, version: 1, givers: [giver('s', 'Sam', { to_send: true })] },
+  { id: '4', name: 'Lamp', needs_thank_you: false, version: 1, givers: [] },
+  { id: '5', name: 'Watch', needs_thank_you: false, version: 1, givers: [giver('g', 'grandma')] },
+  { id: '6', name: 'Bowl', needs_thank_you: true, version: 4, givers: [giver('s', 'Sam', { sent: true, sent_on: '2026-12-01' })] },
+  { id: '7', name: 'Card', needs_thank_you: true, version: 1, givers: [giver('s', 'Sam', { sent: true })] },
   // Sent, then its switch turned off: still on the record (review).
-  { id: '8', name: 'Vase', giver_id: 's', giver_name: 'Sam', needs_thank_you: false, thank_you_sent: true, thank_you_sent_on: '2026-10-05', version: 3 },
+  { id: '8', name: 'Vase', needs_thank_you: false, version: 3, givers: [giver('s', 'Sam', { sent: true, sent_on: '2026-10-05' })] },
 ]
+const ROWS = thankRows('occasion', 'wed', THINGS)
+const row = (id) => ROWS.find((r) => r.id === id)
 
 test("to send and Sent follow the server's rule; Sent newest first, an undated one last", () => {
-  assert.deepEqual(thanksToSend(THINGS).map((t) => t.id), ['1', '3'])          // by giver, then name
-  assert.deepEqual(thanksSent(THINGS).map((t) => t.id), ['6', '2', '8', '7'])
-  assert.equal(anyThanks(THINGS), true)
-  // Nothing needs one and none sent: no section (a thing that doesn't need one never asks, even with a giver).
-  assert.equal(anyThanks(THINGS.filter((t) => !t.needs_thank_you && !t.thank_you_sent)), false)
+  assert.deepEqual(rowsToSend(ROWS).map((t) => t.id), ['1', '3'])          // by person, then name
+  assert.deepEqual(rowsSent(ROWS).map((t) => t.id), ['6', '2', '8', '7'])
+  assert.equal(anyRows(ROWS), true)
+  assert.equal(anyRows(thankRows('occasion', 'wed', [THINGS[3], THINGS[4]])), false)
 })
 
 test('Sent is a record: a switch turned off never hides a sent one or its Undo (review)', () => {
-  const off = THINGS.map((t) => ({ ...t, needs_thank_you: false }))
-  assert.deepEqual(thanksToSend(off), [])
-  assert.deepEqual(thanksSent(off).map((t) => t.id), ['6', '2', '8', '7'])
-  assert.equal(anyThanks(off), true)                                       // the section stays for the record
-  assert.equal(anyThanks([{ ...THINGS[3], thank_you_sent: true }]), false)  // no giver: not a gift's thank-you
+  const off = thankRows('occasion', 'wed', THINGS.map((t) => ({ ...t, needs_thank_you: false, givers: t.givers.map((g) => ({ ...g, to_send: false })) })))
+  assert.deepEqual(rowsToSend(off), [])
+  assert.deepEqual(rowsSent(off).map((t) => t.id), ['6', '2', '8', '7'])
+  assert.equal(anyRows(off), true)                                       // the section stays for the record
   const t = template('views/GroupingView.vue')
   assert.match(t, /<Button v-else variant="quiet" size="sm"[^>]*data-undo @click="ask\(\[t\], false\)">Undo<\/Button>/)
 })
@@ -204,14 +213,15 @@ test("the occasion's switch shows on an occasion's page when it is on or a thing
   assert.equal(showSwitch('occasion', { thank_yous: false }, [THINGS[3]]), false)
   assert.equal(showSwitch('occasion', { thank_yous: true }, []), true)
   assert.equal(showSwitch('person', { thank_yous: true }, THINGS), false)
+  assert.equal(showSwitch('group', { thank_yous: true }, THINGS), false)
 })
 
-test("each row's line: who gave it, or the occasion, and a sent one's date", () => {
-  assert.equal(thanksLine('occasion', THINGS[0]), 'From grandma')
-  assert.equal(thanksLine('person', THINGS[0]), 'Our wedding')
-  assert.equal(thanksLine('occasion', THINGS[5]), 'Sent December 1, 2026 · From Sam')
-  assert.equal(thanksLine('person', THINGS[1]), 'Sent November 2, 2026')
-  assert.equal(thanksLine('occasion', THINGS[6]), 'Sent · From Sam')          // marked before dates
+test("each row's line: who it is to, or the occasion, and a sent one's date", () => {
+  assert.equal(rowLine('occasion', row('1')), 'To grandma')
+  assert.equal(rowLine('person', row('1')), 'Our wedding')
+  assert.equal(rowLine('occasion', row('6')), 'Sent December 1, 2026 · To Sam')
+  assert.equal(rowLine('person', row('2')), 'Sent November 2, 2026')
+  assert.equal(rowLine('occasion', row('7')), 'Sent · To Sam')          // marked before dates
   assert.equal(longDate('2026-12-04'), 'December 4, 2026')
 })
 
@@ -219,41 +229,42 @@ test('"Sent on" starts at today on this device', () => {
   assert.equal(todayIso(new Date(2026, 0, 5, 23, 30)), '2026-01-05')
 })
 
-test('the sheet asks first, one or several, and undo says the date goes', () => {
-  assert.deepEqual(markSays([THINGS[0]], true), {
-    title: 'Mark the thank-you for “Quilt” sent?', message: 'It moves to Sent, with the date below.', confirm: 'Mark sent' })
-  assert.deepEqual(markSays([THINGS[0], THINGS[2]], true), {
+test('the sheet asks first, one or several, per person, and undo says the date goes', () => {
+  assert.deepEqual(rowMarkSays([row('1')], true), {
+    title: 'Mark grandma’s thank-you for “Quilt” sent?', message: 'It moves to Sent, with the date below.', confirm: 'Mark sent' })
+  assert.deepEqual(rowMarkSays([row('1'), row('3')], true), {
     title: 'Mark 2 thank-yous sent?', message: 'They move to Sent, each with the date below.', confirm: 'Mark 2 sent' })
-  assert.deepEqual(markSays([THINGS[5]], false), {
-    title: 'Undo the thank-you for “Bowl”?',
+  assert.deepEqual(rowMarkSays([row('6')], false), {
+    title: 'Undo Sam’s thank-you for “Bowl”?',
     message: 'It goes back to Thank-yous to send, and its date (December 1, 2026) is cleared.', confirm: 'Undo' })
-  assert.equal(markSays([THINGS[6]], false).message, 'It goes back to Thank-yous to send.')
-  // One that no longer needs a thank-you just stops being marked sent.
-  assert.equal(markSays([THINGS[7]], false).message, 'It is no longer marked sent, and its date (October 5, 2026) is cleared.')
-  assert.equal(markedSays([THINGS[7]], false), '“Vase” is no longer marked sent.')
-  assert.equal(markedSays([THINGS[0], THINGS[2]], true), 'Marked 2 thank-yous sent.')
-  assert.equal(markedSays([THINGS[5]], false), '“Bowl” is back in Thank-yous to send.')
+  assert.equal(rowMarkSays([row('7')], false).message, 'It goes back to Thank-yous to send.')
+  // One whose thing no longer wants thank-yous just stops being marked sent.
+  assert.equal(rowMarkSays([row('8')], false).message, 'It is no longer marked sent, and its date (October 5, 2026) is cleared.')
+  assert.equal(rowMarkedSays([row('8')], false), 'Sam’s thank-you for “Vase” is no longer marked sent.')
+  assert.equal(rowMarkedSays([row('1'), row('3')], true), 'Marked 2 thank-yous sent.')
+  assert.equal(rowMarkedSays([row('1')], true), 'Marked grandma’s thank-you for “Quilt” sent.')
 })
 
-test('several at once send each thing with the version the page read', () => {
-  assert.deepEqual(markBody([THINGS[0], THINGS[2]]), [{ id: '1', version: 2 }, { id: '3', version: 1 }])
+test('several at once send each (thing, person) with the version the page read', () => {
+  assert.deepEqual(rowsBody([row('1'), row('3')]), [{ item: '1', person: 'g', version: 2 }, { item: '3', person: 's', version: 1 }])
 })
 
 test('the item page: "Needs a thank-you" follows the occasion unless set; only a gift asks', () => {
-  const gift = { giver_id: 'g', occasion: { name: 'Our wedding', thank_yous: true }, thank_you_needed: null }
+  const g = [giver('g', 'grandma')]
+  const gift = { givers: g, occasion: { name: 'Our wedding', thank_yous: true }, thank_you_needed: null }
   assert.deepEqual(itemThanks(gift), { on: true, own: false, line: 'As “Our wedding”' })
   assert.deepEqual(itemThanks({ ...gift, thank_you_needed: false }),
     { on: false, own: true, line: 'Off for this one; “Our wedding” has thank-yous on' })
-  const bday = { giver_id: 'g', occasion: { name: 'Birthday', thank_yous: false }, thank_you_needed: true }
+  const bday = { givers: g, occasion: { name: 'Birthday', thank_yous: false }, thank_you_needed: true }
   assert.equal(itemThanks(bday).line, 'On for this one; “Birthday” has thank-yous off')
-  assert.deepEqual(itemThanks({ giver_id: 'g', occasion: null, thank_you_needed: null }), { on: false, own: false, line: 'It has no occasion' })
-  assert.equal(itemThanks({ giver_id: 'g', occasion: null, thank_you_needed: true }).line, 'On for this one')
-  assert.equal(itemThanks({ giver_id: null, thank_you_needed: true }), null)
+  assert.deepEqual(itemThanks({ givers: g, occasion: null, thank_you_needed: null }), { on: false, own: false, line: 'It has no occasion' })
+  assert.equal(itemThanks({ givers: g, occasion: null, thank_you_needed: true }).line, 'On for this one')
+  assert.equal(itemThanks({ givers: [], thank_you_needed: true }), null)
   // A flip that matches the occasion goes back to following it; one that doesn't is this item's own choice.
   assert.equal(nextNeeded(gift, false), false)
   assert.equal(nextNeeded({ ...gift, thank_you_needed: false }, true), null)
   assert.equal(nextNeeded(bday, false), null)
-  assert.equal(nextNeeded({ giver_id: 'g', occasion: null }, true), true)
+  assert.equal(nextNeeded({ givers: g, occasion: null }, true), true)
 })
 
 test('a new occasion can be any kind the database allows, graduation and shower too', () => {
@@ -293,6 +304,7 @@ test('an occasion and a person have their pages, and Items is called Items every
   const r = read('router.js')
   assert.match(r, /path: '\/occasions\/:id'[^\n]*GroupingView[^\n]*kind: 'occasion'/)
   assert.match(r, /path: '\/people\/:id'[^\n]*GroupingView[^\n]*kind: 'person'/)
+  assert.match(r, /path: '\/groups\/:id'[^\n]*GroupingView[^\n]*kind: 'group'/)          // G1
   for (const f of ['ItemDetailView', 'AddItemView', 'IntakeView', 'ScanView']) {
     assert.doesNotMatch(read('views', `${f}.vue`), /my things/i, f)
   }
@@ -301,14 +313,16 @@ test('an occasion and a person have their pages, and Items is called Items every
 test('the page: More has Rename, Merge into… and Delete; Delete is the danger sheet (focus on Cancel)', () => {
   const s = read('views/GroupingView.vue')
   assert.match(s, /\{ id: 'rename', label: 'Rename'[\s\S]*\{ id: 'merge', label: 'Merge into…'[\s\S]*\{ id: 'delete', label: 'Delete'[^}]*danger: true/)
-  assert.match(template('views/GroupingView.vue'), /<ConfirmSheet v-model="deleting"[^>]*:message="deleteSays\(kind, things.length\)"[^>]*danger/)
+  assert.match(template('views/GroupingView.vue'), /<ConfirmSheet v-model="deleting"[^>]*:message="kind === 'group' \? deleteGroupSays\(row\?\.things \?\? 0\) : deleteSays\(kind, things.length\)"[^>]*danger/)
+  // G1: a group has no Merge.
+  assert.match(s, /const MORE = computed\(\(\) => \(props.kind === 'group' \? ALL_MORE.filter\(\(m\) => m.id !== 'merge'\) : ALL_MORE\)\)/)
 })
 
 test('the page: the thank-yous above the tiles, two foldable groups, Sent folded, the switch and Select (CK2)', () => {
   const t = template('views/GroupingView.vue')
   // Above every thing as tiles; shown when any thing needs one, or for the occasion's switch.
   assert.ok(t.indexOf('data-thanks') < t.indexOf('<TileGrid>'))
-  assert.match(t, /<section v-if="anyThanks\(things\) \|\| switchShown"[^>]*data-thanks>/)
+  assert.match(t, /<section v-if="anyRows\(rows\) \|\| switchShown"[^>]*data-thanks>/)
   assert.match(t, /<Icon name="gift"[^>]*\/>Thank-yous/)
   // Section 6.3 folds: a heading button with aria-expanded, the chevron, "name · N", three photos when folded.
   assert.match(t, /<button type="button" class="group-head" :aria-expanded="openThanks.has\(g.id\)"/)
@@ -316,7 +330,8 @@ test('the page: the thank-yous above the tiles, two foldable groups, Sent folded
   assert.match(t, /v-if="!openThanks.has\(g.id\) && g.items.length" class="peek"[\s\S]*?<Thumb v-for="t in g.items.slice\(0, 3\)"[^>]*:size="30"/)
   const s = read('views/GroupingView.vue')
   assert.match(s, /\{ id: 'send', name: 'Thank-yous to send', items: toSend.value \}/)
-  assert.match(s, /\{ id: 'sent', name: 'Sent', items: thanksSent\(things.value\) \}/)
+  assert.match(s, /\{ id: 'sent', name: 'Sent', items: rowsSent\(rows.value\) \}/)
+  assert.match(s, /const rows = computed\(\(\) => thankRows\(props.kind, props.id, things.value\)\)/)
   assert.match(s, /const openThanks = reactive\(new Set\(\['send'\]\)\)/)                    // Sent starts folded
   assert.match(s, /openThanks.clear\(\)\s*openThanks.add\('send'\)/)                          // and again on each page
   assert.match(s, /min-height: 48px/)
@@ -326,8 +341,8 @@ test('the page: the thank-yous above the tiles, two foldable groups, Sent folded
   assert.match(s, /api.setOccasionThankYous\(row.value.id, on\)[\s\S]*?await load\(\)/)
   // Select ticks several; the bar marks them in one go.
   assert.match(t, /<Button v-if="toSend.length" variant="quiet" size="sm" :aria-pressed="selecting" data-select/)
-  assert.match(t, /<input type="checkbox" class="sr-only" :checked="picked.has\(t.id\)" data-thank-tick/)
-  assert.match(t, /data-mark-several @click="ask\(toSend.filter\(\(t\) => picked.has\(t.id\)\), true\)"/)
+  assert.match(t, /<input type="checkbox" class="sr-only" :checked="picked.has\(t.key\)" data-thank-tick/)
+  assert.match(t, /data-mark-several @click="ask\(toSend.filter\(\(t\) => picked.has\(t.key\)\), true\)"/)
   // One row: Mark sent (to send) or Undo (sent), each asking first.
   assert.match(t, /data-mark @click="ask\(\[t\], true\)">Mark sent<\/Button>/)
   assert.match(t, /data-undo @click="ask\(\[t\], false\)">Undo<\/Button>/)
@@ -342,12 +357,12 @@ test('the page: marking asks first in a sheet that starts on Cancel, with "Sent 
   assert.match(t, /<label v-if="askSent" class="form-row"><span>Sent on<\/span>\s*<input v-model="sentOn" type="date"[^>]*:max="todayIso\(\)"/)
   const s = read('views/GroupingView.vue')
   assert.match(s, /sentOn.value = todayIso\(\)/)
-  assert.match(s, /await api.markThankYous\(markBody\(list\), askSent.value, askSent.value \? sentOn.value : null\)/)
+  assert.match(s, /await api.markThankYous\(rowsBody\(list\), askSent.value, askSent.value \? sentOn.value : null\)/)
   // A conflict (or a thing gone) saves none: the page is read again and says which, from the server's message.
   assert.match(s, /e.status === 409 \|\| e.status === 404\) \{[\s\S]*?await load\(\)\s*error.value = e.message/)
   // The api sends the ids in the body, never in the URL; undo sends no date.
   const api = read('lib', 'api.js')
-  assert.match(api, /markThankYous: \(items, sent, sentOn = null\) => request\('POST', '\/thank-yous', sent \? \{ items, sent, sent_on: sentOn \} : \{ items, sent \}\)/)
+  assert.match(api, /markThankYous: \(rows, sent, sentOn = null\) => request\('POST', '\/thank-yous', sent \? \{ rows, sent, sent_on: sentOn \} : \{ rows, sent \}\)/)
 })
 
 test('the item page: "Needs a thank-you" under From, a switch that saves with the version', () => {

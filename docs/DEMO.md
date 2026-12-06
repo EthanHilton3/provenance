@@ -447,7 +447,8 @@ made up.
 3. **The item page.** Open the first item: **Price paid $39.99** and **Full price $59.99** with the tag icon, and under
    them **You paid $39.99 · $20.00 off (33%)** in the `good` colour. An item with a giver shows **From** ("Aunt ·
    Birthday 2026") and **Thank-you** ("Not sent yet") with the gift icon. (No screen sets a giver yet, S14; for the demo
-   set one with the API, `PATCH /api/items/{id}` with `giver_id`.)
+   set one with the API, `PATCH /api/items/{id}` with `giver_id`. Since G1: the From picker sets givers, From is a
+   chip per giver and the thank-yous are a card of their own, a row per person; see the G1 demo.)
 4. **Read-only on another copy.** Open the second item, Edit: Full price reads "$59.99, from the shared catalog", with
    nothing to type. Change Price paid to 25 and Save: "You paid $25.00 · $34.99 off (58%)".
 
@@ -706,6 +707,8 @@ About three minutes: thank-yous that are opt-in per occasion, dated, and marked 
 local Supabase and the API as in the S14b demo above. Have a wedding (kind Wedding) and a birthday (kind Birthday),
 three or four people, and five or six things from each with a giver (`POST /api/people`, then `PATCH /api/items/{id}`
 with `occasion_id` and `giver_id`; no screen sets a giver until G1), and one thing at the wedding with no giver.
+(Since G1 a giver is set with `givers: [{"person": <id>}]` on `PATCH /api/items/{id}`, or on the From picker, and a
+thank-you is marked per person: the rows below are one per person and thing.)
 
 ## Steps
 
@@ -767,3 +770,49 @@ small photo of a shelf on the laptop.
 - **Light mode at 390 px** was walked with the dark rules switched off in a frame, not by the system setting.
 - **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), HEIC covers (the backend takes
   them, as for item photos; the preview in some browsers is the tint).
+
+# Several givers and groups demo (G1)
+
+About five minutes: a thing from several people, a group that gives ("Aunts and Uncles"), a thank-you per person, and
+the pages that come with it. No cost, no model: local Supabase and the API as in the S14b demo. Have a wedding (kind
+Wedding), five made-up people (Aunt Sue, Uncle Bob, Aunt May, Cousin Al, Sam Carter), a group "Aunts and Uncles" of the
+first three (`POST /api/groups {name, members}`), and at the wedding a gift from the group, one from Aunt Sue and Sam
+Carter, one from Cousin Al alone, and one from the group (Aunt Sue and Uncle Bob only) with Cousin Al
+(`PATCH /api/items/{id}` with `givers`).
+
+## Steps
+
+1. **Items by Person.** Group by Person: "Aunts and Uncles" is a heading of its own with the group icon; the thing from
+   the group and Cousin Al shows under both headings, the one from Aunt Sue and Sam Carter under each of them.
+2. **The item page.** Open that thing: **From** is chips, "Aunts and Uncles" (group icon, opens its page) and "Cousin
+   Al", then the occasion. The **Thank-yous** card has a row per person; the group's people fold under "Aunts and
+   Uncles · 0 of 2 sent". Open it, **Mark sent** on Uncle Bob: CK2's sheet asks first (focus on Cancel, Sent on today);
+   the row says "Sent ‹date›" with Undo and the fold "1 of 2 sent".
+3. **Who was in it for this gift.** Edit: under the From picker's "Aunts and Uncles" chip, tick Aunt May in too. Save:
+   "1 of 3 sent", and Uncle Bob's thank-you is still sent.
+4. **The From picker.** Add an item: From has the search "Find or add a person or group", **Groups** (each with who is
+   in it) then **People**, ticks, **New person** (what you typed becomes the name) and **New group…** (a name and who is
+   in it), and "Pick as many as gave it. Each gets their own thank-you." Save: From shows the chips.
+5. **A group's page.** Open "Aunts and Uncles": eyebrow Group, "3 people · 2 things from the group", the people as chips,
+   the thank-yous a row per person and thing (Select marks several), then the things. **Change who's in it**: take Aunt
+   May out, add Cousin Al. The sheet says "The 2 gifts so far stay as they were"; after saving, the old gifts still list
+   Aunt May. More has Rename and Delete only.
+6. **A person's page.** Open Aunt Sue: "Aunt · 1 thing from them · 2 with a group", "In Aunts and Uncles", her
+   thank-yous (the group ones say "With Aunts and Uncles"), "From Aunt Sue", then "With Aunts and Uncles · 2", which
+   folds with three small photos.
+7. **Delete a group.** On a group's page, Delete: "Its 1 gift stays, as a gift from each person who was in it." After
+   it, that thing's From lists each person.
+8. **All or nothing** (the review). Edit a thing: change its name and tick Sam Carter. In another tab, delete Sam
+   Carter. Save: "Someone you picked isn't there any more…", and nothing is saved (the name too). Take the "Someone"
+   chip out and Save: it goes through. A group with no one in it shows greyed ("No one yet") and can't be ticked.
+9. **Changed elsewhere.** Edit a thing; in another tab add Cousin Al as a giver. Save: the conflict panel lists
+   "From", and "Save my changes on top" shows Cousin Al. Group by Person: the filter's "Show N things" counts a thing
+   under two headings once.
+
+## Known rough edges
+
+- **The many-items review grid** (several things in one photo) has no From picker yet; the one-item review card does.
+- **Someone taken out of a group** keeps their thank-yous for its gifts so far; the group's page still lists them there.
+- **Light mode at 390 px** was walked with the dark rules switched off in a frame, not by the system setting.
+- **Not covered:** a real phone, a review card confirmed through the fake worker in the browser (the API and the
+  database tests cover confirm with givers), the cloud (the migration is local until Ethan's yes).

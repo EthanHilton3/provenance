@@ -1,5 +1,5 @@
-"""What an occasion's page and a person's page share (S14b): their things with signed main photos, the plain words for
-the database's refusals, and the rename and merge bodies.
+"""What an occasion's, a person's and (G1) a group's page share (S14b): their things with signed main photos, the plain
+words for the database's refusals, and the rename and merge bodies.
 
 Everything goes through the user's own token, so RLS keeps it to the owner's rows. Merging runs in the database
 (merge_occasions(), merge_people()): one transaction, both rows locked, another owner's row "not there".
@@ -14,9 +14,10 @@ from .db import DbError, Rest
 from .storage import Storage
 
 MAX_NAME = 120
+# G1: `givers` is each thing's givers in order, [{person, name, group, group_name, sent, sent_on, to_send}];
+# `needs_thank_you` whether the thing wants thank-yous at all (each giver's `to_send` says whose is still to send).
 THING_COLUMNS = ('name', 'category_id', 'release_id', 'created_at', 'version', 'occasion_id', 'occasion_name',
-                 'occasion_kind', 'giver_id', 'giver_name', 'thank_you_needed', 'needs_thank_you', 'thank_you_sent',
-                 'thank_you_sent_on')
+                 'occasion_kind', 'thank_you_needed', 'needs_thank_you', 'givers')
 
 
 class Rename(BaseModel):

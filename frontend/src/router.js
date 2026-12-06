@@ -21,6 +21,8 @@ const router = createRouter({
     // An occasion's and a person's page (S14b), opened from Items' Occasion and Person groups.
     { path: '/occasions/:id', name: 'occasion', component: () => import('./views/GroupingView.vue'), props: (r) => ({ kind: 'occasion', id: r.params.id }), meta: { wide: true } },
     { path: '/people/:id', name: 'person', component: () => import('./views/GroupingView.vue'), props: (r) => ({ kind: 'person', id: r.params.id }), meta: { wide: true } },
+    // G1: a group's page (people who give together), opened from an item's From chips and Items by Person.
+    { path: '/groups/:id', name: 'group', component: () => import('./views/GroupingView.vue'), props: (r) => ({ kind: 'group', id: r.params.id }), meta: { wide: true } },
     // A collection shared by link: public and read-only, with the front door's top bar (bare, like the front page).
     // CK3: a collection inside it opens inside the link, /s/<token>/<collection id>.
     { path: '/s/:token/:cid?', name: 'shared', component: () => import('./views/SharedCollectionView.vue'), props: true, meta: { public: true, bare: true } },

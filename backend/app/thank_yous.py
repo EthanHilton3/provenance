@@ -1,8 +1,10 @@
 """Thank-yous marked sent, or undone, one or several at once (CK2). Private, so it goes through the user's own token.
 
-One call, the ids in the body: mark_thank_yous() in the database checks each thing's version and saves all or none. A
-stale version on any is a 409 that names them ("“Quilt” and “Mixer” were changed..."); a thing that isn't mine or is
-gone is a 404. Marking sent takes a date (today unless changed, from the user's own calendar); undoing clears it.
+G1: a thank-you is one giver's, so each is (item, person), with the item's version. One call, the ids in the body:
+mark_thank_yous() in the database checks each thing's version and saves all or none. A stale version on any is a 409
+that names them ("“Quilt” and “Mixer” were changed..."); a thank-you that isn't mine or is gone (the person was taken
+off the gift) is a 404. Marking sent takes a date (today unless changed, from the user's own calendar); undoing clears
+it. Each thing's version moves once.
 """
 import json
 from uuid import UUID
@@ -19,23 +21,29 @@ router = APIRouter()
 MAX_AT_ONCE = 500
 
 
-class ThingVersion(BaseModel):
+class ThankYou(BaseModel):
+    """One giver's thank-you for one thing, and the version of the thing this page read."""
     model_config = ConfigDict(extra='forbid')
-    id: UUID
+    item: UUID
+    person: UUID
     version: int = Field(ge=1)
 
 
 class MarkThankYous(BaseModel):
     """`sent` true marks them sent on `sent_on`; false undoes it (no date)."""
     model_config = ConfigDict(extra='forbid')
-    items: list[ThingVersion] = Field(min_length=1, max_length=MAX_AT_ONCE)
+    rows: list[ThankYou] = Field(min_length=1, max_length=MAX_AT_ONCE)
     sent: bool
     sent_on: SentOn | None = None
 
     @model_validator(mode='after')
     def _valid(self):
-        if len({i.id for i in self.items}) != len(self.items):
-            raise ValueError('each thing once')
+        if len({(r.item, r.person) for r in self.rows}) != len(self.rows):
+            raise ValueError('each thank-you once')
+        versions = {}
+        for r in self.rows:
+            if versions.setdefault(r.item, r.version) != r.version:
+                raise ValueError('one thing with two versions')
         if self.sent and self.sent_on is None:
             raise ValueError('sent_on is needed to mark them sent')
         if not self.sent and self.sent_on is not None:
@@ -63,8 +71,9 @@ def _detail(body: dict):
 
 @router.post('/thank-yous')
 async def mark_thank_yous(body: MarkThankYous, db: Rest = Depends(db_for)):
-    """{items: [{id, version, thank_you_sent, thank_you_sent_on}]}, every one saved, or none."""
-    args = {'p_items': [{'id': str(i.id), 'version': i.version} for i in body.items], 'p_sent': body.sent,
+    """{rows: [{item, person, version, sent, sent_on}]}, every one saved, or none. `version` is the thing's new one."""
+    args = {'p_rows': [{'item': str(r.item), 'person': str(r.person), 'version': r.version} for r in body.rows],
+            'p_sent': body.sent,
             'p_on': body.sent_on.isoformat() if body.sent_on else None}
     try:
         out = await db.rpc('mark_thank_yous', args)
@@ -89,5 +98,5 @@ async def mark_thank_yous(body: MarkThankYous, db: Rest = Depends(db_for)):
             raise HTTPException(422, detail={'message': err.get('message') or "That can't be saved.",
                                              'reason': err.get('details')}) from None
         raise
-    return {'items': out or []}
+    return {'rows': out or []}
 
