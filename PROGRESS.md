@@ -7,25 +7,26 @@ Current state only. Session records are in [progress/](progress/), linked from [
 - **main:** everything through batch run B merged (PRs #25 to #30: P1, F5, T1 to T4), then the B2 plan (#32) and the
   U3 photo-view plan (#31), on 2026-12-03 and 12-04; before them batch run A (F6, F3, D1's tooling, the P1 plan), V2 and
   V3, S13, the sister-app plan and the workflow docs.
-- **Cloud database:** 11 migrations applied, through F5's `20261203220000_release_sets.sql` (P1's and F5's pushed on the
-  evening of 2026-12-03 after a dry run and Ethan's yes; `npx supabase migration list --remote`). A worker on prompt v4
-  can run against the cloud. D2 still looks for releases shared before F6 from combo text, which a combo save now
-  twins. Batch run B2's five migrations (P2's `20261203230000_barcode_photos.sql` and `20261203233000_stack_barcodes_guard.sql`, R1's `20261204000000_release_msrp.sql` and `20261204001000_release_msrp_positive.sql`, and the answers' `20261204080000_added_photos_15.sql`) are local only: they wait for
-  a dry run and Ethan's yes. The app is not deployed (S16).
+- **Cloud database:** all 31 migrations applied, through G1's `20261204224000_auth_delete_triggers.sql`
+  (`npx supabase migration list --remote`). The last 20 (batch B2's, C's, C2's and G1's) were pushed on 2026-12-07 after
+  a dry run and Ethan's yes ([record](progress/cloud-push-c-g1.md)); until then the local app, whose backend points at
+  the cloud, showed only errors. A worker on prompt v4 can run against the cloud. D2 still looks for releases shared
+  before F6 from combo text, which a combo save now twins. The app is not deployed (S16). **A migration merged to main
+  breaks the local app against the cloud until it is pushed:** push soon after each merge.
 - **Batch run B2 is in five stacked PRs** (`f7-set-films`, `t5-look-picks`, `p2-barcode-photos`, `r1-full-price`,
   `u6-front-door`, with Ethan's answers to its questions on the last; [plan](docs/BATCH_B2_PLAN.md),
   [answers](progress/b2-answers.md)): merge in order. Batch run B's twelve questions are
   [decided](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-after-batch-b).
 - **Batch run C is merged** (2026-12-04, [plan](docs/BATCH_C_PLAN.md)): five stacked PRs, `s14-collections`,
   `s14-occasions-people`, `already-own-it`, `s15-sets`, `s15-set-page` (each part below), merged after main's D5 logs. $0, fakes only. Its seven
-  migrations (`20261204120000` to `20261204180000`) are local only and wait for a dry run and Ethan's yes.
+  migrations (`20261204120000` to `20261204180000`) were pushed to the cloud on 2026-12-07.
 - **Ethan checked batch C** on his laptop (2026-12-04, [record](progress/plan-c-check.md)) and approved mockups of
   his changes, now in VISUAL_DIRECTION (marked "changed 2026-12-04"). **Batch run C2 is planned**
   ([plan](docs/BATCH_C2_PLAN.md)), from main: CK1 (a TMDB collection's set not counting the films I
   own, Merge into… with nothing chosen, Sets opening on All, Done ticks, fold buttons, an Items link, covers from
   anywhere inside, up to 4), CK2 (thank-yous opt-in, dated, confirmed, several at once) and CK3 (an uploaded cover,
   Everything inside with Arrange by and Order, the shared link laid out like a collection). Its three questions are
-  answered (below). Next: C2 with G1 as its fourth part, then the cloud dry run for C's, C2's and G1's migrations, and the close-name
+  answered (below). C2 with G1 as its fourth part is merged and its migrations pushed (2026-12-07). Next: the close-name
   threshold Eval after D1's import.
 - **G1 built** (batch run C2 part 4, branch `g1-givers`; [record](progress/g1-givers.md), [plan](docs/G1_PLAN.md)): a
   thing has as many givers as gave it, each with their own thank-you, and groups ("Aunts and Uncles") give as the people
@@ -35,15 +36,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
   keeps its gifts); a person's page has "In ‹group›", "From ‹name›" and a foldable "With ‹group› · N"; Items by Person
   gives a group its own heading and shows a thing under every heading it belongs to. `items.giver_id` and the sent
   state moved, with their data, to `item_givers` (one row per person); the rule is still one function. Migration
-  `20261204220000_givers_and_groups.sql` (local only); it joins C's and C2's in the cloud dry run. $0. Its review
+  `20261204220000_givers_and_groups.sql` (in the cloud since 2026-12-07). $0. Its review
   (high) found 11, all fixed with tests: an item's columns and its givers save in one transaction (`save_item()`), a
   merge never dates a thank-you, "Show N things" counts each thing once, an empty group can't be picked, deleting a
   group or person gives their things a new version, and a 409 carries the givers. Migration
-  `20261204223000_givers_review.sql` (local only, joins the dry run).
+  `20261204223000_givers_review.sql` (in the cloud since 2026-12-07).
 - **Deleting a user works again** (a bug from S14a, fixed in G1's branch; [record](progress/g1-givers.md#also-fixed-a-bug-from-s14a)):
   the auth service's delete failed on the collections triggers, which ran as the auth role. They run as definer now.
-  Migration `20261204224000_auth_delete_triggers.sql` (local only). **Push it with the others before anyone deletes an
-  account in the cloud.**
+  Migration `20261204224000_auth_delete_triggers.sql` (in the cloud since 2026-12-07).
 - **S14a built** (batch run C part 1, branch `s14-collections`; [record](progress/s14a-collections.md)). Collections nest
   two deep (a trigger refuses a third level and a loop, under a per-owner lock), their counts (Subcollections · Things ·
   Sets, every level below) and mosaic come from one query, and Collections (a top-bar link until U1), a collection's
@@ -51,7 +51,7 @@ Current state only. Session records are in [progress/](progress/), linked from [
   the shared `ListTop`, `Tile`, `TileGrid` and `TickList`. Its review (high) found 10, all fixed with tests: one lock
   order for moves (through `move_collection()`), a collection of hundreds of things opens, the shared page refreshes
   expired photo links. Migrations `20261204120000_nested_collections.sql` and
-  `20261204130000_collections_review_fixes.sql` (local only). $0.
+  `20261204130000_collections_review_fixes.sql` (in the cloud). $0.
 - **S14b built** (batch run C part 2, branch `s14-occasions-people`; [record](progress/s14b-occasions-people.md)); with it
   **S14 is done**. Items groups by Category · Occasion · Person (the shared list top, groups that fold, kept per grouping
   on the device; "No occasion" and "Not a gift" last); an occasion's and a person's page (`/occasions/<id>`,
@@ -69,14 +69,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
   `OWNED_NAME_THRESHOLD`) until the Eval after D1's import (`scripts/owned_threshold.py`). Its review (high) found 8,
   all fixed with tests: a card with a release or film never asks by name (Toy Story 3 isn't Toy Story 2), Save another
   copy waits while the card can't save, a scan miss asks by its barcode. Migrations
-  `20261204160000_already_own_it.sql` and `20261204170000_already_own_it_review_fixes.sql` (local only). $0.
+  `20261204160000_already_own_it.sql` and `20261204170000_already_own_it_review_fixes.sql` (in the cloud). $0.
 - **S15a built** (batch run C part 4, branch `s15-sets`; [record](progress/s15a-sets.md)). Sets are private or catalog
   (Ethan, 2026-12-04): a set someone makes is owner-only and its pieces are names, never shared works; ready-made sets
   are shared and written only by the server. The Sets tab (a top-bar link until U1): set tiles with "8 of 13 · 62%"
   from one query (`set_progress()`, reusing AO's `works_i_own()` plus pieces filled by hand), Filter and sort (Show, a
   Done range, two steppers, five sorts). New set finds catalog sets and TMDB collections (through the catalog service;
   a collection becomes one shared set however many add it, even at once) or makes your own with numbered pieces and a
-  tick to fill one. Migration `20261204180000_private_sets.sql` (local only). $0.
+  tick to fill one. Migration `20261204180000_private_sets.sql` (in the cloud). $0.
 - **S15b built** (batch run C part 5, branch `s15-set-page`; [record](progress/s15b-set-page.md)); with it **S15 is done**.
   A set's page (`/sets/<id>`, from the Sets tab's tiles): Have · Still need · Done, "In your collections", search, the
   pieces in number order with **missing tiles in their place**, a missing tile opens "Fill this piece", and More has
@@ -95,14 +95,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
   up to four from anywhere inside, a 2 × 2 mosaic; a collection's Sets count only counts my tab's sets; "Remove from
   this collection" on the item page's chips. Its review (high) found 3, all fixed with tests: the wordmark keeps its
   word, a cover thing that leaves a collection stops being a cover, a piece the repair left can be renumbered.
-  Migrations `20261204190000_check_fixes.sql` and `20261204193000_check_fixes_review.sql` (local only). $0.
+  Migrations `20261204190000_check_fixes.sql` and `20261204193000_check_fixes_review.sql` (in the cloud). $0.
 - **CK2 built** (batch run C2 part 2, branch `c-check-thanks`; [record](progress/ck2-thank-yous.md)): thank-yous are
   opt-in. An occasion has "Thank-yous for this occasion" (on from the start for weddings, showers and graduations, the
   two new kinds); a gift follows it unless its page sets "Needs a thank-you" for that one. An occasion's or a person's
   page shows every thing as tiles under a Thank-yous section: to send and Sent fold (Sent folded, each with its date),
   Select ticks several, and marking sent or undoing asks first in a sheet that starts on Cancel ("Sent on", today
   unless changed). Several at once is one call, all or none, a conflict naming which. The rule is one SQL function,
-  `needs_thank_you()`, for G1 to replace. Migration `20261204200000_thank_yous.sql` (local only). $0.
+  `needs_thank_you()`, for G1 to replace. Migration `20261204200000_thank_yous.sql` (in the cloud). $0.
 - **CK3 built** (batch run C2 part 3, branch `c-check-views`; [record](progress/ck3-collection-views.md)): a collection
   can have an uploaded cover photo (cleaned like item photos, private in my folder), filling its tile while set;
   removing it brings the chosen things back. A collection's page has the Show switch, By collection · Everything inside,
@@ -111,14 +111,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
   inside as tiles that open inside the link (`/s/<token>/<id>`, a back row), through `shared_collection_tree()`
   (catalog-safe fields only, no dates; an id outside the link is "This link doesn't work any more"). Reviewed
   (`/code-review` high, 9 findings fixed). Migrations `20261204210000_collection_views.sql` and
-  `20261204213000_collection_views_review.sql` (local only). $0.
+  `20261204213000_collection_views_review.sql` (in the cloud). $0.
 - **Done:** S1 to S13, the category redesign, W1, W2 and W3 (the S13 fix plan). Records: PRs #1 to #9, PROJECT_LOG rows, [S13](progress/s13-intake-eval.md).
 - **F1 merged** (S13 fixes 1, 7, 4; [PR #14](https://github.com/EthanHilton3/provenance/pull/14),
   [record](progress/f1-picklists.md)). Intake prompt v2 (now v3, measured in F3).
 - **F2 merged** (S13 fix 2: new shared works take a cleaned title, and the format rewrite;
   [record](progress/f2-work-titles.md)). No migration.
 - **F6 merged** (two formats on one disc: 4K UHD + Blu-ray, Blu-ray + DVD; [record](progress/f6-combo-formats.md)).
-  Migration `20261203081434_category_tree.sql`, local only. Intake prompt v3. Tree changes now go in a new generated
+  Migration `20261203081434_category_tree.sql`, in the cloud. Intake prompt v3. Tree changes now go in a new generated
   migration (`scripts/build_category_migration.py --new`).
 - **F3 done** (eval of prompt v3 and 1,024 px; [record](progress/f3-eval.md), [EVALUATION](docs/EVALUATION.md#re-run-on-prompt-v3-and-1024-px-2026-12-03-f3)).
   $0.15 of OpenAI. Fixes 1 and 7 confirmed with the real model; scores are the same as S13 within noise (exact item 9
@@ -135,14 +135,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
   [plan](docs/MULTI_PHOTO_PLAN.md)). Stack 2 to 4 photos of one item ("Same item", or "+ Another photo of this item"
   after a shot) and the AI reads them in one call for one card; "Add photo" on the card adds photos it doesn't read;
   every photo goes on the item, the main one (changeable) first. Migration `20261203193000_multi_photo_stacks.sql`
-  (local only); the daily limit now counts photos. Intake prompt v4: the S13 26 re-run scores the same as v3 within
+  (in the cloud); the daily limit now counts photos. Intake prompt v4: the S13 26 re-run scores the same as v3 within
   noise ($0.07, [EVALUATION](docs/EVALUATION.md#re-run-on-prompt-v4-2026-12-03-p1)); stacks not measured (no answer key
   for pairs yet). The D1 manifest's jobs take `photos[]`.
 - **F5 built** (a box set links all its films, in batch run B; [record](progress/f5-film-sets.md)). A film title that
   names a set, or a card that says `tmdb_collection`, also searches TMDB's collections; the card offers the whole set
   as one choice (never preselected), its films ticked and untickable, beside the single films and "None of these". One
   release, all its films in order (`release_works`); the item page, the barcode lookup, "use it?" and the D1 manifest
-  (`works: [...]`) handle several. Migration `20261203220000_release_sets.sql` (local only). Prompt unchanged (v4), $0.
+  (`works: [...]`) handle several. Migration `20261203220000_release_sets.sql` (in the cloud). Prompt unchanged (v4), $0.
   Checked against TMDB-shaped fixtures; the live TMDB check is Ethan's. **Next: D1's import.**
 - **F7 built** (a box set's films from the box, in batch run B2; [record](progress/f7-set-films.md)). The films printed
   on the box (`bundle_contents`) decide them: picking a TMDB collection ticks only the films the box lists (no match:
@@ -165,7 +165,7 @@ Current state only. Session records are in [progress/](progress/), linked from [
   read today: N of 200" and "Barcode lookups today: N of 20" under the two buttons, when one frees up at the limit, and
   when lookups are paused for everyone. Review: 9 findings, 9 fixed (a busy minute is asked again, the link's note
   shown, the release's format taken, a capped wait). Migrations `20261203230000_barcode_photos.sql` and
-  `20261203233000_stack_barcodes_guard.sql` (local only). Prompt unchanged (v4), $0; fakes only.
+  `20261203233000_stack_barcodes_guard.sql` (in the cloud). Prompt unchanged (v4), $0; fakes only.
 - **R1 built** (full price on the shared release, and the tag and gift icons, in batch run B2;
   [record](progress/r1-full-price.md)). A release has a full price (`msrp`, `msrp_currency`, ISO 4217, both or
   neither; the app sends USD only for now): a catalog fact every signed-in user reads, written only by the service-role `set_release_msrp()`, which
@@ -175,7 +175,7 @@ Current state only. Session records are in [progress/](progress/), linked from [
   Price paid, Full price and "You paid $39.99 · $20.00 off (33%)" in `good` with the tag icon, and "From" (giver and
   occasion) and "Thank-you" with the gift icon. A full price is more than 0 and at most 1,000,000, and one that can't be
   saved holds the Save. Review: 8 findings, 8 fixed. Migrations `20261204000000_release_msrp.sql` and
-  `20261204001000_release_msrp_positive.sql` (local only). Prompt unchanged (v4), $0; fakes only.
+  `20261204001000_release_msrp_positive.sql` (in the cloud). Prompt unchanged (v4), $0; fakes only.
 - **U6 built, front door only** (the front page and the log-in page, in batch run B2; [record](progress/u6-front-door.md)).
   A signed-out visitor to `/` lands on **/welcome** (Continuity's order: a top bar that stays put with the jar, the
   wordmark and a green **Log in**; the hero with the big bell jar, above the headline on a phone and 300 px to its right
