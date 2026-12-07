@@ -343,11 +343,11 @@ async function discard() {
 .side { display: grid; gap: 2px; }
 .editor { display: grid; gap: 12px; padding-top: 8px; border-top: 1px dashed rgb(var(--line) / var(--pv-hairline-a)); }
 .saved-link { display: block; margin-top: 4px; font-weight: 600; }
-/* The save bar stays above the iPhone home indicator. */
+/* The save bar sits above the tab bar (which clears the iPhone home indicator) and beside the laptop's rail. */
 .save-bar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  position: fixed; left: var(--pv-rail-w); right: 0; bottom: var(--pv-nav-h); z-index: 20;
   display: grid; grid-template-columns: 1fr 2fr; gap: 8px;
-  padding: 10px var(--pv-col-edge) calc(env(safe-area-inset-bottom) + 10px);
+  padding: 10px var(--pv-col-edge) 10px;
   background: rgb(var(--ground) / 0.92); backdrop-filter: blur(10px); border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a));
 }
 .save-bar .hint { grid-column: 1 / -1; color: rgb(var(--muted)); }

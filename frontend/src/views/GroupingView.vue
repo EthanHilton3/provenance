@@ -1,6 +1,6 @@
 <template>
   <!-- An occasion's page (/occasions/:id) or a person's (/people/:id), as decided on Dec 2 (docs/VISUAL_DIRECTION.md
-       section 7 "Items"): the back row ("‹ Items", and More: Rename, Merge into…, Delete); the title, with the occasion's
+       section 7 "Items"): the back row (BackRow: "‹ Items", and More: Rename, Merge into…, Delete); the title, with the occasion's
        date (or the person's relationship) and how many things; then the thank-yous (CK2, changed 2026-12-04: the
        occasion's switch, "Thank-yous to send · N" and "Sent · N" folding, Select for several, each mark asked first);
        then every thing as tiles. Delete starts on Cancel and says the things are kept.
@@ -9,12 +9,9 @@
        Delete (its gifts stay, from each person). A person's page says which groups they are in, then "From ‹name›" and a
        foldable "With ‹group› · N" per group. The thank-yous are a row per person and thing everywhere. -->
   <div class="grid gap-5">
-    <div class="-mb-2 flex min-h-11 items-center justify-between gap-2" data-back-row>
-      <RouterLink to="/" class="btn btn-quiet btn-sm -ml-3 min-w-0" data-back>
-        <Icon name="chevron-left" :size="18" /><span class="truncate">Items</span>
-      </RouterLink>
+    <BackRow name="Items" to="/items">
       <Menu v-if="row" :items="MORE" :label="`Options for ${row.name}`" @select="onMore" />
-    </div>
+    </BackRow>
 
     <div v-if="loading && !row" class="grid gap-4">
       <Skeleton variant="line" :count="2" :label="`Loading this ${noun}`" />
@@ -24,9 +21,9 @@
     </div>
 
     <section v-else-if="notFound" class="card card-pad grid gap-3">
-      <h1 class="page-title">{{ { occasion: 'Occasion not found', person: 'Person not found', group: 'Group not found' }[kind] }}</h1>
+      <h1 class="page-title" data-page-title>{{ { occasion: 'Occasion not found', person: 'Person not found', group: 'Group not found' }[kind] }}</h1>
       <p class="text-muted">It may have been deleted, or merged into another.</p>
-      <Button variant="soft" to="/">Back to Items</Button>
+      <Button variant="soft" to="/items">Back to Items</Button>
     </section>
 
     <Message v-else-if="error && !row" tone="stop">
@@ -218,6 +215,7 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '../components/ui/Button.vue'
 import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
+import BackRow from '../components/BackRow.vue'
 import Icon from '../components/ui/Icon.vue'
 import ListTop from '../components/ui/ListTop.vue'
 import Menu from '../components/ui/Menu.vue'
@@ -497,7 +495,7 @@ const remove = () => run(async () => {
   await calls.value.remove(row.value.id)
   calls.value.forget()
   deleting.value = false
-  router.replace('/')
+  router.replace('/items')
 })
 </script>
 

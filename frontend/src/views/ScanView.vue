@@ -12,10 +12,8 @@
 -->
 <template>
   <div class="stack">
-    <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to Items"><Icon name="chevron-left" :size="18" />Back</RouterLink>
-    </div>
-    <h1 class="page-title">{{ phase === 'found' ? 'Check the card' : 'Scan a barcode' }}</h1>
+    <BackRow name="Items" to="/items" />
+    <h1 class="page-title" data-page-title>{{ phase === 'found' ? 'Check the card' : 'Scan a barcode' }}</h1>
 
     <Message v-if="saved" tone="info" live="status">
       Saved <RouterLink :to="`/items/${saved.id}`">{{ saved.name }}</RouterLink>. Scan the next one.
@@ -92,6 +90,7 @@
 <script setup>
 import Skeleton from '../components/ui/Skeleton.vue'
 import Message from '../components/ui/Message.vue'
+import BackRow from '../components/BackRow.vue'
 import Icon from '../components/ui/Icon.vue'
 import { computed, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
@@ -260,7 +259,6 @@ function reset({ keepSaved = false } = {}) {
 </script>
 
 <style scoped>
-.back { margin-left: -18px; }
 fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow (style.css) */
 .typed { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .photo { position: relative; }

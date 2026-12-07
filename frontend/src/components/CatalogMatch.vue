@@ -86,7 +86,8 @@
         Data from
         <template v-for="(s, i) in result.sources" :key="s"><template v-if="i"> and </template>
           <a :href="s === 'tmdb' ? 'https://www.themoviedb.org' : 'https://openlibrary.org'" target="_blank" rel="noopener noreferrer">{{ SOURCE_LABEL[s] }}</a></template>.
-        <RouterLink to="/about">Credits</RouterLink>
+        <!-- Credits are in the Account sheet (U1): it opens over this card, so nothing here is lost. -->
+        <button type="button" class="credits-link" data-credits-link @click="openAccount('credits')">Credits</button>
       </p>
     </template>
 
@@ -110,6 +111,7 @@ import Message from './ui/Message.vue'
 import BoxFilms from './BoxFilms.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api } from '../lib/backend'
+import { openAccount } from '../lib/shell'
 import { PRIVATE_TEXT, SCAN_SET_HINT, SHARED_TEXT, SOURCE_LABEL, candidateLine, isSet, isSetCard, makesNewWork, matchParts, newWorkTitle,
   searchable, setFilms, typedQuery, workKind } from '../lib/catalog'
 
@@ -228,4 +230,6 @@ watch([choice, parts, share, result, asked, setCard, boxMode, box], () => {
 .set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .films { list-style: decimal; margin: 0; padding-left: 22px; display: grid; gap: 2px; }
 .films li { overflow-wrap: anywhere; }
+/* A button that reads as the link it replaces. */
+.credits-link { display: inline; padding: 0; border: 0; background: none; font: inherit; color: rgb(var(--accent)); text-decoration: underline; cursor: pointer; }
 </style>

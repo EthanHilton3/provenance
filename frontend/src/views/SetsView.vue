@@ -4,7 +4,7 @@
        62%", the bar). Filter and sort: Show, Done (a range with two handles and ticks at 0, 25, 50, 75 and 100%, which
        the handles don't snap to), Have at least and Still need at most (steppers from Any),
        Sort by. A sheet on a phone, a panel under its button from 1024 px, Reset at the left and "Show N sets" at the
-       bottom. New set is the labelled button beside the title at every width until U1 (then the phone gets the +). -->
+       bottom. New set is the labelled button beside the title on a laptop; a phone has the floating + (U1). -->
   <div class="grid gap-5">
     <ListTop v-model="query" title="Sets" :lede="lede" search-label="Search sets" :filter-count="filterCount(f)"
              :show-label="showLabel(shown.length)" :quiet="quietLine(f)" @reset="reset">
@@ -55,6 +55,8 @@
       </li>
     </TileGrid>
 
+    <FloatingAdd label="New set" data-fab-new-set @click="creating = true" />
+
     <NewSetSheet v-model="creating" @done="onDone" />
   </div>
 </template>
@@ -72,6 +74,7 @@ import Stepper from '../components/ui/Stepper.vue'
 import TabIcon from '../components/ui/TabIcon.vue'
 import Tile from '../components/ui/Tile.vue'
 import TileGrid from '../components/ui/TileGrid.vue'
+import FloatingAdd from '../components/FloatingAdd.vue'
 import NewSetSheet from '../components/NewSetSheet.vue'
 import { api } from '../lib/backend'
 import { plural } from '../lib/collections'

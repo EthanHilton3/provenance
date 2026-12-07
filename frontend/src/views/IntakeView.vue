@@ -10,10 +10,8 @@
 -->
 <template>
   <div class="stack">
-    <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to Items"><Icon name="chevron-left" :size="18" />Back</RouterLink>
-    </div>
-    <h1 class="page-title">Add from photos</h1>
+    <BackRow name="Items" to="/items" />
+    <h1 class="page-title" data-page-title>Add from photos</h1>
 
     <Message v-if="barcode" tone="info" live="status">
       Barcode {{ displayBarcode(barcode) }} isn't in the catalog. Take a photo of the front of the box (and the back, stacked,
@@ -21,7 +19,7 @@
     </Message>
 
     <Message v-if="route.query.saved" tone="info" live="status">
-      Saved {{ route.query.saved }} {{ route.query.saved === '1' ? 'item' : 'items' }}. <RouterLink to="/">Open Items</RouterLink>
+      Saved {{ route.query.saved }} {{ route.query.saved === '1' ? 'item' : 'items' }}. <RouterLink to="/items">Open Items</RouterLink>
       <span v-if="route.query.note" class="saved-note">{{ route.query.note }}</span>
     </Message>
 
@@ -127,7 +125,7 @@
 import StatusChip from '../components/ui/StatusChip.vue'
 import Segmented from '../components/ui/Segmented.vue'
 import Message from '../components/ui/Message.vue'
-import Icon from '../components/ui/Icon.vue'
+import BackRow from '../components/BackRow.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
@@ -139,6 +137,7 @@ import { displayBarcode, parseBarcode } from '../lib/barcode'
 import { ENOUGH_HINT, stackHint } from '../lib/hints'
 import { hasPending, jobsKey, nextDelay, statusText } from '../lib/intake'
 import { forgetDraft, loadDraft } from '../lib/intakeDrafts'
+import { noteJobs } from '../lib/review'
 import { loadOccasions, occasionName } from '../lib/occasions'
 import {
   MAX_STACK, addedIds, canAddTo, stackSize, countText, dropAddedPhotos, followMerge, newStack, placeInStack, readyCodes,
@@ -306,6 +305,7 @@ async function refresh() {
   polling.value = true
   try {
     const list = await api.listIntakeJobs({ open: true, limit: 100 })
+    noteJobs(list) // the rail's notice and Items' line count the same jobs
     keepUrls(list)
     jobs.value = list
     loadError.value = ''
@@ -382,7 +382,6 @@ async function discard() {
 </script>
 
 <style scoped>
-.back { margin-left: -18px; }
 .saved-note { display: block; margin-top: 4px; }
 .explain { margin: 0; }
 .next-shot, .stack-acts { flex-wrap: wrap; }

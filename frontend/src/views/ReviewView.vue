@@ -4,12 +4,10 @@
 -->
 <template>
   <div class="stack">
-    <div class="row">
-      <RouterLink to="/intake" class="btn btn-quiet btn-sm back" aria-label="Back to photos"><Icon name="chevron-left" :size="18" />Photos</RouterLink>
-      <span class="spacer" />
+    <BackRow name="Photos" to="/intake">
       <span v-if="waiting > 0" class="muted small">{{ waiting }} more to review</span>
-    </div>
-    <h1 class="page-title">{{ job?.mode === 'group' ? 'Check the shelf' : 'Check the card' }}</h1>
+    </BackRow>
+    <h1 class="page-title" data-page-title>{{ job?.mode === 'group' ? 'Check the shelf' : 'Check the card' }}</h1>
 
     <Message v-if="note" tone="info" live="status">{{ note }}</Message>
 
@@ -41,7 +39,7 @@
 <script setup>
 import Skeleton from '../components/ui/Skeleton.vue'
 import Message from '../components/ui/Message.vue'
-import Icon from '../components/ui/Icon.vue'
+import BackRow from '../components/BackRow.vue'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import IntakeCard from '../components/IntakeCard.vue'
@@ -106,6 +104,5 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <style scoped>
-.back { margin-left: -18px; }
 .saved-link { display: block; margin-top: 4px; font-weight: 600; }
 </style>

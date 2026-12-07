@@ -210,7 +210,7 @@ test('the API client: a set, rename, delete, remove from my sets, fill and empty
 
 test('A set: back to Sets and More, the stat row, Search this set, no add button, missing tiles that open Fill this piece', () => {
   const t = template('views/SetView.vue')
-  assert.match(t, /<RouterLink to="\/sets"[^>]*data-back>[\s\S]*?<span class="truncate">Sets<\/span>/)
+  assert.match(t, /<BackRow name="Sets" to="\/sets">/)
   assert.match(t, /<Menu v-if="data" :items="setMenu\(s\)"/)
   assert.match(t, /<ListTop v-model="query" :title="s\.name" :stats="setStats\(s\)" search-label="Search this set" :quiet="SET_QUIET">/)
   assert.doesNotMatch(t, /<template #filter>/)                               // no filter on a set's page: search and number order only

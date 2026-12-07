@@ -1,9 +1,8 @@
 <template>
   <div class="stack">
-    <div class="row flex items-center justify-between">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to Items"><Icon name="chevron-left" :size="18" />Items</RouterLink>
+    <BackRow name="Items" to="/items">
       <Menu v-if="item && !editing && !loading" :items="MENU" :label="`Options for ${item.name}`" @select="onMenu" />
-    </div>
+    </BackRow>
 
     <div v-if="loading" class="stack">
       <Skeleton variant="block" height="h-48" label="Loading this item" />
@@ -11,9 +10,9 @@
     </div>
 
     <section v-else-if="notFound" class="card card-pad stack">
-      <h1 class="page-title">Item not found</h1>
+      <h1 class="page-title" data-page-title>Item not found</h1>
       <p class="muted">It may have been deleted on another device.</p>
-      <RouterLink to="/" class="btn btn-soft">Back to Items</RouterLink>
+      <RouterLink to="/items" class="btn btn-soft">Back to Items</RouterLink>
     </section>
 
     <Message v-else-if="error" tone="stop">
@@ -27,7 +26,7 @@
 
       <header class="title">
         <p class="muted small">{{ categoryPath(item.category_id) }}</p>
-        <h1 class="page-title">{{ item.name }}</h1>
+        <h1 class="page-title" data-page-title>{{ item.name }}</h1>
       </header>
 
       <section class="card card-pad stack">
@@ -147,7 +146,7 @@
 
     <!-- Editing -->
     <form v-else-if="item && editing" class="stack" @submit.prevent="save()">
-      <h1 class="page-title">Edit</h1>
+      <h1 class="page-title" data-page-title>Edit</h1>
       <div class="card card-pad">
         <ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" from edit :saved-givers="savedPicks" />
       </div>
@@ -196,6 +195,7 @@
 <script setup>
 import Skeleton from '../components/ui/Skeleton.vue'
 import Message from '../components/ui/Message.vue'
+import BackRow from '../components/BackRow.vue'
 import Icon from '../components/ui/Icon.vue'
 import Menu from '../components/ui/Menu.vue'
 import DetailList from '../components/ui/DetailList.vue'
@@ -517,9 +517,9 @@ async function remove() {
     await api.deleteItem(props.id)
     forgetCover(props.id)
     askDelete.value = false
-    router.replace('/')
+    router.replace('/items')
   } catch (e) {
-    if (e.status === 404) return router.replace('/')
+    if (e.status === 404) return router.replace('/items')
     deleteError.value = e.message
   } finally {
     deleting.value = false
@@ -528,7 +528,6 @@ async function remove() {
 </script>
 
 <style scoped>
-.back { margin-left: -18px; }
 .title { display: grid; gap: 4px; }
 .title h1 { overflow-wrap: anywhere; }
 h2 { display: flex; gap: 8px; align-items: baseline; }

@@ -13,6 +13,7 @@ import {
 } from './sets.js'
 import { createApi } from './api.js'
 import { toggleTick } from './collections.js'
+import { TABS } from './shell.js'
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (...p) => readFileSync(join(src, ...p), 'utf8')
@@ -196,7 +197,7 @@ test('Sets: the list top with New set beside the title, Filter and sort with eve
   assert.match(t, /:filter-count="filterCount\(f\)"/)
   assert.match(t, /:show-label="showLabel\(shown\.length\)"/)
   assert.match(t, /<Tile :to="`\/sets\/\$\{s\.id\}`" :name="s\.name" :meta="setTileMeta\(s\)" :progress="setProgress\(s\)"/)
-  assert.match(template('App.vue'), /to="\/sets"[^>]*>Sets</)
+  assert.match(template('views/SetsView.vue'), /<FloatingAdd label="New set"/)
   assert.match(read('router.js'), /path: '\/sets', name: 'sets'/)
 })
 
@@ -239,22 +240,18 @@ test('the Done range has labelled ticks at 0, 25, 50, 75 and 100%, and its handl
   assert.match(r, /aria-hidden="true" data-range-ticks/)                           // the inputs already say the value
 })
 
-test('the top bar has Items, Collections and Sets until U1 (CK1)', () => {
-  const t = template('App.vue')
-  assert.ok(t.indexOf('data-nav="items"') < t.indexOf('data-nav="collections"'))
-  assert.match(t, /<RouterLink to="\/" class="btn btn-quiet btn-sm" data-nav="items">Items<\/RouterLink>/)
-})
-
-test('before U1 the top bar fits 390 px: About and Items step out under 430 px, the wordmark keeps its word', () => {
-  const css = read('style.css')
-  const under430 = css.match(/@media \(max-width: 429px\) \{(.*)\}$/m)[1]
-  assert.match(under430, /\.nav \[data-nav="about"\], \.nav \[data-nav="items"\] \{ display: none; \}/)
-  // CK1 review: the wordmark is the jar beside "Provenance" at every width (VISUAL_DIRECTION 3 and 5.1); it goes to /,
-  // so on a phone it is the way to Items until U1
-  assert.doesNotMatch(css, /brand-word/)
-  assert.doesNotMatch(under430, /\.brand/)
-  assert.match(template('App.vue'), /<RouterLink to="\/" class="brand"><BellJar :size="24" \/>Provenance<\/RouterLink>/)
-  assert.match(template('App.vue'), /to="\/about"[^>]*data-nav="about"/)
+test('U1: the frame has Collections, Items and Sets, in that order, on the bar and the rail alike', () => {
+  assert.deepEqual(TABS.map((t) => t.label), ['Collections', 'Items', 'Sets'])
+  assert.deepEqual(TABS.map((t) => t.to), ['/', '/items', '/sets'])
+  for (const f of ['components/BottomNav.vue', 'components/SideRail.vue']) assert.match(template(f), /v-for="t in TABS"/, f)
+  // About and Sign out left the bar for the Account sheet; the wordmark goes home, to Collections.
+  const app = template('App.vue')
+  assert.match(app, /<AppHeader \/>/)
+  assert.match(app, /<SideRail \/>/)
+  assert.match(app, /<BottomNav \/>/)
+  assert.match(app, /<AccountSheet \/>/)
+  assert.doesNotMatch(app, /Sign out|data-nav/)
+  assert.match(template('components/AppHeader.vue'), /<Wordmark to="\/" size="bar"/)
   assert.match(template('views/KitView.vue'), /<Stepper v-model="kitHave"[\s\S]*<RangeSlider v-model="kitDone"/)
 })
 
