@@ -9,7 +9,7 @@
 -->
 <template>
   <Sheet :model-value="modelValue" :title="sheetTitle(step)" :dismissible="!batchBusy" @update:model-value="onSheet">
-    <div v-if="step === 'choose'" class="grid gap-5" data-add-step="choose">
+    <div v-if="step === 'choose'" ref="content" class="grid gap-5" data-add-step="choose">
       <div class="grid gap-2">
         <label class="take" data-add-take>
           <Icon name="camera" :size="26" />
@@ -50,13 +50,13 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import Button from './ui/Button.vue'
 import ConfirmSheet from './ui/ConfirmSheet.vue'
 import Icon from './ui/Icon.vue'
 import Sheet from './ui/Sheet.vue'
 import PhotoBatch from './PhotoBatch.vue'
-import { addLines, closeAsk, closeNeedsAsk, nextStep, sheetTitle } from '../lib/addItems'
+import { addLines, closeAsk, closeNeedsAsk, closesAfterUpload, nextStep, sheetTitle } from '../lib/addItems'
 
 const props = defineProps({
   modelValue: Boolean,
@@ -103,10 +103,23 @@ function onSheet(open) {
   else close()
 }
 
-function onUploaded(created) {
+/** Some photos sent: Items asks for the counts. The sheet closes only when nothing is left in it; photos that didn't upload stay,
+ *  with their message and Try again. */
+function onUploaded(created, left = 0) {
   emit('uploaded', created)
-  close()
+  if (closesAfterUpload(left)) close()
 }
+
+// A step change swaps the sheet's content, and the control that had focus (Take a photo, a tile's remove) goes with it, dropping
+// focus to the page behind. Put it back in the sheet: on the step's own first choice (data-autofocus) or on the sheet itself.
+const content = ref(null)
+watch(step, async () => {
+  await nextTick()
+  const el = step.value === 'choose' ? content.value : batch.value?.$el
+  const panel = el?.closest?.('[role="dialog"]')
+  if (!panel || panel.contains(document.activeElement)) return
+  ;(panel.querySelector('[data-autofocus]') ?? panel).focus({ preventScroll: true })
+})
 
 function onDrop() {
   if (!props.modelValue) return

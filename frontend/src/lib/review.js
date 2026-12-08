@@ -35,6 +35,11 @@ export const mayRefresh = (now, last, inFlight) => !inFlight && (last === 0 || n
 /** While the tab stays visible, the rail asks again this often: the intake list's slowest poll (lib/intake.js nextDelay's max). */
 export const POLL_MS = 15000
 
+/** Items' Review line asks again while photos are being read (U2): every 5 s at first, slowing by half each time nothing changed,
+ *  to the rail's 15 s, so a tab left open with the worker stopped doesn't ask every 5 s all day. Back to 5 s when a count moves. */
+export const READING_POLL_MS = 5000
+export const readingDelay = (previous, changed) => (changed || !previous ? READING_POLL_MS : Math.min(POLL_MS, Math.round(previous * 1.5)))
+
 /** Whether the rail keeps asking: someone signed in, on a laptop (the phone has no rail), with the tab in view. */
 export const shouldPoll = ({ signedIn, wide, hidden }) => Boolean(signedIn && wide && !hidden)
 
@@ -42,6 +47,8 @@ export const shouldPoll = ({ signedIn, wide, hidden }) => Boolean(signedIn && wi
 export const review = reactive({ count: 0, reading: 0, loaded: false })
 let last = 0
 let inFlight = false
+// Set by forgetReview while an ask is in flight: that answer was asked for before the change (an upload, a save), so one more follows.
+let stale = false
 // Bumped by clearReview (sign-out): an answer asked for by the session before it is dropped, not shown to the next person.
 let session = 0
 
@@ -67,18 +74,25 @@ export async function refreshReview(fetchJobs = openJobs) {
   } catch { /* the notice and the Items line work without it */ } finally {
     if (mine === session) inFlight = false
   }
+  if (mine === session && stale) {
+    stale = false
+    return refreshReview(fetchJobs)
+  }
   return review.count
 }
 
-/** A save or a discard just changed the number: forget what we knew and ask again. */
+/** A save, a discard or an upload just changed the number: forget what we knew and ask again. An ask already on its way was sent
+ *  before the change, so its answer is followed by a fresh one (else the new photos could stay out of the line until the next poll). */
 export function forgetReview() {
   last = 0
+  if (inFlight) stale = true
 }
 
 /** Sign-out: the next person starts from nothing. */
 export function clearReview() {
   session += 1
   inFlight = false // the old session's ask, if any, no longer holds up the new one
+  stale = false
   review.count = 0
   review.reading = 0
   review.loaded = false

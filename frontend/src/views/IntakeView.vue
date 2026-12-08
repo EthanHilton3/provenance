@@ -69,10 +69,10 @@ import Message from '../components/ui/Message.vue'
 import Thumb from '../components/ui/Thumb.vue'
 import BackRow from '../components/BackRow.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
 import { api } from '../lib/backend'
-import { addAddress } from '../lib/addItems'
+import { addAddress, legacyIntake } from '../lib/addItems'
 import { hasPending, jobRow, jobsKey, nextDelay } from '../lib/intake'
 import { forgetDraft, loadDraft } from '../lib/intakeDrafts'
 import { noteJobs, readingCount, reviewCount, reviewLine } from '../lib/review'
@@ -81,6 +81,9 @@ import { addedIds, dropAddedPhotos, stackLabel } from '../lib/stacks'
 
 const route = useRoute()
 const router = useRouter()
+// The router's beforeEnter sends an old /intake?barcode= to the sheet on Items, but it doesn't run when only the query changes
+// (the address typed or followed while already on Review): the same rule here.
+onBeforeRouteUpdate((to) => legacyIntake(to.query))
 
 // --- the list of open jobs, polled politely ---
 
@@ -163,6 +166,7 @@ async function retry(j) {
   delete actionError[j.id]
   try {
     merge([await api.retryIntakeJob(j.id)])
+    noteJobs(jobs.value) // the rail and Items' line count it as being read again, at once
     schedule(true)
   } catch (e) {
     actionError[j.id] = e.message

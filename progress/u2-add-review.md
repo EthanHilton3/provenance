@@ -37,9 +37,47 @@ Commit: pending (the lead commits).
 - Paid runs: none. $0.
 - Failures that are not this session's: none.
 
-### Review (`/code-review` high): pending
+### Review (`/code-review` high): 11 findings, 10 fixed
 
-Run by the lead (a fresh reviewer), as the batch plan says. Things I would look at first: the close question and the busy state (`onSheet`, `dismissible`), the `emptied` and `uploaded` order in `PhotoBatch`, `takeAddRequest` in Items (the address clean-up), and the 5 s reading poll.
+The skill ran at high over `e43382b..65743a2` (9 findings), then a check by hand of the move against the old `IntakeView`
+(2 more). Each was confirmed in the code before fixing. Held up: stacks of 2 to 4 in One item mode only, the order shot, the
+codes read off photos and the kept barcode's use, the at-limit lines, Try again for unqueued photos, the occasion, taps while
+busy, the close question (Escape, close button, outside tap, swipe), the Review page's own polling, `?saved=`.
+
+1. **Important:** some photos failing to upload closed the sheet anyway: the rest were sent, `uploaded` closed it, and the
+   failed photo and its "didn't upload" message went unseen (the old page stayed). The sheet now closes only when nothing is
+   left (`closesAfterUpload`); otherwise it stays with the message and Try again, and Items' line still counts the ones sent.
+   Tested; walked (one upload forced to fail: the sheet stayed, "Upload and read 1 photo" then sent it and closed).
+2. **Important** (found by hand): leaving Items while "Uploading…" (Back, or any route change) unmounted `PhotoBatch`, which
+   emptied the upload list, so `queue()` found nothing ready and the photos were uploaded with no job. The unmount now only
+   revokes the previews and keeps the entries (`releasePreviews`), as the old page did. Tested; walked (left mid-upload: the
+   job was made).
+3. **Important:** a barcode kept from the scan page outlived the sheet: closed without its photo, the next + opened on
+   "Photos to read" with the old barcode, and the next photo would carry it. Items drops it whenever the sheet closes.
+   Tested; walked.
+4. **Important:** an upload finishing while an ask for the counts was in flight could leave the Review line without the new
+   photos (the in-flight answer predates them, `forgetReview` only reset the gap, and with `reading` 0 nothing asked again).
+   `forgetReview` during an ask now makes that ask followed by a fresh one. Tested.
+5. **Minor:** Items' reading poll ran every 5 s for as long as any job stayed queued (all day with the worker stopped). It is
+   now a timeout that slows by half to the rail's 15 s while nothing changes and is back to 5 s on a change; one timer, none
+   after Items is gone (`readingDelay`). Tested.
+6. **Minor:** the Review line's dot pulsed only when nothing waited, against its own comment; it now pulses whenever
+   something is being read. Tested.
+7. **Minor:** the close question said the photos "haven't been sent yet", untrue for photos uploaded whose job request
+   failed; now "haven't been read yet". Tested.
+8. **Minor:** an old `/intake?barcode=` followed while already on Review stayed there (`beforeEnter` skips a query change);
+   `onBeforeRouteUpdate` applies the same rule. Tested; walked.
+9. **Minor** (found by hand; accessibility): a step change removed the focused control (Take a photo, a tile's Remove), so
+   focus fell to the page behind the modal sheet. It now goes back into the sheet: the step's `data-autofocus`, else the
+   sheet itself. Tested as source; walked (after picking: the dialog; after removing the last: Take a photo).
+10. **Older:** Try again on the Review page didn't tell the rail and Items' line (Discard did); it calls `noteJobs` now. Tested.
+11. **Not fixed:** DEMO.md still walks "Items › Add from photos" (lines 56, 159, 305). The batch brief leaves DEMO.md to the
+    lead's end-of-batch pass.
+
+Walk for the fixes: local Supabase, backend 8002 and frontend 5175 (no worker), a local walk user, a new Chrome tab; Ethan's
+8001 and 5174 untouched; my two servers stopped. Three test jobs were left queued under that local user.
+After the fixes: frontend 542 passed (10 new in `lib/addReview.test.js`), `npm run build` passes; backend and DB not re-run
+(no backend or migration change).
 
 ### Not checked, and not done
 

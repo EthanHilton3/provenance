@@ -75,7 +75,7 @@ import PhotoPicker from './PhotoPicker.vue'
 import { api } from '../lib/backend'
 import { displayBarcode } from '../lib/barcode'
 import { ENOUGH_HINT, stackHint } from '../lib/hints'
-import { batchBar, failedWords } from '../lib/photoBatch'
+import { batchBar, failedWords, releasePreviews } from '../lib/photoBatch'
 import { loadOccasions } from '../lib/occasions'
 import {
   MAX_STACK, canAddTo, stackSize, newStack, placeInStack, readyCodes, readingStacks, readyStacks, sameCodeStacks, stackCodes,
@@ -207,7 +207,7 @@ async function queue() {
     const sent = new Set(stacks.flat())
     uploads.removeWhere((e) => sent.has(e.photo?.id))
     if (!uploads.state.list.length) finished = true
-    emit('uploaded', created)
+    emit('uploaded', created, uploads.state.list.length) // with what is left: the sheet stays open while any photo is
     if (barcode.value) emit('drop-barcode') // used: the next upload is an ordinary one
   } catch (e) {
     error.value = `${e.message} Your photos are uploaded; try again to send them to the AI.`
@@ -223,7 +223,8 @@ onMounted(() => {
   loadOccasions()
   if (props.initial?.files?.length) onFiles(props.initial.files, props.initial.source)
 })
-onBeforeUnmount(() => uploads.removeWhere(() => true)) // revoke the previews
+// Revoke the previews, keeping the entries: an upload still running when the page changes under the sheet goes on to make its jobs.
+onBeforeUnmount(() => releasePreviews(uploads.state.list))
 
 defineExpose({ bar, start })
 </script>

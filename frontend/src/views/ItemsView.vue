@@ -98,7 +98,7 @@ import { loadPeople, people } from '../lib/people'
 import { groups as groupStore, loadGroups } from '../lib/groups'
 import { covers, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
-import { forgetReview, review, refreshReview } from '../lib/review'
+import { forgetReview, readingDelay, review, refreshReview } from '../lib/review'
 import { vVisible } from '../lib/visible'
 
 const PAGE = 50
@@ -126,18 +126,27 @@ const reload = () => fetchPage(null)
 const loadMore = () => fetchPage(next.value)
 
 // The Review line reads lib/review.js's counts (photos waiting for you, and photos the AI is still reading), the ones the laptop's
-// rail notice reads too. While some are still being read it asks again every few seconds, so the line turns into "waiting for you".
-const READING_POLL_MS = 5000
+// rail notice reads too. While some are still being read it asks again (5 s, slowing to 15 s while nothing changes; readingDelay), so
+// the line turns into "waiting for you" by itself. One timer at a time: each call clears the last.
 let readingTimer = null
-function pollReading() {
-  clearInterval(readingTimer)
+let readingWait = 0
+let left = false // Items has gone: an ask that answers after that schedules nothing
+const countsKey = () => `${review.count}:${review.reading}`
+function pollReading(changed = true) {
+  clearTimeout(readingTimer)
   readingTimer = null
-  if (review.reading > 0 && !document.hidden) readingTimer = setInterval(() => refreshReview(), READING_POLL_MS)
+  if (left || !(review.reading > 0) || document.hidden) { readingWait = 0; return }
+  readingWait = readingDelay(readingWait, changed)
+  readingTimer = setTimeout(async () => {
+    const before = countsKey()
+    await refreshReview()
+    pollReading(countsKey() !== before)
+  }, readingWait)
 }
-watch(() => review.reading, pollReading)
+watch(() => review.reading, () => pollReading())
 const onVisible = () => { if (!document.hidden) refreshReview(); pollReading() }
 document.addEventListener('visibilitychange', onVisible)
-onBeforeUnmount(() => { clearInterval(readingTimer); document.removeEventListener('visibilitychange', onVisible) })
+onBeforeUnmount(() => { left = true; clearTimeout(readingTimer); readingTimer = null; document.removeEventListener('visibilitychange', onVisible) })
 
 // The Add items sheet (U2). Opened by the + or the button beside the title, or by an address: /items?add=1, or
 // /items?add=photos&barcode=<code> from the scan page (a barcode that isn't in the catalog keeps its code for the photo taken next).
@@ -156,6 +165,8 @@ function takeAddRequest() {
   router.replace({ query: rest })
 }
 watch(() => [route.query.add, route.query.barcode], takeAddRequest, { immediate: true })
+// A barcode kept from the scan page goes with that one visit to the sheet: closed without its photo, the next + is an ordinary one.
+watch(adding, (open) => { if (!open) keptBarcode.value = '' })
 // The photos were sent: the Review line shows them at once (they are being read), and today's photo count moves.
 function onUploaded() {
   forgetReview()

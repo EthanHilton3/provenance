@@ -27,3 +27,15 @@ export function batchProblem({ mode = 'single', barcode = '', items = 0, hasStac
 
 /** What is said when some photos did not upload. */
 export const failedWords = (n) => `${n} ${n === 1 ? 'photo' : 'photos'} didn't upload. Fix or remove ${n === 1 ? 'it' : 'them'}, then try again.`
+
+/**
+ * When the step goes away (the sheet closes, or the page changes under it): revoke the previews' object URLs but keep the entries.
+ * An upload still running (the page was left with Back while "Uploading…") goes on with the same list and still makes its jobs;
+ * emptying the list here would leave its photos uploaded with no job. `revoke` is for a test.
+ */
+export function releasePreviews(list = [], revoke = (url) => URL.revokeObjectURL(url)) {
+  for (const e of list) {
+    if (e.preview) revoke(e.preview)
+    e.preview = null
+  }
+}

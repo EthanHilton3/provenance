@@ -49,11 +49,20 @@ export function nextStep(event, { barcode = '', count = 0 } = {}) {
 /** Closing the sheet with photos picked (and not being uploaded) asks first, so a stray tap can't lose them. */
 export const closeNeedsAsk = ({ count = 0, busy = false } = {}) => count > 0 && !busy
 
-/** What the "close and lose them?" question says. */
+/**
+ * What the "close and lose them?" question says. "Haven't been read" holds for photos still on the device and for photos uploaded
+ * whose job request failed (they are on the server but not with the AI); "sent" would be untrue for the second.
+ */
 export function closeAsk(count) {
   const n = `${count} ${count === 1 ? 'photo' : 'photos'}`
-  return { title: 'Close without reading them?', message: `The ${n} you picked haven't been sent yet and would be dropped.`, confirm: 'Close and drop them', cancel: 'Keep them' }
+  return { title: 'Close without reading them?', message: `The ${n} you picked haven't been read yet and would be dropped.`, confirm: 'Close and drop them', cancel: 'Keep them' }
 }
+
+/**
+ * Whether the sheet closes after an upload: only when nothing is left in it. Photos that didn't upload (or whose stack had one
+ * that didn't) stay, with the "didn't upload" message and Try again, as on the old page; closing would drop them unseen.
+ */
+export const closesAfterUpload = (left = 0) => left === 0
 
 // --- the old and the new addresses ---
 

@@ -7,10 +7,10 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  REVIEW_NOTE, STEPS, addAddress, addLines, addRequest, barcodeOf, closeAsk, closeNeedsAsk, legacyIntake, nextStep, sheetTitle,
+  REVIEW_NOTE, STEPS, addAddress, addLines, addRequest, barcodeOf, closeAsk, closeNeedsAsk, closesAfterUpload, legacyIntake, nextStep, sheetTitle,
 } from './addItems.js'
-import { batchBar, batchProblem, failedWords } from './photoBatch.js'
-import { clearReview, noteJobs, readingCount, review, reviewLine } from './review.js'
+import { batchBar, batchProblem, failedWords, releasePreviews } from './photoBatch.js'
+import { POLL_MS, READING_POLL_MS, clearReview, forgetReview, noteJobs, readingCount, readingDelay, refreshReview, review, reviewLine } from './review.js'
 import { jobRow } from './intake.js'
 import { ENOUGH_HINT, BARCODE_HINT } from './hints.js'
 import { newStack, stackTogether, stacksOf, unstack, countText } from './stacks.js'
@@ -193,8 +193,8 @@ test('PhotoBatch keeps P1 and P2: camera follow-up, hint, select and Same item, 
   assert.match(t, /<IntakeStacks\b/)
   const s = read('components', 'PhotoBatch.vue')
   assert.match(s, /defineExpose\(\{ bar, start \}\)/)
-  assert.match(s, /emit\('uploaded', created\)\s*\n\s*if \(barcode\.value\) emit\('drop-barcode'\)/, 'the sheet closes before the barcode is dropped')
-  assert.match(s, /onBeforeUnmount\(\(\) => uploads\.removeWhere\(\(\) => true\)\)/, 'previews are revoked when the sheet closes')
+  assert.match(s, /emit\('uploaded', created, uploads\.state\.list\.length\)[^\n]*\n\s*if \(barcode\.value\) emit\('drop-barcode'\)/, 'the sheet closes before the barcode is dropped')
+  assert.match(s, /onBeforeUnmount\(\(\) => releasePreviews\(uploads\.state\.list\)\)/, 'previews are revoked when the sheet closes')
   assert.match(s, /if \(was > 0 && n === 0 && !finished\) emit\('emptied'\)/)
 })
 
@@ -338,4 +338,102 @@ test('the sheet reads its starting step even when Items mounts with it already o
 test('a sheet that opens on the photo step with an empty list puts focus on the camera, not on "Don\'t keep it"', () => {
   assert.match(read('components', 'PhotoPicker.vue'), /:data-autofocus="autofocus \? '' : undefined"/)
   assert.match(read('components', 'PhotoBatch.vue'), /<PhotoPicker :disabled="busy" :autofocus="!uploads\.state\.list\.length"/)
+})
+
+// ---- the review (/code-review high) ----
+
+test('some photos didn\'t upload: the sheet stays open with them and their message; it closes only when nothing is left', () => {
+  // Review: start() set "1 photo didn't upload", queue() sent the rest and the sheet closed at once, dropping the failed photo unseen.
+  assert.equal(closesAfterUpload(0), true)
+  assert.equal(closesAfterUpload(), true)
+  assert.equal(closesAfterUpload(1), false)
+  assert.equal(closesAfterUpload(3), false)
+  const s = read('components', 'AddItemsSheet.vue')
+  assert.match(s, /function onUploaded\(created, left = 0\) \{\s*\n\s*emit\('uploaded', created\)\s*\n\s*if \(closesAfterUpload\(left\)\) close\(\)/)
+  assert.match(read('components', 'PhotoBatch.vue'), /emit\('uploaded', created, uploads\.state\.list\.length\)/)
+})
+
+test('leaving the page while uploading revokes the previews but keeps the list, so the upload still makes its jobs', () => {
+  // Review: unmount emptied the list, so queue() found nothing ready and the photos uploaded with no job.
+  const revoked = []
+  const list = [{ key: 1, preview: 'blob:a', status: 'uploading' }, { key: 2, preview: null, status: 'waiting' }, { key: 3, preview: 'blob:c', status: 'done', photo: { id: 'p' } }]
+  releasePreviews(list, (u) => revoked.push(u))
+  assert.deepEqual(revoked, ['blob:a', 'blob:c'])
+  assert.equal(list.length, 3, 'the entries stay')
+  assert.ok(list.every((e) => e.preview === null))
+  releasePreviews(list, (u) => revoked.push(u))
+  assert.equal(revoked.length, 2, 'never revoked twice')
+  assert.doesNotMatch(read('components', 'PhotoBatch.vue'), /removeWhere\(\(\) => true\)/)
+})
+
+test('a barcode kept from the scan page goes when the sheet closes, so the next + is an ordinary one', () => {
+  assert.match(read('views', 'ItemsView.vue'), /watch\(adding, \(open\) => \{ if \(!open\) keptBarcode\.value = '' \}\)/)
+})
+
+test('an upload while an ask is in flight: that answer is followed by a fresh one', async () => {
+  clearReview()
+  const answers = [[{ status: 'needs_review' }], [{ status: 'needs_review' }, { status: 'queued' }]]
+  let asked = 0
+  let release
+  const gate = new Promise((r) => { release = r })
+  const fetchJobs = async () => {
+    const n = asked++
+    if (n === 0) await gate // the first ask is slow, and was sent before the upload
+    return answers[n]
+  }
+  const first = refreshReview(fetchJobs)
+  forgetReview() // the upload finished meanwhile
+  await refreshReview(fetchJobs) // skipped: one is in flight
+  release()
+  await first
+  assert.equal(asked, 2, 'asked again after the stale answer')
+  assert.equal(review.reading, 1, 'the new photo is in the line')
+  // without a forget in between, one ask is one ask
+  clearReview()
+  asked = 1
+  await refreshReview(fetchJobs)
+  assert.equal(asked, 2)
+  clearReview()
+})
+
+test('Items\' reading poll: 5 s, slowing to the rail\'s 15 s while nothing changes, back to 5 s on a change; one timer, gone with the page', () => {
+  assert.equal(READING_POLL_MS, 5000)
+  assert.equal(readingDelay(0, false), 5000)
+  assert.equal(readingDelay(5000, false), 7500)
+  assert.equal(readingDelay(7500, false), 11250)
+  assert.equal(readingDelay(11250, false), POLL_MS)
+  assert.equal(readingDelay(POLL_MS, false), POLL_MS)
+  assert.equal(readingDelay(POLL_MS, true), 5000)
+  const s = read('views', 'ItemsView.vue')
+  assert.doesNotMatch(s, /setInterval/)
+  assert.match(s, /function pollReading\(changed = true\) \{\s*\n\s*clearTimeout\(readingTimer\)/)
+  assert.match(s, /if \(left \|\| !\(review\.reading > 0\) \|\| document\.hidden\)/)
+  assert.match(s, /onBeforeUnmount\(\(\) => \{ left = true; clearTimeout\(readingTimer\)/)
+  assert.match(s, /watch\(\(\) => review\.reading, \(\) => pollReading\(\)\)/, 'the watcher passes no value as "changed"')
+})
+
+test('the Review line\'s dot pulses whenever something is being read, as its comment says', () => {
+  assert.match(template('components', 'ReviewLine.vue'), /:class="\{ reading: reading > 0 \}"/)
+})
+
+test('the close question says the photos haven\'t been read, true also for ones uploaded whose job request failed', () => {
+  assert.equal(closeAsk(2).message, "The 2 photos you picked haven't been read yet and would be dropped.")
+  assert.doesNotMatch(closeAsk(1).message, /sent/)
+})
+
+test('an old /intake?barcode= followed while already on Review goes to the sheet too (beforeEnter skips a query change)', () => {
+  const s = read('views', 'IntakeView.vue')
+  assert.match(s, /onBeforeRouteUpdate\(\(to\) => legacyIntake\(to\.query\)\)/)
+  assert.deepEqual(legacyIntake({ barcode: GOOD }), { path: '/items', query: { add: 'photos', barcode: GOOD } })
+})
+
+test('Try again on a failed photo tells the rail and Items at once, as Discard does', () => {
+  assert.match(read('views', 'IntakeView.vue'), /merge\(\[await api\.retryIntakeJob\(j\.id\)\]\)\s*\n\s*noteJobs\(jobs\.value\)/)
+})
+
+test('a step change puts focus back in the sheet (the control that had it is gone)', () => {
+  const s = read('components', 'AddItemsSheet.vue')
+  assert.match(s, /watch\(step, async \(\) => \{\s*\n\s*await nextTick\(\)/)
+  assert.match(s, /if \(!panel \|\| panel\.contains\(document\.activeElement\)\) return/)
+  assert.match(s, /\(panel\.querySelector\('\[data-autofocus\]'\) \?\? panel\)\.focus\(/)
 })

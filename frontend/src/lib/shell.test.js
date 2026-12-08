@@ -228,7 +228,7 @@ test('the rail shows the notice only when photos wait, and App asks on navigatio
   assert.match(app, /addEventListener\('visibilitychange', look\)/)
   assert.match(app, /min-width: 1024px/)
   // Items counts with the same module
-  assert.match(read('views/ItemsView.vue'), /import \{ forgetReview, review, refreshReview \} from '\.\.\/lib\/review'/)
+  assert.match(read('views/ItemsView.vue'), /import \{ forgetReview, readingDelay, review, refreshReview \} from '\.\.\/lib\/review'/)
 })
 
 // ---- the page title, the scroll and the frame ----

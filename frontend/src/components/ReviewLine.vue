@@ -4,7 +4,7 @@
        "Review", underlined. It opens the Review page. The dot pulses only while something is still being read, and not under
        reduced motion. -->
   <RouterLink v-if="words" to="/intake" class="review-line" data-review-line>
-    <span class="dot" :class="{ reading: waiting === 0 }" aria-hidden="true" />
+    <span class="dot" :class="{ reading: reading > 0 }" aria-hidden="true" />
     <span class="words">{{ words }}</span>
     <span class="go">Review</span>
   </RouterLink>
