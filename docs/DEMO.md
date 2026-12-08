@@ -816,3 +816,27 @@ Carter, one from Cousin Al alone, and one from the group (Aunt Sue and Uncle Bob
 - **Light mode at 390 px** was walked with the dark rules switched off in a frame, not by the system setting.
 - **Not covered:** a real phone, a review card confirmed through the fake worker in the browser (the API and the
   database tests cover confirm with givers), the cloud (the migration is local until Ethan's yes).
+
+# The frame demo (U1)
+
+The app's frame from batch run U ([record](../progress/u1-frame.md)). Fakes are enough: any local account with a few
+things, a collection two deep and a set.
+
+## Steps
+
+1. **Home is Collections.** Sign in: the page is Collections. On a phone the top bar has the bell jar wordmark and your
+   initial; the tab bar has Collections, Items and Sets. Scroll: the page name fades into the bar once the big title
+   is under it, and the + slides away, coming back when you stop or scroll up.
+2. **The right tab.** Open a collection, a set and an item: the tab bar keeps Collections, Sets and Items lit. The back
+   row says where Back goes ("‹ Collections", "‹ Sets").
+3. **Back keeps your place.** On Items scroll well down, open a thing, tap Back: Items is where you left it.
+4. **Account.** Tap your initial (or the account at the foot of the rail on a laptop): you, On your phone, Your data,
+   About, Credits and Sign out. Escape or the round close button closes it and the focus goes back. `/about` opens it.
+5. **Laptop.** At 1024 px and wider the rail replaces both bars; with a photo waiting it says "1 photo waiting for you ·
+   Review them". Each page's add button sits beside its title; there is no +.
+6. **Nothing here.** A made-up address shows "Nothing here" with a link home.
+
+## Known rough edges
+
+- **Items' +** opens the type-it-in form until U2's add-items sheet.
+- **Not covered:** a real phone (the walk used frames at 390 and 320 px), swipe to close, reduced motion.
