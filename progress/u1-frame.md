@@ -9,7 +9,7 @@ Commit: pending (the lead commits).
 - **Collections is home.** `/` is Collections, Items is `/items`, `/collections` redirects to `/`. Every link that meant Items follows (back rows, "Open Items", delete and not-found go to `/items`). Each route takes its name and tab from one table, `PAGES` in `lib/shell.js` (`pageMeta`), so the bar, the browser tab ("Items · Provenance") and the lit tab can't disagree. The catch-all is a "Nothing here" page (`NotFoundView.vue`) with a link home. `gate.js` now sends a signed-out visitor on home (`collections`) to the front page. Front door, log-in and shared pages are untouched.
 - **Phone frame.** `AppHeader.vue` (52 px + safe area, fixed, wordmark to Collections, page name fading in 150 ms once `[data-page-title]` is under the bar, account initial), `BottomNav.vue` (Collections, Items, Sets; TabIcon, pill, bounce; sub-pages light their parent). `lib/scrolledTitle.js` does the title follow (`titleGone` is the testable rule).
 - **Laptop rail.** `SideRail.vue` (248 px, `side`): wordmark, three pages, the review notice ("2 photos waiting for you", dot, "Review them" to `/intake`), account at the foot. `style.css` sets `--pv-head-h`, `--pv-nav-h`, `--pv-rail-w` per width; `.app.framed` gives the page room (bar above, tab bar and + below, rail beside).
-- **`lib/review.js`.** One count of jobs waiting (needs review or failed, the rule Items always used). `refreshReview` is asked on navigation and when the tab becomes visible (laptop only, from `App.vue`), never twice at once and never within 2 s of the last ask (the intake list's quickest poll). `noteJobs` lets the intake page feed it. Items now reads it instead of its own `countIntake`; U2 reuses it for the Review line.
+- **`lib/review.js`.** One count of jobs waiting (needs review or failed, the rule Items always used). `refreshReview` is asked on navigation, when the tab becomes visible and every 15 s while it stays visible (laptop only, from `App.vue`; added in review), never twice at once and never within 2 s of the last ask (the intake list's quickest poll). `noteJobs` lets the intake page feed it. Items now reads it instead of its own `countIntake`; U2 reuses it for the Review line.
 - **Back row.** `BackRow.vue` + `lib/backRow.js`: "‹ name" does `router.back()` when `history.state.back` is a page of this app, otherwise goes to the parent's address; the link keeps the parent's `href`. The right slot holds the page's More menu / count. On a collection, set, item, occasion, person, group, add-by-hand, scan, the intake page and a review card. The old ad-hoc Back buttons and their `.back` styles are gone. `lib/scrollRestore.js` is the router's `scrollBehavior`: Back waits (up to 1.5 s) for the page to be tall enough, then restores the position.
 - **Floating +.** `FloatingAdd.vue` + `lib/floatingAdd.js`: 56 px, radius 18, 18 px in, 16 px above the tab bar, hides on scroll down and returns on scroll up or after 160 ms stopped, 200 ms ease-out, never hides near the top or under reduced motion. On Collections ("New collection"), Items ("Add items", goes to `/items/new` until U2), Sets ("New set") and inside a collection ("Add to this collection", same action as Add). `ListTop`'s title button is now hidden under 1024 px.
 - **Account sheet.** `AccountSheet.vue` (the `Sheet` component): you, On your phone (Home Screen steps), Your data, About (AboutView's text, view deleted), Credits (TMDB logo and notice, Open Library, UPCitemdb), Sign out. `/about` and `/account` draw home and open it (router `afterEach`); closing returns to `/`. The catalog card's "Credits" link now opens the sheet in place instead of leaving the card. No theme row.
@@ -40,7 +40,31 @@ Commit: pending (the lead commits).
 - Paid runs: none. $0.
 - Failures that are not this session's: before this branch, `giversReview.test.js` "a save the server refused..." failed on main in this checkout; it passes after the branch (nothing of mine targeted it; I did not find why).
 
-### Review (`/code-review`): not run here (the lead runs it)
+### Review (`/code-review` medium): 5 findings, 5 fixed
+
+Reviewed by hand at medium effort over `git diff d23e747 36c7b53` (the skill was skipped after it stalled). Routing (every old
+`/` meaning Items, `/collections`, `/intake?barcode=`, `?saved=`, the gate, the bare pages), the back-row rule, the Account
+sheet's focus return (Sheet's own) and the floating +'s rule held up.
+
+1. **Important:** on a phone, bars that stick to the bottom of a page sat under the new fixed tab bar: the item page's Save
+   and Cancel while editing (`bottom: 0`) and a thank-you list's Select bar (`bottom-3`) were covered while scrolling. Both
+   now stick at `var(--pv-nav-h)` above it (a laptop, with no tab bar, keeps the home-indicator room). Tested (a source test
+   also fails on any other signed-in `sticky` bar left at the bottom).
+2. **Important:** the review count was asked only on navigation and when the tab came back into view, so a photo the worker
+   finished while you stayed on a page never lit the rail's notice (the plan: "refreshed ... while the tab is visible").
+   `App.vue` now asks again every 15 s (the intake list's slowest poll) while signed in, on a laptop, with the tab visible:
+   one timer at most, cleared before each ask, stopped when hidden, signed out, narrowed or unmounted (`shouldPoll`). Tested.
+3. **Important:** Back's scroll wait (up to 1.5 s for a list to fill) was never cancelled, so tapping a tab while the list
+   was still loading let the old wait scroll the new page to the list's old position. A wait overtaken by a later
+   navigation now gives up without scrolling. Tested.
+4. (Nit) a count asked for just before sign-out could land after `clearReview` and show the previous person's number, and
+   held up the next person's first ask; a session that ended without the sheet's Sign out (expiry, another tab) kept the
+   count. A sign-out now drops the old answer, and `App.vue` clears the count whenever the signed-in user changes. Tested.
+5. (Nit) the review screen's save bar lost its home-indicator room where there is no tab bar (an iPad from 1024 px). It
+   keeps the safe area less the tab bar's height. Tested (source); not seen on a device.
+
+Frontend 505 passed (4 new), `npm run build` passes. Not walked in the browser: the fixes are CSS positions and timers,
+checked by tests and by the built CSS; the sticky bars above the tab bar and the 15 s notice are left for Ethan's check.
 
 ### Not checked, and not done
 
@@ -53,7 +77,9 @@ Commit: pending (the lead commits).
 2. Scroll a list: the + slides away and comes back when you stop.
 3. Tap the initial: Account opens; Escape (laptop) or the round close button closes it.
 4. Bookmark an item, close the tab, open the bookmark: "‹ Items" goes to Items.
-5. A laptop: the rail notice appears only when photos wait.
+5. A laptop: the rail notice appears only when photos wait, and within about 15 s of the worker finishing one while you
+   stay on a page.
+6. On your phone: edit an item and scroll the form: Save and Cancel stay above the tab bar.
 
 ### Later
 

@@ -347,7 +347,7 @@ async function discard() {
 .save-bar {
   position: fixed; left: var(--pv-rail-w); right: 0; bottom: var(--pv-nav-h); z-index: 20;
   display: grid; grid-template-columns: 1fr 2fr; gap: 8px;
-  padding: 10px var(--pv-col-edge) 10px;
+  padding: 10px var(--pv-col-edge) calc(max(0px, env(safe-area-inset-bottom, 0px) - var(--pv-nav-h)) + 10px);
   background: rgb(var(--ground) / 0.92); backdrop-filter: blur(10px); border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a));
 }
 .save-bar .hint { grid-column: 1 / -1; color: rgb(var(--muted)); }

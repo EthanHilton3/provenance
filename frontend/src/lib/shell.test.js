@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url'
 import { PAGES, TABS, initialOf, pageMeta, tabActive, tabFor, titleFor } from './shell.js'
 import { backPlan, isAppPage, nameOfPath } from './backRow.js'
 import { SCROLL_STEP, TOP_ZONE, plusHidden } from './floatingAdd.js'
-import { MIN_GAP_MS, mayRefresh, review, reviewCount, reviewWords, noteJobs, clearReview } from './review.js'
-import { hasRoom } from './scrollRestore.js'
+import { MIN_GAP_MS, POLL_MS, mayRefresh, review, reviewCount, reviewWords, noteJobs, clearReview, refreshReview, shouldPoll } from './review.js'
+import { hasRoom, scrollBehavior } from './scrollRestore.js'
 import { titleGone } from './scrolledTitle.js'
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -293,4 +293,69 @@ test('the Account sheet: you, On your phone, Your data, About, Credits and Sign 
   assert.doesNotMatch(template('App.vue'), /About|Sign out/)
   assert.match(read('components/CatalogMatch.vue'), /@click="openAccount\('credits'\)"/)
   assert.equal(readdirSync(join(src, 'views')).includes('AboutView.vue'), false)
+})
+
+// ---- U1 review fixes ----
+
+test('review fix: a count asked for before sign-out is dropped, and does not hold up the next person\'s first ask', async () => {
+  clearReview()
+  let answer
+  const slow = refreshReview(() => new Promise((r) => { answer = r }))
+  clearReview() // signed out while it was on its way
+  const fresh = await refreshReview(async () => [{ status: 'needs_review' }])
+  assert.equal(fresh, 1, 'the new session asks at once')
+  answer([{ status: 'failed' }, { status: 'failed' }, { status: 'needs_review' }])
+  await slow
+  assert.equal(review.count, 1, 'the old session\'s answer is not shown')
+  clearReview()
+})
+
+test('review fix: the rail asks again while the tab stays visible on a laptop, with one timer that stops', () => {
+  assert.equal(POLL_MS, 15000)
+  assert.match(read('lib/intake.js'), /max = 15000/, 'the intake list\'s slowest poll')
+  assert.equal(shouldPoll({ signedIn: true, wide: true, hidden: false }), true)
+  assert.equal(shouldPoll({ signedIn: false, wide: true, hidden: false }), false, 'signed out: never')
+  assert.equal(shouldPoll({ signedIn: true, wide: false, hidden: false }), false, 'a phone has no rail')
+  assert.equal(shouldPoll({ signedIn: true, wide: true, hidden: true }), false, 'a hidden tab stops')
+  const app = read('App.vue')
+  assert.match(app, /function look\(\) \{\s*stopPoll\(\)\s*if \(!polling\(\)\) return/, 'one timer at most: cleared before anything else')
+  assert.match(app, /timer = setTimeout\(look, POLL_MS\)/)
+  assert.match(app, /onBeforeUnmount\(\(\) => \{\s*stopPoll\(\)/)
+  assert.match(app, /watch\(\(\) => auth\.user\?\.id, \(now, was\) => \{ if \(now !== was\) clearReview\(\) \}\)/)
+})
+
+test('review fix: a scroll wait overtaken by a later navigation never scrolls the page now showing', async () => {
+  const saved = { globalThis: { document: globalThis.document, window: globalThis.window, requestAnimationFrame: globalThis.requestAnimationFrame } }
+  globalThis.document = { documentElement: { scrollHeight: 900 }, body: { scrollHeight: 900 } } // the list has not come in yet
+  globalThis.window = { innerHeight: 800 }
+  globalThis.requestAnimationFrame = (f) => setTimeout(f, 5)
+  try {
+    const back = scrollBehavior({}, {}, { left: 0, top: 1500 })
+    assert.deepEqual(scrollBehavior({}, {}, null), { top: 0 }, 'a tab tapped meanwhile')
+    assert.equal(await back, false, 'the old wait gives up')
+    const again = scrollBehavior({}, {}, { left: 0, top: 1500 })
+    globalThis.document.documentElement.scrollHeight = 2400
+    assert.deepEqual(await again, { left: 0, top: 1500 }, 'with no later navigation it still lands')
+  } finally {
+    Object.assign(globalThis, saved.globalThis)
+  }
+})
+
+test('review fix: bars that stick to the bottom of a signed-in page sit above the phone\'s tab bar', () => {
+  // The item's Save and Cancel while editing.
+  assert.match(read('views/ItemDetailView.vue'), /\.sticky \{[^}]*bottom: var\(--pv-nav-h\)/)
+  // A thank-you list's Select bar.
+  assert.match(template('views/GroupingView.vue'), /class="sticky bottom-\[calc\(var\(--pv-nav-h\)\+12px\)\][^"]*"[^>]*data-select-bar/)
+  // The review screen's save bar keeps clear of the home indicator where there is no tab bar (an iPad from 1024 px).
+  assert.match(read('components/IntakeGrid.vue'), /\.save-bar \{[^}]*bottom: var\(--pv-nav-h\)[^}]*env\(safe-area-inset-bottom, 0px\) - var\(--pv-nav-h\)/)
+  // Nothing else in a signed-in page sticks to bottom 0 under the tab bar.
+  const offenders = []
+  const walk = (dir) => readdirSync(join(src, dir), { withFileTypes: true }).forEach((e) => {
+    const rel = join(dir, e.name)
+    if (e.isDirectory()) return walk(rel)
+    if (!/\.vue$/.test(e.name) || /KitView|SharedCollectionView|WelcomeView|SignInView/.test(e.name)) return
+    if (/sticky[^;"]*;?\s*bottom: 0\b|class="[^"]*\bsticky\b[^"]*\bbottom-(0|1|2|3|4)\b/.test(read(rel))) offenders.push(rel)
+  })
+  walk('views'); walk('components')
+  assert.deepEqual(offenders, [])
 })

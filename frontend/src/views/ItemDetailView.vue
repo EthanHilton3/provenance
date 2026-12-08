@@ -556,7 +556,8 @@ h2 { display: flex; gap: 8px; align-items: baseline; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .actions > .btn:only-child { grid-column: 1 / -1; }
 .sticky {
-  position: sticky; bottom: 0; padding: 12px 0 calc(env(safe-area-inset-bottom) + 12px);
+  /* Above the phone's tab bar (which already clears the home indicator); on a laptop, above the home indicator itself. */
+  position: sticky; bottom: var(--pv-nav-h); padding: 12px 0 calc(max(0px, env(safe-area-inset-bottom, 0px) - var(--pv-nav-h)) + 12px);
   background: linear-gradient(to top, rgb(var(--ground)) 70%, transparent);
 }
 

@@ -116,7 +116,7 @@
             </div>
           </section>
 
-          <div v-if="selecting" class="sticky bottom-3 z-10 flex flex-wrap items-center gap-2.5 rounded-card bg-card/90 p-2 backdrop-blur" data-select-bar>
+          <div v-if="selecting" class="sticky bottom-[calc(var(--pv-nav-h)+12px)] z-10 flex flex-wrap items-center gap-2.5 rounded-card bg-card/90 p-2 backdrop-blur" data-select-bar>
             <Button :disabled="!picked.size" data-mark-several @click="ask(toSend.filter((t) => picked.has(t.key)), true)">{{ picked.size ? `Mark ${picked.size} sent` : 'Tick the ones sent' }}</Button>
             <Button variant="quiet" size="sm" data-pick-all @click="pickAll">{{ picked.size === toSend.length ? 'Untick all' : 'Tick all' }}</Button>
           </div>
