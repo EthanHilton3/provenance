@@ -101,7 +101,7 @@ test('backPlan: the words say where the tap goes, so an item opened from a colle
   assert.equal(backPlan({ back: '/sets/s1' }, parent).name, 'Set')
   assert.equal(backPlan({ back: '/' }, parent).name, 'Collections')
   assert.equal(backPlan({ back: '/sets' }, parent).name, 'Sets')
-  assert.equal(backPlan({ back: '/intake' }, { name: 'Items', to: '/items' }).name, 'Photos')
+  assert.equal(backPlan({ back: '/intake' }, { name: 'Items', to: '/items' }).name, 'Review')
   // A collection inside a collection: back to the parent's own name when that is where history leads
   assert.deepEqual(backPlan({ back: '/collections/p1' }, { name: 'Trigun', to: '/collections/p1' }), { history: true, to: '/collections/p1', name: 'Trigun' })
   // an address we cannot name keeps the parent's name
@@ -120,7 +120,7 @@ test('isAppPage and nameOfPath', () => {
 
 test('the pages that open from a list have the back row, and the old ad-hoc Back buttons are gone', () => {
   const rows = { CollectionView: 'backName', SetView: 'name="Sets"', GroupingView: 'name="Items"', ItemDetailView: 'name="Items"', IntakeView: 'name="Items"',
-    ReviewView: 'name="Photos"', ScanView: 'name="Items"', AddItemView: 'name="Items"' }
+    ReviewView: 'name="Review"', ScanView: 'name="Items"', AddItemView: 'name="Items"' }
   for (const [v, bit] of Object.entries(rows)) {
     const t = template('views', `${v}.vue`)
     assert.match(t, /<BackRow\b/, v)
@@ -181,8 +181,8 @@ test('the floating +: 56 px, radius 18, 18 px in and 16 px above the tab bar, 20
   for (const [f2, label] of Object.entries(labels)) assert.match(template(f2), new RegExp(`<FloatingAdd[^>]*label="${label}"`), f2)
   // never on a set's page or an item page
   for (const f2 of ['views/SetView.vue', 'views/ItemDetailView.vue']) assert.doesNotMatch(read(f2), /FloatingAdd/, f2)
-  // Items' + goes to the type-it-in form until U2's sheet
-  assert.match(template('views/ItemsView.vue'), /<FloatingAdd label="Add items" to="\/items\/new"/)
+  // Items' + opens the Add items sheet (U2), the same as the button beside the title
+  assert.match(template('views/ItemsView.vue'), /<FloatingAdd label="Add items"[^>]*@click="openAdd"/)
 })
 
 // ---- photos waiting ----
@@ -228,7 +228,7 @@ test('the rail shows the notice only when photos wait, and App asks on navigatio
   assert.match(app, /addEventListener\('visibilitychange', look\)/)
   assert.match(app, /min-width: 1024px/)
   // Items counts with the same module
-  assert.match(read('views/ItemsView.vue'), /import \{ review, refreshReview \} from '\.\.\/lib\/review'/)
+  assert.match(read('views/ItemsView.vue'), /import \{ forgetReview, review, refreshReview \} from '\.\.\/lib\/review'/)
 })
 
 // ---- the page title, the scroll and the frame ----

@@ -4,7 +4,7 @@
 -->
 <template>
   <div class="stack">
-    <BackRow name="Photos" to="/intake">
+    <BackRow name="Review" to="/intake">
       <span v-if="waiting > 0" class="muted small">{{ waiting }} more to review</span>
     </BackRow>
     <h1 class="page-title" data-page-title>{{ job?.mode === 'group' ? 'Check the shelf' : 'Check the card' }}</h1>

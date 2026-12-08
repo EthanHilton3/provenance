@@ -171,15 +171,15 @@ test('saving onto a release links the picked work only when it has none, and nev
 
 // --- the screens (VISUAL_DIRECTION §7 "Items", added 2026-12-03) ------------------------------------------------
 
-test('each Add button shows its counter under its hint', () => {
-  const items = read('views', 'ItemsView.vue')
-  assert.match(items, /\{\{ ENOUGH_HINT \}\}<\/span>\s*<span v-if="photosLine\(limits\)"[^>]*>\{\{ photosLine\(limits\) \}\}/)
-  assert.match(items, /\{\{ BARCODE_HINT \}\}<\/span>\s*<span v-if="lookupsLine\(limits\)"[^>]*>\{\{ lookupsLine\(limits\) \}\}/)
-  assert.match(items, /api\.limitsToday\(\)/)
+test('each Add button shows its counter under its hint, in the Add items sheet', () => {
+  const sheet = read('components', 'AddItemsSheet.vue')
+  assert.match(sheet, /\{\{ lines\.enough \}\}<\/p>\s*<p v-if="lines\.photos"[^>]*>\{\{ lines\.photos \}\}/)
+  assert.match(sheet, /\{\{ lines\.barcode \}\}<\/p>\s*<p v-if="lines\.lookups"[^>]*>\{\{ lines\.lookups \}\}/)
+  assert.match(read('views', 'ItemsView.vue'), /api\.limitsToday\(\)/)
 })
 
-test('Add from photos reads every photo it is given and sends the codes with the stacks', () => {
-  const intake = read('views', 'IntakeView.vue')
+test('the Photos to read step reads every photo it is given and sends the codes with the stacks', () => {
+  const intake = read('components', 'PhotoBatch.vue')
   assert.match(intake, /codeReader\(decodePhoto, codes\)/)
   assert.match(intake, /readAll\(uploads\.state\.list\.slice\(-files\.length\)\)/, 'picked or taken')
   assert.match(intake, /readAll\(\[shot\]\)/, '"+ Another photo of this item"')

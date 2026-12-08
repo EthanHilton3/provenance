@@ -305,7 +305,7 @@ export function filmMatch(boxText, title) {
  * either (Ethan, 2026-12-04: a franchise collection can hold 20 films and the box 4); the scan page says how a photo
  * of the back gets them ticked (SCAN_SET_HINT). A release that already has films keeps them and needs no ticks.
  */
-export const SCAN_SET_HINT = 'Tick the films in your box. Or photograph its back with Add from photos: the films printed there are ticked for you.'
+export const SCAN_SET_HINT = 'Tick the films in your box. Or photograph its back (Items, Add items, Take a photo): the films printed there are ticked for you.'
 
 export function matchParts(parts = [], contents = []) {
   if (!contents.length) return []   // nothing to match against (the scan page): the owner ticks them
