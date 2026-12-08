@@ -36,7 +36,38 @@ Commit: pending (the lead commits).
 - The walk found and fixed, each with a test: (1) **the page was blank**: the immediate `props.id` watch ran before the view state was declared; moved to the end of setup. (2) **Turned photos were squashed in 4:5 tiles**: the base `img { max-width: 100% }` capped a sideways photo; `turnStyle` now lifts the cap. (3) **Focus was lost after Make main** (the button hides itself); it now goes to the new main photo's thumbnail.
 - Paid runs: none. Failures that are not this session's: none.
 
-### Review: pending (the batch lead runs it)
+### Review (`/code-review` high): 8 findings, 7 fixed
+
+The skill ran at high over `ac96768..281f7f7` (8 findings), then a check by hand of the migration, the backend's turns and
+the worker. Each finding was confirmed in the code before fixing. Held up: RLS and grants (another owner can't read or set a
+turn or reorder photos; anon is refused both functions; `photo_turns` as the service role on the shared link is only asked
+for the shared things' paths), `make_main_photo` (it locks only the item's photo rows, in id order, and its update never
+touches the item row, so it can't deadlock with confirm, an item save or a photo upload; Postgres would break the
+one unlikely cycle with an item delete running at the same moment), the check constraint, every photo address carrying its
+turn (shared link too), `photo_turns` failing soft, the endpoints' auth and validation, and the worker (uploads are
+`exif_transpose`d and stripped, so the stored turn is applied exactly once, and the AI gets the turned pixels). No SQL change.
+
+1. **Minor:** a photo deleted elsewhere during Edit's save stopped the photo writes after it, while the sheet said "The rest
+   is saved"; a non-404 failure after the fields saved showed only the raw error, as if nothing was saved. `savePhotoChanges`
+   now skips a gone photo and saves the rest; `photoSaveSays` says what was saved ("The details are saved, but not every
+   photo change was… Save again to try the rest."), and the page gets "The details are saved." Tested.
+2. **Minor:** opening another item while Edit or the Delete confirm was open (Back or Forward from item to item) kept the old
+   item's draft, so Save or Delete acted on the new item. A new id now closes Edit and the confirms (`closeSheets`), and the
+   sheet's own confirms close with it. Tested (source).
+3. **Minor:** a late photo list for the previous item could show on the new one and be cached as its cover. `loadPhotos`
+   drops an answer for an item no longer open. Tested (source).
+4. (Nit) Make main jumped back to the new main photo even if you had picked another meanwhile; it now keeps your pick and
+   only then moves focus. Tested (source).
+5. (Nit) Opening Edit no longer cleared an old "Saved." notice (the old page did); `openEdit` clears it. Tested (source).
+6. (Nit) The details list wasn't valid `<dl>`: the saving line now has a hidden term, and the thank-you switch is a dt and dd.
+   Found with it: `.cell`'s own grid beat the Tailwind `flex`, so the switch sat under its words rather than beside them as
+   before; `.cell.thanks-cell` makes it a row. Tested (source); not walked in a browser.
+7. (Nit) `photo_turns` looked each answer up in a list; now a set. Tested (`backend/tests/test_photo_turns_lookup.py`).
+8. Not kept: "the back row always says ‹ Items". `BackRow` already goes back in history and names where it leads
+   (`lib/backRow.js`), so it reads "‹ Collection" or "‹ Set" when opened from one.
+
+Checks after the fixes: DB 433 passed, backend 858 passed and 15 skipped, frontend 562 pass, `npm run build` passes. No
+browser walk for the review fixes.
 
 ### Not checked, and not done
 

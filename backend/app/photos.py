@@ -40,11 +40,11 @@ async def photo_turns(db: Rest, paths) -> dict[str, int]:
     lists, mosaics and the shared link get their paths from functions that don't carry the turn, so each asks here once,
     after signing (photo_turns() in the database: RLS gives a user only their own; the service role, for the shared
     link, only what it asks for). Fails soft, as signing does: the photos show unturned rather than not at all."""
-    wanted = sorted({p for p in paths if p})
+    wanted = {p for p in paths if p}
     if not wanted:
         return {}
     try:
-        rows = await db.rpc('photo_turns', {'p_paths': wanted})
+        rows = await db.rpc('photo_turns', {'p_paths': sorted(wanted)})
     except DbError as e:
         logger.warning('Could not read photo turns: %s', e)
         return {}

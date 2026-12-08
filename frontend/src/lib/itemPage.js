@@ -83,6 +83,39 @@ export function photoChanges(photos = [], draft = null) {
   return { main, turns }
 }
 
+/**
+ * Saves Edit's photo changes (from photoChanges): each turn, then the main one, each its own write through `api`
+ * ({turnPhoto, makeMainPhoto}). A photo deleted somewhere else meanwhile (404) is skipped and the rest are still saved
+ * (review: one gone photo used to stop the rest, while the sheet said "The rest is saved"). Any other failure stops there
+ * and is thrown. Returns `{ gone }`, how many photos were gone.
+ */
+export async function savePhotoChanges(changes, api) {
+  let gone = 0
+  const write = async (call) => {
+    try { await call() } catch (e) { if (e?.status === 404) gone++; else throw e }
+  }
+  for (const t of changes?.turns || []) await write(() => api.turnPhoto(t.id, t.turn))
+  if (changes?.main) await write(() => api.makeMainPhoto(changes.main))
+  return { gone }
+}
+
+/**
+ * What Edit says about its photos after a save: `gone` photos deleted somewhere else (their change skipped), or `error`,
+ * a photo write that failed (what is left stays in the sheet to save again). `itemSaved`: the item's own fields were
+ * saved first, so the words say so rather than leave it looking as if nothing was saved.
+ */
+export function photoSaveSays({ gone = 0, error = null, itemSaved = false } = {}) {
+  if (error) {
+    const why = error.message ? ` ${error.message}` : ''
+    return itemSaved
+      ? `The details are saved, but not every photo change was.${why} Save again to try the rest.`
+      : `Not every photo change was saved.${why} Save again to try the rest.`
+  }
+  if (gone) return gone === 1 ? 'A photo was deleted somewhere else, so its change was not saved.'
+    : `${gone} photos were deleted somewhere else, so their changes were not saved.`
+  return ''
+}
+
 /** Whether the photos part of Edit has anything to save. */
 export function photosChanged(photos, draft) {
   const c = photoChanges(photos, draft)

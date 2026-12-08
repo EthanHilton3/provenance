@@ -7,7 +7,7 @@
   <div class="stack">
     <BackRow name="Items" to="/items">
       <template v-if="item && !loading">
-        <Button variant="soft" size="sm" data-edit @click="editing = true"><Icon name="pencil" :size="16" />Edit</Button>
+        <Button variant="soft" size="sm" data-edit @click="openEdit"><Icon name="pencil" :size="16" />Edit</Button>
         <Menu :items="MENU" :label="`More for ${item.name}`" @select="onMenu" />
       </template>
     </BackRow>
@@ -53,6 +53,7 @@
           <dl v-if="cells.length" class="details m-0">
             <template v-for="c in cells" :key="c.key">
               <div v-if="c.kind === 'saving'" class="cell wide" data-saving>
+                <dt class="sr-only">Saving</dt>
                 <dd class="m-0 flex items-center gap-1.5 text-[15px] font-semibold text-good"><Icon name="tag" :size="16" />{{ c.value }}</dd>
               </div>
               <!-- G1 (board 1): "From" is a chip per giver; a group by its own name, with the group icon, opens its page. -->
@@ -66,12 +67,13 @@
                 </dd>
               </div>
               <!-- CK2: "Needs a thank-you", under "From": it follows the occasion unless set for this one. Only a gift asks. -->
-              <div v-else-if="c.kind === 'thanks'" class="cell wide flex items-center gap-3" data-needs-thanks>
-                <span class="min-w-0 flex-1">
+              <!-- Review: a dt and a dd like every other cell, and a row of its own (the cell's grid would put the switch under the words). -->
+              <div v-else-if="c.kind === 'thanks'" class="cell wide thanks-cell" data-needs-thanks>
+                <dt class="min-w-0 flex-1">
                   <span id="needs-thanks" class="dlabel !text-text !text-[15px] !font-semibold"><Icon name="gift" :size="16" />Needs a thank-you</span>
                   <span class="mt-0.5 block break-words text-[13px] leading-snug text-muted">{{ thanksChoice.line }}</span>
-                </span>
-                <Switch :model-value="thanksChoice.on" labelledby="needs-thanks" :disabled="savingNeeds" @update:model-value="setNeeds" />
+                </dt>
+                <dd class="m-0 shrink-0"><Switch :model-value="thanksChoice.on" labelledby="needs-thanks" :disabled="savingNeeds" @update:model-value="setNeeds" /></dd>
               </div>
               <div v-else class="cell" :class="{ wide: c.wide }" :data-cell="c.key">
                 <dt class="dlabel"><Icon v-if="c.icon" :name="c.icon" :size="14" />{{ c.label }}</dt>
@@ -246,13 +248,17 @@ async function loadFields(categoryId) {
 }
 
 async function loadPhotos() {
+  const id = props.id
   photoError.value = ''
   try {
-    photos.value = await api.listPhotos(props.id)
-    const main = photos.value.find((p) => p.url)
-    setCover(props.id, main?.url ?? null, main?.turn ?? 0)
+    const got = await api.listPhotos(id)
+    if (id !== props.id) return // review: a late list for an item no longer open is dropped, not shown or cached as this one's
+    photos.value = got
+    const main = got.find((p) => p.url)
+    setCover(id, main?.url ?? null, main?.turn ?? 0)
     if (shownIndex.value >= photos.value.length) shownIndex.value = 0
   } catch (e) {
+    if (id !== props.id) return
     photoError.value = `Could not load photos. ${e.message}`
   }
 }
@@ -283,12 +289,18 @@ const viewerReturn = () => (viewerOpener?.isConnected ? viewerOpener : document.
 const makingMain = ref(false)
 async function makeMain(photoId) {
   if (makingMain.value) return
+  const id = props.id
   makingMain.value = true
   photoError.value = ''
   try {
     await api.makeMainPhoto(photoId)
+    // Review: the photo you are looking at now (you may have picked another while it saved) stays shown after the reorder.
+    const looking = photos.value[shownIndex.value]?.id
     await loadPhotos()
-    shownIndex.value = Math.max(0, photos.value.findIndex((p) => p.id === photoId))
+    if (id !== props.id) return
+    const keep = looking ?? photoId
+    shownIndex.value = Math.max(0, photos.value.findIndex((p) => p.id === keep))
+    if (keep !== photoId) return
     // Make main goes once the shown photo is the main one: focus moves to its thumbnail, not lost to the page.
     await nextTick()
     document.querySelector(`[data-item-photos] [data-photo-id="${photoId}"]`)?.focus({ preventScroll: true })
@@ -311,6 +323,10 @@ async function addPhotos(files) {
 
 // ---- Edit (the sheet saves; the page shows what it saved)
 const editing = ref(false)
+function openEdit() {
+  notice.value = '' // an earlier "Saved." or "Your edits were discarded." is not about this edit
+  editing.value = true
+}
 function onSaved({ item: saved, fullPrice: fp }) {
   item.value = saved
   if (fp && fp.msrp !== null && fp.msrp !== undefined && release.value) {
@@ -438,8 +454,18 @@ async function remove() {
   }
 }
 
+// Review: another item opened (Back or Forward from item to item) closes Edit and the confirms, which hold the old
+// item's draft and would save or delete onto the new one.
+function closeSheets() {
+  editing.value = false
+  askDelete.value = false
+  deleteError.value = ''
+  asking.value = false
+  notice.value = ''
+}
+
 // Last, so everything it touches is declared: a new id starts the view afresh and reads the item.
-watch(() => props.id, () => { resetView(); load() }, { immediate: true })
+watch(() => props.id, () => { closeSheets(); resetView(); load() }, { immediate: true })
 </script>
 
 <style scoped>
@@ -453,6 +479,7 @@ watch(() => props.id, () => { resetView(); load() }, { immediate: true })
 .details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 16px; }
 .cell { min-width: 0; display: grid; gap: 2px; align-content: start; }
 .cell.wide { grid-column: 1 / -1; }
+.cell.thanks-cell { display: flex; align-items: center; gap: 12px; }
 .dlabel { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 12px; line-height: 1.3; color: rgb(var(--muted)); }
 /* G1: From's chips, as the collection chips (a link each). */
 .from-chip { @apply inline-flex min-h-[36px] max-w-full items-center gap-1.5 break-words rounded-full bg-chip px-3 py-1 text-sm font-medium text-text no-underline transition-colors; }

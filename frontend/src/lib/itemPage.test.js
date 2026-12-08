@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { coverTurnStyle, nextTurn, normTurn, sideways, turnStyle, turnedSize, TURNS } from './turn.js'
 import {
   asksBeforeClosing, clampPan, clampZoom, deleteSays, detailCells, doubleTapZoom, draftOrder, frameTag, itemSubline,
-  photoChanges, photoDraft, photosChanged, stepIndex, swipeAction, viewerCount, viewerKey,
+  photoChanges, photoDraft, photoSaveSays, photosChanged, savePhotoChanges, stepIndex, swipeAction, viewerCount, viewerKey,
 } from './itemPage.js'
 import { draftFrom } from './item.js'
 import { attributeRows } from './fields.js'
@@ -129,10 +129,11 @@ test('the view turn is only the page\'s: added on top of the stored turn, a quar
   const s = read('views/ItemDetailView.vue')
   assert.match(s, /const viewTurns = reactive\(\{\}\)/)
   assert.match(s, /function turnView\(photoId\) \{ viewTurns\[photoId\] = \(viewTurns\[photoId\] \|\| 0\) \+ 90 \}/)
-  assert.match(s, /watch\(\(\) => props.id, \(\) => \{ resetView\(\); load\(\) \}/)
+  assert.match(s, /watch\(\(\) => props.id, \(\) => \{ closeSheets\(\); resetView\(\); load\(\) \}/)
   // The watch runs at once (immediate), so it must come after the state it resets, or setup throws and the page is blank.
-  const watchAt = s.indexOf('watch(() => props.id, () => { resetView(); load() }')
-  for (const decl of ['const shownIndex = ref(', 'const viewTurns = reactive(', 'const viewing = ref(', 'function resetView(']) {
+  const watchAt = s.indexOf('watch(() => props.id, () => { closeSheets(); resetView(); load() }')
+  for (const decl of ['const shownIndex = ref(', 'const viewTurns = reactive(', 'const viewing = ref(', 'function resetView(',
+    'const editing = ref(', 'const askDelete = ref(', 'const deleteError = ref(', 'const asking = ref(', 'function closeSheets(']) {
     assert.ok(s.indexOf(decl) > -1 && s.indexOf(decl) < watchAt, `${decl} is declared before the immediate watch`)
   }
   assert.doesNotMatch(s, /turnPhoto/, 'the page never saves a view turn')
@@ -239,7 +240,7 @@ test('Edit is the pull-up sheet (a 480 px panel on a laptop), with the photos, t
   assert.match(s, /if \(asksBeforeClosing\(\{ base: base.value, draft: draft.value, photos: props.photos, photoDraft: pd, saving: saving.value \}\)\) \{/)
   // The item goes first, with its version (a 409 stops there); then the photos, each its own write.
   assert.ok(s.indexOf('await api.updateItem(') < s.indexOf('await savePhotos()'))
-  assert.match(s, /for \(const t of changes.turns\) await api.turnPhoto\(t.id, t.turn\)\s*if \(changes.main\) await api.makeMainPhoto\(changes.main\)/)
+  assert.match(s, /return await savePhotoChanges\(changes, api\)/)
   // Condition as chips in the add form (the Edit sheet's fields are the add form's).
   assert.match(template('components/ItemForm.vue'), /role="radiogroup"[^>]*data-condition-chips>\s*<Chip v-for="\[v, label\] in CONDITIONS"[^>]*mode="single"/)
   assert.doesNotMatch(template('components/ItemForm.vue'), /<select class="input" :value="draft.condition_grade/)
@@ -291,4 +292,71 @@ test('the details as two columns: fields, then From with the switch right under 
   assert.equal(cells.find((c) => c.kind === 'saving').value, 'You paid $39.99 · $20.00 off (33%)')
   assert.deepEqual(detailCells([], rows, false).map((c) => c.kind).includes('thanks'), false)
   assert.equal(detailCells([{ key: 'x', label: 'X', value: 'y'.repeat(41) }]).at(0).wide, true)
+})
+
+// ---- review fixes ----------------------------------------------------------------------------------------------------
+
+function fakeApi(missing = [], failOn = null) {
+  const calls = []
+  const answer = (what, id) => {
+    calls.push([what, id])
+    if (id === failOn) return Promise.reject(Object.assign(new Error('Failed to fetch'), { status: 0 }))
+    if (missing.includes(id)) return Promise.reject(Object.assign(new Error('gone'), { status: 404 }))
+    return Promise.resolve(null)
+  }
+  return { calls, turnPhoto: (id, turn) => answer(`turn ${turn}`, id), makeMainPhoto: (id) => answer('main', id) }
+}
+
+test('review: a photo deleted elsewhere is skipped and the other photo changes are still saved', async () => {
+  const changes = { main: 'c', turns: [{ id: 'a', turn: 90 }, { id: 'b', turn: 180 }] }
+  const api = fakeApi(['a'])
+  assert.deepEqual(await savePhotoChanges(changes, api), { gone: 1 })
+  assert.deepEqual(api.calls, [['turn 90', 'a'], ['turn 180', 'b'], ['main', 'c']])   // b and the main still saved
+  const all = fakeApi(['a', 'b', 'c'])
+  assert.deepEqual(await savePhotoChanges(changes, all), { gone: 3 })
+  assert.deepEqual(await savePhotoChanges({ main: null, turns: [] }, fakeApi()), { gone: 0 })
+  // Any other failure stops there and is thrown: what is left stays in the sheet.
+  const down = fakeApi([], 'b')
+  await assert.rejects(savePhotoChanges(changes, down), /Failed to fetch/)
+  assert.deepEqual(down.calls, [['turn 90', 'a'], ['turn 180', 'b']])
+})
+
+test('review: after a photo write fails, Edit says whether the details were saved', () => {
+  const error = new Error('Failed to fetch')
+  assert.equal(photoSaveSays({ error, itemSaved: true }),
+    'The details are saved, but not every photo change was. Failed to fetch Save again to try the rest.')
+  assert.equal(photoSaveSays({ error, itemSaved: false }), 'Not every photo change was saved. Failed to fetch Save again to try the rest.')
+  assert.equal(photoSaveSays({ gone: 1 }), 'A photo was deleted somewhere else, so its change was not saved.')
+  assert.equal(photoSaveSays({ gone: 2 }), '2 photos were deleted somewhere else, so their changes were not saved.')
+  assert.equal(photoSaveSays({ gone: 0 }), '')
+  const s = read('components/item/EditItemSheet.vue')
+  assert.match(s, /\} else if \(e\.photos\) \{\s*\/\/[^\n]*\n\s*saveError\.value = photoSaveSays\(\{ error: e, itemSaved \}\)/)
+  assert.match(s, /emit\('notice', \['Saved\.', photoSaveSays\(\{ gone \}\), \.\.\.notes\]/)
+  assert.doesNotMatch(s, /The rest is saved/)
+  // Closed from outside, its own confirms close too.
+  assert.match(s, /watch\(\(\) => props.modelValue, \(open\) => \{\s*if \(open\) return\s*asking.value = false/)
+})
+
+test('review: another item opened closes Edit and the confirms, and a late photo list for the old item is dropped', () => {
+  const s = read('views/ItemDetailView.vue')
+  const close = s.slice(s.indexOf('function closeSheets('), s.indexOf('}', s.indexOf('function closeSheets(')))
+  for (const bit of ['editing.value = false', 'askDelete.value = false', 'asking.value = false']) assert.ok(close.includes(bit), bit)
+  const load = s.slice(s.indexOf('async function loadPhotos('), s.indexOf('const subline'))
+  assert.match(load, /const id = props.id[\s\S]*await api.listPhotos\(id\)\s*if \(id !== props.id\) return/)
+  assert.match(load, /setCover\(id, /)
+})
+
+test('review: Make main keeps the photo you picked meanwhile; Edit clears an old notice; the details are a proper list', () => {
+  const s = read('views/ItemDetailView.vue')
+  const mm = s.slice(s.indexOf('async function makeMain('), s.indexOf('// Adding photos'))
+  assert.ok(mm.indexOf('const looking = photos.value[shownIndex.value]?.id') < mm.indexOf('await loadPhotos()'))
+  assert.match(mm, /const keep = looking \?\? photoId[\s\S]*if \(keep !== photoId\) return[\s\S]*\.focus\(/)
+  const t = template('views/ItemDetailView.vue')
+  assert.match(t, /data-edit @click="openEdit"/)
+  assert.match(s, /function openEdit\(\) \{\s*notice.value = ''/)
+  // Every cell of the dl is a dt and a dd: the saving line has a hidden term, the thank-you switch its own pair.
+  assert.match(t, /data-saving>\s*<dt class="sr-only">Saving<\/dt>\s*<dd/)
+  assert.match(t, /data-needs-thanks>\s*<dt[^>]*>[\s\S]*?<\/dt>\s*<dd[^>]*><Switch /)
+  // The cell's own grid would stack the switch under its words: the thank-you cell is a row (beats .cell's display).
+  assert.match(s, /\.cell\.thanks-cell \{ display: flex; align-items: center; gap: 12px; \}/)
 })

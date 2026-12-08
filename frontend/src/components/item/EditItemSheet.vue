@@ -66,7 +66,7 @@ import { api } from '../../lib/backend'
 import { categoryFields, cleanDraft } from '../../lib/categories'
 import { picksFromGivers } from '../../lib/givers'
 import { loadGroups } from '../../lib/groups'
-import { asksBeforeClosing, draftOrder, photoChanges, photoDraft } from '../../lib/itemPage'
+import { asksBeforeClosing, draftOrder, photoChanges, photoDraft, photoSaveSays, savePhotoChanges } from '../../lib/itemPage'
 import { loadPeople } from '../../lib/people'
 import { buildPatch, draftFrom, keepNames } from '../../lib/item'
 import { fullPriceNote, priceProblem } from '../../lib/money'
@@ -147,6 +147,7 @@ async function save(onto) {
   // givers shows theirs, not the ones this page loaded.
   const shown = onto ? keepNames(onto, props.item) : props.item
   const notes = []
+  let itemSaved = false
   saving.value = true
   try {
     if (patch) {
@@ -155,6 +156,7 @@ async function save(onto) {
       emit('saved', { item: saved, fullPrice: fp })
       base.value = saved          // saved: a second Save (after a photo failed) sends only what is left
       draft.value = draftFrom(saved)
+      itemSaved = true
       notes.push(fullPriceNote(fp))
     } else if (onto) {
       emit('saved', { item: shown, fullPrice: null })
@@ -162,8 +164,8 @@ async function save(onto) {
       draft.value = draftFrom(shown)
     }
     conflict.value = null
-    await savePhotos()
-    emit('notice', ['Saved.', ...notes].filter(Boolean).join(' '))
+    const { gone } = await savePhotos()
+    emit('notice', ['Saved.', photoSaveSays({ gone }), ...notes].filter(Boolean).join(' '))
     finish()
   } catch (e) {
     if (e instanceof ConflictError) {
@@ -174,8 +176,10 @@ async function save(onto) {
       // The panel sits under a long form: bring it on screen, or on a phone the Save tap looks like it did nothing.
       await nextTick()
       document.querySelector('.conflict')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    } else if (e.status === 404 && e.photo) {
-      saveError.value = 'A photo was deleted somewhere else, so its change was not saved. The rest is saved.'
+    } else if (e.photos) {
+      // Review: a photo write failed after the item's fields (if any) were saved: say what is saved, keep the rest here.
+      saveError.value = photoSaveSays({ error: e, itemSaved })
+      if (itemSaved) emit('notice', ['The details are saved.', ...notes].filter(Boolean).join(' '))
     } else if (e.status === 404) {
       emit('not-found')
       finish()
@@ -191,15 +195,15 @@ async function save(onto) {
   }
 }
 
-/** The photos' turns, then the main one: each its own small write (no version: the last turn chosen is the one wanted). */
+/** The photos' turns, then the main one: each its own small write (no version: the last turn chosen is the one wanted).
+ *  A photo deleted elsewhere is skipped (counted in `gone`); any other failure is marked as the photos' and thrown. */
 async function savePhotos() {
   const changes = photoChanges(props.photos, pd)
-  if (!changes.main && !changes.turns.length) return
+  if (!changes.main && !changes.turns.length) return { gone: 0 }
   try {
-    for (const t of changes.turns) await api.turnPhoto(t.id, t.turn)
-    if (changes.main) await api.makeMainPhoto(changes.main)
+    return await savePhotoChanges(changes, api)
   } catch (e) {
-    if (e.status === 404) e.photo = true
+    if (e && typeof e === 'object') e.photos = true
     throw e
   } finally {
     emit('photos-changed') // whatever was saved shows; what wasn't stays in the sheet to save again
@@ -233,6 +237,13 @@ async function removePhoto() {
     deletingPhoto.value = false
   }
 }
+
+// Review: closed from outside (the page opened another item), its own confirms go too.
+watch(() => props.modelValue, (open) => {
+  if (open) return
+  asking.value = false
+  if (!deletingPhoto.value) { photoToDelete.value = null; deleteError.value = '' }
+})
 </script>
 
 <style scoped>
