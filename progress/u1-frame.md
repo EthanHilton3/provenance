@@ -83,4 +83,4 @@ checked by tests and by the built CSS; the sticky bars above the tab bar and the
 
 ### Later
 
-**Model:** Sonnet. **Hours:** pending (the lead fills them). **OpenAI spend:** $0.
+**Model:** Sonnet. **Hours:** 1.75 (batch run U, unattended agent time measured from the lead session's timestamps; see the batch report). **OpenAI spend:** $0.
