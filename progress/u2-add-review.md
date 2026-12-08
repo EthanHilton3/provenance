@@ -98,4 +98,4 @@ After the fixes: frontend 542 passed (10 new in `lib/addReview.test.js`), `npm r
 
 ### Later
 
-**Model:** Sonnet. **Hours:** pending (the lead fills them). **OpenAI spend:** $0.
+**Model:** Sonnet. **Hours:** 0.75 (batch run U, unattended agent time measured from the lead session's timestamps; see the batch report). **OpenAI spend:** $0.
