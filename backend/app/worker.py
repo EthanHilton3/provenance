@@ -41,6 +41,7 @@ from . import gtin
 from .ai import MAX_STACK, AIError, Categories, OpenAIClient, UnreadablePhoto, propose
 from .config import get_settings
 from .db import DbError, Rest, service_db
+from .images import Unreadable, turned_jpeg
 from .storage import Storage, StorageError, service_storage
 
 logger = logging.getLogger('app.worker')
@@ -131,7 +132,7 @@ class Worker:
         try:
             photos = await self._photos(job)
             found = await self._lookup(job)
-            jpegs = [await self.storage.download(p['storage_path']) for p in photos]
+            jpegs = [await self._read(p) for p in photos]
             card, call = await propose(self.ai, job['mode'], jpegs, self.categories)
         except (JobProblem, UnreadablePhoto) as e:
             await self._write(job, {'status': 'failed', 'error': str(e), 'usage': usage, **found})
@@ -188,6 +189,15 @@ class Worker:
             logger.info('job %s: barcode lookup unavailable (%s)', job['id'], answer.get('reason'))
             return {'barcode_lookup': 'unavailable'}
 
+    async def _read(self, photo: dict) -> bytes:
+        """A photo's file, turned as its owner turned it (U3, photos.turn): the file is never rewritten, so the turn is
+        applied here, in memory, before the AI reads it."""
+        data = await self.storage.download(photo['storage_path'])
+        try:
+            return await asyncio.to_thread(turned_jpeg, data, photo.get('turn') or 0)
+        except (Unreadable, ValueError):
+            raise UnreadablePhoto('The photo file could not be read') from None
+
     async def _photos(self, job: dict) -> list[dict]:
         """The job's photos in order (position, then upload time; the first is the main one), re-checked against the
         job's owner (the database's composite key already ties them; this holds even if that ever changes). Not filtered
@@ -195,7 +205,7 @@ class Worker:
         (what create_intake_jobs() counted toward the daily limit), at most MAX_STACK; a group photo is one photo. A
         photo linked to the job afterwards (an owner can set photos.intake_job_id through the API) is never sent, so it
         cannot spend past the limit."""
-        rows = await self.db.select('photos', {'select': 'id,owner_id,storage_path', 'intake_job_id': f'eq.{job["id"]}',
+        rows = await self.db.select('photos', {'select': 'id,owner_id,storage_path,turn', 'intake_job_id': f'eq.{job["id"]}',
                                                'order': 'position.asc,created_at.asc'})
         if not rows:
             raise JobProblem('The photo for this job was deleted')

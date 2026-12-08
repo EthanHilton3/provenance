@@ -40,3 +40,31 @@ export function cleanForSave(fields = [], attributes = {}) {
   }
   return out
 }
+
+/** An old category's field has no label here, so its key is made readable: piece_count -> Piece count. */
+export function labelOf(key) {
+  const words = String(key).replace(/_/g, ' ').trim()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+const shownValue = (f, v) => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v))
+
+/**
+ * An item's category fields as read-only rows `{key, label, value}`: each field shown now (show_if) that has a value,
+ * in the category's order, then any value the category doesn't know (an old category's), never dropped. CategoryFields
+ * and the item page's details (U3) both read them from here.
+ */
+export function attributeRows(fields = [], values = {}) {
+  const rows = []
+  for (const f of visibleFields(fields, values)) {
+    const v = values?.[f.key]
+    if (v === undefined || v === null || v === '') continue
+    rows.push({ key: f.key, label: f.label, value: shownValue(f, v) })
+  }
+  const known = new Set(fields.map((f) => f.key))
+  for (const [k, v] of Object.entries(values || {})) {
+    if (known.has(k) || v === '' || v === null || v === undefined) continue
+    rows.push({ key: k, label: labelOf(k), value: shownValue({}, v) })
+  }
+  return rows
+}

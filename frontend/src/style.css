@@ -134,6 +134,8 @@ a { color: rgb(var(--accent)); text-decoration: underline; }
 .app.framed .page-col, .app.framed .page-col-wide { padding-bottom: calc(var(--pv-nav-h) + 96px); }
 @media (min-width: 1024px) { .app.framed .page-col, .app.framed .page-col-wide { padding-bottom: 48px; } }
 .stack { display: grid; gap: 16px; }
+/* U3: a box a turned photo is drawn in (lib/turn.js): its size is what cqw and cqh measure. The image inside is absolute. */
+.turn-box { container-type: size; }
 .row { display: flex; align-items: center; gap: 8px; }
 .spacer { flex: 1; }
 .muted { color: rgb(var(--muted)); }

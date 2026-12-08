@@ -118,10 +118,11 @@ test('Menu is a real menu button: arrows, Home, End, Escape, and a danger item l
   assert.match(m, /item\.danger/)
 })
 
-test('the item page has the More menu (Edit, Delete) and no longer a bare Delete button', () => {
+test('the item page: Edit, then the More menu with Delete, on the back row; no bare Delete button', () => {
   const v = read('views/ItemDetailView.vue')
-  assert.match(template('views/ItemDetailView.vue'), /<Menu\b[^>]*:items="MENU"/)
-  assert.match(v, /id: 'edit'[\s\S]*id: 'delete', label: 'Delete', icon: 'trash', danger: true/)
+  // U3 (VISUAL_DIRECTION section 7, the back row): Edit is its own button, then More ⋯, where Delete lives.
+  assert.match(template('views/ItemDetailView.vue'), /<BackRow[^>]*>[\s\S]*?data-edit @click="editing = true"[\s\S]*?<Menu\b[^>]*:items="MENU"[\s\S]*?<\/BackRow>/)
+  assert.match(v, /const MENU = \[\s*\{ id: 'delete', label: 'Delete', icon: 'trash', danger: true \},\s*\]/)
   assert.doesNotMatch(template('views/ItemDetailView.vue'), /askDelete = true/)
   for (const m of v.matchAll(/icon: '([a-z-]+)'/g)) assert.ok(ICONS[m[1]], `the icon ${m[1]} exists`)
 })
@@ -144,7 +145,8 @@ test('ListRow has a leading slot and can be a link; DetailRow can be read-only; 
   assert.match(read('components/ui/ListRow.vue'), /RouterLink/)
   assert.match(read('components/ui/DetailRow.vue'), /readOnly: Boolean/)
   assert.match(template('views/ItemsView.vue'), /<ListRow\b[\s\S]*<Thumb\b/)
-  assert.match(template('views/ItemDetailView.vue'), /<DetailList[^>]*>[\s\S]*<DetailRow[^>]*read-only/)
+  // U3: the item page's details are two columns of cells (a <dl>), not rows; CategoryFields' read-only rows remain.
+  assert.match(template('views/ItemDetailView.vue'), /<dl v-if="cells.length" class="details m-0">/)
   assert.match(template('components/CategoryFields.vue'), /<DetailRow\b[^>]*read-only/)
 })
 
@@ -196,9 +198,9 @@ test('a sheet can name where focus goes (the photo viewer\'s button is gone when
   assert.match(read('components/ui/Sheet.vue'), /returnFocus: \{ type: Function/)
   assert.match(read('components/ui/Sheet.vue'), /props\.returnFocus\?\.\(\) \?\? before/)
   assert.match(read('components/ui/ConfirmSheet.vue'), /:return-focus="returnFocus"/)
-  const v = template('views/ItemDetailView.vue')
-  assert.match(v, /data-photo-id="p\.id"/)
-  assert.match(v, /title="Delete this photo\?"[\s\S]*:return-focus="photoFocusTarget"/)
+  // U3: the thumbnails are in ItemPhotos; deleting a photo is in Edit, whose photo's buttons go with it.
+  assert.match(template('components/item/ItemPhotos.vue'), /:data-photo-id="p\.id"/)
+  assert.match(template('components/item/EditItemSheet.vue'), /title="Delete this photo\?"[\s\S]*:return-focus="photoFocusTarget"/)
 })
 
 test('detail rows: the label is capped, a note keeps its line breaks and spaces, and an empty read-only value is a dash', () => {

@@ -342,8 +342,9 @@ test('review fix: a scroll wait overtaken by a later navigation never scrolls th
 })
 
 test('review fix: bars that stick to the bottom of a signed-in page sit above the phone\'s tab bar', () => {
-  // The item's Save and Cancel while editing.
-  assert.match(read('views/ItemDetailView.vue'), /\.sticky \{[^}]*bottom: var\(--pv-nav-h\)/)
+  // The item's Save and Cancel while editing: U3 moved them into the Edit sheet's footer, so the page has no sticky bar.
+  assert.doesNotMatch(read('views/ItemDetailView.vue'), /\.sticky \{|bottom: var\(--pv-nav-h\)/)
+  assert.match(template('components/item/EditItemSheet.vue'), /<template v-if="draft && !conflict" #footer>[\s\S]*data-edit-save/)
   // A thank-you list's Select bar.
   assert.match(template('views/GroupingView.vue'), /class="sticky bottom-\[calc\(var\(--pv-nav-h\)\+12px\)\][^"]*"[^>]*data-select-bar/)
   // The review screen's save bar keeps clear of the home indicator where there is no tab bar (an iPad from 1024 px).

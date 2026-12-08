@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from .collections import _sign
+from .photos import photo_turns
 from .db import DbError, Rest
 from .storage import Storage
 
@@ -35,8 +36,10 @@ async def things_with_photos(db: Rest, storage: Storage, function: str, arg: str
     """The page's things, newest first, each with a signed main photo URL (never a storage path)."""
     rows = await db.rpc(function, {arg: str(row_id)})
     urls = await _sign(storage, [r['storage_path'] for r in rows if r.get('storage_path')])
+    turns = await photo_turns(db, [r.get('storage_path') for r in rows])   # U3: each photo as it was turned
     return [{'id': r['item_id'], **{k: r.get(k) for k in THING_COLUMNS},
-             'photo_url': urls.get(r['storage_path']) if r.get('storage_path') else None} for r in rows]
+             'photo_url': urls.get(r['storage_path']) if r.get('storage_path') else None,
+             'photo_turn': turns.get(r.get('storage_path'), 0)} for r in rows]
 
 
 async def merged(call, gone: str, same: str):

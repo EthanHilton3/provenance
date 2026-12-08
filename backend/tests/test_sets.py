@@ -26,11 +26,12 @@ class SetsWorld:
     """Fake Supabase (auth, PostgREST, storage) and fake TMDB, recording who asked what with which key."""
 
     def __init__(self, *, catalog_sets=(), made_sets=(), existing=(), progress=(), tmdb_down=False,
-                 created=True, added=True, create_error=None):
+                 created=True, added=True, create_error=None, turns=None):
         self.catalog_sets = list(catalog_sets)   # find_catalog_sets by query
         self.made_sets = list(made_sets)         # find_catalog_sets by external ids
         self.existing = list(existing)           # GET sets?source=...&external_id=... (service role)
         self.progress = list(progress)
+        self.turns = dict(turns or {})             # U3: photo_turns by storage path
         self.tmdb_down, self.created, self.added, self.create_error = tmdb_down, created, added, create_error
         self.cache: dict[str, dict] = {}
         self.calls: list[tuple[str, str, dict | None, str]] = []   # (method, path, body, key)
@@ -91,6 +92,8 @@ class SetsWorld:
             return httpx.Response(200, json=SET_ID)
         if name == 'set_progress':
             return httpx.Response(200, json=self.progress)
+        if name == 'photo_turns':
+            return httpx.Response(200, json=[{'storage_path': p, 'turn': t} for p, t in self.turns.items() if p in body['p_paths']])
         raise AssertionError(f'unexpected call {req.method} {req.url}')
 
 
@@ -115,7 +118,8 @@ def test_the_tab_lists_progress_with_signed_mosaics_as_the_user(client):
     path = f'{USER_A}/a.jpg'
     w = world(progress=[{'id': SET_ID, 'name': 'Trigun manga', 'mine': True, 'source': None, 'external_id': None,
                          'added_at': 't', 'total': 13, 'have': 8, 'need': 5, 'done': 62,
-                         'mosaic_item_ids': [ITEM, ITEM], 'mosaic_names': ['Vol 1', 'Vol 2'], 'mosaic_paths': [path, None]}])
+                         'mosaic_item_ids': [ITEM, ITEM], 'mosaic_names': ['Vol 1', 'Vol 2'], 'mosaic_paths': [path, None]}],
+              turns={path: 90, f'{USER_A}/not-asked.jpg': 180})
     r = client.get('/api/sets', headers=AUTH)
     assert r.status_code == 200
     got = r.json()[0]
@@ -123,6 +127,9 @@ def test_the_tab_lists_progress_with_signed_mosaics_as_the_user(client):
     assert got['mosaic'][0]['url'].endswith(f'{path}?token=t') and got['mosaic'][1]['url'] is None
     assert 'mosaic_paths' not in got and path not in json.dumps({k: v for k, v in got.items() if k != 'mosaic'})
     assert w.rpcs('set_progress') == [({'p_set_ids': None}, 'user')]   # one query, under RLS
+    # U3: each mosaic photo with its turn, asked once after signing, as the user (RLS: only my photos' turns).
+    assert [m['turn'] for m in got['mosaic']] == [90, 0]
+    assert w.rpcs('photo_turns') == [({'p_paths': [path]}, 'user')]
 
 
 # --- find -----------------------------------------------------------------------------------------------------------

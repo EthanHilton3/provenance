@@ -203,13 +203,13 @@ test('the From picker: chips, the search, Groups then People, New person and New
   const form = template('components/ItemForm.vue')
   assert.match(form, /<FromPicker v-if="from" :model-value="draft.givers \|\| \[\]" :edit="edit"/)
   assert.match(read('views', 'AddItemView.vue'), /<ItemForm v-model:draft="draft" :errors="fieldErrors" from \/>/)
-  assert.match(read('views', 'ItemDetailView.vue'), /:release="release" from edit :saved-givers="savedPicks" \/>/)
+  assert.match(read('components', 'item', 'EditItemSheet.vue'), /:release="release" from edit :saved-givers="savedPicks" \/>/)
   assert.match(read('components', 'IntakeCard.vue'), /<ItemForm [^>]*:release="cardRelease" from /)
 })
 
 test("the item page: From's chips with the group icon, and the thank-yous card with Mark sent and Undo (board 1)", () => {
   const t = template('views/ItemDetailView.vue')
-  assert.match(t, /<RouterLink v-for="c in r.chips"[^>]*:to="c.to"[\s\S]*?<Icon v-if="c.kind === 'group'" name="group"/)
+  assert.match(t, /<RouterLink v-for="ch in c.chips"[^>]*:to="ch.to"[\s\S]*?<Icon v-if="ch.kind === 'group'" name="group"/)
   assert.match(t, /<section v-if="thankRowsHere.length"[^>]*data-item-thanks>/)
   assert.match(t, /· \{\{ row.sent \}\} of \{\{ row.total \}\} sent/)
   assert.match(t, /data-mark @click="askMark\(row.giver, true\)">Mark sent/)

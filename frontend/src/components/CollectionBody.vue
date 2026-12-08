@@ -49,7 +49,7 @@
         <h2 :id="`${uid}-things`" class="eyebrow">Things</h2>
         <TileGrid>
           <li v-for="t in shownThings" :key="t.id">
-            <Tile :to="thingTo ? thingTo(t) : undefined" :name="t.name" :meta="thingMeta(t, categoryOf(t))" :src="t.photo_url" @photo-error="emit('photo-error')" />
+            <Tile :to="thingTo ? thingTo(t) : undefined" :name="t.name" :meta="thingMeta(t, categoryOf(t))" :src="t.photo_url" :turn="t.photo_turn ?? 0" @photo-error="emit('photo-error')" />
           </li>
         </TileGrid>
       </section>
@@ -73,7 +73,7 @@
 
         <TileGrid v-else-if="!grouped" :label="`Everything inside ${title}`">
           <li v-for="t in groups[0].items" :key="t.id">
-            <Tile :to="thingTo ? thingTo(t) : undefined" :name="t.name" :meta="thingMeta(t, categoryOf(t))" :src="t.photo_url"
+            <Tile :to="thingTo ? thingTo(t) : undefined" :name="t.name" :meta="thingMeta(t, categoryOf(t))" :src="t.photo_url" :turn="t.photo_turn ?? 0"
                   :tag="placeName(t.places, title)" @photo-error="emit('photo-error')" />
           </li>
         </TileGrid>
@@ -85,12 +85,12 @@
             <span class="gname">{{ g.name }}</span>
             <span class="count tabular-nums">{{ g.items.length }}</span>
             <span v-if="folded.has(g.id)" class="peek" aria-hidden="true" data-peek>
-              <Thumb v-for="t in g.items.slice(0, 3)" :key="t.id" :src="t.photo_url" :name="t.name" :size="30" />
+              <Thumb v-for="t in g.items.slice(0, 3)" :key="t.id" :src="t.photo_url" :turn="t.photo_turn ?? 0" :name="t.name" :size="30" />
             </span>
           </button>
           <TileGrid v-show="!folded.has(g.id)" :id="gid(i)" :label="g.name">
             <li v-for="t in g.items" :key="t.id">
-              <Tile :to="thingTo ? thingTo(t) : undefined" :name="t.name" :meta="thingMeta(t, categoryOf(t))" :src="t.photo_url"
+              <Tile :to="thingTo ? thingTo(t) : undefined" :name="t.name" :meta="thingMeta(t, categoryOf(t))" :src="t.photo_url" :turn="t.photo_turn ?? 0"
                     :tag="placeName(t.places, title)" @photo-error="emit('photo-error')" />
             </li>
           </TileGrid>

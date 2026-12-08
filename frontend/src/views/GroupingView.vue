@@ -84,7 +84,7 @@
               <Icon name="chevron-right" :size="18" class="chev" :class="{ open: openThanks.has(g.id) }" />
               <span class="gname">{{ g.name }} <span class="count tabular-nums">· {{ g.items.length }}</span></span>
               <span v-if="!openThanks.has(g.id) && g.items.length" class="peek" aria-hidden="true" data-peek>
-                <Thumb v-for="t in g.items.slice(0, 3)" :key="t.id" :src="t.photo_url" :name="t.name" :size="30" />
+                <Thumb v-for="t in g.items.slice(0, 3)" :key="t.id" :src="t.photo_url" :turn="t.photo_turn ?? 0" :name="t.name" :size="30" />
               </span>
             </button>
             <div v-show="openThanks.has(g.id)" :id="`thanks-${g.id}`">
@@ -92,7 +92,7 @@
               <ul v-else class="m-0 list-none border-t border-line p-0" :aria-label="g.name">
                 <li v-for="t in g.items" :key="t.key" class="thank-item">
                   <label v-if="selecting && g.id === 'send'" class="thank-row cursor-pointer">
-                    <Thumb :src="t.photo_url" :name="t.name" />
+                    <Thumb :src="t.photo_url" :turn="t.photo_turn ?? 0" :name="t.name" />
                     <span class="min-w-0 flex-1">
                       <span class="block break-words text-[15px] font-semibold leading-snug">{{ t.name }}</span>
                       <span v-if="rowLine(kind, t)" class="mt-0.5 block text-[13px] leading-snug text-muted">{{ rowLine(kind, t) }}</span>
@@ -102,7 +102,7 @@
                   </label>
                   <div v-else class="thank-row">
                     <RouterLink :to="`/items/${t.id}`" class="flex min-w-0 flex-1 items-center gap-3 text-text no-underline">
-                      <Thumb :src="t.photo_url" :name="t.name" />
+                      <Thumb :src="t.photo_url" :turn="t.photo_turn ?? 0" :name="t.name" />
                       <span class="min-w-0 flex-1">
                         <span class="block break-words text-[15px] font-semibold leading-snug">{{ t.name }}</span>
                         <span v-if="rowLine(kind, t)" class="mt-0.5 block text-[13px] leading-snug text-muted">{{ rowLine(kind, t) }}</span>
@@ -129,7 +129,7 @@
           <h2 id="things-h" class="eyebrow">From {{ row.name }}</h2>
           <TileGrid>
             <li v-for="t in sections.own" :key="t.id">
-              <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" />
+              <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" :turn="t.photo_turn ?? 0" />
             </li>
           </TileGrid>
         </section>
@@ -138,13 +138,13 @@
             <Icon name="chevron-right" :size="18" class="chev" :class="{ open: !foldedWith.has(g.id) }" />
             <span class="gname">With {{ g.name }} <span class="count tabular-nums">· {{ g.things.length }}</span></span>
             <span v-if="foldedWith.has(g.id)" class="peek" aria-hidden="true" data-peek>
-              <Thumb v-for="t in g.things.slice(0, 3)" :key="t.id" :src="t.photo_url" :name="t.name" :size="30" />
+              <Thumb v-for="t in g.things.slice(0, 3)" :key="t.id" :src="t.photo_url" :turn="t.photo_turn ?? 0" :name="t.name" :size="30" />
             </span>
           </button>
           <div v-show="!foldedWith.has(g.id)" :id="`with-${g.id}`" class="border-t border-line p-3">
             <TileGrid>
               <li v-for="t in g.things" :key="t.id">
-                <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" />
+                <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" :turn="t.photo_turn ?? 0" />
               </li>
             </TileGrid>
           </div>
@@ -154,7 +154,7 @@
         <h2 id="things-h" class="eyebrow">Things</h2>
         <TileGrid>
           <li v-for="t in shown" :key="t.id">
-            <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" />
+            <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" :turn="t.photo_turn ?? 0" />
           </li>
         </TileGrid>
       </section>
