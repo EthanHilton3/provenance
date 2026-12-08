@@ -87,6 +87,6 @@ browser walk for the review fixes.
 
 - Fit Edit's photos three to a row on a phone (smaller buttons or a menu per photo).
 
-**Model:** Opus. **OpenAI spend:** $0.
+**Model:** Opus (builder and reviewer).
 
-**Hours:** 1.5 (batch run U, unattended agent time from the lead session's timestamps). **OpenAI spend:** $0.
+**Hours:** 1.25, 18:18 to 19:32 (batch run U, unattended agent time from the lead session's timestamps). **OpenAI spend:** $0.
