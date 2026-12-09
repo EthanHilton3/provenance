@@ -554,6 +554,13 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
   `people_groups`, `people_group_members`, `item_givers`; `items.giver_id` moves there).
   - **Built 2026-12-04 in batch run C2** as its fourth part (branch `g1-givers`; [record](../progress/g1-givers.md);
     migration `20261204220000_givers_and_groups.sql`, local only). Its review's fixes: `20261204223000_givers_review.sql`.
+- [x] **V4a: cutouts, after batch U** ([spec §6.4](VISUAL_DIRECTION.md#64-cutouts-and-framing-added-2026-12-09-v4)):
+  a Cut out switch per photo (the main photo's starts on) on the add form, the review card and Edit; a local worker
+  takes the background off with BiRefNet (no OpenAI, no per-photo cost), main photos first; the item page shows the
+  progress and cross-fades to the cutout; tiles and collection covers show it on the tint with a drop shadow (a
+  migration: the cutout and framing columns on `photos`, `claim_cutout()`).
+  - **Built 2026-12-09 in a batch run, unattended** (branch `v4a-cutouts`; [record](../progress/v4a-cutouts.md); migration
+    `20261209120000_photo_cutouts.sql`, local only).
 
 **Week 4: ship and report**
 

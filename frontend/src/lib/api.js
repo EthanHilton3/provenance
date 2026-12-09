@@ -164,10 +164,16 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     deleteItem: (id) => request('DELETE', `/items/${enc(id)}`),
 
     listPhotos: (itemId) => request('GET', `/items/${enc(itemId)}/photos`),
-    uploadPhoto: (itemId, file, onProgress) => upload(`/items/${enc(itemId)}/photos`, file, onProgress),
+    /** `cutout` (V4a): the photo's Cut out switch, true or false; left out, the server turns it on for an item's first photo only. */
+    uploadPhoto: (itemId, file, onProgress, { cutout } = {}) =>
+      upload(`/items/${enc(itemId)}/photos${typeof cutout === 'boolean' ? `?cutout=${cutout}` : ''}`, file, onProgress),
     deletePhoto: (photoId) => request('DELETE', `/photos/${enc(photoId)}`),
     /** U3: keeps a photo's turn (0, 90, 180 or 270, clockwise) for every view and the AI; the file is never rewritten. */
     turnPhoto: (photoId, turn) => request('PATCH', `/photos/${enc(photoId)}`, { turn }),
+    /** V4a: a photo's Cut out switch. On queues it for the cutout worker (instant if its cutout was made before); off keeps the file. */
+    setPhotoCutout: (photoId, wanted) => request('PATCH', `/photos/${enc(photoId)}`, { cutout_wanted: Boolean(wanted) }),
+    /** V4a: "Try again" on a cutout that failed. */
+    retryCutout: (photoId) => request('POST', `/photos/${enc(photoId)}/cutout/retry`),
     /** U3: "Make main": the photo goes first among its item's photos, the rest keep their order. */
     makeMainPhoto: (photoId) => request('POST', `/photos/${enc(photoId)}/main`),
     /** For "Add photo" on a review card: deletes the photo only while it is on no item and in no job (409 otherwise). */
@@ -246,10 +252,12 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     /** A shared release and its works in order (a box set lists every film). */
     getRelease: (id) => request('GET', `/releases/${enc(id)}`),
     /** 409 if already saved (another tab, a double tap): the error body's detail.job lists what was saved. */
-    /** `mainPhotoId`: the photo to show first on the item; `extraPhotoIds`: photos added on the card (the AI didn't read them). */
-    confirmIntakeJob: (id, items, { mainPhotoId = null, extraPhotoIds = [] } = {}) =>
+    /** `mainPhotoId`: the photo to show first on the item; `extraPhotoIds`: photos added on the card (the AI didn't read them);
+     *  `cutoutPhotoIds` (V4a): the card's photos with Cut out on, queued once the item is saved. */
+    confirmIntakeJob: (id, items, { mainPhotoId = null, extraPhotoIds = [], cutoutPhotoIds = [] } = {}) =>
       request('POST', `/intake/jobs/${enc(id)}/confirm`, {
         items, ...(mainPhotoId ? { main_photo_id: mainPhotoId } : {}), ...(extraPhotoIds.length ? { extra_photo_ids: extraPhotoIds } : {}),
+        ...(cutoutPhotoIds.length ? { cutout_photo_ids: cutoutPhotoIds } : {}),
       }),
     // Collections (S14a). `scope: 'all'` lists every collection with its depth and counts, for the Inside and Move pickers.
     listCollections: ({ scope = 'top' } = {}) => request('GET', `/collections?scope=${enc(scope)}`),

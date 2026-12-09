@@ -26,7 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .auth import AuthUser, current_user, db_for, storage_for
 from .db import DbError, Rest, anon_db, service_db
-from .photos import photo_turns, read_clean, store_file
+from .photos import look_fields, photo_looks, read_clean, store_file
 from .storage import Storage, StorageError, service_storage
 
 logger = logging.getLogger(__name__)
@@ -124,14 +124,17 @@ async def _sign(storage: Storage, paths: list[str], **kw) -> dict[str, str | Non
         return {}
 
 
-def _summary(row: dict, urls: dict | None, turns: dict | None = None) -> dict:
+def _summary(row: dict, urls: dict | None, looks: dict | None = None) -> dict:
     """A collection as the lists show it; the mosaic carries URLs (never storage paths) when `urls` is given, each with
-    its photo's turn (U3: 0, 90, 180 or 270). An uploaded cover is a file of its own, never turned."""
+    its photo's turn (U3: 0, 90, 180 or 270) and, V4a, its cutout and framing when it has them (photos.look_fields).
+    An uploaded cover is a file of its own, never turned."""
     out = {k: row[k] for k in ('id', 'name', 'parent_id', 'depth', 'created_at', 'updated_at', 'shared',
                                'subcollections', 'things', 'own_things', 'sets')}
     out['has_cover'] = bool(row.get('cover_path'))
     if urls is not None:
-        out['mosaic'] = [{'item_id': i, 'name': n, 'url': urls.get(p) if p else None, 'turn': (turns or {}).get(p, 0)}
+        looks = looks or {}
+        out['mosaic'] = [{'item_id': i, 'name': n, 'url': urls.get(p) if p else None,
+                          'turn': (looks.get(p) or {}).get('turn', 0), **look_fields(looks.get(p), '')}
                          for i, n, p in zip(row['mosaic_item_ids'], row['mosaic_names'], row['mosaic_paths'])]
         out['cover_url'] = urls.get(row['cover_path']) if row.get('cover_path') else None
     return out
@@ -173,8 +176,8 @@ async def list_collections(scope: str = 'top', db: Rest = Depends(db_for), stora
         return [_summary(r, None) for r in rows]
     top = [r for r in rows if r['parent_id'] is None]
     urls = await _sign(storage, _pictures(top))
-    turns = await photo_turns(db, [p for r in top for p in r['mosaic_paths']])
-    return [_summary(r, urls, turns) for r in top]
+    looks = await photo_looks(db, storage, [p for r in top for p in r['mosaic_paths']])
+    return [_summary(r, urls, looks) for r in top]
 
 
 @router.get('/items/{item_id}/collections')
@@ -207,15 +210,16 @@ async def get_collection(collection_id: UUID, db: Rest = Depends(db_for), storag
     own = await db.rpc('collection_things', {'p_collection_id': str(collection_id)})
     token = await db.select('collections', {'select': 'share_token', 'id': f'eq.{collection_id}'})
     urls = await _sign(storage, _pictures([me, *children]) + [t['storage_path'] for t in own if t.get('storage_path')])
-    turns = await photo_turns(db, [p for r in (me, *children) for p in r['mosaic_paths']] + [t.get('storage_path') for t in own])
+    looks = await photo_looks(db, storage, [p for r in (me, *children) for p in r['mosaic_paths']] + [t.get('storage_path') for t in own])
     things = [{'id': t['item_id'], **{k: t[k] for k in THING_COLUMNS},
                'photo_url': urls.get(t['storage_path']) if t.get('storage_path') else None,
-               'photo_turn': turns.get(t.get('storage_path'), 0)} for t in own]
+               'photo_turn': (looks.get(t.get('storage_path')) or {}).get('turn', 0),
+               **look_fields(looks.get(t.get('storage_path')))} for t in own]
     share = token[0]['share_token'] if token else None
     return {
-        'collection': _summary(me, urls, turns),
+        'collection': _summary(me, urls, looks),
         'path': path,
-        'children': [_summary(r, urls, turns) for r in children],
+        'children': [_summary(r, urls, looks) for r in children],
         'things': things,
         'share': {'token': share} if share else None,
     }
@@ -244,13 +248,14 @@ async def collection_inside(collection_id: UUID, db: Rest = Depends(db_for), sto
         raise HTTPException(404, detail={'message': "That collection isn't there any more."})
     rows = await db.rpc('collection_inside', {'p_collection_id': cid})
     urls = await _sign(storage, [r['storage_path'] for r in rows if r.get('storage_path')])
-    turns = await photo_turns(db, [r.get('storage_path') for r in rows])
+    looks = await photo_looks(db, storage, [r.get('storage_path') for r in rows])
     things: dict[str, dict] = {}
     for r in rows:
+        look = looks.get(r.get('storage_path'))
         t = things.setdefault(r['item_id'], {
             'id': r['item_id'], 'name': r['name'], 'category_id': r['category_id'], 'added_at': r['added_at'],
             'photo_url': urls.get(r['storage_path']) if r.get('storage_path') else None,
-            'photo_turn': turns.get(r.get('storage_path'), 0), 'cover_rank': r['cover_rank'],
+            'photo_turn': (look or {}).get('turn', 0), **look_fields(look), 'cover_rank': r['cover_rank'],
             'places': []})
         t['places'].append(place_words(paths, cid, r['collection_id']))
     for t in things.values():   # this collection itself first, then by the names
@@ -418,6 +423,7 @@ async def _shared(request: Request, response: Response, token: str, collection_i
     # Sign only the photos of things shown here (all of them returned by the function) and the children's covers.
     item_urls: dict[str, str | None] = {}
     item_turns: dict[str, int] = {}
+    item_looks: dict[str, dict | None] = {}
     cover_urls: dict[str, str | None] = {}
     service = service_db(http)
     try:
@@ -429,13 +435,18 @@ async def _shared(request: Request, response: Response, token: str, collection_i
         signed = await _sign(service_storage(http), [*paths.values(), *cover_paths.values()], expires_in=SHARED_PHOTO_SECONDS)
         item_urls = {i: signed.get(p) for i, p in paths.items()}
         cover_urls = {c: signed.get(p) for c, p in cover_paths.items()}
-        turned = await photo_turns(service, list(paths.values()))   # U3: only the shared things' photos are asked for
-        item_turns = {i: turned.get(p, 0) for i, p in paths.items()}
+        # U3: only the shared things' photos are asked for. V4a: and their cutouts, which a shared link shows as the
+        # owner's tiles do: a cutout is the same photo of the same thing with less in it (no room, no table), and its
+        # framing is only how the tile is drawn. Nothing about the photo row beyond that goes out.
+        looked = await photo_looks(service, service_storage(http), list(paths.values()), expires_in=SHARED_PHOTO_SECONDS)
+        item_looks = {i: looked.get(p) for i, p in paths.items()}
+        item_turns = {i: (look or {}).get('turn', 0) for i, look in item_looks.items()}
     except DbError as e:               # the page still opens, with tints
         logger.warning('Could not read shared photo paths: %s', e)
 
     def thing(item_id):
-        return {**facts[item_id], 'photo_url': item_urls.get(item_id), 'photo_turn': item_turns.get(item_id, 0)}
+        return {**facts[item_id], 'photo_url': item_urls.get(item_id), 'photo_turn': item_turns.get(item_id, 0),
+                **look_fields(item_looks.get(item_id))}
 
     def counts(n):
         sub = below(n['id'])
@@ -462,7 +473,7 @@ async def _shared(request: Request, response: Response, token: str, collection_i
         'path': trail,
         'children': [{'id': k['id'], 'name': k['name'], **counts(k), 'cover_url': cover_urls.get(k['id']),
                       'mosaic': [{'item_id': i, 'name': facts[i]['name'], 'url': item_urls.get(i),
-                                  'turn': item_turns.get(i, 0)}
+                                  'turn': item_turns.get(i, 0), **look_fields(item_looks.get(i), '')}
                                  for i in k['mosaic_item_ids'] if i in facts]}
                      for k in children],
         'things': [thing(i) for i in me['own']],

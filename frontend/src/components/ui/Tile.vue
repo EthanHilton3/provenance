@@ -7,7 +7,10 @@
          - `mosaic`: three of its things (a 1.4fr | 1fr grid, two rows, 3 px gaps, the first spanning both), for a set;
            with `grid`, four of them as a 2 x 2 grid (3 px gaps), for a collection (changed 2026-12-04);
          - `progress` (0 to 1) adds the set's 5 px bar under the meta line;
-         - `missing`: a set's missing piece, no photo, a dashed edge, its number in Fraunces and its name, centred.
+         - `missing`: a set's missing piece, no photo, a dashed edge, its number in Fraunces and its name, centred;
+         - `cutout` (V4a, section 6.2 and 6.4): the main photo's cutout, framed by `cutoutFraming` (null: inside the tile
+           4% from each side, 6% from the top, 20% from the bottom), over the tint at 20%, with a drop shadow; a 2 x 2
+           cover's things the same, from their `cutout_url`. `framing` frames the photo as taken (null: cover).
        `turn` (U3) is the photo's stored turn, and each mosaic photo may carry its own (`{ url, name, turn }`): drawn turned,
        still filling its slot.
        With `to` it is a link, with `action` a button; the whole tile is one target, named by its name and meta. A photo that fails to load
@@ -26,17 +29,39 @@
     <template v-else>
       <!-- The picture: one photo, a mosaic, or the tint. -->
       <div v-if="mosaic" class="mosaic absolute inset-0 grid gap-[3px]" :class="{ quad: grid }" aria-hidden="true">
-        <div v-for="(p, i) in slots" :key="i" class="turn-box relative overflow-hidden" :class="[i === 0 && !grid ? 'row-span-2' : '', TINTS[tintFor(p?.name ?? name)]]">
-          <img v-if="p?.url && !broken[i]" :src="p.url" alt="" loading="lazy" decoding="async" class="absolute object-cover"
-               :class="coverTurnStyle(p.turn) ? '' : 'inset-0 h-full w-full'" :style="coverTurnStyle(p.turn)" :data-turn="p.turn || undefined"
-               @error="broken[i] = true; emit('photo-error')" />
+        <div v-for="(p, i) in slots" :key="i" class="relative overflow-hidden bg-field" :class="i === 0 && !grid ? 'row-span-2' : ''">
+          <div class="absolute inset-0" :class="[TINTS[tintFor(p?.name ?? name)], grid && p?.cutout_url && !brokenCut[i] ? 'opacity-[.2]' : '']" />
+          <!-- V4a: in a collection's 2 x 2 cover, a thing with a cutout shows it, framed, over its tint at 20%. -->
+          <div v-if="grid && p?.cutout_url && !brokenCut[i]" class="absolute inset-0" :style="framingStyle(p.cutout_framing)" data-tile-cutout>
+            <div class="cut-box turn-box absolute" :style="BOX">
+              <img :src="p.cutout_url" alt="" loading="lazy" decoding="async" class="absolute object-contain"
+                   :class="coverTurnStyle(p.turn) ? '' : 'inset-0 h-full w-full'" :style="coverTurnStyle(p.turn)" @error="brokenCut[i] = true" />
+            </div>
+          </div>
+          <div v-else-if="p?.url && !broken[i]" class="absolute inset-0" :style="framingStyle(p.framing)">
+            <div class="turn-box absolute inset-0">
+              <img :src="p.url" alt="" loading="lazy" decoding="async" class="absolute object-cover"
+                   :class="coverTurnStyle(p.turn) ? '' : 'inset-0 h-full w-full'" :style="coverTurnStyle(p.turn)" :data-turn="p.turn || undefined"
+                   @error="broken[i] = true; emit('photo-error')" />
+            </div>
+          </div>
         </div>
       </div>
       <template v-else>
-        <div class="absolute inset-0" :class="[TINTS[tintFor(name)], src && !failed ? 'opacity-[.35]' : '']" aria-hidden="true" />
-        <div v-if="src && !failed" class="turn-box absolute inset-0" aria-hidden="true">
-          <img :src="src" :alt="''" loading="lazy" decoding="async" class="absolute object-cover" :class="turned ? '' : 'inset-0 h-full w-full'"
-               :style="turned" :data-turn="turn || undefined" @error="failed = true; emit('photo-error')" />
+        <div class="absolute inset-0" :class="[TINTS[tintFor(name)], shows === 'cutout' ? 'opacity-[.2]' : shows === 'photo' ? 'opacity-[.35]' : '']" aria-hidden="true" />
+        <!-- V4a (section 6.2): a thing whose main photo has a cutout shows it, framed by its saved numbers (the default:
+             inside 4% / 6% / 20% / 4%), over the tint at 20%, with the frame's drop shadow. -->
+        <div v-if="shows === 'cutout'" class="absolute inset-0" :style="framingStyle(cutoutFraming)" aria-hidden="true" data-tile-cutout>
+          <div class="cut-box turn-box absolute" :style="BOX">
+            <img :src="cutout" alt="" loading="lazy" decoding="async" class="absolute object-contain" :class="turned ? '' : 'inset-0 h-full w-full'"
+                 :style="turned" :data-turn="turn || undefined" @error="cutFailed = true" />
+          </div>
+        </div>
+        <div v-else-if="shows === 'photo'" class="absolute inset-0" :style="framingStyle(framing)" aria-hidden="true">
+          <div class="turn-box absolute inset-0">
+            <img :src="src" :alt="''" loading="lazy" decoding="async" class="absolute object-cover" :class="turned ? '' : 'inset-0 h-full w-full'"
+                 :style="turned" :data-turn="turn || undefined" @error="failed = true; emit('photo-error')" />
+          </div>
         </div>
       </template>
 
@@ -60,6 +85,7 @@ import { RouterLink } from 'vue-router'
 import { TINT_CLASSES as TINTS, tintFor } from '../../lib/thumb'
 import { mosaicSlots } from '../../lib/collections'
 import { coverTurnStyle } from '../../lib/turn'
+import { cutoutBoxStyle, framingStyle, tileVersion } from '../../lib/cutouts'
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -69,8 +95,14 @@ const props = defineProps({
   tag: { type: String, default: '' },
   /** The photo's URL; none (or one that fails) shows the tint with the name. */
   src: { type: String, default: null },
-  /** The photo's stored turn, clockwise: 0, 90, 180 or 270 (U3). */
+  /** The photo's stored turn, clockwise: 0, 90, 180 or 270 (U3). A cutout is drawn with the same turn. */
   turn: { type: Number, default: 0 },
+  /** V4a: the main photo's cutout (a signed URL), shown instead of the photo while it loads fine. */
+  cutout: { type: String, default: null },
+  /** V4a: the cutout's saved framing ({zoom, x, y}); null is the default (inside 4% / 6% / 20% / 4%). */
+  cutoutFraming: { type: Object, default: null },
+  /** V4a: the photo-as-taken's saved framing ({zoom, x, y}); null is the default (cover). */
+  framing: { type: Object, default: null },
   /** [{ url, name }]: three of the things inside a set, or four inside a collection (with `grid`). */
   mosaic: { type: Array, default: null },
   /** The mosaic as a 2 x 2 grid of four: a collection's cover. */
@@ -90,12 +122,19 @@ const emit = defineEmits(['photo-error'])
 const turned = computed(() => coverTurnStyle(props.turn))
 const failed = ref(false)
 watch(() => props.src, () => { failed.value = false })
+const cutFailed = ref(false)
+watch(() => props.cutout, () => { cutFailed.value = false })
+// Which version shows: the cutout, else the photo as taken (a cutout that fails to load falls back to it), else the tint.
+const shows = computed(() => tileVersion({ src: props.src, cutout: props.cutout, cutoutFailed: cutFailed.value, photoFailed: failed.value }))
+const BOX = cutoutBoxStyle()
 // Which mosaic slots failed. New photos (a refreshed list, or a tile reused for another collection) get a fresh try.
 const broken = reactive({})
-watch(() => props.mosaic, () => { for (const k of Object.keys(broken)) delete broken[k] })
+const brokenCut = reactive({})
+watch(() => props.mosaic, () => { for (const b of [broken, brokenCut]) for (const k of Object.keys(b)) delete b[k] })
 const slots = computed(() => mosaicSlots(props.mosaic ?? [], props.grid ? 4 : 3))
-const hasPicture = computed(() => Boolean(props.mosaic) || Boolean(props.src && !failed.value))
-const variant = computed(() => (props.missing ? 'missing' : props.progress !== null ? 'set' : props.mosaic ? 'mosaic' : props.src ? 'photo' : 'no-photo'))
+const hasPicture = computed(() => Boolean(props.mosaic) || shows.value !== 'none')
+const variant = computed(() => (props.missing ? 'missing' : props.progress !== null ? 'set' : props.mosaic ? 'mosaic'
+  : shows.value === 'cutout' ? 'cutout' : props.src ? 'photo' : 'no-photo'))
 </script>
 
 <style scoped>
@@ -107,6 +146,8 @@ const variant = computed(() => (props.missing ? 'missing' : props.progress !== n
 .photo-ink-soft { color: rgb(var(--pv-photo-ink) / 0.82); }
 .photo-tag { background: rgb(var(--pv-photo-scrim) / 0.55); color: rgb(var(--pv-photo-ink)); }
 .one-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* V4a: a cutout's shadow follows the object's own edge (section 6.2). */
+.cut-box { filter: drop-shadow(0 10px 14px rgb(var(--pv-photo-scrim) / 0.35)); }
 .bar { background: rgb(var(--pv-photo-ink) / 0.3); }
 .missing { border: 1.5px dashed rgb(var(--faint) / 0.7); }
 .missing-action { cursor: pointer; transition: background-color 0.15s; }

@@ -1,7 +1,7 @@
 <template>
   <!-- Edit (VISUAL_DIRECTION sections 5.1, 5.2 and 7, the item page): a pull-up sheet over the item page, a 480 px panel at
        the right on a laptop with the page dimmed and blurred behind it. The add form's fields (ItemForm: title, category,
-       its fields, condition as chips, where it came from, who gave it) under the photos, each with Main and Turn.
+       its fields, condition as chips, where it came from, who gave it) under the photos, each with Main, Turn and (V4a) Cut out.
        Closing it with changes (a swipe down, Escape, the close button, a tap outside, Cancel) asks first; while saving it
        can't be closed. Saving sends the item's changes with its version (a 409 shows the ConflictPanel here, inside the
        sheet), then each photo's turn and the main one, each a small write of its own (lib/itemPage.js photoChanges).
@@ -21,9 +21,15 @@
               <button type="button" class="mini icon" :disabled="saving" :aria-label="`Delete photo ${i + 1}`" data-edit-delete
                       @click="photoToDelete = p"><Icon name="trash" :size="18" /></button>
             </div>
+            <!-- V4a (section 6.4): Cut out, for any photo; saved with the sheet. -->
+            <div class="flex items-center gap-2" data-edit-cut-out>
+              <span :id="`edit-cut-${p.id}`" class="text-[13px] font-semibold text-text">Cut out<span class="sr-only">, photo {{ i + 1 }}</span></span>
+              <Switch :model-value="!!pd.cutouts[p.id]" :labelledby="`edit-cut-${p.id}`" :disabled="saving" @update:model-value="(on) => (pd.cutouts[p.id] = on)" />
+            </div>
           </li>
         </ul>
         <p class="m-0 text-[13px] text-muted">A turn is kept for every view and tile, and for the AI. The photo itself is never changed, so it can be turned back.</p>
+        <p class="m-0 text-[13px] text-muted">Cut out takes the background off, after saving. Turned off, the cutout is kept, so turning it on again is instant.</p>
       </section>
 
       <ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" from edit :saved-givers="savedPicks" />
@@ -58,6 +64,7 @@ import ConfirmSheet from '../ui/ConfirmSheet.vue'
 import Icon from '../ui/Icon.vue'
 import Message from '../ui/Message.vue'
 import Sheet from '../ui/Sheet.vue'
+import Switch from '../ui/Switch.vue'
 import Thumb from '../ui/Thumb.vue'
 import ConflictPanel from '../ConflictPanel.vue'
 import ItemForm from '../ItemForm.vue'
@@ -87,7 +94,7 @@ const emit = defineEmits(['update:modelValue', 'saved', 'photos-changed', 'notic
 // ---- Editing, with optimistic locking: `base` is the item as loaded, and its version goes with the save.
 const base = ref(null)
 const draft = ref(null)
-const pd = reactive({ main: null, turns: {} })
+const pd = reactive({ main: null, turns: {}, cutouts: {} })
 const saving = ref(false)
 const saveError = ref('')
 const fieldErrors = ref({})
@@ -199,7 +206,7 @@ async function save(onto) {
  *  A photo deleted elsewhere is skipped (counted in `gone`); any other failure is marked as the photos' and thrown. */
 async function savePhotos() {
   const changes = photoChanges(props.photos, pd)
-  if (!changes.main && !changes.turns.length) return { gone: 0 }
+  if (!changes.main && !changes.turns.length && !changes.cutouts.length) return { gone: 0 }
   try {
     return await savePhotoChanges(changes, api)
   } catch (e) {
@@ -228,6 +235,7 @@ async function removePhoto() {
   try {
     await api.deletePhoto(photoToDelete.value.id)
     delete pd.turns[photoToDelete.value.id]
+    delete pd.cutouts[photoToDelete.value.id]
     if (pd.main === photoToDelete.value.id) pd.main = null
     photoToDelete.value = null
     emit('photos-changed')

@@ -18,7 +18,12 @@
           <div class="wash" aria-hidden="true" />
           <button ref="photoBtn" type="button" class="photo-btn" :aria-label="`Open full screen: ${tag}`" data-frame-photo @click="openFull($event)">
             <span class="photo-box turn-box">
-              <img :key="shown.id" :src="shown.url" :alt="`Photo of ${name}`" class="pic" :style="turnStyle(deg)" data-frame-img :data-turn="deg" />
+              <img :key="shown.id" :src="shown.url" :alt="cutShown ? '' : `Photo of ${name}`" class="pic cut-layer"
+                   :class="{ faded: cutShown, instant: noFade.has(shown.id) }" :style="turnStyle(deg)" data-frame-img :data-turn="deg" />
+              <!-- V4a (section 6.4): once its cutout is made the photo cross-fades to it (250 ms), turned the same way. -->
+              <img v-if="showsCutout(shown)" :key="`c${shown.id}`" :src="shown.cutout_url" :alt="cutShown ? `Photo of ${name}, cut out` : ''"
+                   class="pic cut-layer" :class="{ faded: !cutShown, instant: noFade.has(shown.id) }" :style="turnStyle(deg)"
+                   data-frame-cutout @load="cutLoaded[shown.id] = true" @error="cutLoaded[shown.id] = false" />
             </span>
           </button>
           <span class="photo-tag frame-tag" data-frame-tag>{{ tag }}</span>
@@ -35,13 +40,30 @@
       </div>
     </div>
 
+    <!-- V4a (section 6.4): the cutout progress line, while any photo waits or is being cut out; a failed one says so,
+         with Try again. -->
+    <div v-if="progress" class="grid gap-2" data-cutout-progress>
+      <template v-if="progress.text">
+        <div class="cut-bar" role="progressbar" :aria-valuenow="progress.done" aria-valuemin="0" :aria-valuemax="progress.total"
+             :aria-valuetext="progress.text" aria-label="Cutouts">
+          <div class="cut-fill" :style="{ width: `${Math.round(progress.fraction * 100)}%` }" />
+        </div>
+        <p class="m-0 text-[13px] leading-snug text-muted tabular-nums" aria-live="polite" data-cutout-line>{{ progress.text }}</p>
+      </template>
+      <div v-if="progress.failed.length" class="flex flex-wrap items-center gap-2" data-cutout-failed>
+        <p class="m-0 text-[13px] leading-snug text-muted">{{ failedSays(progress.failed.length) }}</p>
+        <Button variant="soft" size="sm" :busy="retrying" data-cutout-retry @click="emit('retry', progress.failed)">Try again</Button>
+      </div>
+    </div>
+
     <div class="flex flex-wrap items-center gap-2.5">
       <ul class="m-0 flex list-none flex-wrap gap-2.5 p-0" aria-label="Choose a photo">
         <li v-for="(p, i) in photos" :key="p.id">
-          <button type="button" class="thumb-btn" :class="{ on: i === index }" :aria-pressed="i === index"
-                  :aria-label="i === 0 ? `Main photo, 1 of ${photos.length}` : `Photo ${i + 1} of ${photos.length}`"
-                  :data-photo-id="p.id" @click="emit('update:index', i)">
+          <button type="button" class="thumb-btn" :class="[{ on: i === index }, thumbMark(p)]" :aria-pressed="i === index"
+                  :aria-label="`${i === 0 ? `Main photo, 1 of ${photos.length}` : `Photo ${i + 1} of ${photos.length}`}${markWords(p)}`"
+                  :data-photo-id="p.id" :data-cut-mark="thumbMark(p) || undefined" @click="emit('update:index', i)">
             <Thumb :src="p.url" :turn="p.turn || 0" :name="name" />
+            <span v-if="thumbMark(p) === 'waiting'" class="wait-dot" aria-hidden="true" />
           </button>
         </li>
         <li>
@@ -58,17 +80,18 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import Button from '../ui/Button.vue'
 import Icon from '../ui/Icon.vue'
 import Thumb from '../ui/Thumb.vue'
+import { failedSays, showsCutout, thumbMark } from '../../lib/cutouts'
 import { frameTag } from '../../lib/itemPage'
 import { turnStyle } from '../../lib/turn'
 
 const props = defineProps({
   /** The item's name, for the photos' words and the no-photo tint. */
   name: { type: String, required: true },
-  /** {id, url, turn}, the main one first. */
+  /** {id, url, turn, cutout_wanted, cutout_status, cutout_url}, the main one first. */
   photos: { type: Array, required: true },
   /** Which one the frame shows (v-model:index). */
   index: { type: Number, default: 0 },
@@ -76,11 +99,27 @@ const props = defineProps({
   viewTurns: { type: Object, default: () => ({}) },
   uploading: Boolean,
   makingMain: Boolean,
+  /** V4a: the cutout progress line (lib/cutouts.js cutoutProgress), or null. */
+  progress: { type: Object, default: null },
+  retrying: Boolean,
 })
-const emit = defineEmits(['update:index', 'turn', 'full', 'make-main', 'files'])
+const emit = defineEmits(['update:index', 'turn', 'full', 'make-main', 'files', 'retry'])
 
 const photoBtn = ref(null)
 const shown = computed(() => props.photos[props.index] ?? props.photos[0] ?? null)
+
+// V4a: the frame shows a photo's cutout once it has loaded, cross-fading from the photo. A cutout already made when the
+// page first saw it shows without the fade (only an arrival is marked).
+const cutLoaded = reactive({})
+const noFade = reactive(new Set())
+let firstSeen = false
+watch(() => props.photos, (list) => {
+  if (firstSeen || !list.length) return
+  firstSeen = true
+  for (const p of list) if (showsCutout(p)) noFade.add(p.id)
+}, { immediate: true })
+const cutShown = computed(() => Boolean(shown.value && showsCutout(shown.value) && cutLoaded[shown.value.id]))
+const markWords = (p) => ({ working: ', being cut out', waiting: ', waiting to be cut out' }[thumbMark(p)] || '')
 const tag = computed(() => frameTag(props.index, props.photos.length))
 const deg = computed(() => (shown.value ? (shown.value.turn || 0) + (props.viewTurns[shown.value.id] || 0) : 0))
 
@@ -107,6 +146,21 @@ defineExpose({ focusPhoto: () => photoBtn.value?.focus({ preventScroll: true }) 
 /* At most 84% wide and 88% high: the photo is contained in this box, and its drop shadow follows the photo's own edge. */
 .photo-box { position: absolute; left: 8%; top: 6%; width: 84%; height: 88%; filter: drop-shadow(0 10px 14px rgb(var(--pv-photo-scrim) / 0.35)); }
 .pic { position: absolute; max-width: none; object-fit: contain; transition: transform 0.2s ease-out, width 0.2s ease-out, height 0.2s ease-out; }
+/* V4a: the photo and its cutout, one over the other; the arrival cross-fades (250 ms). */
+.pic.cut-layer { transition: transform 0.2s ease-out, width 0.2s ease-out, height 0.2s ease-out, opacity 0.25s ease-out; }
+.pic.cut-layer.instant { transition: transform 0.2s ease-out, width 0.2s ease-out, height 0.2s ease-out; }
+.pic.faded { opacity: 0; }
+/* The progress line: 4 px, accent on chip. */
+.cut-bar { height: 4px; border-radius: 999px; background: rgb(var(--chip)); overflow: hidden; }
+.cut-fill { height: 100%; border-radius: 999px; background: rgb(var(--accent)); transition: width 0.25s ease-out; }
+/* A thumbnail being cut out pulses (opacity 1 to .6, 1.2 s); a waiting one carries a small faint dot. */
+.thumb-btn { position: relative; }
+.thumb-btn.working { animation: pv-cut-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pv-cut-pulse { from { opacity: 1; } to { opacity: 0.6; } }
+.wait-dot {
+  position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; border-radius: 999px;
+  background: rgb(var(--faint)); box-shadow: 0 0 0 2px rgb(var(--ground));
+}
 .frame-tag {
   position: absolute; left: 12px; top: 12px; display: inline-flex; height: 24px; max-width: calc(100% - 24px); align-items: center;
   border-radius: 999px; padding: 0 10px; font-size: 11px; font-weight: 600; pointer-events: none;
@@ -128,5 +182,5 @@ defineExpose({ focusPhoto: () => photoBtn.value?.focus({ preventScroll: true }) 
 .add-slot:hover { background: rgb(var(--field)); }
 .add-slot:focus-within { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 .add-slot.busy { opacity: 0.5; cursor: progress; }
-@media (prefers-reduced-motion: reduce) { .pic, .add-slot { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pic, .pic.cut-layer, .add-slot, .cut-fill { transition: none; } .thumb-btn.working { animation: none; } }
 </style>

@@ -27,9 +27,10 @@ def two_users(make_user, admin):
                      ([str(a), str(b)],))
 
 
-def test_bucket_is_private_jpeg_only_and_size_limited(admin):
+def test_bucket_is_private_jpeg_and_webp_only_and_size_limited(admin):
+    """JPEG photos, and since V4a the WebP cutouts beside them (supabase/migrations/20261209120000_photo_cutouts.sql)."""
     row = admin.execute("select public, allowed_mime_types, file_size_limit from storage.buckets where id = 'photos'").fetchone()
-    assert row == (False, ['image/jpeg'], 5 * 1024 * 1024)
+    assert row == (False, ['image/jpeg', 'image/webp'], 5 * 1024 * 1024)
 
 
 def test_owner_can_write_read_and_delete_own_prefix(two_users):

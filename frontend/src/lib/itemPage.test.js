@@ -70,18 +70,21 @@ test('a tile or thumbnail with no turn is drawn as before; a turned one gets the
   assert.match(thumb, /:class="turned \? '' : 'inset-0 h-full w-full'" :style="turned"/)
   assert.match(thumb, /turn: \{ type: Number, default: 0 \}/)
   const tile = read('components/ui/Tile.vue')
-  assert.match(tile, /class="turn-box relative overflow-hidden"/)            // each mosaic slot
+  assert.match(tile, /<div class="turn-box absolute inset-0">\s*<img :src="p\.url"/)   // each mosaic slot (V4a: inside its framing layer)
   assert.match(tile, /:style="coverTurnStyle\(p\.turn\)"/)
-  assert.match(tile, /<div v-if="src && !failed" class="turn-box absolute inset-0"/)
+  assert.match(tile, /<div v-else-if="shows === 'photo'" class="absolute inset-0" :style="framingStyle\(framing\)" aria-hidden="true">\s*<div class="turn-box absolute inset-0">/)
   assert.match(read('style.css'), /\.turn-box \{ container-type: size; \}/)
 })
 
 test('every list that shows a photo passes its stored turn', () => {
   assert.match(read('lib/photos.js'), /coverTurns\[id\] = main\?\.turn \?\? 0/)
   assert.match(template('views/ItemsView.vue'), /<Thumb :src="covers\[it.id\]" :turn="coverTurns\[it.id\]"/)
-  assert.equal((template('components/CollectionBody.vue').match(/:turn="t.photo_turn \?\? 0"/g) || []).length, 4)
-  assert.ok((template('views/GroupingView.vue').match(/:turn="t.photo_turn \?\? 0"/g) || []).length >= 6)
-  assert.match(template('views/SetView.vue'), /:turn="t.thing.photo_turn \?\? 0"/)
+  // V4a: a tile binds tilePicture(t) (lib/cutouts.js), which passes t.photo_turn on as its turn, with the cutout.
+  const turned = (s) => (s.match(/:turn="t.photo_turn \?\? 0"|v-bind="tilePicture\(t\)"/g) || []).length
+  assert.equal(turned(template('components/CollectionBody.vue')), 4)
+  assert.ok(turned(template('views/GroupingView.vue')) >= 6)
+  assert.match(template('views/SetView.vue'), /v-bind="tilePicture\(t.thing\)"/)
+  assert.match(read('lib/cutouts.js'), /turn: t\?\.photo_turn \?\? 0/)
   assert.match(template('views/IntakeView.vue'), /:turn="j.photo\?.turn \?\? 0"/)
   assert.match(template('components/ui/TickList.vue'), /:turn="photo \? \(turn \? turn\(t\) : 0\) : coverTurns\[t.id\]"/)
   assert.match(template('views/CollectionView.vue'), /:turn="\(t\) => t.photo_turn"/)
@@ -194,19 +197,19 @@ const PHOTOS = [{ id: 'a', turn: 0 }, { id: 'b', turn: 90 }, { id: 'c', turn: 0 
 
 test('Edit\'s photos: Main and Turn are kept in the sheet and saved with it, only what changed', () => {
   const pd = photoDraft(PHOTOS)
-  assert.deepEqual(pd, { main: 'a', turns: { a: 0, b: 90, c: 0 } })
-  assert.deepEqual(photoChanges(PHOTOS, pd), { main: null, turns: [] })
+  assert.deepEqual(pd, { main: 'a', turns: { a: 0, b: 90, c: 0 }, cutouts: { a: false, b: false, c: false } })
+  assert.deepEqual(photoChanges(PHOTOS, pd), { main: null, turns: [], cutouts: [] })
   assert.equal(photosChanged(PHOTOS, pd), false)
   pd.turns.c = nextTurn(pd.turns.c)
   pd.turns.b = nextTurn(nextTurn(nextTurn(pd.turns.b)))   // three taps from 90 is back to 0
   pd.main = 'c'
-  assert.deepEqual(photoChanges(PHOTOS, pd), { main: 'c', turns: [{ id: 'b', turn: 0 }, { id: 'c', turn: 90 }] })
+  assert.deepEqual(photoChanges(PHOTOS, pd), { main: 'c', turns: [{ id: 'b', turn: 0 }, { id: 'c', turn: 90 }], cutouts: [] })
   assert.deepEqual(draftOrder(PHOTOS, pd).map((p) => p.id), ['c', 'a', 'b'])
   // A photo deleted meanwhile is left out; four taps is no change.
   pd.turns.a = 360
   assert.deepEqual(photoChanges(PHOTOS.slice(1), { ...pd, main: 'a' }).main, null)
-  assert.deepEqual(photoChanges(PHOTOS, { main: 'a', turns: { a: 360 } }), { main: null, turns: [] })
-  assert.deepEqual(photoChanges(PHOTOS, null), { main: null, turns: [] })
+  assert.deepEqual(photoChanges(PHOTOS, { main: 'a', turns: { a: 360 } }), { main: null, turns: [], cutouts: [] })
+  assert.deepEqual(photoChanges(PHOTOS, null), { main: null, turns: [], cutouts: [] })
 })
 
 const ITEM = { id: 'i', version: 3, name: 'Spirited Away', category_id: 'c1', attributes: { format: 'Blu-ray' }, givers: [],

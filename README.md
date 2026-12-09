@@ -46,7 +46,13 @@ cd backend && ../.venv/Scripts/python -m pytest -q                       # unit 
 PROVENANCE_LIVE=1 ../.venv/Scripts/python -m pytest tests/test_live_cloud.py   # real cloud project, throwaway users
 ../.venv/Scripts/python -m uvicorn app.main:app --reload --port 8001     # http://localhost:8001/docs
 ../.venv/Scripts/python -m app.worker                                    # intake worker (needs OPENAI_API_KEY); --once drains and exits
+../.venv/Scripts/python -m app.cutouts                                   # cutout worker (requirements-cutouts.txt and the BiRefNet model; no OpenAI); --once, --fake
 ```
+
+The cutout worker takes the background off photos whose Cut out switch is on, on your own computer, with the open
+BiRefNet model through rembg (`pip install -r backend/requirements-cutouts.txt`; the model file is not downloaded by the
+worker, see [RUNNING.md](RUNNING.md#5-cutout-worker-takes-the-background-off-photos)). It writes only the cutout file
+and its status. `--fake` uses a simple colour rule instead (local Supabase only).
 
 `tests/test_live_photos.py` runs the photo flow against a real Storage service. Against the local stack (no cloud needed), set `PROVENANCE_LIVE=1` and export `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` from `npx supabase status -o env` (`API_URL`, `ANON_KEY`, `SERVICE_ROLE_KEY`). Against the cloud project it needs the photos migration pushed first.
 

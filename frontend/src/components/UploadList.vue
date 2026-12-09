@@ -10,6 +10,11 @@
           :value-text="e.status === 'processing' ? 'Processing' : `${Math.round(e.progress * 100)}%`"
           :class="{ 'animate-pulse motion-reduce:animate-none': e.status === 'processing' }" />
         <p class="status small" :class="{ err: e.status === 'error' }" aria-live="polite">{{ statusText(e) }}</p>
+        <!-- V4a (section 6.4): the add form's Cut out switch per photo, while it waits to upload; the first starts on. -->
+        <div v-if="cutouts && typeof e.cutout === 'boolean' && e.status === 'waiting'" class="cut" data-cut-out>
+          <span :id="`cut-${e.key}`" class="small">Cut out</span>
+          <Switch v-model="e.cutout" :labelledby="`cut-${e.key}`" />
+        </div>
       </div>
       <button v-if="e.status === 'waiting' || e.status === 'error'" type="button" class="btn btn-quiet btn-sm"
         :aria-label="`Remove ${e.name}`" @click="$emit('remove', e)"><Icon name="close" :size="18" /></button>
@@ -20,7 +25,13 @@
 <script setup>
 import Icon from './ui/Icon.vue'
 import ProgressBar from './ui/ProgressBar.vue'
-const props = defineProps({ list: { type: Array, required: true }, waitingText: { type: String, default: 'Uploads after you save' } })
+import Switch from './ui/Switch.vue'
+const props = defineProps({
+  list: { type: Array, required: true },
+  waitingText: { type: String, default: 'Uploads after you save' },
+  /** V4a: show each waiting photo's Cut out switch (its `cutout`). */
+  cutouts: Boolean,
+})
 defineEmits(['remove'])
 
 function statusText(e) {
@@ -44,5 +55,6 @@ function statusText(e) {
 .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.95rem; }
 .status { color: rgb(var(--muted)); }
 .status.err { color: rgb(var(--warn-text)); }
+.cut { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: rgb(var(--text)); }
 .done .status { color: rgb(var(--accent)); }
 </style>
