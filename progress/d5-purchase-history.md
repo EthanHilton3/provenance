@@ -42,3 +42,5 @@ Each one's own record says what it did; this one explains the hours.
 2. The source-file checks listed in PROGRESS.md "Waiting for Ethan's check".
 
 **Model:** Claude Opus 5.5 (coordinating). **Hours:** 2.75 for all ten sessions, as above. **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 1.0 in the log (was 2.75). Measured again against every other row: the time when nothing else logged was running is 52 minutes, not 2.67 h (the batch C parts, plan sessions, B2 answers and the release-database batch covered the rest). The rule here stays: shared time goes to the other rows. If the release-database PRs (#59 to #62) are closed without merging, this row is 1.75. See [the overlap audit](log-overlap-audit.md).

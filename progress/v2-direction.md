@@ -85,3 +85,5 @@ How the rounds went:
 
 **Model:** Claude Opus 5.5. **Hours:** 2.5 (Ethan's figure; the transcript's active time was about 2.0, with two
 review pauses of 31 and 19 minutes left out). **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 2.0 in the log (was 2.5). This session ran at the same time as the batch's check and the cloud push and phone test (45 minutes shared with the phone test), and that shared time is now split between the rows. See [the overlap audit](log-overlap-audit.md).

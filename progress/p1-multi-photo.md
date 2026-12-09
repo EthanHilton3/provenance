@@ -162,3 +162,5 @@ A fresh reviewer; each fix has a test.
   spend). It needs the demo importer to link photos another way first (it links them as the user).
 
 **Model:** Opus. **Hours:** 1.0: agent time 12:32 to 13:24 on 2026-12-03 (build, review, fixes), batch run B part 1, rounded up. **OpenAI spend:** $0.0725.
+
+**Hours, adjusted 2026-12-09:** 0.75 in the log (was 1.0). 20 minutes of the agent time ran while Ethan was photographing the demo items (D1 part 3), so it is split with that row. See [the overlap audit](log-overlap-audit.md).

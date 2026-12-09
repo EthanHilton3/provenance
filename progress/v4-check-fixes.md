@@ -68,3 +68,5 @@ data (his running app, the cloud database, Chrome at 1920 px and a 390 px frame)
 3. On your phone, an item with five or more photos: the page doesn't drag sideways.
 
 **Model:** Opus. **Hours:** 1.0 (14:08 to 14:58: the walk, then the fixes; no pauses) (from session timestamps, pauses over 15 minutes removed). **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 0.75 in the log (was 1.0). 32 minutes ran at the same time as V4c, so that time is split with that row. See [the overlap audit](log-overlap-audit.md).

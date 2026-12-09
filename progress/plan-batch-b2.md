@@ -2,6 +2,8 @@
 
 **Session:** Plan, after batch run B (branch `plan-batch-b2`, on `t4-sheets`). **Hours:** 2.0: 16:15 to about 18:15 MST on 2026-12-03, no pause over 15 minutes, rounded up (measured from the session's timestamps; Ethan corrects as needed).
 
+**Hours, adjusted 2026-12-09:** 0.75 in the log (was 2.0). The transcript shows a 54-minute gap (16:22 to 17:16, the iPhone cable for D1's photos), so 66 minutes were measured, not two hours; 50 of them overlap D1's photo transfer and sorting and are split with that row. See [the overlap audit](log-overlap-audit.md).
+
 ### What was done
 
 - Answered batch B's twelve questions with Ethan, using a private comparison canvas ("Provenance: batch B look
