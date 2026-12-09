@@ -22,12 +22,14 @@ schema_version   1
 expected_email   the account's email; the run stops if the signed-in user is anyone else (checked before and after)
 photos_dir       the folder the photo files are in, relative to the manifest file (or absolute)
 people[]         key, name, relationship?
+groups[]         key, name (1 to 60 characters), members (1 to 30 people's keys, in order)   (G1)
 occasions[]      key, name, kind (holiday|birthday|wedding|sale|trip|purchase|inherited|other), occurred_on?, date_is_approximate?
 items[]          things made by hand (below)
 jobs[]           photos the AI read, in their final state (below)
 ```
 
-Keys are short lowercase ids (`mug-blue`), unique across the whole file; items refer to occasions and people by key.
+Keys are short lowercase ids (`mug-blue`), unique across the whole file; items refer to occasions, people and groups
+by key. A group already in the account (same name) is skipped and keeps the people it has.
 Unknown fields are errors. There is no "demo detail" tag: only real details go in, and fields may stay empty.
 
 **Item** (in `items[]`, or in a done job's `items[]`):
@@ -35,7 +37,11 @@ Unknown fields are errors. There is no "demo detail" tag: only real details go i
 `acquired_on`, `date_is_approximate`, `condition_grade` (new|like_new|very_good|good|fair|poor), `sealed`, `intent`,
 `thank_you_sent`, `price_paid`, `location`, `notes`, `franchise`, `brand`, `signed_by`, `attributes` (keys are the
 category's fields, inherited ones included; a pick-list value is one of its options; a number field takes a number),
-`occasion` and `giver` (keys), `photos[]` (`file`, `sha256`; hand-made items only), and `release`.
+`occasion` (a key), who gave it, `photos[]` (`file`, `sha256`; hand-made items only), and `release`.
+
+Who gave it (G1): `giver`, one person's key, or `givers`, several: each a person's or a group's key (a group gives its
+members, each with their own thank-you) or `{group, people}` for some of a group's people. One or the other, not
+both. `thank_you_sent` marks every giver's thank-you sent (dated the day of the import).
 
 **release** (what an item shares with everyone; leave it out for anything without a catalog fact):
 

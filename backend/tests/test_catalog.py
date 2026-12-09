@@ -339,6 +339,7 @@ def test_a_ref_not_seen_before_is_fetched_from_the_catalog(client):
 def test_only_catalog_facts_are_shared(client):
     w = world(openai=[embedding_reply()])
     for private in ({'notes': 'birthday gift'}, {'price_paid': 20}, {'occasion_id': USER_A}, {'giver_id': USER_A},
+                    {'givers': [{'person': USER_A}]},
                     {'photo_ids': [USER_A]}, {'location': 'shelf'}, {'condition_grade': 'good'}, {'created_by': USER_A}):
         assert create(client, title='Spirited Away', **private).status_code == 422
     assert w.rpc_args == {}

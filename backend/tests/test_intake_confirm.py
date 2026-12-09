@@ -240,7 +240,7 @@ def test_list_still_works_when_signing_fails(client):
 def test_occasions(client):
     fake = use(client, FakeSupabase([(200, []), (201, [{'id': OCC, 'name': 'Christmas 2025', 'owner_id': USER_A}])]))
     client.get('/api/occasions', headers=AUTH)
-    assert fake.calls[0].url.params['order'] == 'occurred_on.desc.nullslast,created_at.desc'
+    assert fake.calls[0].url.params['order'] == 'occurred_on.desc.nullslast,created_at.desc,id'
     r = client.post('/api/occasions', headers=AUTH, json={'name': ' Christmas 2025 ', 'occurred_on': '2025-12-25'})
     assert r.status_code == 201 and 'owner_id' not in r.json()
     assert json.loads(fake.calls[1].content) == {'name': 'Christmas 2025', 'kind': 'other', 'occurred_on': '2025-12-25',
@@ -250,15 +250,18 @@ def test_occasions(client):
 
 
 def test_every_kind_the_database_allows_is_accepted(client):
-    """D1: the database allows 'inherited' (20261125000000_category_redesign.sql) and the API once did not."""
+    """D1: the database allows 'inherited' (20261125000000_category_redesign.sql) and the API once did not. The newest
+    migration that sets the check is the one that counts (CK2 adds graduation and shower)."""
     import re
     from pathlib import Path
     from typing import get_args
 
     from app.occasions import Kind
 
-    sql = (Path(__file__).resolve().parents[2] / 'supabase' / 'migrations' / '20261125000000_category_redesign.sql').read_text(encoding='utf8')
-    allowed = re.search(r"occasions_kind_check\s+check \(kind in \(([^)]*)\)", sql, re.S)
+    migrations = sorted((Path(__file__).resolve().parents[2] / 'supabase' / 'migrations').glob('*.sql'))
+    found = [m for m in (re.search(r"occasions_kind_check\s+check \(kind in \(([^)]*)\)", p.read_text(encoding='utf8'), re.S)
+                         for p in migrations) if m]
+    allowed = found[-1]
     db_kinds = set(re.findall(r"'([a-z]+)'", allowed.group(1)))
     assert 'inherited' in db_kinds and set(get_args(Kind)) == db_kinds
     use(client, FakeSupabase([(201, [{'id': OCC, 'name': 'Old house'}])]))

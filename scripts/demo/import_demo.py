@@ -111,6 +111,7 @@ class Importer:
         self.cat_ids: dict[str, str] = {}
         self.person_ids: dict[str, str] = {}
         self.occasion_ids: dict[str, str] = {}
+        self.group_ids: dict = {}
         self.job_ids: dict[str, str] = {}
         self.releases: dict[tuple, str] = {}
         self.barcodes: dict[str, dict] = {}
@@ -190,6 +191,9 @@ class Importer:
         for p in await all_rows(db, 'people', {'select': 'id,name', 'order': 'id'}):
             ex.people.add(pl.norm(p['name']))
             self.person_ids.setdefault(('name', pl.norm(p['name'])), p['id'])
+        for g in await self.call('GET', '/api/groups'):
+            ex.groups.add(pl.norm(g['name']))
+            self.group_ids.setdefault(('name', pl.norm(g['name'])), g['id'])
         for i in await all_rows(db, 'items', {'select': 'name,category_id,photos(id)', 'order': 'created_at,id'}):
             k = (pl.norm(i['name']), paths.get(i['category_id'], '?'))
             ex.items[k] += 1
@@ -221,16 +225,40 @@ class Importer:
         path = f'/api/items/{item_id}/photos' if item_id else '/api/photos'
         return await self.call('POST', path, files={'file': (name, data, ctype)})
 
+    def givers_payload(self, e: mf.ItemE) -> list[dict]:
+        """G1: the item's givers as the app takes them: a person, a group (its members now), or some of a group."""
+        out = []
+        for g in e.giver_refs():
+            if isinstance(g, mf.GroupGift):
+                out.append({'group': self.group_ids[g.group], 'people': [self.person_ids[k] for k in g.people]})
+            elif g in self.group_ids:
+                out.append({'group': self.group_ids[g]})
+            else:
+                out.append({'person': self.person_ids[g]})
+        return out
+
     def item_payload(self, e: mf.ItemE, release_id: str | None) -> dict:
-        d = e.model_dump(mode='json', exclude={'key', 'category', 'occasion', 'giver', 'photos', 'release'}, exclude_none=True)
+        d = e.model_dump(mode='json', exclude={'key', 'category', 'occasion', 'giver', 'givers', 'thank_you_sent',
+                                               'photos', 'release'}, exclude_none=True)
         d['category_id'] = self.cat_ids[e.category]
         if e.occasion:
             d['occasion_id'] = self.occasion_ids[e.occasion]
-        if e.giver:
-            d['giver_id'] = self.person_ids[e.giver]
+        if e.giver_refs():
+            d['givers'] = self.givers_payload(e)
         if release_id:
             d['release_id'] = release_id
         return d
+
+    async def mark_sent(self, e: mf.ItemE, made: dict) -> None:
+        """`thank_you_sent`: every giver's thank-you, marked sent today through the app (one call, all or none)."""
+        if not e.thank_you_sent or not made.get('givers'):
+            return
+        rows = [{'item': made['id'], 'person': g['person'], 'version': made['version']} for g in made['givers']]
+        await self.call('POST', '/api/thank-yous', json={'rows': rows, 'sent': True, 'sent_on': mf.today_denver().isoformat()})
+
+    async def add_group(self, g: mf.GroupE) -> None:
+        row = await self.call('POST', '/api/groups', json={'name': g.name, 'members': [self.person_ids[k] for k in g.members]})
+        self.group_ids[g.key] = row['id']
 
     async def add_person(self, p: mf.PersonE) -> None:
         db = await self.rest()
@@ -245,6 +273,7 @@ class Importer:
         release_id = await self.release_for(e)
         made = await self.call('POST', '/api/items', json=self.item_payload(e, release_id))
         try:
+            await self.mark_sent(e, made)
             for ref in e.photos:
                 await self.upload(ref, made['id'])
         except BaseException:   # Ctrl+C too: an item without its photos would be skipped by every later run
@@ -308,6 +337,9 @@ class Importer:
         releases = releases if releases is not None else {i.key: await self.release_for(i) for i in j.items}
         items = [self.item_payload(i, releases[i.key]) for i in j.items]
         out = await self.call('POST', f'/api/intake/jobs/{self.job_ids[j.key]}/confirm', json={'items': items})
+        for e, made in zip(j.items, out['items']):
+            if e.thank_you_sent and e.giver_refs():   # confirm returns the item rows; the givers are read back
+                await self.mark_sent(e, await self.call('GET', f'/api/items/{made["id"]}'))
         self.done['job confirmed'] += 1
         print(f'    confirmed {len(out["items"])} item(s) through the app\'s confirm route')
 
@@ -461,6 +493,7 @@ class Importer:
 
     async def execute(self, plan: pl.Plan, tree: mf.Tree) -> None:
         people = {p.key: p for p in self.m.people}
+        groups = {g.key: g for g in self.m.groups}
         occasions = {o.key: o for o in self.m.occasions}
         items = {i.key: i for i in self.m.items}
         jobs = {j.key: j for j in self.m.jobs}
@@ -470,6 +503,11 @@ class Importer:
                     await self.add_person(people[s.key])
                 else:
                     self.person_ids[s.key] = self.person_ids[('name', pl.norm(people[s.key].name))]
+            elif s.kind == 'group':
+                if s.action == 'add':
+                    await self.add_group(groups[s.key])
+                else:
+                    self.group_ids[s.key] = self.group_ids[('name', pl.norm(groups[s.key].name))]
             elif s.kind == 'occasion':
                 if s.action == 'add':
                     await self.add_occasion(occasions[s.key])

@@ -32,6 +32,7 @@ from .auth import AuthUser, current_user, db_for, storage_for
 from .barcodes import RELEASE_SELECT, _product_of, _public_release
 from .upc import hints
 from .db import DbError, Rest
+from .givers import PLAIN
 from .items import ItemCreate, with_full_price
 from .storage import SIGNED_URL_SECONDS, Storage, StorageError
 
@@ -280,7 +281,7 @@ async def confirm_job(job_id: UUID, body: Confirm, request: Request, user: AuthU
             logger.error('Could not copy the group photo for job %s: %s', job_id, first)
             raise HTTPException(502, detail={'message': 'Could not copy the photo for each item; nothing was saved, try again'})
 
-    items = [i.row() for i in body.items]
+    items = [i.confirm_row() for i in body.items]   # G1: each item's givers, from the user's card
     args = {'p_job_id': str(job_id), 'p_items': items, 'p_copies': copies}
     if body.main_photo_id:
         args['p_main_photo'] = str(body.main_photo_id)
@@ -293,8 +294,11 @@ async def confirm_job(job_id: UUID, body: Confirm, request: Request, user: AuthU
         code = e.body.get('code') if isinstance(e.body, dict) else None
         if code == 'PT409':  # lost a race with another tab, or the job changed since we read it
             raise HTTPException(409, detail={'message': e.body.get('message'), 'job': _public(await _job_row(db, job_id))}) from None
-        if code == '23503':
-            raise HTTPException(422, detail={'message': 'An occasion, person or containing item is not yours or no longer exists'}) from None
+        if code == '23503' or (code == 'PT404' and e.body.get('details') in ('person', 'group')):
+            raise HTTPException(422, detail={'message': 'An occasion, person, group or containing item is not yours or no longer exists'}) from None
+        if code == 'PT422':   # G1: a giver pick set_item_givers() refused
+            raise HTTPException(422, detail={'message': PLAIN.get(e.body.get('details')) or e.body.get('message')
+                                             or "Those givers can't be saved."}) from None
         raise
     # The items come back in the order sent. The full price goes after the commit: the release is shared and the
     # item is already saved, so a failure here only leaves the release without one (the reply says so).

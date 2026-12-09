@@ -230,7 +230,7 @@ Dec 10; U6's front door moved up from after Dec 10.
 | Day | Work | Real h |
 |---|---|---|
 | Dec 3 night | **Batch run B2** ([plan](../BATCH_B2_PLAN.md)), unattended: **F7** (a box set's films from the box), **T5** (the look picks), **P2** (barcodes read off photos, the daily counters), **R1** (full price on releases), **U6** (front page and log-in) | ~7 agent |
-| Dec 4 | Ethan merges PRs #25 to #30, then B2's; the cloud push for B2's migrations; the phone and desktop checks; photographs; **D1** local import. **Batch run C** (S14, Already own it?, S15) starts once B2 is merged | ~4 + C |
+| Dec 4 | Ethan merges PRs #25 to #30, then B2's; the cloud push for B2's migrations; the phone and desktop checks; photographs. **Batch run C** (S14, Already own it?, S15) starts once B2 is merged; **D1**'s local import waits until it ends (each part's `db reset` would wipe it) | ~4 + C |
 | Dec 5 | Batch C's review and checks; **U1** (the frame) and **U3** (the item page) | ~5 |
 | Dec 7 | **S16** deploy with **D2** (cloud import); **S17** report, **S18** video | ~5 |
 | Dec 8–10 | Buffer; **S19** submit | ~1 |

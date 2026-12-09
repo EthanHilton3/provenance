@@ -139,7 +139,8 @@ the badged cabinet.
 
 Other icons (search, filter, back, more, camera, photos, barcode, pencil) are plain 24-grid line icons at 1.8, as
 Continuity's `Icon.vue`. **Tag** (a price tag) marks the price rows; **gift** (a wrapped box) marks "From" and the
-thank-you row (2026-12-03).
+thank-you row (2026-12-03). **Group** (two figures, G1 2026-12-04) marks a group of people:
+`<circle cx="9" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3.5 19c.5-3.5 2.8-5 5.5-5s5 1.5 5.5 5M14.5 14.2c2.8-.6 5.4.8 6 4.8"/>`.
 
 ## 5. The frame
 
@@ -202,6 +203,9 @@ Variants, same frame:
 - **Collection or set tile:** a mosaic of three of its things inside (a 1.4fr | 1fr grid, two rows, 3 px gaps, the first
   spanning both rows). The meta line: "2 inside · 9 things" for a collection, "8 of 13 · 62%" for a set, which also gets
   a 5 px progress bar (accent on white at 30%) under the meta line.
+  **Changed 2026-12-04 (Ethan's batch C check, canvas board 1):** a collection's cover is either **a photo uploaded for
+  it**, filling the tile, or **up to four things chosen from anywhere inside it** (its subcollections too) as a 2 × 2 grid
+  (3 px gaps); with none chosen, the four newest from it and below. A set tile keeps the three-photo mosaic.
 - **Missing piece** (a set's page only): no photo; a 1.5 px dashed border (`faint` at 70%), the piece's number in
   Fraunces 36 `faint` and its name in 12 px `muted`, centred.
 - **No photo yet:** the tint block with the name, as today's placeholder.
@@ -212,7 +216,8 @@ Grids: 2 columns on a phone (gap 10), 5 on a laptop (gap 16).
 
 When a list is grouped (Items by category, occasion or person), each group heading is a button (48 px): a chevron that
 turns 90° when open (150 ms), the name (17 px 600) and the count (13 px `muted`). A folded group shows three small photos
-(30 px, overlapping) at the right of its heading. "Fold all" / "Open all" sits in the quiet line. The folded set is kept
+(30 px, overlapping) at the right of its heading. **Fold all** and **Open all** are two buttons in the quiet line
+(changed 2026-12-04; it was one word that flipped). The folded set is kept
 per grouping on the device.
 
 ## 7. Screens
@@ -225,19 +230,36 @@ Built from the parts above; the phone board's numbers in brackets.
   things.
 - Tiles: the top-level collections (mosaic tiles).
 - **+ → New collection** sheet: **Name**; **Inside** (Nothing, top level, or a collection that is not already two deep);
-  **Pick things**, the tick list (§7.8). "Make it · N things".
+  **Pick things**, the tick list (`TickList`: a searchable list of my things, a row per thing with its 58 px thumbnail
+  and a tick, the count in the action; Add things uses it too). "Make it · N things".
 
 ### A collection [3, 4, 5]
 
-- Back row "‹ Collections" (or "‹ parent name") and More (rename, change the cover photos, move, delete).
+- Back row "‹ Collections" (or "‹ parent name") and More (rename, change the cover photos, move, share by link,
+  delete).
 - Title; **stat row: Subcollections · Things · Sets**, each **counting every level below** (Anime and manga: 2, 9, 2).
   "Sets" counts the sets that any of those things belongs to.
 - List top ("Search Anime and manga", "Sorted by newest first").
+- **Show: By collection · Everything inside** (Segmented, under the stat row; added 2026-12-04, board 3). By collection
+  is the layout below. Everything inside lists every thing at every level in one grid, each tile tagged top left with
+  the collection it is in ("Manga › Trigun"). Its **Filter and sort** sheet: **Arrange by** Collection, Category or Item
+  (Collection and Category group the things under foldable headings, §6.3; Item is one list) and **Order** A to Z, Z to
+  A, Newest or Oldest (the groups and the things in each). It is the same sheet as Items' and Sets'; U4's filters join
+  it later.
+- **Change the cover photos** (More; board 1): a sheet with **Upload a photo · Choose things**; Choose things is the
+  tick list over everything inside, each row saying where the thing is ("In Manga › Trigun"), up to 4, in the order
+  picked.
 - **Collections inside:** tiles of the collections directly inside it.
 - **Things:** the things in this collection itself, as plain tiles. **No grouping by set, and no missing pieces.**
 - **+ → a menu sheet:** "Add things to this collection" (badged box) and "New collection inside" (badged cabinet).
   **Nesting stops at two deep** (Anime and manga › Manga › Trigun): inside a collection two deep, the second choice is
   gone and the + goes straight to adding things.
+- **Shared by link** (`/s/<token>`, public, read-only; confirmed and changed 2026-12-04, boards 2a and 2b): the front
+  door's top bar (the jar and wordmark left, Log in right, or Open Provenance when signed in), the eyebrow "Shared by
+  link · read only", then **the same layout as a collection's page**: title, the stat row, the Show switch (By
+  collection · Everything inside) with its Filter and sort, "Collections inside" as tiles that open inside the link
+  (back row "‹ parent name"), then its own things. Names, photos and catalog details only; never prices, places,
+  notes, givers or occasions. A link that doesn't work says "This link doesn't work any more".
 
 ### Items [7, 8]
 
@@ -246,6 +268,23 @@ Built from the parts above; the phone board's numbers in brackets.
   you", "Review" (underlined). It opens Review (today's intake page).
 - List top with the Category · Occasion · Person switch and foldable groups (§6.3). An occasion's or a person's page is
   as decided on Dec 2 (its items, rename, merge, delete, thank-yous to send).
+  **Changed 2026-12-04 (boards 5a, 5b):** the page shows **every thing** of the occasion or person as tiles; the
+  thank-yous are a separate section above them. **Thank-yous are opt-in:** an occasion has a "Thank-yous for this
+  occasion" switch (on from the start for weddings, showers and graduations, off for every other kind), and an item has
+  "Needs a thank-you" (follows its occasion; can be turned off for one thing, or on for a gift at any occasion). Only a
+  thing with a giver ever asks. The section is two foldable groups, **Thank-yous to send · N** and **Sent · N** (folded
+  by default, a record with each date). **Select** ticks several to send at once. Marking sent, or undoing it, asks
+  first in a sheet that starts on Cancel, with **Sent on** (today unless changed); undo clears the date. Occasion kinds
+  gain **graduation** and **shower**. **Merge into…** starts with nothing chosen.
+- **Several givers and groups (G1, 2026-12-04, boards 1 to 5; [plan](G1_PLAN.md)):** the **From picker** (add form,
+  Edit, review card) shows the chosen givers as chips, a search "Find or add a person or group", then **Groups** (each
+  with who is in it) and **People** as tick rows, and **New person** and **New group…**; under them "Pick as many as
+  gave it. Each gets their own thank-you." Items' **Person** grouping gives a group its own heading (the group icon);
+  a thing shows under every heading it belongs to. **A group's page** (`/groups/<id>`): eyebrow "Group", the name,
+  "6 people · 4 things from the group", the members as chips and **Change who's in it**, then the thank-yous section
+  (a row per person and thing) and the things as tiles. **Who's in it** is a sheet (take out, add someone) that says
+  "The 4 gifts so far stay as they were". **A person's page** says which groups they are in, shows "From ‹name›"
+  first, then a foldable "With ‹group› · N" per group, and lists their thank-yous for the group's gifts too.
 - **+ → Add items** sheet: **Take a photo** (primary, large), then **Choose photos** (from the library, several at once),
   **Scan a barcode** (looks the product up), **Type it in** (the add-an-item form). One line under them: "Photos are read
   for you and come back as cards to check, under Review."
@@ -259,12 +298,14 @@ Built from the parts above; the phone board's numbers in brackets.
 
 - Title "Sets", lede "N sets" (no pieces total). List top; tiles are set tiles (mosaic, "8 of 13 · 62%", the bar).
 - **Filter and sort:** **Show** (All, In progress, Complete, Not started); **Done**, a range from 0% to 100% with two
-  handles; **Have at least** and **Still need at most** (steppers, starting at Any); **Sort by** (Closest to done,
-  Fewest to go, Most to go, Name, Newest). Default: In progress, closest to done.
+  handles and tick marks with labels at 0, 25, 50, 75 and 100% (added 2026-12-04, board 4); **Have at least** and
+  **Still need at most** (steppers, starting at Any); **Sort by** (Closest to done, Fewest to go, Most to go, Name,
+  Newest). Default: **All**, closest to done (changed 2026-12-04; it was In progress).
 - **+ → New set:** first **find** a ready-made checklist in the shared catalog (search; each result shows its name and
   how many pieces); under the results, "Not here?" and **Make your own**: a name, then the pieces in order (number and
   name), "Add a piece", and you can tick things you own to fill pieces in. "Make the set".
-- Whether a set someone makes is shared like other catalog facts or private is **S15's question** (open, §9).
+- **A set someone makes is private** (owner-only; Ethan, 2026-12-04). Ready-made checklists in the shared catalog are
+  read by everyone and written only by the server; a made set's pieces the catalog doesn't know are private names.
 
 ### A set [14]
 
@@ -299,10 +340,15 @@ The same page whichever list it was opened from:
    the box. Prices (2026-12-03): "Price paid" (private) and "Full price" (from the shared release), with the tag icon,
    and when both are known "You paid 39.99 · 20.00 off (33%)" in `good`. "From" and the thank-you row carry the gift
    icon.
+   **Changed 2026-12-04 (G1, board 1):** "From" is a row of chips, one per giver; a group shows by its own name with
+   the group icon and opens its page. The thank-yous are a card with **one row per person** (Mark sent, or the date
+   and Undo); a group's people fold under one row, "Aunts and Uncles · 4 of 6 sent". In Edit, under a group: "Who was
+   in it for this gift" (ticks; board 5).
 7. **In sets:** each set it belongs to: name, "8 of 13", a 13-cell strip (this item's pieces solid accent, other owned
    pieces accent at 45%, gaps dashed), "This box is #4 to #7 · still need #1, #2, #3, #8 and #9", and "Add to a set".
 8. **In collections:** a chip per collection, its full path when nested (Anime and manga › Manga › **Trigun**), and
-   "Add to a collection".
+   "Add to a collection". **Added 2026-12-04 (Ethan's answer for C2):** each chip has a quiet **Remove from this
+   collection**, which asks first, as a set's piece can be taken out.
 
 Back row: "‹ where you came from", **Edit** and More (Delete lives there). **Edit** opens the pull-up sheet with the same
 fields as the add form (photos with Main and Turn, title, category, the category's fields, condition as chips, where it came
@@ -345,7 +391,9 @@ change, 100 to 250 ms except one celebration, plain CSS, and **everything stops 
 
 ## 9. Open, and later
 
-- **S15:** are sets made by users shared (catalog facts only, like releases) or private?
+- ~~**S15:** are sets made by users shared or private?~~ Private (Ethan, 2026-12-04; [batch C plan](BATCH_C_PLAN.md)):
+  owner-only, its typed pieces private names, never shared works; ready-made checklists are shared catalog sets, written
+  only by the server. Built in S15a ([record](../progress/s15a-sets.md)).
 - **Later:** Continuity's six themes in an Appearance picker (light versions of them were only derived for the canvas);
   catalog cover art as an optional extra picture; a mascot.
 - **Rejected along the way:** tile shapes that follow the object (one tile wins); a Show-missing switch inside
