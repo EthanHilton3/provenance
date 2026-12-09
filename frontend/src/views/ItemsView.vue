@@ -3,7 +3,8 @@
        switch between the search and the quiet line, then the groups, which fold (section 6.3); the folded set is kept per
        grouping on this device. Things with no occasion or no giver are the last group. An occasion's or a person's group
        has an Open link to its page. G1: by Person, a group that gave is a heading of its own (the group icon), and a thing
-       shows under every heading it belongs to. Add items (the sheet, U2) is the button beside the title on a laptop and the floating + on a phone; the Review line sits between the lede and the search when photos wait or are being read. -->
+       shows under every heading it belongs to. V4c: a group's things are tiles in the tile grid (section 6.2), each from its main
+       photo's cover (lib/photos.js coverPicture: the cutout, framed, when it has one), and a folded group's peek shows the same. Add items (the sheet, U2) is the button beside the title on a laptop and the floating + on a phone; the Review line sits between the lede and the search when photos wait or are being read. -->
   <div class="stack">
     <ListTop v-model="query" title="Items" :lede="lede" search-label="Search your things" :show-label="showLabel"
              :quiet="{ lead: 'Sorted by', value: sortWords(THING_SORTS, sort) }" @reset="sort = 'newest'">
@@ -31,7 +32,9 @@
       <template #action><button class="btn btn-quiet btn-sm" @click="reload">Try again</button></template>
     </Message>
 
-    <section v-if="loading && !items.length" class="card px-4 py-1"><Skeleton variant="thumb-row" :count="4" label="Loading your items" /></section>
+    <div v-if="loading && !items.length" class="grid grid-cols-2 gap-[10px] lg:grid-cols-5 lg:gap-4" data-items-loading>
+      <Skeleton v-for="n in 4" :key="n" variant="block" height="aspect-[4/5]" :label="n === 1 ? 'Loading your items' : ''" />
+    </div>
 
     <section v-else-if="!items.length && !error" class="empty card card-pad">
       <Icon name="box" :size="56" :stroke="1" class="text-faint" />
@@ -47,8 +50,9 @@
 
     <p v-if="query && items.length && !groups.length" class="m-0 text-[15px] text-muted">Nothing {{ next ? 'loaded yet ' : '' }}called “{{ query.trim() }}”.</p>
 
-    <section v-for="g in groups" :key="`${by}:${g.id}`" class="group card" :data-group="g.id">
-      <div class="flex items-center pr-1.5">
+    <!-- V4c: each group's things are tiles (section 6.2, the one tile; a cutout where the main photo has one), in the tile grid. -->
+    <section v-for="g in groups" :key="`${by}:${g.id}`" class="grid gap-3" :data-group="g.id">
+      <div class="head-row">
         <button class="group-head" :aria-expanded="!folded.has(g.id)" :aria-controls="`g-${g.id}`" @click="toggle(g.id)">
           <Icon name="chevron-right" :size="18" class="chev" :class="{ open: !folded.has(g.id) }" />
           <span class="gname">
@@ -57,17 +61,16 @@
           </span>
           <span class="count tabular-nums">{{ g.items.length }}</span>
           <span v-if="folded.has(g.id)" v-visible="() => g.items.slice(0, 3).forEach((it) => wantCover(it.id))" class="peek" aria-hidden="true" data-peek>
-            <Thumb v-for="it in g.items.slice(0, 3)" :key="it.id" :src="covers[it.id]" :turn="coverTurns[it.id]" :name="it.name" :size="30" />
+            <Thumb v-for="it in g.items.slice(0, 3)" :key="it.id" v-bind="coverPicture(it.id)" :name="it.name" :size="30" />
           </span>
         </button>
         <RouterLink v-if="g.to" :to="g.to" class="btn btn-quiet btn-sm shrink-0" :aria-label="`Open ${g.name}`" data-open-group>Open</RouterLink>
       </div>
-      <ul v-show="!folded.has(g.id)" :id="`g-${g.id}`" class="list">
-        <ListRow v-for="it in g.items" :key="it.id" :to="`/items/${it.id}`" :title="it.name" v-visible="() => wantCover(it.id)">
-          <template #leading><Thumb :src="covers[it.id]" :turn="coverTurns[it.id]" :name="it.name" /></template>
-          <template v-if="subline(it)">{{ subline(it) }}</template>
-        </ListRow>
-      </ul>
+      <TileGrid v-show="!folded.has(g.id)" :id="`g-${g.id}`" :label="groupLabel(g)">
+        <li v-for="it in g.items" :key="it.id" v-visible="() => wantCover(it.id)">
+          <Tile :to="`/items/${it.id}`" :name="it.name" :meta="tileMeta(it)" v-bind="coverPicture(it.id)" @photo-error="retryCover(it.id)" />
+        </li>
+      </TileGrid>
     </section>
 
     <Button v-if="next" variant="soft" block :busy="loading" @click="loadMore">Load more</Button>
@@ -87,21 +90,22 @@ import JustAdded from '../components/JustAdded.vue'
 import ReviewLine from '../components/ReviewLine.vue'
 import Message from '../components/ui/Message.vue'
 import Icon from '../components/ui/Icon.vue'
-import ListRow from '../components/ui/ListRow.vue'
 import ListTop from '../components/ui/ListTop.vue'
 import Segmented from '../components/ui/Segmented.vue'
 import Thumb from '../components/ui/Thumb.vue'
+import Tile from '../components/ui/Tile.vue'
+import TileGrid from '../components/ui/TileGrid.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../lib/backend'
 import { addRequest, afterUpload } from '../lib/addItems'
 import { categories, loadCategories } from '../lib/categories'
 import { THING_SORTS, matches, plural, sortThings, sortWords } from '../lib/collections'
-import { GROUPINGS, countThings, groupItems, namesProblem, readFolded, writeFolded } from '../lib/groupings'
+import { GROUPINGS, countThings, groupItems, groupLabel, itemTileMeta, namesProblem, readFolded, writeFolded } from '../lib/groupings'
 import { loadOccasions, occasions } from '../lib/occasions'
 import { loadPeople, people } from '../lib/people'
 import { groups as groupStore, loadGroups } from '../lib/groups'
-import { coverTurns, covers, wantCover } from '../lib/photos'
+import { coverPicture, retryCover, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
 import { justAdded } from '../lib/justAdded'
 import { firstPageAgain, recall, remember } from '../lib/pageCache'
@@ -239,9 +243,10 @@ function foldAll(fold) {
   writeFolded(by.value, folded)
 }
 
-function subline(it) {
-  return [it.condition_grade && display('condition_grade', it.condition_grade), it.sealed && 'Sealed', it.source]
-    .filter(Boolean).join(' · ')
+// V4c: a tile's meta line (the category, unless grouped by it; the condition; Sealed).
+function tileMeta(it) {
+  const condition = it.condition_grade ? display('condition_grade', it.condition_grade) : ''
+  return itemTileMeta(it, by.value, categories.byId[it.category_id]?.name ?? '', condition)
 }
 </script>
 
@@ -250,10 +255,11 @@ function subline(it) {
 .empty h2 { color: rgb(var(--text)); font-family: var(--pv-font-display); font-size: 1.25rem; }
 .empty p { max-width: 34ch; }
 
-.group { overflow: hidden; }
-/* Section 6.3: a 48 px heading button, the chevron turning 90 degrees in 150 ms, the name 17 px 600, the count 13 px muted. */
+/* Section 6.3: a 48 px heading button, the chevron turning 90 degrees in 150 ms, the name 17 px 600, the count 13 px muted.
+   V4c: over the page, as a collection's grouped things are, with a hairline under it and the tiles below. */
+.head-row { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
 .group-head {
-  display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; min-height: 48px; padding: 0 10px 0 16px;
+  display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; min-height: 48px; padding: 0 4px;
   border: 0; background: transparent; color: rgb(var(--text)); font: 600 17px var(--pv-font-ui); text-align: left; cursor: pointer;
 }
 .chev { color: rgb(var(--muted)); transition: transform 0.15s; }
@@ -267,11 +273,10 @@ function subline(it) {
 /* A folded group's three small photos, overlapping, at the right of its heading. */
 .peek { display: flex; flex: none; margin-left: auto; }
 .peek > * + * { margin-left: -10px; }
-.peek > * { box-shadow: 0 0 0 2px rgb(var(--card)); }
+.peek > * { box-shadow: 0 0 0 2px rgb(var(--ground)); }
 .fold-all {
   display: inline-flex; min-height: 44px; align-items: center; margin: -14px 0; padding: 0 2px; border: 0; background: none;
   color: rgb(var(--text)); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
 }
 
-.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
 </style>

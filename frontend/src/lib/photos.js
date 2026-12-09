@@ -1,11 +1,11 @@
 /**
  * The first photo of each item for the home screen's thumbnails. The list API doesn't return photos, so this asks
  * for each item's photos as its row scrolls into view, a few at a time, and remembers the answer.
- * (The URLs are signed for an hour; a page left open longer than that will show broken thumbnails until reload.)
+ * (The URLs are signed for an hour. A tile whose photo then fails asks again (retryCover, V4c); a thumbnail shows the tint.)
  */
 import { reactive } from 'vue'
 import { api } from './backend'
-import { photoLook } from './cutouts'
+import { photoLook, retryDue } from './cutouts'
 
 export const covers = reactive({}) // item id -> url | null
 export const coverTurns = reactive({}) // item id -> the main photo's stored turn (U3: 0, 90, 180 or 270)
@@ -40,6 +40,17 @@ export function forgetCover(itemId) {
   delete covers[itemId]
   delete coverTurns[itemId]
   delete coverLooks[itemId]
+}
+
+// V4c review: a tile whose photo stopped loading (its signed URL ran out, an hour after it was read) asks for the cover again.
+// At most once per item per RETRY_COVER_MS, so a photo that is really broken doesn't ask over and over.
+const retried = {}
+export function retryCover(itemId, now = Date.now()) {
+  if (!retryDue(retried[itemId], now)) return false
+  retried[itemId] = now
+  forgetCover(itemId)
+  wantCover(itemId)
+  return true
 }
 
 /** The item page tells the lists what it just read: the main photo's URL and turn, and (V4b) its look for a tile. */

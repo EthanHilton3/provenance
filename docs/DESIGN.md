@@ -566,6 +566,11 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
   item page (swipe, arrows, dots, a thumbnail row), the Cut out · As taken switch there, the colour wash, Just added on
   Items, the collection cover band, "15 things" and "Collections inside", and Adjust in Edit (per-photo framing). No migration.
   - **Built 2026-12-09 in a batch run, unattended** (branch `v4b-look`; [record](../progress/v4b-look.md); no migration).
+- [x] **V4c: items as tiles everywhere, after V4b** ([spec §1, V4c](VISUAL_DIRECTION.md#1-what-was-decided)): Items'
+  groups are tiles (TileGrid and Tile, from the cover the list keeps) instead of 58 px rows, and Thumb shows a thing's
+  cutout, framed over its tint, in every small picture (folded peeks, thank-you rows, the tick list, set pickers); photo
+  strips stay photos. Takes the one tile out of U4. No migration.
+  - **Built 2026-12-09** (branch `v4c-items-tiles`, stacked on `v4b-look`; [record](../progress/v4c-items-tiles.md); no migration).
 
 **Week 4: ship and report**
 

@@ -182,7 +182,7 @@ export function itemThankRows(givers = []) {
  * One row per person and thing, for the page's thank-yous: on an occasion's page every giver's, on a person's page
  * theirs, on a group's page the group's people's. Each: {key, id (the thing), name (the thing's), person, person_name,
  * group, group_name, sent, sent_on, to_send, wants (the thing wants thank-yous at all), version, photo_url, photo_turn,
- * occasion_name}.
+ * photo_cutout_url, photo_cutout_framing, photo_framing (V4c), occasion_name}.
  */
 export function thankRows(kind, pageId, things = []) {
   const out = []
@@ -192,6 +192,8 @@ export function thankRows(kind, pageId, things = []) {
       if (kind === 'group' && g.group !== pageId) continue
       out.push({
         key: `${t.id}:${g.person}`, id: t.id, name: t.name, version: t.version, photo_url: t.photo_url, photo_turn: t.photo_turn ?? 0,
+        // V4c: the main photo's cutout and framings, so the row's thumbnail shows what the thing's tile does.
+        photo_cutout_url: t.photo_cutout_url ?? null, photo_cutout_framing: t.photo_cutout_framing ?? null, photo_framing: t.photo_framing ?? null,
         occasion_name: t.occasion_name, person: g.person, person_name: g.name, group: g.group,
         group_name: g.group_name, sent: g.sent, sent_on: g.sent_on, to_send: g.to_send, wants: t.needs_thank_you,
       })

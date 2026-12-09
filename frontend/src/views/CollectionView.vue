@@ -108,7 +108,7 @@
       <template v-else>
         <p class="m-0 text-[15px] leading-snug text-muted">Choose up to four things from anywhere inside it, in the order they show. With none chosen, the newest four show.</p>
         <Message v-if="c?.has_cover" tone="info" data-cover-note>Your uploaded photo shows while it is set. Remove it to show these.</Message>
-        <TickList v-model="coverPicks" :items="inside ?? []" :loading="insideLoading" :max="MAX_COVERS" :photo="(t) => t.photo_url" :turn="(t) => t.photo_turn"
+        <TickList v-model="coverPicks" :items="inside ?? []" :loading="insideLoading" :max="MAX_COVERS" :picture="tilePicture"
                   :line="(t) => placeLine(t.places, c?.name)" label="Cover things" search-label="Search everything inside"
                   empty-text="Nothing in here yet. Add things, and the newest four show on the cover." data-cover-list />
       </template>
@@ -183,6 +183,7 @@ import FloatingAdd from '../components/FloatingAdd.vue'
 import NewCollectionSheet from '../components/NewCollectionSheet.vue'
 import { api } from '../lib/backend'
 import { categories, categoryPath, loadCategories } from '../lib/categories'
+import { tilePicture } from '../lib/cutouts'
 import {
   COVER_ACCEPT, COVER_WAYS, MAX_COVERS, SHARE_SAYS, addLabel, addMenu, allItems, canHoldCollections, collectionMeta, coverLabel,
   deleteMessage, latestOnly, moreThings, moveChoices, placeLine, plural, shareLink, statRow, viewKey,

@@ -4,7 +4,8 @@
        ticked (the cover photos' order); `max` caps it, and then the unticked rows wait until one is taken out (with `max` 1 it
        is one choice: a tap on another row moves the tick). `locked` ids
        are shown ticked and can't be changed ("Already in this collection"). The count goes in the sheet's action, which the
-       parent draws ("Make it · 3 things"). Thumbnails are asked for as their rows scroll into view. -->
+       parent draws ("Make it · 3 things"). Thumbnails are asked for as their rows scroll into view. V4c: a thumbnail shows the
+       thing's cutout, framed, when its main photo has one, as its tile does. -->
   <div class="grid gap-3" data-tick-list>
     <label class="relative block">
       <span class="sr-only">{{ searchLabel }}</span>
@@ -18,9 +19,9 @@
     <p v-else-if="!shown.length" class="m-0 text-[15px] text-muted">Nothing called “{{ query.trim() }}”.</p>
 
     <ul v-else class="lit m-0 list-none overflow-hidden rounded-card p-0" :aria-label="label">
-      <li v-for="t in shown" :key="t.id" v-visible="() => photo || wantCover(t.id)" class="tick-row-item">
+      <li v-for="t in shown" :key="t.id" v-visible="() => picture || wantCover(t.id)" class="tick-row-item">
         <label class="tick-row" :class="{ off: isOff(t.id) }">
-          <Thumb :src="photo ? photo(t) : covers[t.id]" :turn="photo ? (turn ? turn(t) : 0) : coverTurns[t.id]" :name="t.name" />
+          <Thumb v-bind="picture ? picture(t) : coverPicture(t.id)" :name="t.name" />
           <span class="min-w-0 flex-1">
             <span class="block break-words text-[15px] font-semibold leading-snug">{{ t.name }}</span>
             <span v-if="lineFor(t)" class="mt-0.5 block break-words text-[13px] leading-snug text-muted">{{ lineFor(t) }}</span>
@@ -39,7 +40,7 @@ import { computed, ref } from 'vue'
 import Icon from './Icon.vue'
 import Skeleton from './Skeleton.vue'
 import Thumb from './Thumb.vue'
-import { coverTurns, covers, wantCover } from '../../lib/photos'
+import { coverPicture, wantCover } from '../../lib/photos'
 import { matches, toggleTick } from '../../lib/collections'
 import { vVisible } from '../../lib/visible'
 
@@ -57,10 +58,11 @@ const props = defineProps({
   emptyText: { type: String, default: 'Nothing catalogued yet.' },
   /** The grey line under a thing's name. */
   line: { type: Function, default: null },
-  /** A thing's photo URL, when the list already has them (else each is asked for as its row scrolls into view). */
-  photo: { type: Function, default: null },
-  /** With `photo`: that photo's stored turn (U3), else 0. */
-  turn: { type: Function, default: null },
+  /**
+   * A thing's picture, when the list already has it: { src, turn, cutout, cutoutFraming, framing } (lib/cutouts.js tilePicture).
+   * Without it, each is asked for as its row scrolls into view (lib/photos.js coverPicture).
+   */
+  picture: { type: Function, default: null },
 })
 const emit = defineEmits(['update:modelValue'])
 

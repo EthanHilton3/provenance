@@ -11,11 +11,11 @@ import { backPlan, knownName } from './backRow.js'
 const src = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (...p) => readFileSync(join(src, ...p), 'utf8')
 
-// A stand-in for a tile's DOM: images with a source, some inside a cutout layer.
-function img(url, { cutout = false, turn } = {}) {
+// A stand-in for a tile's DOM: images with a source, some inside a cutout layer (a tile's, or V4c, a row thumbnail's).
+function img(url, { cutout = false, turn, layer = '[data-tile-cutout]' } = {}) {
   return {
     currentSrc: url, getAttribute: (n) => (n === 'src' ? url : null),
-    closest: (sel) => (sel === '[data-tile-cutout]' && cutout ? {} : null),
+    closest: (sel) => (cutout && sel.split(/,\s*/).includes(layer) ? {} : null),
     dataset: turn ? { turn: String(turn) } : {},
   }
 }
@@ -25,6 +25,8 @@ test('fix 1: a tile\'s pictures are read in order, a cutout marked, an empty one
   const t = tile([img('a.webp', { cutout: true, turn: 90 }), img(''), img('b.jpg')])
   assert.deepEqual(picturesOf(t), [{ url: 'a.webp', cutout: true, turn: 90 }, { url: 'b.jpg', cutout: false, turn: 0 }])
   assert.deepEqual(picturesOf(null), [])
+  // V4c: a thank-you row's thumbnail shows the cutout too, and hands it on as one.
+  assert.deepEqual(picturesOf(tile([img('c.webp', { cutout: true, layer: '[data-thumb-cutout]' })])), [{ url: 'c.webp', cutout: true, turn: 0 }])
   assert.equal(isMosaic(tile([], true)), true)
   assert.equal(isMosaic(tile([])), false)
 })

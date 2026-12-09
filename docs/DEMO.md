@@ -984,3 +984,28 @@ photos (the fake worker and `--fake` cutouts give them cutouts). Phone width: a 
 - A browser without View Transitions (older Firefox) simply changes page, as with reduced motion.
 - The grow waits up to 1.2 s for the target to appear, then gives up and changes page plainly.
 - The cover band shows each thing whole and unframed; Adjust's framing shows on tiles and the item page, not the band.
+
+# V4c: items as tiles everywhere (no migration)
+
+About two minutes, on the V4a setup (local Supabase, the fake cutout worker `python -m app.cutouts --fake --once`; no cost).
+Needs a few things with photos, some cut out, one with the Cut out switch off, one with no photo, and one given at an
+occasion with thank-yous on.
+
+## Steps
+
+1. **Items as tiles.** Open Items: under each heading the things are tiles (2 across on a phone, 5 on a laptop), not rows.
+   A cut-out thing shows the object on its soft colour; the one with Cut out off shows its photo; the one with no photo
+   shows its name on the tint. Each tile's grey line is its category (left out when grouped by Category), its condition
+   and "Sealed".
+2. **Peeks.** Fold all: each heading shows three small pictures at its right, cut out where they have cutouts.
+3. **Open and Back.** Tap a tile: it grows into the item page; Back shrinks into the same tile, the list where it was.
+4. **Small pictures elsewhere.** An occasion's thank-yous, New collection's Pick things, a collection's Change the cover
+   photos › Choose things, and New set › Make your own › a piece's tick box: each row's thumbnail shows the cutout.
+5. **Photo strips stay photos.** On the item page and in Edit the thumbnails are the photos as taken.
+6. **/kit** shows the thumbnail with a cutout (default, zoomed, a broken one falling back to the photo, 30 px) and a
+   cutout tile.
+
+## Known rough edges
+
+- A cutout framed in Adjust sits about 7% lower in a thumbnail than on its tile (a thumbnail has no name to leave room for).
+- A tile whose photo link ran out (after an hour) asks for it again, at most every five minutes; thumbnails show the tint.

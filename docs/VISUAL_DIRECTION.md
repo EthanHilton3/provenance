@@ -38,7 +38,7 @@ questions"; built in batch run B2, [plan](BATCH_B2_PLAN.md)):
 | Sheet header | **Continuity's:** title left, a round close button at the right, the action at the bottom (§5.1). Was "Cancel left, title centred" |
 | Edit panel on a laptop | **Blurs and dims the page behind**, like every sheet (§5.2) |
 | Faint text | **A touch darker,** so it passes 4.5 : 1 on every fill including `raised` (§2.1) |
-| Thumbnails in Items | **58 px** as specified (§2.3), until U4's tiles replace the rows |
+| Thumbnails in Items | **58 px** as specified (§2.3), until U4's tiles replace the rows. *Replaced 2026-12-09 (V4c): Items shows tiles* |
 | Tag and gift icons | Kept: **tag** on the price rows, **gift** on "From" and the thank-you row (§4, the item page) |
 | Full price | **Kept on the shared release;** the item page shows what you saved (the item page) |
 | Adding | **Take a photo** stays first; **Scan a barcode** says "Most exact, if it has one"; both show today's count against the daily limit (Items) |
@@ -59,6 +59,15 @@ a Lightbox idea were tried and dropped; E is today's spec plus these. **No token
 | Just added | **A row at the top of Items** (Items). Not on Collections |
 | Collection meta | **"15 things"** (every level below), with " · 3 limited" once limited editions are recorded. "2 inside" was unclear and is gone from the tile; the page's stat says **Collections inside** (§6.2, A collection) |
 | Dropped | Display covers (things arranged as a shelf), press and hold for a quick look, the hover flip, Lightbox, the other directions |
+
+**Changed 2026-12-09, V4c "Items as tiles everywhere"** (Ethan's session prompt; built in V4c, [record](../progress/v4c-items-tiles.md)).
+**No token changes.**
+
+| Question | Decision |
+|---|---|
+| Items' groups | **Tiles, not rows:** each group's things are the one tile (§6.2) in the tile grid, as a collection's things are. The 58 px rows are gone from Items (this ends "Thumbnails in Items" above, and takes the one tile out of U4) |
+| Small pictures of a thing | **The cutout too:** wherever a thing shows small (a folded group's peek, a thank-you row, the tick list, a set's piece picker) its thumbnail shows what its tile does: the cutout, framed, over its tint (§6.4, Thumbnails) |
+| Photo strips | **Stay photos:** the item page's and Edit's thumbnails are of each photo as taken; a review's photos waiting to be read are photos too |
 
 ## 2. Tokens
 
@@ -92,7 +101,7 @@ plus Provenance's own:
 |---|---|
 | Tile | radius 16, aspect **4:5** everywhere |
 | Item photo frame | radius 22 |
-| Thumbnails | 58 px, radius 10 |
+| Thumbnails | 58 px, radius 10; a thing's shows its cutout when it has one (§6.4) |
 | Search field and filter button | 44 px high, radius 14 |
 | Floating + | 56 px, radius 18 |
 | Grid gaps | 10 px on a phone (2 columns), 16 px on a laptop (5 columns) |
@@ -225,7 +234,7 @@ Variants, same frame:
   and " · 3 limited" is added once limited editions are recorded.
 - **A thing whose main photo has a cutout** (V4, 2026-12-09; §6.4): the cutout, framed by its saved zoom and position,
   over the item's tint at 20% on `field` instead of the photo filling the tile; `drop-shadow(0 10px 14px rgb(0 0 0 /
-  .35))`. The same in a collection's 2 × 2 cover and in Just added.
+  .35))`. The same in a collection's 2 × 2 cover, in Just added and in Items' groups (V4c); thumbnails, §6.4.
 - **Missing piece** (a set's page only): no photo; a 1.5 px dashed border (`faint` at 70%), the piece's number in
   Fraunces 36 `faint` and its name in 12 px `muted`, centred.
 - **No photo yet:** the tint block with the name, as today's placeholder.
@@ -236,7 +245,9 @@ Grids: 2 columns on a phone (gap 10), 5 on a laptop (gap 16).
 
 When a list is grouped (Items by category, occasion or person), each group heading is a button (48 px): a chevron that
 turns 90° when open (150 ms), the name (17 px 600) and the count (13 px `muted`). A folded group shows three small photos
-(30 px, overlapping) at the right of its heading. **Fold all** and **Open all** are two buttons in the quiet line
+(30 px, overlapping) at the right of its heading: its things' thumbnails, cutouts where they have them (§6.4; V4c).
+Under an open heading, the group's things are tiles in the tile grid (§6.2); the heading sits on the page with a hairline
+under it (V4c, as a collection's Everything inside). **Fold all** and **Open all** are two buttons in the quiet line
 (changed 2026-12-04; it was one word that flipped). The folded set is kept
 per grouping on the device.
 
@@ -266,6 +277,14 @@ phone, drag and a zoom slider on a laptop (100% to 300%), **Reset**, and **Done*
 and position (numbers on the photo, not a new file). The framing shows wherever that photo is the tile's picture:
 tiles, collection covers, Just added. The default framing for a cutout fits the object inside the tile with room for
 the name (4% from each side, 6% from the top, 20% from the bottom, centred); for a photo as taken, `cover` as today.
+
+**Thumbnails (added 2026-12-09, V4c).** A thing's thumbnail (58 px; 30 px in a folded group's peek) shows what its tile
+does: the cutout when its main photo has one, over its tint at 20% on `field`, framed by the same saved zoom and position;
+else the photo as taken, framed by its own. With no name over it, the cutout's default box is **8% from every side**,
+centred, and its drop shadow is scaled down to `drop-shadow(0 3px 4px rgb(0 0 0 / .35))`. A cutout that fails to load shows
+the photo as taken. This is every small picture of a thing: folded peeks, thank-you rows, the tick list (New collection,
+Add things, cover picks), a set's piece picker and Fill this piece. **Photo strips stay photos** (the item page's and Edit's
+thumbnails, a review's photos).
 
 
 ## 7. Screens
@@ -322,7 +341,9 @@ Built from the parts above; the phone board's numbers in brackets.
   600) and one sideways row of the 8 newest things as tiles (128 px wide on a phone, 176 on a laptop, gaps 10 and 16,
   snapping), the meta line saying when ("Today", "Yesterday", "Dec 3"). Hidden while searching or filtering, and when
   there is nothing.
-- List top with the Category · Occasion · Person switch and foldable groups (§6.3). An occasion's or a person's page is
+- List top with the Category · Occasion · Person switch and foldable groups (§6.3). **Changed 2026-12-09 (V4c):** each
+  group's things are **tiles** (§6.2) in the tile grid, not rows; the meta line is the category (left out when grouped by
+  category), the condition and "Sealed". A cutout shows on the tile and in the folded peek (§6.4). An occasion's or a person's page is
   as decided on Dec 2 (its items, rename, merge, delete, thank-yous to send).
   **Changed 2026-12-04 (boards 5a, 5b):** the page shows **every thing** of the occasion or person as tiles; the
   thank-yous are a separate section above them. **Thank-yous are opt-in:** an occasion has a "Thank-yous for this

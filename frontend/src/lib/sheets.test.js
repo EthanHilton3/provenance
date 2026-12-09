@@ -141,11 +141,12 @@ test('Thumb: 58 px, radius 10, the ring, the scheme shadow, the name in Fraunces
   assert.equal([...read('lib/thumb.js').matchAll(/'bg-gradient-to-br [^']+'/g)].length, 6)
 })
 
-test('ListRow has a leading slot and can be a link; DetailRow can be read-only; Items and the item page use them', () => {
+test('ListRow has a leading slot and can be a link; DetailRow can be read-only; the item page uses them', () => {
   assert.match(read('components/ui/ListRow.vue'), /<slot name="leading" \/>/)
   assert.match(read('components/ui/ListRow.vue'), /RouterLink/)
   assert.match(read('components/ui/DetailRow.vue'), /readOnly: Boolean/)
-  assert.match(template('views/ItemsView.vue'), /<ListRow\b[\s\S]*<Thumb\b/)
+  // V4c: Items' groups are tiles now (section 6.2), not rows.
+  assert.doesNotMatch(template('views/ItemsView.vue'), /<ListRow\b/)
   // U3: the item page's details are two columns of cells (a <dl>), not rows; CategoryFields' read-only rows remain.
   assert.match(template('views/ItemDetailView.vue'), /<dl v-if="cells.length" class="details m-0">/)
   assert.match(template('components/CategoryFields.vue'), /<DetailRow\b[^>]*read-only/)
@@ -167,7 +168,7 @@ import { canRestoreFocus, menuOpensUp } from './sheet.js'
 
 test('Thumb fill is absolute and inset, and not also relative (Tailwind emits relative last and it would win)', () => {
   const t = template('components/ui/Thumb.vue')
-  assert.match(t, /:class="fill \? 'absolute inset-0' : 'relative'"/)
+  assert.match(t, /:class="\[fill \? 'absolute inset-0' : 'relative'/)
   assert.doesNotMatch(t, /class="relative shrink-0/)
   assert.match(template('views/KitView.vue'), /<Thumb fill\b/)
 })

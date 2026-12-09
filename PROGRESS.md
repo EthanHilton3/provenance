@@ -268,6 +268,10 @@ Current state only. Session records are in [progress/](progress/), linked from [
   phone; the thumbnail row has no scrollbar and Just added a quiet one; the back link says `‹ Nintendo`. No migration, $0.
   Next: mockups for reordering photos in Edit (first is main, with a star) and press and hold on tiles (select several, then
   move, remove or delete), before any build.
+- **V4c built** (branch `v4c-items-tiles`, merged after V4's check fixes; [record](progress/v4c-items-tiles.md)):
+  Items' groups are **tiles** (no more rows), and every small picture of a thing (folded peeks, thank-you rows, the tick
+  list, set pickers) shows its **cutout**, framed over its tint; photo strips stay photos. A tile whose link ran out asks
+  again. Spec change dated 2026-12-09; U4 trimmed to search and filters. No migration, $0, fakes only.
 
 ## Next, in order (to the Dec 10 deadline)
 
@@ -284,16 +288,18 @@ F3, F5, F6, P1, D1's tooling.
 | Dec 5 | **Batch run C2 with G1** (several givers and groups, [plan](docs/G1_PLAN.md)); batch C's checks and the cloud dry run for its migrations; **D1 local import** (after batch C: its `db reset`s would wipe it); the close-name threshold Eval (~0.5 h, $0); U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
 | Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
 | Dec 8–10 | Buffer; S19 submit |
-| Dec 9 on | **V4a** cutouts and **V4b** the look: merged; V4's check fixes after them. The cloud has V4a's migration (pushed 2026-12-09), so the cutout worker can run on his photos. Not at the same time as batch run D: they share the local database |
+| Dec 9 on | **V4a** cutouts and **V4b** the look: merged; V4's check fixes after them; **V4c** items as tiles (no migration) after those. The cloud has V4a's migration (pushed 2026-12-09), so the cutout worker can run on his photos. Not at the same time as batch run D: they share the local database |
 
 **If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3. Never cut S14, S15, S16 or S17 to S19, or
 F1, F2, P1 and F5 before D1's import.
 S14 and S15 grew in V3 (2.5 to 4 and 4.5 plan hours); Ethan keeps all of both before Dec 10 (Dec 3).
-**After Dec 10:** F4 (edition question), U2 (add-items sheet and Review, with P1's stacking), U4 (Items search and filter), U5 (with P1's photo strip and "Add photo"), U6's polish and the legacy CSS, D3 and D4 if not done, W4 (review
+**After Dec 10:** F4 (edition question), U2 (add-items sheet and Review, with P1's stacking), U4 (Items search and filters; its tile was built in V4c), U5 (with P1's photo strip and "Add photo"), U6's polish and the legacy CSS, D3 and D4 if not done, W4 (review
 catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- V4c items as tiles: Items' tiles and folded peeks with real cutouts, an occasion's thank-you rows, the tick list and a
+  set's piece picker, a framed thing's thumbnail beside its tile ([record](progress/v4c-items-tiles.md#for-ethan-to-check)).
 - V4b the look, on the phone and the laptop: the grows (an Items tile, a row, a collection tile, and Back), the slides and
   Cut out · As taken, Just added, the cover band, Adjust in Edit with a real pinch ([record](progress/v4b-look.md#for-ethan-to-check)).
 - V4a cutouts, with the worker running: a new thing's main photo cut out and cross-faded in,

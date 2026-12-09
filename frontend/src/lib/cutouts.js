@@ -162,6 +162,14 @@ export function tilePicture(t) {
   }
 }
 
+/** V4c review: how long a list waits before asking again for a cover whose photo failed (lib/photos.js retryCover). */
+export const RETRY_COVER_MS = 5 * 60 * 1000
+
+/** Whether a cover that failed may be asked for again: never asked yet, or last asked RETRY_COVER_MS ago or more. */
+export function retryDue(lastAt, now = Date.now(), wait = RETRY_COVER_MS) {
+  return !(Number.isFinite(lastAt)) || now - lastAt >= wait
+}
+
 /** Which version a tile draws: 'cutout', 'photo' or 'none'. A cutout that failed to load falls back to the photo. */
 export function tileVersion({ src = null, cutout = null, cutoutFailed = false, photoFailed = false } = {}) {
   if (cutout && !cutoutFailed) return 'cutout'
@@ -177,6 +185,17 @@ export const CUTOUT_BOX = Object.freeze({ top: 6, right: 4, bottom: 20, left: 4 
 
 export function cutoutBoxStyle() {
   const b = CUTOUT_BOX
+  return { top: `${b.top}%`, right: `${b.right}%`, bottom: `${b.bottom}%`, left: `${b.left}%` }
+}
+
+/**
+ * V4c: the same for a thumbnail (section 6.4, "Thumbnails"), which has no name over its bottom: the cutout fits inside it 8% from
+ * every side, centred. Its saved framing moves and zooms it from there, as on a tile.
+ */
+export const THUMB_CUTOUT_BOX = Object.freeze({ top: 8, right: 8, bottom: 8, left: 8 })
+
+export function thumbCutoutBoxStyle() {
+  const b = THUMB_CUTOUT_BOX
   return { top: `${b.top}%`, right: `${b.right}%`, bottom: `${b.bottom}%`, left: `${b.left}%` }
 }
 

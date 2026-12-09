@@ -78,7 +78,7 @@ test('the grows are View Transitions: 320 ms on the spec\'s curve, one shared na
   assert.match(read('main.js'), /installGrow\(router\)/)
   assert.match(read('components', 'CoverBand.vue'), /data-grow-target="collection"/)
   assert.match(read('components', 'item', 'ItemPhotos.vue'), /data-grow-target="item"/)
-  assert.match(read('components', 'ui', 'Thumb.vue'), /data-thumb>/)
+  assert.match(read('components', 'ui', 'Thumb.vue'), /:data-thumb="shows">/) // V4c: says which version it shows; grow.js finds [data-thumb]
 })
 
 test('a tile scales to .97 while pressed, 150 ms ease-out, and not under reduced motion', () => {

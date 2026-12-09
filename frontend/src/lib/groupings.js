@@ -117,6 +117,17 @@ export function tileMeta(kind, t) {
   return t.occasion_name || ''
 }
 
+/**
+ * V4c: an Items tile's meta line: its category (unless the page is grouped by category, where the heading says it), its
+ * condition and "Sealed". `condition` is the condition's words (lib/item.js display).
+ */
+export function itemTileMeta(it, by, categoryName = '', condition = '') {
+  return [by !== 'category' && categoryName, condition, it?.sealed && 'Sealed'].filter(Boolean).join(' · ')
+}
+
+/** What a group's tile grid is called for a screen reader: "Games › Nintendo Switch", or the name. */
+export const groupLabel = (g) => (g?.parent ? `${g.parent} › ${g.name}` : g?.name ?? '')
+
 /** The others of the same kind, by name, for Merge into… */
 export function mergeChoices(list, selfId) {
   return list.filter((r) => r.id !== selfId).sort(byName)

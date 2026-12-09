@@ -17,7 +17,8 @@ export function picturesOf(el) {
   return [...el.querySelectorAll('img')]
     .map((img) => ({
       url: img.currentSrc || img.getAttribute('src') || '',
-      cutout: Boolean(img.closest?.('[data-tile-cutout]')),
+      // A tile's cutout, or (V4c) a row thumbnail's: a thank-you row's Thumb shows the cutout too.
+      cutout: Boolean(img.closest?.('[data-tile-cutout], [data-thumb-cutout]')),
       turn: Number(img.dataset?.turn) || 0,
     }))
     .filter((p) => p.url)

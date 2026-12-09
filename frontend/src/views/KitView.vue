@@ -154,12 +154,22 @@
         <div class="flex flex-wrap items-end gap-3">
           <div id="k-thumb-fill" class="relative aspect-[4/5] w-28 rounded-card"><Thumb fill name="Fills its box" /></div>
         </div>
+        <!-- V4c (section 6.4, "Thumbnails"): a thing with a cutout shows it, framed, over its tint at 20%, as its tile does. The jar
+             stands in for a cutout (its background is clear). -->
+        <p class="m-0 text-[13px] text-muted">With a cutout: the default (8% in from every side), zoomed and moved, a broken cutout falling back to the photo, and 30 px as in a folded group's peek.</p>
+        <div class="flex flex-wrap items-end gap-3" data-kit-thumb-cutouts>
+          <Thumb name="Trigun" src="/favicon.svg" cutout="/favicon.svg" />
+          <Thumb name="Akira" src="/favicon.svg" cutout="/favicon.svg" :cutout-framing="{ zoom: 1.6, x: 0, y: 0.15 }" />
+          <Thumb name="Dune" src="/favicon.svg" cutout="/no-such-cutout.webp" />
+          <Thumb name="Totoro" src="/favicon.svg" cutout="/favicon.svg" :size="30" />
+        </div>
       </section>
 
       <section class="space-y-3" aria-labelledby="k-tiles">
         <h2 id="k-tiles" class="eyebrow">Tiles (4:5, radius 16): photo, no photo, collection mosaic, set with its bar, missing piece; 2 columns, 5 from 1024 px</h2>
         <TileGrid label="Tile variants">
           <li><Tile name="A photo fills it" meta="Toys · Boxed" tag="Limited" src="/favicon.svg" to="/kit" /></li>
+          <li><Tile name="A cutout, framed" meta="Toys · Sealed" src="/favicon.svg" cutout="/favicon.svg" to="/kit" /></li>
           <li><Tile name="Trigun Stampede, the complete collector's edition with every disc" meta="No photo yet" /></li>
           <li><Tile name="Anime and manga" :meta="collectionMeta({ subcollections: 2, things: 9 })" :mosaic="KIT_MOSAIC" grid to="/kit" /></li>
           <li><Tile name="Mainline Zelda" :meta="setMeta(8, 13)" :mosaic="KIT_MOSAIC.slice(0, 2)" :progress="8 / 13" /></li>
@@ -187,7 +197,7 @@
 
       <section class="space-y-3" aria-labelledby="k-ticks">
         <h2 id="k-ticks" class="eyebrow">Tick list (search; the count goes in the action; at most 3 here)</h2>
-        <TickList v-model="kitTicks" :items="KIT_THINGS" :max="3" :photo="() => null" :line="() => 'Anime and manga'" />
+        <TickList v-model="kitTicks" :items="KIT_THINGS" :max="3" :picture="() => ({})" :line="() => 'Anime and manga'" />
         <Button block>{{ makeLabel(kitTicks.length) }}</Button>
       </section>
 
