@@ -157,3 +157,5 @@ Each fix has a test that failed before it. After them DB 179 passed, backend 552
   $0.21) to read the back of the box.
 
 **Model:** Opus. **Hours:** 0.75 (batch run B2, agent time 18:13 to 18:47 on 2026-12-03, build, review and fixes). **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 0.5 in the log (was 0.75). 22 minutes ran while Ethan was sorting the demo photos (D1 part 3), so they are split with that row. See [the overlap audit](log-overlap-audit.md).

@@ -158,3 +158,5 @@ a defect. Frontend `npm test` 191 passed (186 + 5 new), build passes.
 - The photo viewer on the item page is its own overlay (not a Sheet): it has no Tab trap or focus return.
 
 **Model:** Sonnet. **Hours:** 1.25: agent time 15:04 to 15:24 on 2026-12-03 (with the batch's log and report), batch run B part 6, plus Ethan's review of the report, 15:24 to 16:15; rounded up. **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 0.75 in the log (was 1.25). The transcripts show no activity from 15:24 to 16:15; Ethan was photographing the demo items then (D1 part 3), so that time is split with that row. See [the overlap audit](log-overlap-audit.md).

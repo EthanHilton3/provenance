@@ -156,3 +156,5 @@ The reviewer's re-check confirmed all seven fixed (each test fails with its fix 
   is wanted. People through S14's API.
 
 **Model:** Sonnet (unattended batch run). **Hours:** 1.0: 0.75 of agent time (02:10 to 02:45 on 2026-12-03, rounded up) and 0.25 of Ethan's review and browser checks of the batch run (Ethan: the whole batch session, plan included, took 2.5 h). **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 0.75 in the log (was 1.0). The review part (about 15 minutes on the morning of Dec 3) ran inside V2/V3's time, so it is split with that row. See [the overlap audit](log-overlap-audit.md).

@@ -171,3 +171,5 @@ random UUID that opens nothing), and no "Remove from this collection" button (Et
 - Rate-limit `/api/shared/{token}` before the app is public (tokens are 144 bits, so guessing is not the worry; load is).
 
 **Model:** Opus. **Hours:** 1.25: 12:38 to 13:40 MST on 2026-12-04, builder, review and fixes, unattended agent time (session timestamps), rounded up. **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 0.75 in the log (was 1.25). The release-database batch (RDB3 to RDB6, open PRs #59 to #62) ran at the same time, so the shared time is split with those rows. See [the overlap audit](log-overlap-audit.md).

@@ -6,6 +6,8 @@ Migration: none. Intake prompt: unchanged.
 
 Hours: 2026-12-09, 14:00 to 14:40, no pauses: **0.75 h** (40 min, rounded up to the quarter).
 
+**Hours, adjusted 2026-12-09:** 0.5 in the log (was 0.75). 32 minutes ran at the same time as the V4 check fixes, so that time is split with that row. See [the overlap audit](log-overlap-audit.md).
+
 ### What was built
 
 - **Items' groups are tiles:** each group's things are `Tile`s in the `TileGrid` (2 columns on a phone, 5 on a laptop),
