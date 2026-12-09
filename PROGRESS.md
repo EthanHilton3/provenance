@@ -399,13 +399,16 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - Catalog cover art as an optional extra picture on an item (TMDB posters, Open Library covers), never replacing the
   owner's own photo; check each source's terms first (from V1).
 - TMDB needs a separate agreement before commercial use ([DEMO S12](docs/DEMO.md#known-rough-edges-2)).
-- **Provenance's own release database** (Ethan, 2026-12-04): every release in the world, films, TV, books and video
-  games, built by its users: anyone can suggest an edit or a correction to a shared release (including a full price,
-  today filled once) and the catalog is made by everyone together, as Discogs and MusicBrainz are. Where the data comes
-  from: users' confirmed cards (already), open data that may be imported in bulk (check each licence), APIs for
-  look-ups only within their terms (TMDB, IGDB, UPCitemdb), an AI web search only as a suggestion a person confirms,
-  never scraping a site that forbids it. **First step: a Plan session that plans the planning** (the questions to
-  answer, the sources to check, what to read), after Dec 10.
+- **Release database, planned (2026-12-04):** the questions to answer, the sources and licences to check, what to read,
+  and seven sessions in order (RDB1 sources and licences, RDB2 Ethan's decisions, RDB3 design, RDB4 coverage eval,
+  RDB5 first import, RDB6 screens, RDB7 corrections) are in [RELEASE_DB_QUESTIONS.md](docs/RELEASE_DB_QUESTIONS.md).
+  Ethan's answers (2026-12-04): every permanent manufactured thing, not consumables, films and TV first; signed-in
+  users suggest edits, risky ones wait for Ethan as reviewer; editors private; catalog closed for now with contributor
+  terms that allow opening it later; 80% of his barcodes found as the target. RDB2 is done. All after Dec 10; next is
+  one batch of RDB1, RDB3 and RDB4 with RDB6's mockups.
+  - **RDB1 sources (2026-12-04, [record](progress/rdb1-sources.md)):** no open source has film and TV releases with
+    barcodes; Wikidata (CC0) for works, TMDB look-up only and needs a commercial agreement, UPCitemdb storing to ask;
+    [RELEASE_DB_SOURCES.md](docs/RELEASE_DB_SOURCES.md).
 - Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
 - Limited editions in the Items lede ("N things · M limited editions", VISUAL_DIRECTION §7 Items): nothing records one
   yet (S14b review).
