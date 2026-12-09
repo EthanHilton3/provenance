@@ -19,7 +19,7 @@ const KINDS = [
   [/^\/items\/new(?:[?#]|$)/, 'Add an item'],
   [/^\/items\/[^/?#]+/, 'Item'],
   [/^\/intake\/[^/?#]+/, 'Check the card'],
-  [/^\/intake(?:[?#]|$)/, 'Photos'],
+  [/^\/intake(?:[?#]|$)/, 'Review'],
   [/^\/scan(?:[?#]|$)/, 'Scan'],
   [/^\/items(?:[?#]|$)/, 'Items'],
   [/^\/sets(?:[?#]|$)/, 'Sets'],

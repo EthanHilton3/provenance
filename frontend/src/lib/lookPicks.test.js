@@ -60,19 +60,20 @@ test('stackSize counts one stack\'s photos', () => {
   assert.equal(stackSize(list, 'zz'), 0)
 })
 
-test('the screens show them: Add from photos (the line and the camera count), the review card, and the barcode card', () => {
-  const intake = read('views', 'IntakeView.vue')
+test('the screens show them: the photo step (the line and the camera count), the review card, and the barcode card', () => {
+  const intake = read('components', 'PhotoBatch.vue')
   assert.match(intake, /Each photo is its own item\. Front and back of one thing\? Stack them\. \{\{ ENOUGH_HINT \}\}/, 'the stacking sentence stays')
   assert.match(intake, /\{\{ stackHint\(stackSize\(uploads\.state\.list, cameraStack\)\) \}\}/)
   assert.match(read('components', 'IntakeCard.vue'), /ADDED_PHOTO_HINT : ADDED_FULL_HINT/)
-  const items = read('views', 'ItemsView.vue')
-  assert.match(items, /<span class="name">Scan a barcode<\/span>[\s\S]*\{\{ BARCODE_HINT \}\}/)
+  const sheet = read('components', 'AddItemsSheet.vue')
+  assert.match(sheet, /Scan a barcode<\/Button>[\s\S]*\{\{ lines\.barcode \}\}/)
 })
 
 test('no screen that offers a barcode scan leaves out its second line', () => {
   // Today the Items card is the one place a scan is offered (the Scan page is the scan itself).
-  const offers = ['views/ItemsView.vue', 'views/IntakeView.vue', 'components/IntakeCard.vue'].filter((f) => /to="\/scan"/.test(read(...f.split('/'))))
-  assert.deepEqual(offers, ['views/ItemsView.vue'])
+  const offers = ['views/ItemsView.vue', 'views/IntakeView.vue', 'components/PhotoBatch.vue', 'components/AddItemsSheet.vue', 'components/IntakeCard.vue']
+    .filter((f) => /to="\/scan"/.test(read(...f.split('/'))))
+  assert.deepEqual(offers, ['components/AddItemsSheet.vue'])
 })
 
 test('a review card takes at most 15 added photos (Ethan, 2026-12-04), the same as the backend, and says so', async () => {
@@ -91,9 +92,9 @@ test('a review card takes at most 15 added photos (Ethan, 2026-12-04), the same 
   assert.match(card, /if \(!file \|\| !canAddPhoto\(added\.value\)\) return/, 'a stray 11th file is ignored')
 })
 
-test('Items\' Add from photos card carries the front-and-back hint (review 2), and the intake page names the cap from MAX_STACK (review 6)', () => {
-  assert.match(read('views', 'ItemsView.vue'), /<span class="name">Add from photos<\/span>[\s\S]*\{\{ ENOUGH_HINT \}\}[\s\S]*<span class="name">Scan a barcode<\/span>/)
-  const intake = read('views', 'IntakeView.vue')
+test('the Add items sheet carries the front-and-back hint under Take a photo (review 2), and the photo step names the cap from MAX_STACK (review 6)', () => {
+  assert.match(read('components', 'AddItemsSheet.vue'), /<span>Take a photo<\/span>[\s\S]*\{\{ lines\.enough \}\}[\s\S]*Scan a barcode/)
+  const intake = read('components', 'PhotoBatch.vue')
   assert.match(intake, /That's \{\{ MAX_STACK \}\} photos, the most for one item\./)
   assert.doesNotMatch(intake, /That's 4 photos/)
 })

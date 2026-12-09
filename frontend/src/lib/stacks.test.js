@@ -65,7 +65,7 @@ test('the review card shows the main photo first and confirm sends only what cha
 })
 
 test('a camera shot, Next item, a second shot, Same item, then + Another photo: the new shot joins the merged item', () => {
-  // The same steps IntakeView takes: onFiles (camera) sets cameraStack; sameItem follows the merge; anotherShot places.
+  // The same steps PhotoBatch takes: onFiles (camera) sets cameraStack; sameItem follows the merge; anotherShot places.
   let list = [entry('A', 'sA')]
   let camera = 'sA'
   camera = null                                   // Next item

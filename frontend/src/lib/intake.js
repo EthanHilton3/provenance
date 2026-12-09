@@ -471,7 +471,24 @@ export function statusText(job) {
 }
 
 /**
- * Where the review goes when nothing else waits: the Add from photos page, saying how many were saved and any note
+ * A row on the Review page (U2): its title, a line of detail while the AI is reading or when it failed, and a chip that says
+ * where it stands. `tone` is a StatusChip's. A card waiting for you is named by what the AI found.
+ */
+export function jobRow(job) {
+  switch (job.status) {
+    case 'needs_review': return {
+      title: job.mode === 'group' ? `${job.card?.items?.length ?? 0} found on the shelf` : job.card?.name || 'Ready to check',
+      detail: '', chip: { tone: 'accent', label: 'Ready' },
+    }
+    case 'failed': return { title: "Couldn't read this photo", detail: statusText(job), chip: { tone: 'warn', label: 'Needs you' } }
+    case 'queued':
+    case 'processing': return { title: job.status === 'queued' ? 'Waiting for the AI' : 'Reading the photo…', detail: job.status === 'queued' && job.error ? statusText(job) : '', chip: { tone: 'neutral', label: 'Being read', icon: 'none' } }
+    default: return { title: statusText(job), detail: '', chip: null }
+  }
+}
+
+/**
+ * Where the review goes when nothing else waits: the Review page (/intake), saying how many were saved and any note
  * from the last save (P2: "Someone already linked this release to ...").
  */
 export function afterSaveQuery(saved, note = '') {

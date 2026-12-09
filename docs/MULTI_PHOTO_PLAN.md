@@ -27,11 +27,11 @@ and extra photos can only be added by hand after saving, so the AI never sees th
 | 3 | **The first photo is the main one**; the card's photo strip can change it | It is the one you shot first, usually the front | Ask the AI to pick (it guesses) |
 | 4 | **Nothing is grouped for you.** Photos are stacked only when you say so | CLAUDE.md E: nothing is chosen for the user. Photos taken seconds apart could be suggested as a stack later, as a question | Group automatically by time taken |
 | 5 | **The AI is told which photo is which**, by order only ("photo 1 of 3"), and to read all of them for one item | Simple, and the prompt stays one schema | Labelled roles (front, back), which need a tap per photo |
-| 6 | **Today's screens get the controls now, in plain form;** U2 and U5 restyle them in the new design after Dec 10 | Lets D1's import use stacks before Dec 10 without waiting for the redesign | Build only in U2 and U5 (after Dec 10) |
+| 6 | **Today's screens get the controls now, in plain form;** U2 and U5 restyle them in the new design after Dec 10 | Lets D1's import use stacks before Dec 10 without waiting for the redesign | Build only in U2 and U5 (after Dec 10). **U2 built the sheet's "Photos to read" step (2026-12-07);** U5 does the review card |
 
 ## 2. What it looks like (how it's made clear)
 
-- **The Add screen says how it works in one line:** "Each photo is its own item. Front and back of one thing? Stack them."
+- **The "Photos to read" step of the Add items sheet says how it works in one line** (built in U2; it was the Add from photos page): "Each photo is its own item. Front and back of one thing? Stack them."
 - **Camera:** after each shot, two buttons: **"+ Another photo of this item"** and **"Next item"**.
 - **Library:** pick photos, then tap **"Same item"** to stack the selected ones. A stack shows as one tile with a
   count badge; tap it to unstack.

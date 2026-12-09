@@ -8,7 +8,7 @@
     <label class="btn btn-soft">
       <Icon name="camera" :size="20" />
       Take photo
-      <input class="sr-only" type="file" accept="image/*" capture="environment" :disabled="disabled" @change="pick($event, 'camera')" />
+      <input class="sr-only" type="file" accept="image/*" capture="environment" :disabled="disabled" :data-autofocus="autofocus ? '' : undefined" @change="pick($event, 'camera')" />
     </label>
     <label class="btn btn-soft">
       <Icon name="photos" :size="20" />
@@ -20,7 +20,7 @@
 
 <script setup>
 import Icon from './ui/Icon.vue'
-defineProps({ disabled: Boolean })
+defineProps({ disabled: Boolean, /** Where the sheet puts focus when it opens on this step (the camera), instead of the first button. */ autofocus: Boolean })
 const emit = defineEmits(['files'])
 function pick(e, source) {
   const files = [...(e.target.files || [])]

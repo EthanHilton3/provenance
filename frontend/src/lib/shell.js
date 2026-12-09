@@ -22,7 +22,7 @@ export const PAGES = {
   item: { title: 'Item', tab: 'items' },
   add: { title: 'Add an item', tab: 'items' },
   scan: { title: 'Scan a barcode', tab: 'items' },
-  intake: { title: 'Add from photos', tab: 'items' },
+  intake: { title: 'Review', tab: 'items' },
   review: { title: 'Check the card', tab: 'items' },
   occasion: { title: 'Occasion', tab: 'items' },
   person: { title: 'Person', tab: 'items' },

@@ -42,7 +42,7 @@ test("the save's note goes with the finished card to the next card or the list",
   const review = read('views', 'ReviewView.vue')
   assert.match(review, /<Message v-if="note" tone="info" live="status">\{\{ note \}\}<\/Message>/)
   assert.match(review, /query: afterSaveQuery\(savedSoFar, note\.value\)/)
-  assert.match(read('views', 'IntakeView.vue'), /\{\{ route\.query\.note \}\}/)
+  assert.match(read('views', 'IntakeView.vue'), /\{\{ route\.query\.note \}\}/, 'the Review page carries the note')
 })
 
 // --- 4: upload waits for the codes at most so long, and says so ----------------------------------------------
@@ -64,9 +64,9 @@ test('tiles still being read say so, and upload says it is reading barcodes', ()
   assert.deepEqual([...readingStacks(list, { 1: 'reading', 2: null })], ['s1'])
   assert.equal(readingStacks(list, { 1: 'reading' }, { mode: 'group' }).size, 0)
   assert.match(read('components', 'IntakeStacks.vue'), /Reading barcode…/)
-  const intake = read('views', 'IntakeView.vue')
+  const intake = read('components', 'PhotoBatch.vue')
   assert.match(intake, /await reader\.settled\(BATCH_WAIT_MS\)/)
-  assert.match(intake, /readingCodes \? 'Reading barcodes…' : 'Uploading…'/)
+  assert.match(read('lib', 'photoBatch.js'), /readingCodes \? 'Reading barcodes…' : 'Uploading…'/)
 })
 
 // --- 5: never two decodes at once, even past the timeout -------------------------------------------------------
@@ -120,7 +120,8 @@ test('the lookups line says when lookups are paused for everyone, even with your
   const over = { barcode_lookups: { used: 3, limit: 20, next_at: null, paused_until: new Date(2026, 11, 3, 9, 0).toISOString() } }
   assert.equal(lookupsLine(over, now), 'Barcode lookups today: 3 of 20')
   assert.equal(lookupsBlocked(over, now), false)
-  assert.match(read('views', 'ItemsView.vue'), /:class="\{ full: lookupsBlocked\(limits\) \}"/)
+  assert.match(read('lib', 'addItems.js'), /lookupsFull: lookupsBlocked\(limits, now\)/)
+  assert.match(read('components', 'AddItemsSheet.vue'), /:class="\{ full: lines\.lookupsFull \}"/)
 })
 
 // --- 9: a second copy's tile says why it sends no code ----------------------------------------------------------
@@ -131,5 +132,5 @@ test('a stack showing a code another stack carries is named, and its tile says s
   assert.deepEqual([...sameCodeStacks(list, codes)], ['s3'])
   assert.equal(sameCodeStacks(list, codes, { mode: 'group' }).size, 0)
   assert.match(read('components', 'IntakeStacks.vue'), /Same barcode as another photo; read once/)
-  assert.match(read('views', 'IntakeView.vue'), /:same="sameCode" :reading="stillReading"/)
+  assert.match(read('components', 'PhotoBatch.vue'), /:same="sameCode" :reading="stillReading"/)
 })

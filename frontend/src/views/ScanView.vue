@@ -49,7 +49,7 @@
       <!-- AO: a code the catalog doesn't know can still be on something of mine (kept with it); asked before the two ways on. -->
       <OwnedQuestion v-if="missMatches.length" :matches="missMatches" another-label="" />
       <div class="two">
-        <RouterLink :to="{ path: '/intake', query: { barcode: result.barcode } }" class="btn btn-primary">Photograph the box</RouterLink>
+        <RouterLink :to="addAddress({ barcode: result.barcode })" class="btn btn-primary" data-photograph>Photograph the box</RouterLink>
         <RouterLink :to="{ path: '/items/new', query: { barcode: result.barcode } }" class="btn btn-soft">Add by hand</RouterLink>
       </div>
       <p class="muted small">The AI reads the box and fills in the card for you to check.</p>
@@ -99,6 +99,7 @@ import FollowUps from '../components/FollowUps.vue'
 import ItemForm from '../components/ItemForm.vue'
 import OccasionPicker from '../components/OccasionPicker.vue'
 import OwnedQuestion from '../components/OwnedQuestion.vue'
+import { addAddress } from '../lib/addItems'
 import { api } from '../lib/backend'
 import { categoryForKind, displayBarcode, editionQuestion, lookupToDraft, missText, parseBarcode } from '../lib/barcode'
 import { isbnOf, linkPickedWork, searchable } from '../lib/catalog'

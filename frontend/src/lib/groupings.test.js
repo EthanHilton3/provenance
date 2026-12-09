@@ -282,7 +282,7 @@ test('Items: the list top with the switch between the search and the quiet line,
   const t = template('views/ItemsView.vue')
   assert.match(t, /<ListTop\b[^>]*title="Items"[^>]*search-label="Search your things"/)
   // Section 5.2: the labelled button beside Items' title is "Add items" (review).
-  assert.match(t, /<template #action><Button to="\/items\/new" data-add>Add items<\/Button><\/template>/)
+  assert.match(t, /<template #action><Button data-add @click="openAdd">Add items<\/Button><\/template>/)
   assert.match(t, /<template #between><Segmented v-model="by" :options="GROUPINGS"/)
   assert.match(t, /<template v-if="groups.length" #quiet-after>[\s\S]*Fold all[\s\S]*Open all/)
   assert.doesNotMatch(t, /My things|class="[^"]*\bfab\b/)

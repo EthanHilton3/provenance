@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { legacyIntake } from './lib/addItems'
 import { auth, authReady } from './lib/auth'
 import { followSession, gate } from './lib/gate'
 import { accountOpen, openAccount, pageMeta, titleFor } from './lib/shell'
@@ -16,7 +17,8 @@ const router = createRouter({
     { path: '/items/new', name: 'add', component: () => import('./views/AddItemView.vue'), meta: pageMeta('add') },
     { path: '/items/:id', name: 'item', component: () => import('./views/ItemDetailView.vue'), props: true, meta: pageMeta('item') },
     { path: '/scan', name: 'scan', component: () => import('./views/ScanView.vue'), meta: pageMeta('scan') },
-    { path: '/intake', name: 'intake', component: () => import('./views/IntakeView.vue'), meta: pageMeta('intake') },
+    // Review (U2): the photos waiting. The old /intake?barcode=<code> (the scan page's "Photograph the box") is the Add items sheet on Items now.
+    { path: '/intake', name: 'intake', component: () => import('./views/IntakeView.vue'), meta: pageMeta('intake'), beforeEnter: (to) => legacyIntake(to.query) },
     { path: '/intake/:id', name: 'review', component: () => import('./views/ReviewView.vue'), props: true, meta: pageMeta('review', { wide: true }) },
     // Account is a sheet over home, never a page: /about and /account (the old address) draw Collections and the frame opens the
     // sheet (App.vue); closing it goes to /.
