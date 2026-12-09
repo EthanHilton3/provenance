@@ -4,7 +4,8 @@ Pure: no network, no database. `import_demo.py` reads the account into `Existing
 it is a dry run) carries it out. The rules that make the import add-only and repeatable live here, so they are tested
 with stubs (backend/tests/test_demo_manifest.py):
 
-* a person or occasion is skipped when one with the same name (any case or spacing) is already there;
+* a person, group or occasion is skipped when one with the same name (any case or spacing) is already there (a group
+  already there keeps the people it has);
 * an item is skipped when the account already has an item with the same name in the same category, counted: two
   manifest entries for two copies need two existing items to be skipped;
 * an item already there with fewer photos than the manifest lists, or a job left with no photo, is a problem: a run
@@ -29,6 +30,7 @@ def norm(text: str | None) -> str:
 class Existing:
     """What the signed-in account holds now (empty for an offline dry run)."""
     people: set[str] = field(default_factory=set)                 # normalized names
+    groups: set[str] = field(default_factory=set)                 # normalized names (G1)
     occasions: set[str] = field(default_factory=set)              # normalized names
     items: Counter = field(default_factory=Counter)               # (normalized name, category path) -> how many
     jobs: dict[str, str] = field(default_factory=dict)            # manifest key -> the job's status
@@ -39,7 +41,7 @@ class Existing:
 
 @dataclass
 class Step:
-    kind: str                # person, occasion, item, job
+    kind: str                # person, group, occasion, item, job
     key: str
     action: str              # add, skip, resume (confirm a job left waiting)
     why: str = ''
@@ -57,14 +59,14 @@ class Plan:
 
     def summary(self) -> str:
         parts = []
-        for kind in ('person', 'occasion', 'item', 'job'):
+        for kind in ('person', 'group', 'occasion', 'item', 'job'):
             add, skip, resume = (self.count(kind, a) for a in ('add', 'skip', 'resume'))
             if add or skip or resume:
                 parts.append(f'{PLURAL[kind]}: {add} to add, {skip} skipped' + (f', {resume} to finish' if resume else ''))
         return '; '.join(parts) or 'nothing in the manifest'
 
 
-PLURAL = {'person': 'people', 'occasion': 'occasions', 'item': 'items', 'job': 'photo jobs'}
+PLURAL = {'person': 'people', 'group': 'groups', 'occasion': 'occasions', 'item': 'items', 'job': 'photo jobs'}
 
 
 def _unit_date(manifest: Manifest, unit: ItemE | JobE) -> date | None:
@@ -95,6 +97,9 @@ def plan(manifest: Manifest, existing: Existing, *, intake_cap: int = INTAKE_DAI
     for p in manifest.people:
         out.steps.append(Step('person', p.key, 'skip', 'a person with this name is already there')
                          if norm(p.name) in existing.people else Step('person', p.key, 'add'))
+    for g in manifest.groups:
+        out.steps.append(Step('group', g.key, 'skip', 'a group with this name is already there')
+                         if norm(g.name) in existing.groups else Step('group', g.key, 'add'))
     for o in manifest.occasions:
         out.steps.append(Step('occasion', o.key, 'skip', 'an occasion with this name is already there')
                          if norm(o.name) in existing.occasions else Step('occasion', o.key, 'add'))
@@ -180,7 +185,8 @@ def _note_release(out: Plan, i: ItemE) -> None:
 
 def render(out: Plan, manifest: Manifest) -> str:
     lines = [out.summary()]
-    names = {**{p.key: p.name for p in manifest.people}, **{o.key: o.name for o in manifest.occasions},
+    names = {**{p.key: p.name for p in manifest.people}, **{g.key: g.name for g in manifest.groups},
+             **{o.key: o.name for o in manifest.occasions},
              **{i.key: i.name for i in manifest.all_items()}, **{j.key: f'{j.key} ({j.state}, {", ".join(p.file for p in j.photos)})' for j in manifest.jobs}}
     for s in out.steps:
         lines.append(f'  {s.action.upper():6} {s.kind:8} {names.get(s.key, s.key)}' + (f'  ({s.why})' if s.why else ''))

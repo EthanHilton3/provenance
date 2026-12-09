@@ -69,9 +69,11 @@ class Storage:
             raise StorageError(resp.status_code, body)
         return resp.content
 
-    async def sign(self, paths: list[str]) -> dict[str, str | None]:
+    async def sign(self, paths: list[str], expires_in: int = SIGNED_URL_SECONDS) -> dict[str, str | None]:
         """Short-lived URLs for the paths this user may read; None for any that are missing or not theirs."""
-        replies = await self._call('POST', f'object/sign/{BUCKET}', json={'expiresIn': SIGNED_URL_SECONDS, 'paths': paths})
+        if not paths:
+            return {}
+        replies = await self._call('POST', f'object/sign/{BUCKET}', json={'expiresIn': expires_in, 'paths': paths})
         # The reply gives a path relative to the storage API, which already carries the token.
         return {r['path']: f'{self._base}{r["signedURL"]}' if r.get('signedURL') else None for r in replies}
 
@@ -81,7 +83,9 @@ def user_storage(client: httpx.AsyncClient, token: str) -> Storage:
 
 
 def service_storage(client: httpx.AsyncClient) -> Storage:
-    """Bypasses the bucket policies. Only the intake worker uses it, after its owner checks."""
+    """Bypasses the bucket policies. The intake worker uses it after its owner checks, and the shared-collection page
+    (S14a, CK3) to sign the main photos of the things shared_collection_tree() returned for the token and the uploaded
+    covers of its collections, and no others."""
     key = get_settings().supabase_service_role_key.get_secret_value()
     if not key:
         raise RuntimeError('SUPABASE_SERVICE_ROLE_KEY is not set')

@@ -1,15 +1,20 @@
 <template>
   <form class="stack" @submit.prevent="save">
     <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />Back</RouterLink>
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to Items"><Icon name="chevron-left" :size="18" />Back</RouterLink>
     </div>
     <h1 class="page-title">Add an item</h1>
     <Message v-if="barcode" tone="info">Barcode {{ displayBarcode(barcode) }} is saved with this item.</Message>
 
     <Message v-if="loadError" tone="stop">{{ loadError }}</Message>
 
+    <!-- AO: asked once the name and category are set, or at once for a barcode kept from a scan (above the form,
+         where you are typing), and again on Save. -->
+    <OwnedQuestion v-if="!created && owned.asking.value" :matches="owned.matches.value" :format="ownedFormat"
+      :nudge="owned.nudge.value" :busy="busy" :can-save="!!canSave" @another="saveAnother" />
+
     <fieldset class="card card-pad stack" :disabled="!!created">
-      <ItemForm v-model:draft="draft" :errors="fieldErrors" />
+      <ItemForm v-model:draft="draft" :errors="fieldErrors" from />
     </fieldset>
 
     <section class="card card-pad stack">
@@ -45,12 +50,14 @@ import Icon from '../components/ui/Icon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ItemForm from '../components/ItemForm.vue'
+import OwnedQuestion from '../components/OwnedQuestion.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'
 import UploadList from '../components/UploadList.vue'
 import { api } from '../lib/backend'
 import { displayBarcode, parseBarcode } from '../lib/barcode'
 import { cleanDraft, loadCategories } from '../lib/categories'
 import { createBody, emptyDraft } from '../lib/item'
+import { canAsk, candidateOf, useOwnedCheck } from '../lib/owned'
 import { forgetCover } from '../lib/photos'
 import { useUploads } from '../lib/uploads'
 
@@ -70,11 +77,28 @@ onMounted(() => loadCategories().catch((e) => { loadError.value = `Could not loa
 
 const canSave = computed(() => draft.value.name.trim() && draft.value.category_id)
 
+// AO: my own items like this one (a close name in the category, or the barcode kept from a scan miss: a barcode alone
+// is enough to ask, AO review).
+const ownedCandidate = () => candidateOf({ draft: draft.value })
+const owned = useOwnedCheck(api, ownedCandidate, { enabled: () => canAsk(ownedCandidate()) && !created.value })
+const ownedFormat = computed(() => (typeof draft.value.attributes?.format === 'string' ? draft.value.attributes.format : ''))
+
+function saveAnother() {
+  if (!canSave.value || busy.value) return   // the button is disabled then; the question stays (AO review)
+  owned.anotherCopy()
+  save()
+}
+
 async function save() {
-  if (!canSave.value) return
+  if (!canSave.value || busy.value) return
   error.value = ''
   fieldErrors.value = {}
   busy.value = true
+  // Asks again on Save for a match this card never showed (saved since, in another tab); one it showed doesn't.
+  if (!(await owned.beforeSave())) {
+    busy.value = false
+    return
+  }
   try {
     // The item first: photos are uploaded to an item, so it has to exist.
     created.value = await api.createItem(createBody(await cleanDraft(draft.value)))

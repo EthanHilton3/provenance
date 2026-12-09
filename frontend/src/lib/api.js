@@ -157,6 +157,8 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     },
     getItem: (id) => request('GET', `/items/${enc(id)}`),
     createItem: (item) => request('POST', '/items', item),
+    /** Already own it? (AO): my items like each candidate, {matches: [[...] per candidate]}. Up to 100, in the body. */
+    checkOwned: (candidates) => request('POST', '/items/owned', { candidates }),
     /** `changes` must include the `version` you loaded. A stale one throws ConflictError with the current row. */
     updateItem: (id, changes) => request('PATCH', `/items/${enc(id)}`, changes),
     deleteItem: (id) => request('DELETE', `/items/${enc(id)}`),
@@ -171,6 +173,37 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
 
     listOccasions: () => request('GET', '/occasions'),
     createOccasion: (occasion) => request('POST', '/occasions', occasion),
+    // An occasion's and a person's page (S14b): {occasion | person, things}; each thing has its version, giver and
+    // occasion names, whether it needs a thank-you (`needs_thank_you`, CK2) and when one was sent, and a signed photo_url.
+    getOccasion: (id) => request('GET', `/occasions/${enc(id)}`),
+    renameOccasion: (id, name) => request('PATCH', `/occasions/${enc(id)}`, { name }),
+    /** CK2: "Thank-yous for this occasion" on or off. The occasion as saved. */
+    setOccasionThankYous: (id, on) => request('PATCH', `/occasions/${enc(id)}`, { thank_yous: on }),
+    deleteOccasion: (id) => request('DELETE', `/occasions/${enc(id)}`),
+    /** Everything from occasion `id` moves to `intoId`, and `id` goes. {moved, into}. */
+    mergeOccasion: (id, intoId) => request('POST', `/occasions/${enc(id)}/merge`, { into: intoId }),
+    /** Each person with `things` (every gift they are a giver of), `from_them`, `with_group` and `thanks_to_send`. */
+    listPeople: () => request('GET', '/people'),
+    createPerson: (person) => request('POST', '/people', person),
+    getPerson: (id) => request('GET', `/people/${enc(id)}`),
+    renamePerson: (id, name) => request('PATCH', `/people/${enc(id)}`, { name }),
+    deletePerson: (id) => request('DELETE', `/people/${enc(id)}`),
+    mergePerson: (id, intoId) => request('POST', `/people/${enc(id)}/merge`, { into: intoId }),
+    /**
+     * Thank-yous marked sent on `sentOn` (YYYY-MM-DD), or undone (`sent` false, no date), one or several in one call,
+     * the ids in the body. G1: each is one giver's, so `rows` is [{item, person, version}] (the thing's version). All
+     * are saved or none: a stale version on any is a 409 whose message names them. {rows: [{item, person, version,
+     * sent, sent_on}]}.
+     */
+    markThankYous: (rows, sent, sentOn = null) => request('POST', '/thank-yous', sent ? { rows, sent, sent_on: sentOn } : { rows, sent }),
+    // G1: groups of people who give together. Each listed with `members` ([{person, name}]), `people`, `things` and
+    // `thanks_to_send`; a group's page is {group, things}; delete answers {things} (its gifts, kept).
+    listGroups: () => request('GET', '/groups'),
+    createGroup: (name, members) => request('POST', '/groups', { name, members }),
+    getGroup: (id) => request('GET', `/groups/${enc(id)}`),
+    renameGroup: (id, name) => request('PATCH', `/groups/${enc(id)}`, { name }),
+    setGroupMembers: (id, members) => request('PATCH', `/groups/${enc(id)}`, { members }),
+    deleteGroup: (id) => request('DELETE', `/groups/${enc(id)}`),
 
     /** `open: true` lists only jobs still waiting on the AI or on you. */
     listIntakeJobs: ({ open = false, limit = 50 } = {}) => request('GET', `/intake/jobs?${new URLSearchParams({ open: String(open), limit: String(limit) })}`),
@@ -212,6 +245,54 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
       request('POST', `/intake/jobs/${enc(id)}/confirm`, {
         items, ...(mainPhotoId ? { main_photo_id: mainPhotoId } : {}), ...(extraPhotoIds.length ? { extra_photo_ids: extraPhotoIds } : {}),
       }),
+    // Collections (S14a). `scope: 'all'` lists every collection with its depth and counts, for the Inside and Move pickers.
+    listCollections: ({ scope = 'top' } = {}) => request('GET', `/collections?scope=${enc(scope)}`),
+    /** {collection, path, children, things, share}. */
+    getCollection: (id) => request('GET', `/collections/${enc(id)}`),
+    createCollection: ({ name, parentId = null, itemIds = [] }) =>
+      request('POST', '/collections', { name, ...(parentId ? { parent_id: parentId } : {}), item_ids: itemIds }),
+    renameCollection: (id, name) => request('PATCH', `/collections/${enc(id)}`, { name }),
+    /** `parentId` null is the top level. A move too deep or into itself is a 422 in plain words. */
+    moveCollection: (id, parentId) => request('PATCH', `/collections/${enc(id)}`, { parent_id: parentId }),
+    deleteCollection: (id) => request('DELETE', `/collections/${enc(id)}`),
+    addToCollection: (id, itemIds) => request('POST', `/collections/${enc(id)}/items`, { item_ids: itemIds }),
+    removeFromCollection: (id, itemIds) => request('POST', `/collections/${enc(id)}/items/remove`, { item_ids: itemIds }),
+    /** Up to four things from it or any collection inside it, in order; [] goes back to the newest four (CK1). */
+    setCollectionCovers: (id, itemIds) => request('PUT', `/collections/${enc(id)}/covers`, { item_ids: itemIds }),
+    /** Every thing in it and below, once each: {things: [{id, name, category_id, photo_url, cover_rank, places}]}. */
+    collectionInside: (id) => request('GET', `/collections/${enc(id)}/inside`),
+    /** An uploaded cover (CK3), in place of the chosen things while it is set: {cover_url}. */
+    uploadCollectionCover: (id, file, onProgress) => upload(`/collections/${enc(id)}/cover-photo`, file, onProgress),
+    /** Takes the uploaded cover off; the chosen things (or the newest four) show again. */
+    removeCollectionCover: (id) => request('DELETE', `/collections/${enc(id)}/cover-photo`),
+    shareCollection: (id) => request('POST', `/collections/${enc(id)}/share`),
+    stopSharingCollection: (id) => request('DELETE', `/collections/${enc(id)}/share`),
+    /** The public page: no sign-in. A wrong or cleared link is a 404 that says "This link doesn't work any more". */
+    /** {root_id, collection, path, children, things, inside}; `id` opens a collection inside it (CK3). A collection
+     * outside the link is the same 404. */
+    getSharedCollection: (token, id = null) => request('GET', id ? `/shared/${enc(token)}/${enc(id)}` : `/shared/${enc(token)}`),
+
+    // Sets (S15a). The sets on my tab, each {id, name, mine, total, have, need, done, added_at, mosaic}.
+    listSets: () => request('GET', '/sets'),
+    /** Ready-made checklists: {results: [{kind: set | collection, id, ref, name, pieces, on_tab, source}], status, message}. */
+    findSets: (query) => request('POST', '/sets/find', { query }),
+    /** A catalog set (`setId`) or a TMDB collection (`ref`) onto my tab: {set_id, added, created}. */
+    addSet: ({ setId = null, ref = null }) => request('POST', '/sets/add', setId ? { set_id: setId } : { ref }),
+    /** My own set: `pieces` [{name, item_id?}] in order. {id}. */
+    createSet: ({ name, pieces }) => request('POST', '/sets', { name, pieces }),
+    // A set's page (S15b). {set, pieces: [{position, name, state, filled, thing}], collections: [{id, name, path}]}.
+    getSet: (id) => request('GET', `/sets/${enc(id)}`),
+    renameSet: (id, name) => request('PATCH', `/sets/${enc(id)}`, { name }),
+    /** My own set; its things are kept. */
+    deleteSet: (id) => request('DELETE', `/sets/${enc(id)}`),
+    /** A ready-made set off my tab (with the pieces I filled by hand). */
+    removeSetFromMine: (id) => request('DELETE', `/sets/${enc(id)}/tab`),
+    /** One of my things fills a piece by hand; `itemId` null empties it. */
+    fillPiece: (setId, position, itemId) => request('PUT', `/sets/${enc(setId)}/pieces/${enc(position)}`, { item_id: itemId }),
+    // The item page (S15b): In sets [{id, name, mine, total, have, need, done, cells: [{position, name, state}]}] and In collections [{id, name, path}].
+    itemSets: (itemId) => request('GET', `/items/${enc(itemId)}/sets`),
+    itemCollections: (itemId) => request('GET', `/items/${enc(itemId)}/collections`),
+
     discardIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/discard`),
     retryIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/retry`),
   }

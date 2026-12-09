@@ -618,6 +618,13 @@ class Catalog:
             return result('ok', seen[0], seen[1], 'weak')
         return result('unavailable' if unavailable else 'ok', 'none', [], None)
 
+    async def collections(self, query: str) -> list[Candidate]:
+        """TMDB collections sharing a content word with the query, best first (New set's find, S15a). Their films
+        are not read here: work(ref) reads one collection's (cached). Raises Unavailable."""
+        q = query.lower()[:200]
+        items = await self._ask('tmdb', f'tmdb:collection:search:{q}', lambda: self.tmdb.search_collection(query))
+        return rank_sets([Candidate(**i) for i in items], query)
+
     async def work(self, ref: str) -> dict:
         """A candidate's catalog facts by its ref: the cache, else the catalog. Raises Unavailable or LookupError.
         A collection's facts list its films (`parts`), each with its own ref, title and year."""

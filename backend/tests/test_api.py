@@ -89,9 +89,9 @@ def test_update_sends_version_filter_and_only_sent_fields(client):
 
 def test_stale_version_is_409_with_current_row(client):
     current = {'id': ITEM, 'version': 5, 'name': 'Theirs'}
-    use(client, FakeSupabase([(200, []), (200, [current])]))
+    use(client, FakeSupabase([(200, []), (200, [current]), (200, [])]))
     r = client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 3, 'name': 'Mine'})
-    assert r.status_code == 409 and r.json()['detail']['current'] == current
+    assert r.status_code == 409 and r.json()['detail']['current'] == {**current, 'givers': []}   # G1 review: and who gave it
 
 
 def test_update_of_missing_or_foreign_item_is_404(client):
@@ -210,9 +210,9 @@ def test_patch_sends_only_the_new_columns_that_changed(client):
 
 def test_stale_edit_of_a_new_column_is_409_with_their_values(client):
     current = {'id': ITEM, 'version': 6, 'brand': 'Theirs', 'franchise': 'Zelda', 'signed_by': None}
-    use(client, FakeSupabase([(200, []), (200, [current])]))
+    use(client, FakeSupabase([(200, []), (200, [current]), (200, [])]))
     r = client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 5, 'brand': 'Mine'})
-    assert r.status_code == 409 and r.json()['detail']['current'] == current
+    assert r.status_code == 409 and r.json()['detail']['current'] == {**current, 'givers': []}
 
 
 def test_categories_include_descriptions(client):
