@@ -1,7 +1,9 @@
 <!-- The fields you fill in by hand, shared by Add and Edit. The category's own fields come from CategoryFields.
      R1: "Price paid" (private, on the item) and beside it "Full price" for the item's shared release (`release`): typed
      while the release has none, read-only once it has ("Full price · $59.99, from the shared catalog"), hidden when
-     the item has no release. -->
+     the item has no release.
+     G1: with `from`, the From picker (who gave it: people and groups, as many as gave it); `edit` adds "Who was in it for
+     this gift" under a picked group. -->
 <template>
   <div class="stack">
     <label class="form-row" :class="{ flagged: flags.name }">
@@ -71,6 +73,8 @@
       </label>
     </div>
 
+    <FromPicker v-if="from" :model-value="draft.givers || []" :edit="edit" :saved="savedGivers" @update:model-value="patch({ givers: $event })" />
+
     <div class="two">
       <label class="form-row">
         <span class="with-icon"><Icon name="tag" :size="16" class="faint-icon" />Price paid</span>
@@ -110,6 +114,7 @@ import { CONDITIONS, MORE_DETAILS } from '../lib/item'
 import { amountError, formatMoney, fullAmountError } from '../lib/money'
 import CategoryFields from './CategoryFields.vue'
 import CategoryPicker from './CategoryPicker.vue'
+import FromPicker from './FromPicker.vue'
 
 // errors: the API's validation errors by field name (lib/api.js fieldErrorsOf), shown next to the input.
 // flags: values the AI proposed but may have wrong, keyed the same way (lib/intake.js); each shows why.
@@ -119,6 +124,12 @@ const props = defineProps({
   flags: { type: Object, default: () => ({}) },
   /** R1: the item's shared release ({msrp, msrp_currency}), or null when it has none (no Full price field). */
   release: { type: Object, default: null },
+  /** G1: the From picker (the add form, Edit and the review card). */
+  from: Boolean,
+  /** G1: Edit, so a picked group shows "Who was in it for this gift". */
+  edit: Boolean,
+  /** G1 review: in Edit, the item's picks as saved (a group ticked again comes back with who was in it then). */
+  savedGivers: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['update:draft', 'fields'])
 const uid = `if${Math.random().toString(36).slice(2, 8)}`

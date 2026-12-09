@@ -181,6 +181,13 @@ async def catalog_works(svc: Rest, catalog: Catalog, refs: list[str], user: Auth
             facts += fact['parts']
         else:
             facts.append(fact)
+    return await works_of_facts(svc, facts, user)
+
+
+async def works_of_facts(svc: Rest, facts: list[dict], user: AuthUser) -> list[dict]:
+    """The shared works for catalog facts, in order, each once: found or made by its own catalog ref (a TMDB film by
+    its tmdb_movie id), never by its title. A box set's films (F5) and a TMDB collection's catalog set (S15a) both
+    come through here, so a film is one work however it was first met."""
     seen, out = set(), []
     for fact in facts:
         if fact['ref'] in seen:

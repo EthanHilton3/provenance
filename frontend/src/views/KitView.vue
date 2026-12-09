@@ -100,6 +100,13 @@
         <Segmented model-value="in" disabled label="Disabled" :options="[{ value: 'in', label: 'Sign in' }, { value: 'up', label: 'Create account' }]" />
       </section>
 
+      <section class="space-y-3" aria-labelledby="k-steppers">
+        <h2 id="k-steppers" class="eyebrow">Steppers from Any and the two-handle range (Sets' Filter and sort, S15a)</h2>
+        <Stepper v-model="kitHave" label="Have at least" :min="1" :max="13" />
+        <Stepper v-model="kitNeed" label="Still need at most" :min="0" :max="13" />
+        <RangeSlider v-model="kitDone" label="Done" />
+      </section>
+
       <section class="space-y-3" aria-labelledby="k-switch">
         <h2 id="k-switch" class="eyebrow">Switch</h2>
         <div class="flex items-center justify-between gap-3">
@@ -147,6 +154,41 @@
         <div class="flex flex-wrap items-end gap-3">
           <div id="k-thumb-fill" class="relative aspect-[4/5] w-28 rounded-card"><Thumb fill name="Fills its box" /></div>
         </div>
+      </section>
+
+      <section class="space-y-3" aria-labelledby="k-tiles">
+        <h2 id="k-tiles" class="eyebrow">Tiles (4:5, radius 16): photo, no photo, collection mosaic, set with its bar, missing piece; 2 columns, 5 from 1024 px</h2>
+        <TileGrid label="Tile variants">
+          <li><Tile name="A photo fills it" meta="Toys · Boxed" tag="Limited" src="/favicon.svg" to="/kit" /></li>
+          <li><Tile name="Trigun Stampede, the complete collector's edition with every disc" meta="No photo yet" /></li>
+          <li><Tile name="Anime and manga" :meta="collectionMeta({ subcollections: 2, things: 9 })" :mosaic="KIT_MOSAIC" grid to="/kit" /></li>
+          <li><Tile name="Mainline Zelda" :meta="setMeta(8, 13)" :mosaic="KIT_MOSAIC.slice(0, 2)" :progress="8 / 13" /></li>
+          <li><Tile missing :number="9" name="Twilight Princess" /></li>
+        </TileGrid>
+      </section>
+
+      <section class="space-y-3" aria-labelledby="k-listtop">
+        <h2 id="k-listtop" class="eyebrow">The list top (title and lede, or a stat row; search; the filter button and its badge; the quiet line)</h2>
+        <Card>
+          <ListTop v-model="kitQuery" title="Collections" lede="4 collections" search-label="Search collections" :filter-count="kitFilters"
+                   :quiet="{ lead: 'Sorted by', value: 'recently changed' }" show-label="Show 4 collections" @reset="kitFilters = 0">
+            <template #action><Button><Icon name="plus" :size="18" :stroke="2.2" />New collection</Button></template>
+            <template #filter>
+              <Segmented v-model="kitSort" :options="COLLECTION_SORTS" label="Sort" />
+              <Button variant="soft" block @click="kitFilters = (kitFilters + 1) % 4">Turn a filter on ({{ kitFilters }})</Button>
+            </template>
+          </ListTop>
+        </Card>
+        <Card>
+          <ListTop v-model="kitQuery" title="Anime and manga" :stats="statRow({ subcollections: 2, things: 9, sets: 2 })"
+                   search-label="Search Anime and manga" :quiet="{ lead: 'Sorted by', value: 'newest first' }" />
+        </Card>
+      </section>
+
+      <section class="space-y-3" aria-labelledby="k-ticks">
+        <h2 id="k-ticks" class="eyebrow">Tick list (search; the count goes in the action; at most 3 here)</h2>
+        <TickList v-model="kitTicks" :items="KIT_THINGS" :max="3" :photo="() => null" :line="() => 'Anime and manga'" />
+        <Button block>{{ makeLabel(kitTicks.length) }}</Button>
       </section>
 
       <section class="space-y-3" aria-labelledby="k-rows">
@@ -265,7 +307,14 @@ import Segmented from '../components/ui/Segmented.vue'
 import Skeleton from '../components/ui/Skeleton.vue'
 import StatusChip from '../components/ui/StatusChip.vue'
 import Switch from '../components/ui/Switch.vue'
+import Stepper from '../components/ui/Stepper.vue'
+import RangeSlider from '../components/ui/RangeSlider.vue'
 import { ICONS } from '../components/ui/icons'
+import ListTop from '../components/ui/ListTop.vue'
+import TickList from '../components/ui/TickList.vue'
+import Tile from '../components/ui/Tile.vue'
+import TileGrid from '../components/ui/TileGrid.vue'
+import { COLLECTION_SORTS, collectionMeta, makeLabel, setMeta, statRow } from '../lib/collections'
 
 const name = ref('')
 const THUMB_NAMES = ['Zelda', 'Dune', 'Trigun', 'Mario Kart', 'Akira', 'Lego Ship']
@@ -298,10 +347,19 @@ const chipOne = ref('Opened')
 const chipMany = ref(['Gift'])
 const toggleChip = (o) => { chipMany.value = chipMany.value.includes(o) ? chipMany.value.filter((x) => x !== o) : [...chipMany.value, o] }
 const segTab = ref('in')
+const kitHave = ref(null)
+const kitNeed = ref(null)
+const kitDone = ref([0, 100])
 const segSealed = ref('sealed')
 const segPill = ref('week')
 const swOn = ref(true)
 const barValue = ref(60)
 const TAB_NAMES = ['collections', 'items', 'sets']
 const ICON_NAMES = [...Object.keys(ICONS), 'more']
+const KIT_MOSAIC = [{ url: '/favicon.svg', name: 'Trigun' }, { url: null, name: 'Akira' }, { url: null, name: 'Bebop' }, { url: null, name: 'Totoro' }]
+const KIT_THINGS = ['Trigun vol 1', 'Trigun vol 2', 'Akira vol 1', 'Cowboy Bebop box', 'Totoro plush'].map((name, i) => ({ id: `k${i}`, name }))
+const kitQuery = ref('')
+const kitSort = ref('changed')
+const kitFilters = ref(1)
+const kitTicks = ref(['k0'])
 </script>

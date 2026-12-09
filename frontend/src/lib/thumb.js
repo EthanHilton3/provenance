@@ -5,6 +5,17 @@
 export const THUMB_TINTS = 6
 export const THUMB_SIZE = 58
 
+// The six tints, each from roles, so they change with the scheme. Written out so Tailwind sees every class. Order matters:
+// tintFor picks by index. Thumb and Tile both draw them.
+export const TINT_CLASSES = [
+  'bg-gradient-to-br from-raised to-field',
+  'bg-gradient-to-br from-mark-body to-field',
+  'bg-gradient-to-br from-chip to-mark-body',
+  'bg-gradient-to-br from-accent-deep/35 to-field',
+  'bg-gradient-to-br from-good/20 to-field',
+  'bg-gradient-to-br from-warn/25 to-field',
+]
+
 /** A small stable number from a name, 0 to THUMB_TINTS - 1. */
 export function tintFor(name) {
   let h = 0

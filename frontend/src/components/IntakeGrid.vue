@@ -46,7 +46,11 @@
                 {{ r.draft.category_id ? categoryPath(r.draft.category_id) : 'Pick a category' }}
               </button>
               <button v-for="n in notesFor(r)" :key="n" type="button" class="flag-note as-btn" @click="r.open = true">{{ n }}</button>
+              <Chip v-if="owned[r.key]?.length" mode="action" tone="accent" data-owned-mark :aria-expanded="ownedOpen === r.key"
+                @click="ownedOpen = ownedOpen === r.key ? null : r.key"><Icon name="box" :size="14" :stroke="2.2" />You have this</Chip>
             </div>
+            <OwnedQuestion v-if="ownedOpen === r.key && owned[r.key]?.length" :matches="owned[r.key]" :format="formatOf(r)"
+              :nudge="ownedNudge" :busy="busy" another-label="Keep it in the list" row @another="keepRow(r)" @leave="leaveRow(r)" />
             <div v-if="r.draft.sealed === null && !r.open" class="sealed" role="group" :aria-labelledby="`sealed-${r.key}`">
               <span :id="`sealed-${r.key}`" class="small muted">Sealed?</span>
               <Chip mode="action" @click="onRow(r, { ...r.draft, sealed: true })">Sealed</Chip>
@@ -70,6 +74,7 @@
 
       <button type="button" class="btn btn-soft btn-block" :disabled="busy || !!already" @click="addMissed">+ Add an item the AI missed</button>
 
+      <Message v-if="ownedNote && !already" tone="info" icon="box" live="status">{{ ownedNote }}</Message>
       <Message v-if="already" tone="info" live="status">
         Already saved, from another tab or an earlier tap:
         <RouterLink v-for="it in already" :key="it.id" :to="`/items/${it.id}`" class="saved-link">{{ it.name }}</RouterLink>
@@ -99,16 +104,18 @@ import Chip from './ui/Chip.vue'
 import Skeleton from './ui/Skeleton.vue'
 import Message from './ui/Message.vue'
 import Icon from './ui/Icon.vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ConfirmSheet from './ui/ConfirmSheet.vue'
 import IntakePhoto from './IntakePhoto.vue'
 import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'
+import OwnedQuestion from './OwnedQuestion.vue'
 import { api } from '../lib/backend'
 import { categories, categoryFields, categoryPath, cleanDraft, loadCategories } from '../lib/categories'
 import { categoryIdForKind, clearFlags, confirmItem, foundToDraft, itemErrors, noteFor, readyRows } from '../lib/intake'
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
 import { emptyDraft } from '../lib/item'
+import { candidateOf, checkRows, checkRowsCached, unseen } from '../lib/owned'
 
 const props = defineProps({ job: { type: Object, required: true } })
 const emit = defineEmits(['finished'])
@@ -183,12 +190,96 @@ const error = ref('')
 const rowErrors = ref({})
 const already = ref(null)
 
+// --- AO: Already own it? Each row is checked against my own items; a match marks the row "You have this" and the
+// row stays selected. Tapping the mark asks; nothing is unticked, merged or skipped for me.
+const owned = ref({})          // row key -> my matching items, strongest first
+const ownedOpen = ref(null)    // the row whose question is open
+const ownedNudge = ref(0)      // when Save last asked (ms)
+const ownedNote = ref('')      // what Save found, above the save bar
+const seenByRow = new Map()    // row key -> item ids shown for that row
+let ownedSeq = 0
+let ownedTimer = null
+// The row's own job is left out: a row saved earlier from this photo isn't "something you have" (AO review).
+const rowCandidate = (r) => candidateOf({ draft: r.draft, excludeJob: props.job.id })
+const ownedCache = new Map()   // a row's candidate (JSON) -> its matches, so an edit sends only that row
+const formatOf = (r) => (typeof r.draft.attributes?.format === 'string' ? r.draft.attributes.format : '')
+
+function noteSeen(found) {
+  for (const [key, ms] of Object.entries(found)) {
+    const seen = seenByRow.get(Number(key)) || new Set()
+    for (const m of ms) seen.add(m.item_id)
+    seenByRow.set(Number(key), seen)
+  }
+}
+
+async function checkOwnedRows() {
+  const my = ++ownedSeq
+  try {
+    const found = await checkRowsCached(ownedCache, rows.value, rowCandidate, (some) => checkRows(api, some, rowCandidate))
+    if (my !== ownedSeq) return
+    noteSeen(found)
+    owned.value = found
+  } catch { /* advisory: no marks, and saving still works */ }
+}
+
+watch(() => (ready.value && !already.value ? JSON.stringify(rows.value.map((r) => [r.key, rowCandidate(r)])) : null), (key, before) => {
+  clearTimeout(ownedTimer)
+  if (key === null) return
+  if (before === null || before === undefined) checkOwnedRows()
+  else ownedTimer = setTimeout(checkOwnedRows, 600)
+}, { immediate: true })
+onBeforeUnmount(() => { clearTimeout(ownedTimer); ownedSeq++ })   // no late answer for a grid that is gone
+
+function keepRow(r) {      // Keep it in the list: it stays selected and is saved with the others
+  r.selected = true
+  ownedOpen.value = null
+}
+function leaveRow(r) {     // Leave this one out: unticked, as the tick box would
+  r.selected = false
+  ownedOpen.value = null
+}
+
+/**
+ * The check again on Save (two tabs): rows where something of mine turned up that this list never showed are opened
+ * and the save waits for one more tap. Rows already marked save as they are. A failed check never stops the save.
+ */
+let ownedSaveSeq = 0
+async function ownedBeforeSave(chosen) {
+  clearTimeout(ownedTimer)
+  ownedSeq++                         // a live check still on its way is dropped
+  const my = ++ownedSaveSeq          // its own sequence: a live check can't turn it into a "go" (AO review)
+  const shown = new Map([...seenByRow].map(([k, v]) => [k, new Set(v)]))
+  let found
+  try {
+    found = await checkRows(api, chosen, rowCandidate)   // always asks the server: the cache may be stale
+  } catch {
+    return true
+  }
+  if (my !== ownedSaveSeq) return false
+  for (const r of chosen) ownedCache.set(JSON.stringify(rowCandidate(r)), found[r.key] || [])
+  const fresh = chosen.filter((r) => unseen(found[r.key], shown.get(r.key) || new Set()).length)
+  noteSeen(found)
+  owned.value = { ...owned.value, ...found }
+  if (!fresh.length) return true
+  ownedOpen.value = fresh[0].key
+  ownedNudge.value = Date.now()
+  ownedNote.value = fresh.length === 1
+    ? 'Since this list opened, one of these turned up among your things. Check the marked row, then save again.'
+    : `Since this list opened, ${fresh.length} of these turned up among your things. Check the marked rows, then save again.`
+  return false
+}
+
 async function save() {
   const chosen = readyRows(rows.value)
-  if (!chosen.length) return
+  if (!chosen.length || busy.value) return
   busy.value = true
   error.value = ''
+  ownedNote.value = ''
   rowErrors.value = {}
+  if (!(await ownedBeforeSave(chosen))) {
+    busy.value = false
+    return
+  }
   try {
     const items = await Promise.all(chosen.map(async (r) => confirmItem({ ...(await cleanDraft(r.draft)), occasion_id: occasionId.value })))
     const out = await api.confirmIntakeJob(props.job.id, items)

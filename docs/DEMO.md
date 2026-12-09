@@ -17,7 +17,7 @@ About five minutes: add, browse, edit, photos. Written from a real run of the ap
 2. **Add a game.** Name it "Zelda: Tears of the Kingdom". In Category type `video game` and pick Video Games › Games. The form now shows Region (inherited from the parent Video Games), Platform, Edition and Completeness (the category's own). Set Platform to Switch, add a photo, Save. *Point out: the picker searches names and descriptions, and the fields change with the category.*
 3. **Add an album.** Name it "Rumours", category `album` → Music › Albums. Set Format to Vinyl and Record size, Speed and Pressing appear; switch Format to CD and they disappear (and come back with their values if you switch back). Add a photo, Save.
 4. **Add a mug.** Name "Blue diner mug", category `mug` → Kitchen › Drinkware (Material, Pieces). Open "More details" and set Brand to Pyrex. Add a photo, Save. *Point out: franchise, brand and signed by are on every item, whatever the category.*
-5. **Browse.** Back on My things, the three items are grouped by category with thumbnails. Fold a group by tapping its header (it is remembered on this device).
+5. **Browse.** Back on Items, the three items are grouped by category with thumbnails. Fold a group by tapping its header (it is remembered on this device).
 6. **Open and edit.** Open the game: read-only rows for its fields, then Edit, change Platform to Switch 2 and Condition to Like new, Save. The "Saved." banner shows and the list now carries "Like new".
 7. **Change a photo.** On the game, Choose photos to add a second, tap the first, Delete photo, confirm. One photo remains and becomes the thumbnail.
 8. **Category change keeps your data.** Edit the album, change its category to Kitchen › Drinkware. Artist and Format are kept under "Other details" instead of being thrown away. Cancel (or Save if you mean it).
@@ -32,7 +32,7 @@ Said out loud if asked; none of these block the flow.
 - **No date, unit or "required" field types.** The library has text, number, yes/no and choice. Dates are only the item's own "Acquired" field.
 - **The backend checks that a field value is one plain value but not that its key belongs to the category.** That is deliberate (an old category's values must survive), so a wrong-category key is kept, not rejected.
 - **Category fields from a previous category show as "Other details"**, with a label made from the key ("Piece count"), not the original label ("Pieces").
-- **No search or filter on My things**, and no "all Video Games" roll-up: groups are the leaf categories only. The API can already filter by category.
+- **No filter on Items beyond sort** (S14b added search and the grouping switch), and no "all Video Games" roll-up: groups are the leaf categories only. The API can already filter by category.
 - **The first photo is the thumbnail**; there is no reorder or "make cover".
 - **Deleting is permanent** (no trash). On the hosted project a photo you already viewed can keep loading for a short while after deleting it (CDN cache; see the README).
 - **No barcode scan, collections or occasion views yet** (S11 onward). AI intake from photos is below (S10).
@@ -53,7 +53,7 @@ About five minutes: a batch of single photos, one shelf photo, the follow-up que
 
 ## Steps
 
-1. **Batch.** My things › Add from photos. Choose a red, a green, a blue and a black photo. Keep "One item". In "All from an occasion" pick "+ New occasion…", type Christmas 2025, Add occasion. Upload and read 4 photos. *Point out: one job per photo; the list checks for progress on its own and stops checking once nothing is waiting.*
+1. **Batch.** Items › Add from photos. Choose a red, a green, a blue and a black photo. Keep "One item". In "All from an occasion" pick "+ New occasion…", type Christmas 2025, Add occasion. Upload and read 4 photos. *Point out: one job per photo; the list checks for progress on its own and stops checking once nothing is waiting.*
 2. **The sure card.** Review the game. The photo sits beside the form; Platform is already Switch, Region US. Tap "Complete in box" in the question box. Sealed shows Opened with "AI guess": sealed is never shown as certain. The occasion is Christmas 2025. Save item: the next card opens.
 3. **The unsure card.** On the mug, the name is marked "The AI was not sure what this is", and the AI's own question is shown as written. Change the name: the mark goes away.
 4. **Two tabs.** Open the same mug card in a second tab, Save there, then Save in the first: "Already saved" with a link to the one item. Nothing is duplicated.
@@ -120,7 +120,7 @@ About four minutes: a scan that finds the release with no AI call, a miss handed
 
 ## Steps
 
-1. **Scan.** My things › Scan a barcode. Tap Scan with camera (on the phone) and hold the Lord of the Rings box in the frame, or type `883929704736` and Look up. The card appears straight away: "Found by barcode and added to the shared catalog". *Point out: no AI call; the first person to scan a barcode adds it to the shared catalog for everyone.*
+1. **Scan.** Items › Scan a barcode. Tap Scan with camera (on the phone) and hold the Lord of the Rings box in the frame, or type `883929704736` and Look up. The card appears straight away: "Found by barcode and added to the shared catalog". *Point out: no AI call; the first person to scan a barcode adds it to the shared catalog for everyone.*
 2. **The edition is a question, not a guess.** Tap "Extended & Theatrical" and Opened. Format is already 4K UHD, marked to check. Save item: "Saved … Scan the next one."
 3. **Second scan is free.** Type `0883929704736` (the EAN-13 spelling of the same box). "Found by barcode in the shared catalog": answered from `releases`, no outside call, the same release.
 4. **Misread.** Type `045496600397`: "Those digits don't pass the barcode's check digit". *Point out: this is the misread the barcode test caught.*
@@ -341,7 +341,7 @@ S12 demo: no cost. Photos: **yellow** = a 4K Lord of the Rings trilogy box set (
    chosen. *Point out: the 2027 film is a single choice but not in the set: only films already out are in a box.*
 2. **Pick it.** Its three films appear, ticked because the box lists them (F7); untick any not in your box (Untick all, then Save, says "Tick the
    films in your box"). Save.
-3. **What it made.** Open the item (My things): "In this box · 3 films" and the three titles in order. One shared
+3. **What it made.** Open the item (Items): "In this box · 3 films" and the three titles in order. One shared
    release, three works.
 4. **Use it?** A second yellow photo, pick the set, Save: "This looks like a release that's already in the shared
    catalog" with "3 films: ..." under it. Use this one.
@@ -447,7 +447,8 @@ made up.
 3. **The item page.** Open the first item: **Price paid $39.99** and **Full price $59.99** with the tag icon, and under
    them **You paid $39.99 · $20.00 off (33%)** in the `good` colour. An item with a giver shows **From** ("Aunt ·
    Birthday 2026") and **Thank-you** ("Not sent yet") with the gift icon. (No screen sets a giver yet, S14; for the demo
-   set one with the API, `PATCH /api/items/{id}` with `giver_id`.)
+   set one with the API, `PATCH /api/items/{id}` with `giver_id`. Since G1: the From picker sets givers, From is a
+   chip per giver and the thank-yous are a card of their own, a row per person; see the G1 demo.)
 4. **Read-only on another copy.** Open the second item, Edit: Full price reads "$59.99, from the shared catalog", with
    nothing to type. Change Price paid to 25 and Save: "You paid $25.00 · $34.99 off (58%)".
 
@@ -460,6 +461,8 @@ made up.
 - **"Save without sharing"** (when the duplicate check can't run) says a typed full price isn't saved.
 - **The full price is added after the item is saved;** if that step fails, the item is still saved and the note says
   to try again from Edit.
+- **The old top bar fits from 390 px** (the spec's phone); on a 360 px phone it still scrolls sideways a little until
+  U1 replaces it.
 - **Not covered:** a real phone, the real model, the cloud (the migration is local until Ethan's yes), a group photo's
   rows (they have no release, so no Full price).
 
@@ -489,4 +492,327 @@ first for a local walk).
 - **No IGDB credit** until video games have a catalog (Ethan, 2026-12-04); the board had one.
 - **The pictures are made-up stand-ins** (gradients in the scheme's colours, not photos), and the words are the board's first drafts.
 - **No "show password"** and no "How it works" link in the bar yet (Continuity has both; not in the board).
+- **The old top bar fits from 390 px** (the spec's phone); on a 360 px phone it still scrolls sideways a little until
+  U1 replaces it.
 - **Not covered:** a real phone, the cloud project, the Home Screen install and motion (U6's polish stays open).
+
+# Collections demo (S14a)
+
+About four minutes: nested collections, their counts and covers, and a link anyone can open. No cost, no model. Runs
+on the core demo's setup against the local stack (as in the U6 demo: set `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_ANON_KEY` for the frontend, and the backend's `SUPABASE_*` for local Supabase), with five or six items,
+most with a photo.
+
+## Steps
+
+1. **Collections** (top bar, until U1 makes it home): "No collections yet" and **New collection** beside the title.
+2. **New collection:** name it "Anime and manga", Inside "Nothing (top level)", tick one thing in the tick list (search
+   it by a word of its name); the button says "Make it · 1 thing". It opens the new collection: the stat row reads 0 · 1 · 0.
+3. **Add → New collection inside:** "Manga", Inside already set to Anime and manga, tick a thing. Then from Manga,
+   **Add → New collection inside** again: "Trigun" with three things.
+4. **Two deep.** On Trigun, Add has no chevron and goes straight to Add things: there is no "New collection inside".
+   Back (top left) to Manga, then Anime and manga: Subcollections 2, Things 5 (every level below), and Collections
+   shows "2 inside · 5 things" on its tile, the four newest things' photos as a 2 × 2 grid (CK1).
+5. **Cover photos:** Trigun's More → Change the cover photos, tick one: Manga's tile of Trigun leads with it. Since CK1
+   the list holds everything inside, from the collections below too (see the CK1 section).
+6. **Move:** Trigun's More → Move offers Top level and the collections it can fit into (never one that would make it
+   three deep). Move it and back.
+7. **Share by link:** Manga's More → Share by link says what is shared, then **Make the link and copy it**. Open the link
+   in a private window: the front door's bar and the collection laid out like its own page (since CK3: the stat row, the
+   Show switch, Trigun as a tile that opens inside the link; see the CK3 section). No prices, places, notes or givers. In the signed-in window the bar's button is **Open Provenance** instead of Log in.
+   **Stop sharing**, reload the link: "This link doesn't work any more".
+8. **Delete the middle one:** Manga's More → Delete starts on Cancel and says "The collection inside it goes too. Your
+   things are kept". Delete: you land on Anime and manga; Trigun is gone; Items still has every thing.
+
+## Known rough edges
+
+- **Taking a thing out of a collection** is on the item page's In collections chips since CK1 (see that section).
+- **The shared page's photos last ten minutes**; a photo that fails after that fetches fresh links once (at most once a
+  minute), so a page left open mostly heals itself; one that fails again within the minute keeps its tint.
+- **The old top bar fits from 390 px** (the spec's phone); on a 360 px phone it still scrolls sideways a little until
+  U1 replaces it.
+- **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), the frame U1 brings (tab bar,
+  floating +).
+
+# Occasions and people demo (S14b)
+
+About three minutes: Items by occasion and by person, an occasion's page with its thank-yous, and tidying up (merge,
+rename, delete). No cost, no model. Runs against the local stack as the Collections demo does. Things get an occasion
+from a review card, the scan page or the D1 import, but a giver only from the D1 import or the API (no screen sets one
+yet); for a quick demo, make a wedding occasion and three or four people (`POST /api/people`) and give five or six things
+an occasion and a giver (`PATCH /api/items/{id}`).
+
+## Steps
+
+1. **Group by occasion.** Items: the switch under the search says Category · Occasion · Person. Tap **Occasion**: the
+   newest occasion first, and "No occasion" last. Fold "Our wedding": its heading shows three small photos. Tap
+   **Person**, then back to **Occasion**: each grouping keeps its own folds on this device, and so does the choice.
+2. **Fold all.** The quiet line's "Fold all" folds every group and becomes "Open all".
+3. **Open "Our wedding".** A group's **Open** goes to its page: the date and how many things, the Thank-yous section
+   (changed in CK2: see the Thank-yous demo below), then every thing as a tile with "From ‹giver›".
+4. **Mark a thank-you sent.** Changed in CK2: **Mark sent** asks first, with the date (the Thank-yous demo below).
+5. **Merge two people.** Open a duplicate person (Person grouping → Open), More → **Merge into…**, pick the one to keep,
+   Merge: you land on the kept person's page, "Merged … 1 thing moved here", their things together.
+6. **Rename and delete an occasion.** On an occasion's page, More → Rename. Then More → Delete: it starts on Cancel and
+   says the things are kept. Delete: back on Items, those things are under "No occasion".
+
+## Known rough edges
+
+- **No screen sets a giver yet** (not the add form, Edit or a review card): givers come from the D1 import or the API.
+- **Grouping covers the loaded things** (50 at a time, "Load more"), as the category grouping always has.
+- **The thank-yous leave out inheritances** (an occasion of kind Inherited): its switch starts off, as every kind but
+  weddings, showers and graduations (CK2).
+- **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), the frame U1 brings.
+
+# Already own it? demo (AO)
+
+About three minutes: the question before saving, on every place an item is added. No cost, no model: the S12 setup
+(local Supabase, the fake worker, the fake TMDB and UPCitemdb, `EMBEDDINGS_FAKE=true`). Photos: two **green** ones (the
+fake model's Spirited Away on disc) and one grey photo sent as **Many items** (the fake shelf).
+
+## Steps
+
+1. **The barcode card.** Scan a barcode, type `826663208511` and save the card. Type it again: right under "Found by
+   barcode", "You have this already: Nausicaa …, the same release", with **Save another copy** and **Open the one I
+   have**. *Point out: it asks in the store, before anything is saved; it never stops you.* Open the one I have opens a
+   new tab, so the card stays as it is.
+2. **Another format.** Review the first green photo: Blu-ray, Save (shared, as in S12). Review the second: "You have
+   Spirited Away on Blu-ray already". Pick DVD: "You have Spirited Away on Blu-ray; this is the DVD." **Discard this
+   photo** opens the card's Discard sheet; Cancel, then Save another copy.
+3. **The shelf.** Review the shelf: the Spirited Away row has a **You have this** mark and stays ticked. Tap the mark:
+   the question, with **Keep it in the list** and **Leave this one out** (the photo holds the other rows too).
+4. **Add by hand.** Type "Two slice toaster, chrome", pick Kitchen › Appliances: once both are set, the question appears
+   above the form ("a close name in the same category", from the shelf's toaster).
+5. **A code the catalog doesn't know.** Scan a code you saved earlier by hand (kept with the item, as from a scan
+   miss): "This barcode isn't in the catalog yet", then "You have this already: ‹name›, the same barcode" above
+   Photograph the box and Add by hand.
+6. **A sequel is not a copy.** With Toy Story 2 on Blu-ray, a card for Toy Story 3's release asks nothing: a card that
+   knows its release or film never asks by name.
+7. **Two tabs.** Open a card in two tabs, save it in one, then Save in the other: it asks once more ("Also: …"); the
+   next tap saves. *Point out: a match you've already been shown never asks twice.*
+
+## Known rough edges
+
+- **The close-name threshold is a placeholder** (0.45, `OWNED_NAME_THRESHOLD`) until the Eval after D1's import picks
+  it from real items with `scripts/owned_threshold.py`.
+- **Only my own items are compared:** another user who owns the same release is never mentioned, either way.
+- **Open the one I have is a new tab** on a phone too (in the installed app it opens the browser).
+- **Not covered:** a real phone, the real model and catalogs, the cloud (the migration is local until Ethan's yes).
+
+# Sets demo (S15a)
+
+About three minutes: the Sets tab, a ready-made set from the film catalog, and a set of your own. No cost, no model:
+local Supabase, the fake TMDB (`app/fake_catalog.py` on 8003, which has the Lord of the Rings collection),
+`EMBEDDINGS_FAKE=true`. Have a few things saved first (a few manga volumes with photos, and one Lord of the Rings film
+saved with its catalog film, as in the F5 demo).
+
+## Steps
+
+1. **The tab.** Sets (in the top bar until U1): "No sets yet", with New set beside the title.
+2. **Find a ready-made one.** New set, type "Lord of the Rings": "The Lord of the Rings Collection · 3 pieces · Films,
+   from TMDB" (the announced film isn't a piece), with TMDB's notice under it. Pick it: it's on the tab, "1 of 3 · 33%"
+   with your film. *Point out: the first person to add a collection makes it a shared checklist; everyone after gets the
+   same one.* New set again and search: the same set, now "In your sets". Picking it again adds nothing.
+3. **Make your own.** New set, Not here?, Make your own. Name "Trigun manga"; piece 1 "Volume 1", then Enter twelve
+   times: Volume 2 to Volume 13, numbered. Tap the box beside Volume 2, search "vol 2", tick it, Fill piece 2; the same
+   for 3 and 4. "Make the set · 13 pieces". The tile: the three photos and "3 of 13 · 23%". *Point out: only you see this
+   set, and its pieces are just names; nothing goes into the shared catalog.*
+4. **Filter and sort.** The filter button (a panel under it on a laptop, a sheet on a phone): Show In progress, Have at
+   least 2 (only Trigun), Reset; drag Done's left handle to 30% (only the trilogy); Sort by Name. The quiet line says
+   what's on: "In progress · sorted by name". "Show N sets" closes it.
+
+## Known rough edges
+
+- **A set's tile opens its page** (S15b, next section): rename, delete, Remove from my sets and filling a piece later are there.
+- **Under 430 px the top bar has no About link** until U1 (Collections, Sets and Sign out fill it; since CK1 no Items
+  link either, the wordmark goes there); /about still works.
+- **Not covered:** a real phone, the real TMDB (only the fake), the cloud (the migration is local until Ethan's yes).
+
+# A set's page and the item page's sections demo (S15b)
+
+About four minutes: what am I missing, the item page's In sets and In collections, and the queue load test. No cost, no
+model: local Supabase, `EMBEDDINGS_FAKE=true`, the fake TMDB (`app/fake_catalog.py` on 8003) for the trilogy. Have the S15a
+demo's sets (the Lord of the Rings set with one film saved, "Trigun manga" with 13 pieces and volumes 2, 3 and 4 filled), a
+Ghibli-style box saved with its films, and a collection Anime and manga › Manga › Trigun.
+
+## Steps
+
+1. **A set's page.** Sets, tap "Trigun manga": "‹ Sets" and More, the stat row **4 Have · 9 Still need · 31% Done**, "In
+   your collections: Trigun" (a link), "Search this set", "In number order". The tiles run 1 to 13: your volumes as photo
+   tiles ("#2"), the pieces you lack as dashed tiles with the number big and the name under it. No add button.
+2. **Fill a piece from its missing tile.** Tap the dashed "1 · Volume 1": **Fill this piece**, "#1 · Volume 1", your things
+   in a list. Tick one, tick another (the tick moves: it is one choice), "Fill piece 1". The page says "Filled.", the tile is
+   now your thing, and the stat row is 5 · 8 · 38%. To undo it, open that thing's page: under **In sets**, the set shows
+   **Take it out of this set** (only where you filled a piece with it by hand). The sheet starts on Cancel; "Take it out"
+   empties the piece, the stat row goes back to 4 · 9 · 31% and the thing is kept.
+3. **The trilogy with one film.** Sets, "The Lord of the Rings Collection": one photo tile "#1" and two dashed tiles named
+   for the missing films. More has only **Remove from my sets** (a ready-made set can't be renamed or deleted; it comes
+   off your tab with any pieces you filled by hand).
+4. **An item in two sets.** Open the box item: **In sets** lists "Studio Ghibli films · 4 of 9" with a strip of nine cells (the
+   box's four solid, the rest dashed) and "This box is #4 to #7 · still need #1, #2, #3, #8 and #9", and "Trigun manga ·
+   5 of 13" if you filled a piece with it ("This is #1 · still need #5, #6, ..."). Another piece you own shows as a paler
+   cell. Tap the set's name to go to its page. "Add to a set": pick a set, then which piece it fills. A set you only
+   have through the thing's film has no "Take it out" (nothing was chosen by hand).
+5. **A nested collection.** Under it, **In collections**: a chip "Anime and manga › Manga › **Trigun**" (the last name in
+   bold). "Add to a collection" lists every collection with its full path; pick one and its chip appears.
+6. **Rename and delete.** On your own set: More, Rename (Enter saves); More, Delete: the sheet starts on Cancel and says the
+   things are kept. Delete takes you back to Sets.
+7. **The load test** (the terminal, not the app): `.venv\Scripts\python scripts\load_test_queue.py` makes 100 jobs, runs two
+   fake workers and prints PASS with the time ([docs/LOAD_TEST.md](LOAD_TEST.md)). It uses a throwaway local user and cleans up.
+
+## Known rough edges
+
+- **Only sets on your Sets tab count**, for "In sets", a set's page and (since CK1) a collection's Sets count (Ethan,
+  2026-12-04).
+- **"Remove from this collection"** on the item page's chips came in CK1 (see that section).
+- **A box that holds several pieces is one tile** on the set's page, with all its numbers ("#4 to #7"), not four.
+- **A set with a 500-piece strip** draws very thin cells (the strip stays one row).
+- **Not covered:** a real phone, the real TMDB (the fake only), the cloud, and the real model in the load test.
+
+
+# Check fixes demo (CK1)
+
+About three minutes: the fixes from Ethan's check of batch C. No cost, no model: local Supabase, `EMBEDDINGS_FAKE=true`,
+the fake TMDB (`app/fake_catalog.py` on 8003). Have the Lord of the Rings 4K box saved with its three films, Trigun
+Deluxe 1 and Trigun Maximum Deluxe 1 to 5 as one set, Akira 1, and a collection Anime and manga › Manga › Trigun with
+Akira 1 in Manga and the Trigun books in Trigun.
+
+## Steps
+
+1. **A film series counts the box.** Sets, New set, search "Lord of the Rings", Add: the set's tile says **3 of 3 · 100%**
+   (the box's films are the collection's films; nothing new is made).
+2. **Sets' defaults.** Sets opens on "All sets · sorted by closest to done". Filter: Done has marks at 0, 25, 50, 75 and
+   100% with labels; drag a handle between two marks, it stops there. Reset goes back to All and Any.
+3. **Fold all · Open all.** Items, grouped by category: the two buttons fold and open every group.
+4. **Merge into… starts empty.** Group by occasion, open one, More, Merge into…: "Choose an occasion", Merge greyed out
+   until you pick. Close it without merging.
+5. **Covers from inside.** Collections: each tile is a 2 × 2 of photos. Open Anime and manga, More, Change the cover
+   photos: everything inside is listed with where it is ("In Manga › Trigun"). Tick Akira 1 and Trigun Deluxe 1, Use
+   these 2 things: the tile leads with them and the newest two fill the rest. A fifth tick does nothing.
+6. **Remove from this collection.** Open Trigun Deluxe 1: under In collections, tap × on "… › Trigun". The sheet starts on
+   Cancel; Remove: that chip goes, the Manga chip stays, and the thing is still in Items.
+7. **The top bar.** Items · Collections · Sets · About · Sign out. On a phone (under 430 px) Items and About step out;
+   the wordmark goes to Items.
+
+## Known rough edges
+
+- **No Items link under 430 px** until U1's tab bar: the wordmark is the way to Items there.
+- **A cover thing that leaves the collection** stops being a cover (put back later, it isn't one again unless chosen).
+- **Uploading a cover photo** is CK3.
+- **Not covered:** a real phone, the real TMDB (the fake only), the cloud.
+
+# Thank-yous demo (CK2)
+
+About three minutes: thank-yous that are opt-in per occasion, dated, and marked several at once. No cost, no model:
+local Supabase and the API as in the S14b demo above. Have a wedding (kind Wedding) and a birthday (kind Birthday),
+three or four people, and five or six things from each with a giver (`POST /api/people`, then `PATCH /api/items/{id}`
+with `occasion_id` and `giver_id`; no screen sets a giver until G1), and one thing at the wedding with no giver.
+(Since G1 a giver is set with `givers: [{"person": <id>}]` on `PATCH /api/items/{id}`, or on the From picker, and a
+thank-you is marked per person: the rows below are one per person and thing.)
+
+## Steps
+
+1. **The wedding's page.** Items, group by Occasion, Open "Our wedding": **Thank-yous** with the gift icon, the switch
+   "Thank-yous for this occasion" on (a wedding starts on), **Thank-yous to send · 5** open and **Sent · 0** folded, then
+   every thing as tiles, the one with no giver too.
+2. **Mark one sent, on another day.** Mark sent on one row: the sheet asks "Mark the thank-you for … sent?" with focus
+   on Cancel and **Sent on** today. Change the date, Mark sent: the row moves to Sent; open Sent: "Sent ‹date› · From …".
+3. **Several at once.** Select, tick two, **Mark 2 sent**, confirm: one call, both move. *Point out: if one of them was
+   changed in another tab meanwhile, nothing is saved and the page names it; try that by editing one in another tab
+   first.*
+4. **Undo.** In Sent, Undo: "It goes back to Thank-yous to send, and its date (…) is cleared."
+5. **The switch.** Turn the switch off: the ones to send go; Sent stays, a record with its dates and Undo. Open a
+   birthday: the switch is off and there are no thank-yous, until it is turned on. *Point out: merging two occasions
+   whose switches differ says which one the things will follow.*
+6. **One gift on its own.** Open a birthday gift: under From, **Needs a thank-you** says "As “Birthday 2025”" and is
+   off. Turn it on: "On for this one; “Birthday 2025” has thank-yous off", and a "Thank-you · Not sent yet" row. It now
+   shows on the birthday's page under Thank-yous to send.
+7. **A new occasion's kind.** On Add or a review card, "+ New occasion…" has a Kind (Graduation and Shower are new; a
+   wedding, a shower and a graduation start with thank-yous on).
+
+## Known rough edges
+
+- **One giver per thing** until G1, which adds several givers, groups and a thank-you per person (and the From picker).
+- **Thank-yous marked before CK2 have no date:** they show as "Sent".
+- **Undo is one at a time;** Select is for marking sent.
+- **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), the frame U1 brings.
+
+# Collection views demo (CK3)
+
+About four minutes: an uploaded cover, Everything inside with Arrange by and Order, and the shared link laid out like a
+collection. No cost, no model: local Supabase as in the S14a demo, with Anime and manga › Manga › Trigun (Trigun Deluxe
+1 and Trigun Maximum Deluxe 1 to 5 in Trigun, Akira 1 and Trigun Deluxe 1 in Manga, a poster in Anime and manga) and a
+small photo of a shelf on the laptop.
+
+## Steps
+
+1. **Upload a cover.** Trigun's More → Change the cover photos: **Upload a photo · Choose things**. Upload a photo →
+   Choose a photo: the tile previews it; **Use this photo**. Back on Manga, Trigun's tile is the photo, filling it.
+   *Point out: it is cleaned like an item photo (upright, at most 2048 px, no EXIF or GPS) and private.*
+2. **The chosen things wait underneath.** Open the sheet again: it opens on Upload a photo with **Remove the photo**;
+   Choose things says "Your uploaded photo shows while it is set". Remove the photo: the 2 × 2 mosaic is back.
+3. **Everything inside.** On Anime and manga, Show **Everything inside**: every thing at every level once, under
+   foldable headings by collection ("Manga", "Manga › Trigun", "Anime and manga"), each tile tagged top left with where
+   it is (one line; a long path ends in "…", the whole of it on hover). Filter and sort: **Arrange by** Category or
+   Item (one grid); **Order** A to Z, Z to A, Newest, Oldest
+   (the groups too). Fold all, Open all. Reload: the choices are kept for this collection on this device.
+4. **The shared link.** Share Anime and manga, open the link signed out (a private window): "Shared by link · read
+   only", the stat row, the Show switch with its sort, Manga as a tile. Open Manga, then Trigun: each opens inside the
+   link (`/s/<token>/<id>`) with "‹ parent" back. Everything inside works there too.
+5. **A link that doesn't work.** Change the id in the address to another collection of yours (Books): "This link
+   doesn't work any more", the same as a wrong link.
+
+## Known rough edges
+
+- **A thing in two collections inside** shows once, under its first place (this collection itself, then by name), and
+  its tag names that place.
+- **Removing the cover doesn't ask first**; the photo is deleted from the app (your own copy is untouched).
+- **Light mode at 390 px** was walked with the dark rules switched off in a frame, not by the system setting.
+- **Not covered:** a real phone, the cloud (the migration is local until Ethan's yes), HEIC covers (the backend takes
+  them, as for item photos; the preview in some browsers is the tint).
+
+# Several givers and groups demo (G1)
+
+About five minutes: a thing from several people, a group that gives ("Aunts and Uncles"), a thank-you per person, and
+the pages that come with it. No cost, no model: local Supabase and the API as in the S14b demo. Have a wedding (kind
+Wedding), five made-up people (Aunt Sue, Uncle Bob, Aunt May, Cousin Al, Sam Carter), a group "Aunts and Uncles" of the
+first three (`POST /api/groups {name, members}`), and at the wedding a gift from the group, one from Aunt Sue and Sam
+Carter, one from Cousin Al alone, and one from the group (Aunt Sue and Uncle Bob only) with Cousin Al
+(`PATCH /api/items/{id}` with `givers`).
+
+## Steps
+
+1. **Items by Person.** Group by Person: "Aunts and Uncles" is a heading of its own with the group icon; the thing from
+   the group and Cousin Al shows under both headings, the one from Aunt Sue and Sam Carter under each of them.
+2. **The item page.** Open that thing: **From** is chips, "Aunts and Uncles" (group icon, opens its page) and "Cousin
+   Al", then the occasion. The **Thank-yous** card has a row per person; the group's people fold under "Aunts and
+   Uncles · 0 of 2 sent". Open it, **Mark sent** on Uncle Bob: CK2's sheet asks first (focus on Cancel, Sent on today);
+   the row says "Sent ‹date›" with Undo and the fold "1 of 2 sent".
+3. **Who was in it for this gift.** Edit: under the From picker's "Aunts and Uncles" chip, tick Aunt May in too. Save:
+   "1 of 3 sent", and Uncle Bob's thank-you is still sent.
+4. **The From picker.** Add an item: From has the search "Find or add a person or group", **Groups** (each with who is
+   in it) then **People**, ticks, **New person** (what you typed becomes the name) and **New group…** (a name and who is
+   in it), and "Pick as many as gave it. Each gets their own thank-you." Save: From shows the chips.
+5. **A group's page.** Open "Aunts and Uncles": eyebrow Group, "3 people · 2 things from the group", the people as chips,
+   the thank-yous a row per person and thing (Select marks several), then the things. **Change who's in it**: take Aunt
+   May out, add Cousin Al. The sheet says "The 2 gifts so far stay as they were"; after saving, the old gifts still list
+   Aunt May. More has Rename and Delete only.
+6. **A person's page.** Open Aunt Sue: "Aunt · 1 thing from them · 2 with a group", "In Aunts and Uncles", her
+   thank-yous (the group ones say "With Aunts and Uncles"), "From Aunt Sue", then "With Aunts and Uncles · 2", which
+   folds with three small photos.
+7. **Delete a group.** On a group's page, Delete: "Its 1 gift stays, as a gift from each person who was in it." After
+   it, that thing's From lists each person.
+8. **All or nothing** (the review). Edit a thing: change its name and tick Sam Carter. In another tab, delete Sam
+   Carter. Save: "Someone you picked isn't there any more…", and nothing is saved (the name too). Take the "Someone"
+   chip out and Save: it goes through. A group with no one in it shows greyed ("No one yet") and can't be ticked.
+9. **Changed elsewhere.** Edit a thing; in another tab add Cousin Al as a giver. Save: the conflict panel lists
+   "From", and "Save my changes on top" shows Cousin Al. Group by Person: the filter's "Show N things" counts a thing
+   under two headings once.
+
+## Known rough edges
+
+- **The many-items review grid** (several things in one photo) has no From picker yet; the one-item review card does.
+- **Someone taken out of a group** keeps their thank-yous for its gifts so far; the group's page still lists them there.
+- **Light mode at 390 px** was walked with the dark rules switched off in a frame, not by the system setting.
+- **Not covered:** a real phone, a review card confirmed through the fake worker in the browser (the API and the
+  database tests cover confirm with givers), the cloud (the migration is local until Ethan's yes).

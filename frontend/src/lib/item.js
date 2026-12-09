@@ -1,3 +1,4 @@
+import { fromChips, picksBody, picksFromGivers, samePicks } from './givers.js'
 import { MY_CURRENCY, cleanAmount, formatMoney, fullPriceOf, savingLine } from './money.js'
 
 /**
@@ -58,7 +59,8 @@ export function same(a, b, key = null) {
 /** A blank form for a new item. */
 export function emptyDraft(categoryId = '') {
   return { name: '', category_id: categoryId, franchise: '', brand: '', signed_by: '', condition_grade: '', sealed: null,
-    acquired_on: '', source: '', price_paid: '', notes: '', attributes: {}, full_price: '', full_price_currency: 'USD' }
+    acquired_on: '', source: '', price_paid: '', notes: '', attributes: {}, full_price: '', full_price_currency: 'USD',
+    givers: [] }
 }
 
 /** An editable copy of a saved item. */
@@ -70,6 +72,8 @@ export function draftFrom(item) {
   // R1: the release's full price, typed here only while the release has none (it is not an item column).
   d.full_price = ''
   d.full_price_currency = 'USD'
+  // G1: who gave it, as the From picker's picks (a group once, with who was in it for this gift).
+  d.givers = picksFromGivers(item.givers)
   return d
 }
 
@@ -98,6 +102,7 @@ export function createBody(draft) {
   // R1: the release's full price, filled only if it has none. Never stored on the item, and only with a release.
   const fp = draft.release_id ? fullPriceOf(draft) : null
   if (fp) body.full_price = fp
+  if (draft.givers?.length) body.givers = picksBody(draft.givers)   // G1: saved with the item, in the picker's order
   return body
 }
 
@@ -125,6 +130,8 @@ export function buildPatch(base, draft, onto = base) {
   }
   const fp = fullPriceOf(draft) // R1: for the item's release; the screen leaves it blank when the release has one
   if (fp) patch.full_price = fp
+  // G1: the givers replace them all when they changed (each one's thank-you is kept by the server).
+  if (draft.givers && !samePicks(draft.givers, picksFromGivers(base.givers))) patch.givers = picksBody(draft.givers)
   if (!Object.keys(patch).length) return null
   patch.version = onto.version
   return patch
@@ -144,8 +151,17 @@ export function differences(a, b, labelFor = () => null) {
   for (const k of new Set([...Object.keys(aa), ...Object.keys(bb)])) {
     if (!same(aa[k], bb[k])) rows.push({ key: `attributes.${k}`, label: labelFor(k) || k, from: aa[k], to: bb[k] })
   }
+  // G1 review: who gave it (a 409's row carries its givers). A side without them (an older reply) says nothing.
+  if (Array.isArray(a.givers) && Array.isArray(b.givers) && !samePicks(picksOfSide(a.givers), picksOfSide(b.givers))) {
+    rows.push({ key: 'givers', label: 'From', from: giverNames(a.givers), to: giverNames(b.givers) })
+  }
   return rows
 }
+
+// An item's givers come as rows ({person, name, group, sent...}); a draft's as picks ({person} | {group, people}).
+const isGiverRows = (list) => list.some((g) => 'sent' in g || 'name' in g)
+const picksOfSide = (list) => (isGiverRows(list) ? picksFromGivers(list) : list)
+const giverNames = (list) => (isGiverRows(list) ? fromChips(list).map((c) => c.name).join(', ') : '')
 
 /** A value as words for reading, not editing. */
 export function display(key, value, { categoryName } = {}) {
@@ -170,8 +186,9 @@ const DETAIL_ROWS = [
 ]
 
 /**
- * The item page's detail rows, in order: `{label, value, icon?, tone?}`. "From" (the giver and the occasion) and the
- * thank-you row carry the gift icon; "Price paid" (private), "Full price" (from the shared release) and, when both
+ * The item page's detail rows, in order: `{label, value, icon?, tone?}`. "From" carries the gift icon: G1 made it chips,
+ * one per giver (`chips`, a group once by its name), with the occasion as its value; the thank-yous are a card of their
+ * own (lib/givers.js itemThankRows); "Price paid" (private), "Full price" (from the shared release) and, when both
  * are known and the price paid is lower, the saving line (`tone: 'good'`, no label) carry the tag icon. `release` is
  * the item's shared release ({msrp, msrp_currency}) or null.
  */
@@ -180,9 +197,10 @@ export function detailRows(item, release = null, locale = undefined) {
   const rows = DETAIL_ROWS
     .filter(([, k]) => (k === 'sealed' ? item.sealed != null : !isEmpty(item[k])))
     .map(([label, k]) => ({ label, value: display(k, item[k]) }))
-  const from = [item.giver?.name, item.occasion?.name].filter((s) => !isEmpty(s)).join(' · ')
-  if (from) rows.push({ label: 'From', value: from, icon: 'gift' })
-  if (item.giver_id) rows.push({ label: 'Thank-you', value: item.thank_you_sent ? 'Sent' : 'Not sent yet', icon: 'gift' })
+  const chips = fromChips(item.givers)
+  const occasion = isEmpty(item.occasion?.name) ? '' : item.occasion.name
+  // CK2: "Needs a thank-you" goes under it.
+  if (chips.length || occasion) rows.push({ id: 'from', label: 'From', value: occasion, chips, icon: 'gift' })
   const paid = isEmpty(item.price_paid) ? null : item.price_paid
   const msrp = release && !isEmpty(release.msrp) ? release.msrp : null
   if (paid !== null) rows.push({ label: 'Price paid', value: formatMoney(paid, MY_CURRENCY, locale), icon: 'tag' })
@@ -194,10 +212,10 @@ export function detailRows(item, release = null, locale = undefined) {
 }
 
 /**
- * An item row from a save (which carries no names) with the occasion's and giver's names kept from the row it
- * replaces, while it still points at the same ones.
+ * An item row from a save (which carries no names) with the occasion's name kept from the row it replaces, while it
+ * still points at the same one. G1: the givers too, unless the save sent its own (a save that changed them does).
  */
 export function keepNames(next, prev) {
   const keep = (rel, key) => next[rel] ?? (next[key] && prev && next[key] === prev[key] ? prev[rel] ?? null : null)
-  return { ...next, occasion: keep('occasion', 'occasion_id'), giver: keep('giver', 'giver_id') }
+  return { ...next, occasion: keep('occasion', 'occasion_id'), givers: next.givers ?? prev?.givers ?? [] }
 }

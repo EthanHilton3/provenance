@@ -87,10 +87,18 @@ erDiagram
     ITEMS |o--o{ ITEMS : "parent_item_id"
     ITEMS ||--o{ PHOTOS : "has"
     ITEMS }o--o{ COLLECTIONS : "collection_items"
+    COLLECTIONS |o--o{ COLLECTIONS : "parent_id (S14a)"
     OCCASIONS |o--o{ ITEMS : "occasion_id"
-    PEOPLE |o--o{ ITEMS : "given by"
+    PEOPLE ||--o{ ITEM_GIVERS : "gave, one row each (G1)"
+    ITEMS ||--o{ ITEM_GIVERS : "given by"
+    PEOPLE_GROUPS ||--o{ PEOPLE_GROUP_MEMBERS : "who is in it now (G1)"
+    PEOPLE ||--o{ PEOPLE_GROUP_MEMBERS : "in"
+    PEOPLE_GROUPS |o--o{ ITEM_GIVERS : "via, kept when it changes"
     SETS ||--o{ SET_MEMBERS : "has"
-    WORKS ||--o{ SET_MEMBERS : "member of"
+    WORKS |o--o{ SET_MEMBERS : "member of (none: a named piece)"
+    SETS ||--o{ USER_SETS : "on my Sets tab (S15a)"
+    USER_SETS ||--o{ SET_PIECE_ITEMS : "pieces I filled by hand"
+    ITEMS ||--o{ SET_PIECE_ITEMS : "fills"
     ITEMS ||--o{ INTAKE_JOBS : "created from"
     RELEASES |o--o{ INTAKE_JOBS : "found by barcode (P2)"
 
@@ -129,9 +137,8 @@ erDiagram
         uuid release_id FK "null for unique things"
         uuid parent_item_id FK "containment"
         uuid occasion_id FK
-        uuid giver_id FK
         decimal price_paid "private: what I paid"
-        bool thank_you_sent
+        bool thank_you_needed "null follows the occasion (CK2)"
         string franchise "every item; indexed"
         string brand "every item; indexed"
         string signed_by
@@ -146,26 +153,67 @@ erDiagram
     }
     COLLECTIONS {
         uuid id PK
+        uuid owner_id "RLS: owner only"
+        uuid parent_id FK "same owner; at most two deep (S14a)"
         string name
-        string share_token
+        string share_token "null = not shared"
+        string cover_path "an uploaded cover in the owner's covers folder, null = none (CK3)"
+        timestamp updated_at "recently changed, touched up the tree (S14a)"
     }
     OCCASIONS {
         uuid id PK
         string name
+        string kind "graduation and shower added (CK2)"
         date occasion_date
-        bool thank_you_sent
+        bool thank_yous "on when made for weddings, showers, graduations (CK2)"
     }
     PEOPLE {
         uuid id PK
         string name
     }
+    PEOPLE_GROUPS {
+        uuid id PK
+        uuid owner_id "RLS: owner only (G1)"
+        string name "1 to 60, unique per owner, any case"
+    }
+    PEOPLE_GROUP_MEMBERS {
+        uuid group_id FK
+        uuid person_id FK "same owner"
+        int position "0 to 29: up to 30 people"
+    }
+    ITEM_GIVERS {
+        uuid item_id FK
+        uuid person_id FK "same owner; one row per person per item"
+        uuid via_group_id FK "the group it came with; null on its own or after the group is deleted"
+        int position
+        bool thank_you_sent "per person (G1; was on items)"
+        date thank_you_sent_on "set and cleared with thank_you_sent"
+    }
     SETS {
         uuid id PK
+        uuid owner_id "null: a catalog set (everyone reads, server writes); set: private, owner-only (S15a)"
         string name
+        string source "tmdb_collection, with external_id; unique together (S15a)"
+        string external_id
+        uuid created_by "backend only"
     }
     SET_MEMBERS {
+        uuid id PK "S15a"
         uuid set_id FK
-        uuid work_id FK
+        uuid work_id FK "null for a named piece; a catalog set's pieces need one"
+        string name "a piece's own name (a made set's pieces)"
+        int position "1, 2, 3... unique per set"
+    }
+    USER_SETS {
+        uuid owner_id "RLS: owner only"
+        uuid set_id FK
+        timestamp added_at
+    }
+    SET_PIECE_ITEMS {
+        uuid owner_id "RLS: owner only"
+        uuid set_id FK "with owner_id: on my tab"
+        int position FK "with set_id: the piece"
+        uuid item_id FK "with owner_id: my own item"
     }
     INTAKE_JOBS {
         uuid id PK
@@ -197,14 +245,119 @@ when it is empty (as `link_release_works()` keeps a release's films); `create_us
 p_msrp_currency)` takes it for a new release. What I paid (`items.price_paid`), who gave it and the occasion stay on
 my private item.
 
+S14a (Dec 4) nests collections: `collections.parent_id` (a same-owner key; deleting a collection deletes the ones
+inside it, never the things) and a trigger that refuses a third level (Anime and manga › Manga › Trigun is the deepest)
+and a loop, on insert and on a move that carries a subtree, under a per-owner advisory lock. `collection_items.cover_rank`
+(1 to 3, unique per collection) held the chosen cover photos (moved to `collection_covers` in CK1, below). `collection_summaries()` (security invoker) gives every
+collection's Subcollections, Things and Sets counted over every level below, and its three mosaic photos.
+`get_shared_collection(token)` now returns the shared collection and the ones inside it, catalog-safe fields only, for
+anon; `shared_collection_photos(token)` gives the main photos' paths of exactly those things to the service role, which
+signs them for ten minutes. After the review (`20261204130000_collections_review_fixes.sql`), every change to a
+collection's place or contents takes the owner's lock before any row: moves go through `move_collection()` (the column
+privilege to update `parent_id` directly is gone), deletes through `delete_collection()`, and things in and out through
+`add_collection_items()` and `remove_collection_items()`; deleting one inside another touches the ones above it; and
+`collection_things(id)` gives a collection's own things with their main photo paths in one call.
+
+S14b (Dec 4) adds no columns. `people_summaries()` gives each person how many things they gave and how many still want a
+thank-you; `occasion_things(id)` and `person_things(id)` give an occasion's or a person's things with their main photo
+path, version, giver and occasion names, and `needs_thanks` (a giver, no thank-you, and not an inheritance), all security
+invoker. `merge_occasions(keep, merged)` and `merge_people(keep, merged)` move every item of the merged row to the kept one
+and delete the merged row in one transaction (the owner's advisory lock, then both rows `for no key update` in id order,
+so an item save's foreign key check never deadlocks with it (S14b review); another owner's row is "not there", a
+self-merge is refused); merging occasions also re-points the owner's intake jobs through `move_intake_occasion()`
+(security definer, owner checked, and only inside a merge, since only the server writes jobs). Deleting an occasion or a
+person keeps the things (the same-owner keys set the link to null).
+
+CK2 (Dec 4) makes thank-yous opt-in. `occasions.thank_yous` ("Thank-yous for this occasion": a trigger turns it on
+when made for the kinds wedding, shower and graduation, the last two new, and off for every other kind; existing rows
+were set by kind); `items.thank_you_needed` (null follows the occasion, true or false is the item's own choice);
+`items.thank_you_sent_on` (a trigger sets it to today when `thank_you_sent` becomes true without one and clears it when
+false; a check keeps it only with the tick). The rule is one function, `needs_thank_you(giver, needed, occasion's
+switch)`: a giver, and the item's choice, else the occasion's switch. `people_summaries()` and the page rows
+(`grouping_things()`, `occasion_things()`, `person_things()`, now with `needs_thank_you`, `thank_you_needed` and
+`thank_you_sent_on` in place of `needs_thanks`) use it. `mark_thank_yous(items, sent, on)` marks several sent or not in
+one transaction: the owner's occasion and people advisory locks (the merges'), the items `for no key update` in id
+order, each version checked; a stale one saves none and names them (PT409), another owner's is "not there" (PT404).
+G1 moves the giver and the sent state to one row per giver and replaces the rule.
+
+G1 (Dec 4) gives a thing several givers and adds groups that give. `item_givers` is one row per (item, person), with
+`via_group_id` (the group it came with), `position` and that person's own `thank_you_sent` and `thank_you_sent_on`
+(the date trigger moved with them); `people_groups` and `people_group_members` (up to 30 people) are who is in a group
+now. A group gift is a row for each person in it at the time, so changing a group never changes past gifts, and
+deleting it keeps them, as gifts from each person (`via_group_id` goes null). All three are owner-only by RLS with
+same-owner composite keys. `items.giver_id`, `items.thank_you_sent` and `thank_you_sent_on` moved there (the data went
+with them) and are gone. The rule is `needs_thank_you(needed, occasion's switch, sent)`, per (item, person). Writes are
+`save_group(id, name, members)`, `delete_group(id)` and `delete_person(id)` (each bumping the versions of the things whose
+givers change), `set_item_givers(item, version, givers)` (replaces them all, checked against the item's version and
+bumping it, keeping each kept person's thank-you; a group pick's people are its members or who this gift had with it; an
+empty group is refused), `save_item(item, version, values, givers)` (an item's own columns and its givers in one
+transaction, for Add and Edit), `mark_thank_yous(rows, sent, on)` on [{item, person, version}] (one already sent keeps its
+date), `merge_people` (moves the merged person's rows and places in groups, never dating a thank-you), and
+`confirm_intake_job` (a card's `givers`), each under the owner's people lock first, then rows in id order. Reads:
+`givers_of(item)`, `people_summaries()` (with `from_them` and `with_group`), `group_summaries()`, and the page rows
+`grouping_things(occasion, person, group)` behind `occasion_things`, `person_things` and `group_things`, each thing with
+its `givers`. No shared function reads the three tables.
+
+AO (Dec 4) adds no columns: an `items (owner_id, release_id)` index; `owned_matches(release, barcode, work refs, name,
+category, threshold, limit)` (security invoker, reads only) gives up to five of my items like a card's thing, each once at
+its strongest match (the same release, the same barcode on an item without one through `attributes.barcode` or its
+intake job, the same work in another release through `release_works`, a close name in the same category by pg_trgm),
+never another user's; `works_i_own(work_ids)` gives the works any release of my items holds, for S15. The close-name
+threshold is the caller's (`OWNED_NAME_THRESHOLD`, a placeholder until an Eval). After the review
+(`20261204170000_already_own_it_review_fixes.sql`) a close name counts only for a card with no release and no film,
+and `p_exclude_job` leaves out what the card's own intake job already saved.
+
+S15a (Dec 4) makes sets private or catalog (Ethan, 2026-12-04): `sets.owner_id` null is a catalog set, read by every
+signed-in user and written only by the service role; set, a private set only its owner reads or writes (RLS), and
+`created_by` is hidden by column grants. `sets.source` and `external_id` (unique together) key a catalog set made from
+a TMDB collection, so the same collection is one set however many people add it, even at once
+(`catalog_set_from_collection()`, ON CONFLICT). `set_members` has its own key now, so a piece can be a `name` with no
+work (a made set's pieces never become shared works); `position` is not null and unique per set; a catalog set's pieces
+need a work; its RLS follows its set. `user_sets` is my Sets tab (a made set is on it from the start;
+only a catalog set comes off it). `set_piece_items` fills a piece with one of my things by hand, with same-owner keys so
+another user's items can never fill my pieces and the set must be on my tab. `set_progress()` (security invoker) gives
+each set on my tab its total, have (a piece whose work `works_i_own()` finds, or a piece filled by hand, each once),
+still need, done % (100 only when every piece is there) and three mosaic photos, in one query.
+`find_catalog_sets()`, `create_private_set()` and `add_to_my_sets()` run as the user; `collection_summaries()` also
+counts the sets a thing fills a piece of by hand.
+
+CK1 (Dec 4, after Ethan's check of batch C; `20261204190000_check_fixes.sql`): a `tmdb_collection` catalog set's
+pieces must be TMDB films (a work whose `catalog_ref` is `tmdb_movie:<id>`; `set_members_check()`), and
+`repair_tmdb_collection_sets()` (service role) relinks the pieces of one made otherwise to the works with those films'
+ids, read from the collection's cached facts, and drops the duplicates it unlinked. Covers move to
+`collection_covers (owner_id, collection_id, item_id, rank 1 to 4)`, an item from the collection or any collection below
+it, written only through `set_collection_covers()` (security definer, owner checked, under the per-owner lock);
+`collection_items.cover_rank` is gone. `collection_inside(id)` lists every thing in a collection and below with the
+collection it is in (the cover sheet). `collection_summaries()` gives four mosaic photos (the covers still inside first,
+then the newest) and counts a set only when it is on the owner's Sets tab (`user_sets`; Ethan, 2026-12-04). Its review
+(`20261204193000_check_fixes_review.sql`): a cover whose thing leaves the collection's subtree (taken out, moved, a
+collection deleted) is deleted by statement triggers through `prune_collection_covers()`, and the TMDB-film rule is
+checked only when a piece is made or its work changes.
+
+CK3 (Dec 4; `20261204210000_collection_views.sql`, review `20261204213000_collection_views_review.sql`): `collections.cover_path` is one uploaded cover per collection,
+cleaned like an item photo and kept at `<owner>/covers/<uuid>.jpg` in the private bucket (the bucket's own-folder
+policies already cover it; a check ties the column to that folder and `unique` keeps a file to one collection). It is
+set or cleared only through `set_collection_cover_photo()` (security definer, owner checked, under the per-owner
+lock), which returns the old path for the backend to delete; while set it replaces the chosen things on the tile.
+"Recently changed" ignores it (the touch trigger now fires only for name, description, share_token and parent_id).
+`collection_summaries()` also returns `cover_path`. The shared link is laid out like a collection's page:
+`shared_collection_tree(token, collection id)` replaces `get_shared_collection()` and returns, for anon, the tree under
+the shared collection, each collection with its own things (name, category, release title, edition, format,
+condition, sealed, and a rank for Newest and Oldest, never a date), and per collection whether it has a cover, its Sets count and its mosaic's four
+things; an id outside the tree gives nothing, as a wrong token does. `shared_collection_photos(token)` and
+`shared_collection_covers(token)` give the service role the paths of exactly those things and covers.
+`delete_collection()` returns the cover paths of every collection it deletes, read under the lock, for the backend to
+delete.
+
 An item points to at most one release, and a release lists the works it contains, so a box set like the Lord of the Rings trilogy is one release with three works. F5 (Dec 3) makes that real: a TMDB collection on the card is one choice that links each film it keeps ticked, in order (`release_works.position`, unique per release, written by `link_release_works()` and `create_user_release(..., p_work_ids)` under the S12 lock). Unique things (the scarecrow, a family photo) have no release and live on their category's fields alone.
 
 - **Categories** are a tree (`parent_id`) sorted by one axis, what the thing physically is: 19 built-in top-level categories and 79 children ([CATEGORY_REDESIGN.md](CATEGORY_REDESIGN.md)). Each has a `description` written like a docstring (what it holds, examples, and "not for" pointers to the right category), which the picker searches and the intake prompt will read. A `field_template` lists the fields for that kind of thing and children inherit them; a field may be tagged `"scope": "product"` (a fact about the release, not my copy) or carry `"show_if": {"key", "equals"}` (Albums: record size only when the format is Vinyl). The tree is defined once in `supabase/category_tree.json`, with shared fields such as `completeness` defined once and included by key, and `scripts/build_category_migration.py` generates the migration from it.
 - **Franchise, brand and signed-by** are columns on `items`, not category fields: every item can have them and they are searched across categories, with indexes on `(owner_id, franchise)` and `(owner_id, brand)`. Platform stays a category field (Video Games). So "all my controllers" and "all my Nintendo things" are each still one query.
 - **Containment** (`parent_item_id`), **category** and **collections** are three different relationships: what it's physically with, what it is, and how I group it. Collections are many-to-many, like playlists.
-- **Sets** are the world's checklists (every mainline Zelda game, every piece of a 230-piece tool kit); they power "what am I missing?".
+- **Sets** are checklists (every mainline Zelda game, every piece of a 230-piece tool kit); they power "what am I missing?". Ready-made ones are shared catalog sets; a set someone makes is private, its pieces names (S15a).
 - Two ways to browse the same items: *what it is* (the category tree) and *how I got it* (**occasions**: Christmas 2025, Birthday 2022, Yard sale 11/13/24, Black Friday '23, our wedding). An occasion holds its date once and every item from it inherits it; items with no occasion keep their own `acquired_on`. The two combine: "kitchen things from the wedding".
-- **People** record who gave what across every occasion ("everything Momma Hilton has given us"), and `thank_you_sent` turns a wedding or shower occasion into a thank-you tracker.
+- **People** record who gave what across every occasion ("everything Aunt Sue has given us"), and an occasion's thank-you switch (on from the start for weddings, showers and graduations) turns it into a
+thank-you tracker, each thank-you dated (CK2).
 
 Key queries:
 
@@ -212,7 +365,8 @@ Key queries:
 - **What am I missing:** set members whose work has no item of mine (through `release_works`), one anti-join.
 - **Do I already own it:** my items with the same release or barcode, or the same work through `release_works`, or a close name in the same category (`pg_trgm`), before a new item is saved.
 - **Everything under Video Games:** a recursive CTE over `categories`, then items in those categories.
-- **Thank-yous left:** items in an occasion that have a giver and `thank_you_sent = false`, grouped by person.
+- **Thank-yous left:** `item_givers` rows not sent whose item's own choice, else its occasion's switch, says they need
+  one (`needs_thank_you()`, CK2; one per person since G1).
 
 ## System design
 
@@ -307,7 +461,7 @@ The main security boundary is between **private data** (my items, photos, prices
 | Data | Who can read | Who can write | How it's enforced |
 | --- | --- | --- | --- |
 | Items, photos, collections, occasions, people, notes, price paid, location | Owner only | Owner only | RLS `owner_id = auth.uid()`; private storage bucket, signed URLs, paths prefixed by user id |
-| Shared collection link | Anyone with the link | Owner | Random share token; shows only chosen fields, never price or location |
+| Shared collection link | Anyone with the link | Owner | Random share token; shows only chosen fields, never price or location. A collection inside it opens by id only if it is in the token's tree (CK3); photos and uploaded covers are signed for ten minutes, only for what the share function returned |
 | Works, releases, release_works | All signed-in users | API only; new releases start unverified | Service role on the backend; `created_by` kept for moderation |
 | API keys (OpenAI, TMDB, UPC lookup) | Backend only |  | Server environment; the browser never sees them |
 
@@ -368,7 +522,7 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
 - [x] **S13: Thu Dec 3** (1.5 h): **milestone: intake end to end** on my 26 items; log accuracy against the feasibility test
 - [x] **S13 fixes F1 to F3, before D1's import** (3 h, [plan](S13_FIXES_PLAN.md)): F1 pick-list values, set numbers and shelf kinds (fixes 1, 7, 4; built 2026-12-02); F2 shared works from cleaned titles (fix 2; built 2026-12-02); F6 two formats on one disc (built 2026-12-03, its migration not yet on the cloud); F3 eval of the new prompt and 1,024 px (fix 6; done 2026-12-03, 1,024 px did not help, edge stays 768; found a wrong strong match on a film set, EVALUATION fix 9, fixed in its review)
 - [x] **P1: several photos of one item, before D1's import (then F5)** (3 h, [plan](MULTI_PHOTO_PLAN.md)): stack 2 to 4 photos of one thing for one AI call, and "Add photo" on the review card; plain controls now, restyled in U2 and U5 (added 2026-12-03); built 2026-12-03 in batch run B, migration `20261203193000_multi_photo_stacks.sql` (local only), intake prompt v4 ([record](../progress/p1-multi-photo.md))
-- [ ] **S14: Fri Dec 4** (4 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §6 and §7.
+- [x] **S14: Fri Dec 4** (4 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §6 and §7. Built 2026-12-04 in batch run C as S14a (nested collections, the list top and tile, sharing by link; [record](../progress/s14a-collections.md)) and S14b (occasions and people on Items, their pages, merge, thank-yous; [record](../progress/s14b-occasions-people.md)); migrations `20261204120000`, `20261204130000` and `20261204140000` (local only)
   - **The Collections tab** (home once U1 lands): collections nested **at most two deep** (a new migration: `parent_id`
     on `collections`, a trigger that refuses a third level and a loop, DB tests); a collection's counts
     (Subcollections · Things · Sets, every level below) from one query; its things shown loose; its + menu (add things,
@@ -378,16 +532,28 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
   - **Occasions and people as Items groupings** (Category · Occasion · Person, groups that fold), and an occasion's or
     person's page ("everything from our wedding"): items, rename, merge, delete.
   - **Sharing by link** (`share_token`, already in the schema): a read-only collection page for anyone with the link.
-- [ ] **Already own it?, before S15** (1.5 h): before saving, check my own items for the same release, barcode or work, or a close name in the same category, and ask "another copy, or the one you have?" on the photo card, the barcode card (on scan), the group grid and add by hand; never block or merge. DB function under RLS plus an `(owner_id, release_id)` index; name threshold from a labelled set of my own items; DB tests (never sees another user's items), backend and frontend tests, browser walk. S15's "what am I missing?" reuses its "works I own" query (see "Already own it?" under Intake)
-- [ ] **S15: Sat Dec 5** (4.5 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §7.
+- [x] **Already own it?, before S15** (1.5 h; built in batch run C part AO, [record](../progress/already-own-it.md)): before saving, check my own items for the same release, barcode or work, or a close name in the same category, and ask "another copy, or the one you have?" on the photo card, the barcode card (on scan), the group grid and add by hand; never block or merge. DB function under RLS plus an `(owner_id, release_id)` index; name threshold from a labelled set of my own items (a placeholder, 0.45, in batch C; the real one from an Eval after D1's import, Ethan 2026-12-04); DB tests (never sees another user's items), backend and frontend tests, browser walk. S15's "what am I missing?" reuses its "works I own" query (see "Already own it?" under Intake)
+- [x] **S15: Sat Dec 5** (4.5 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §7.
   - **The Sets tab:** set tiles with progress; Filter and sort (Show, a Done range, Have at least, Still need at most,
     Sort by). **New set:** find a checklist in the shared catalog, or make your own (a name, pieces in order).
-    **First decide:** is a set someone makes shared like other catalog facts, or private? `set_members.work_id` is
-    required, so a made set's pieces are works either way.
+    **Decided (Ethan, 2026-12-04): a set someone makes is private** (owner-only); catalog sets are read by all and
+    written by the server; a made set's pieces may be names with no work, never new shared works
+    ([batch C plan](BATCH_C_PLAN.md)).
   - **A set's page and "what am I missing?":** Have · Still need · Done, tiles in number order with the missing pieces
     in their place (reusing Already own it?'s "works I own" query).
   - **The item page's In sets and In collections** sections (U3 builds the page; whichever lands second fills them).
-  - Thank-you tracker for gift occasions; load test the job queue with 2 workers and 100 photos.
+  - Load test the job queue with 2 workers and 100 photos (the thank-you tracker moved to S14, on the occasion's and
+    person's pages, in the batch C plan).
+  - **Built 2026-12-04 in batch run C** as S15a (private sets, the Sets tab, New set; [record](../progress/s15a-sets.md); 
+    migration `20261204180000_private_sets.sql`, local only) and S15b (a set's page with rename, delete, Remove from my sets 
+    and Fill this piece; the item page's In sets and In collections; the queue load test, [LOAD_TEST](LOAD_TEST.md); no 
+    migration; [record](../progress/s15b-set-page.md)).
+- [x] **G1: several givers and groups, after C2 and before D1's import** (4.5 h agent, [plan](G1_PLAN.md)): an item's
+  givers are people, each with their own thank-you; a group ("Aunts and Uncles") gives as its members at the time and
+  shows by its name; a person's page has "With ‹group›"; changing a group never changes past gifts (a migration:
+  `people_groups`, `people_group_members`, `item_givers`; `items.giver_id` moves there).
+  - **Built 2026-12-04 in batch run C2** as its fourth part (branch `g1-givers`; [record](../progress/g1-givers.md);
+    migration `20261204220000_givers_and_groups.sql`, local only). Its review's fixes: `20261204223000_givers_review.sql`.
 
 **Week 4: ship and report**
 

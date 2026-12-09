@@ -1,7 +1,8 @@
 <template>
   <!-- A question that needs a yes or a no, as a pull-up sheet in thumb reach (a centred dialog on a laptop). The yes comes
        first and the safe choice is the second, quieter button. A delete or a discard passes `danger` (the warm button), and
-       then focus starts on Cancel, so a stray Enter can't delete anything. While `busy` the sheet can't be walked away from.
+       then focus starts on Cancel, so a stray Enter can't delete anything; `startOnCancel` does the same without the warm
+       button (marking a thank-you sent, CK2). While `busy` the sheet can't be walked away from.
        The parent closes it when the work is done (v-model), because only the parent knows whether it worked; a failure goes
        in `error`, shown in the body (not announced a second time: the sheet is already an alert dialog). Escape, a tap
        outside and a swipe are a cancel. -->
@@ -15,14 +16,15 @@
     </label>
     <template #footer>
       <div class="flex flex-col gap-2.5">
-        <Button :variant="danger ? 'danger' : 'primary'" block :busy="busy" :data-autofocus="danger ? undefined : ''" @click="emit('confirm')">{{ confirmLabel }}</Button>
-        <Button variant="soft" block :disabled="busy" :data-autofocus="danger ? '' : undefined" @click="cancel">{{ cancelLabel }}</Button>
+        <Button :variant="danger ? 'danger' : 'primary'" block :busy="busy" :data-autofocus="onCancel ? undefined : ''" @click="emit('confirm')">{{ confirmLabel }}</Button>
+        <Button variant="soft" block :disabled="busy" :data-autofocus="onCancel ? '' : undefined" data-cancel @click="cancel">{{ cancelLabel }}</Button>
       </div>
     </template>
   </Sheet>
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import Button from './Button.vue'
 import Message from './Message.vue'
 import Sheet from './Sheet.vue'
@@ -35,6 +37,8 @@ const props = defineProps({
   confirmLabel: { type: String, required: true },
   cancelLabel: { type: String, default: 'Cancel' },
   danger: Boolean,
+  /** Focus starts on Cancel, as for `danger`, with the plain primary button. */
+  startOnCancel: Boolean,
   busy: Boolean,
   /** Where focus goes after, when what opened it is going away (see Sheet). */
   returnFocus: { type: Function, default: undefined },
@@ -44,6 +48,7 @@ const props = defineProps({
   dontAsk: { type: Boolean, default: undefined },
 })
 const emit = defineEmits(['update:modelValue', 'update:dontAsk', 'confirm', 'cancel'])
+const onCancel = computed(() => props.danger || props.startOnCancel)
 
 function cancel() {
   if (props.busy) return
