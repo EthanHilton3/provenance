@@ -415,6 +415,11 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
   - **RDB4 coverage ([record](progress/rdb4-coverage.md)):** of 28 of Ethan's items with a barcode, UPCitemdb's free
     trial finds 24 (86%, target 80%, small sample); the sources we may keep find 4, all books;
     [RELEASE_DB_COVERAGE.md](docs/RELEASE_DB_COVERAGE.md).
+  - **RDB6 screens ([record](progress/rdb6-screens.md)):** mockups for suggest a correction, history and the review
+    queue on a private canvas. Ethan picked A (2026-12-09): Suggest a correction lives in the item page's More menu,
+    now a dated change in VISUAL_DIRECTION.md; the TMDB credit beside its facts is still open there.
+    Next: Ethan's read of the design (11 questions) and rows 2 to 4 of the canvas; then batch 2 (RDB5 first import,
+    RDB7 corrections).
 - Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
 - Limited editions in the Items lede ("N things · M limited editions", VISUAL_DIRECTION §7 Items): nothing records one
   yet (S14b review).
