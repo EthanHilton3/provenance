@@ -36,14 +36,14 @@
         </li>
         <li v-if="canAddPhoto(added)">
           <label class="thumb add" :class="{ busy: adding }">
-            <span aria-hidden="true">+</span><span class="add-text">{{ adding ? 'Adding…' : 'Add photo' }}</span>
-            <input class="sr-only" type="file" accept="image/*" :disabled="busy || adding || !!already" @change="addPhoto" />
+            <span aria-hidden="true">+</span><span class="add-text">{{ adding ? addingAt || 'Adding…' : 'Add photos' }}</span>
+            <input class="sr-only" type="file" accept="image/*" multiple :disabled="locked || !!already" @change="addPhoto" />
           </label>
         </li>
       </ul>
       <div v-if="shown && shownIndex > 0 && !already" class="row strip-acts">
-        <button type="button" class="btn btn-soft btn-sm" :disabled="busy" @click="mainId = shown.id">Make main</button>
-        <button v-if="shown.added" type="button" class="btn btn-quiet btn-sm" :disabled="busy" @click="removeAdded(shown)">Remove</button>
+        <button type="button" class="btn btn-soft btn-sm" :disabled="locked" @click="mainId = shown.id">Make main</button>
+        <button v-if="shown.added" type="button" class="btn btn-quiet btn-sm" :disabled="locked" @click="removeAdded(shown)">Remove</button>
       </div>
       <p v-if="!already" class="muted small">{{ canAddPhoto(added) ? ADDED_PHOTO_HINT : ADDED_FULL_HINT }}</p>
       <p v-if="added.length" class="muted small">Added photos are saved with the item.</p>
@@ -80,7 +80,18 @@
 
       <Skeleton v-if="!ready" variant="card" label="Preparing the card" />
       <template v-else>
-        <FollowUps :ai-question="question" :questions="questions" @answer="onAnswer" />
+        <FollowUps :ai-question="question" :questions="questions" @answer="onAnswer">
+          <template v-if="reread.show" #after-question>
+            <div class="reread" data-reread>
+              <label class="btn btn-soft btn-sm reread-btn" :class="{ busy: !!rereading }">
+                <Icon name="camera" :size="16" />{{ rereading || 'Add a photo and read again' }}
+                <input class="sr-only" type="file" accept="image/*" :multiple="reread.room > 1" :disabled="locked || !!rereading" @change="readAgain" />
+              </label>
+              <p class="m-0 text-[13px] leading-snug text-muted">{{ rereadHint(reread.room) }}</p>
+              <p v-if="rereadError" class="field-error" role="alert">{{ rereadError }}</p>
+            </div>
+          </template>
+        </FollowUps>
 
         <fieldset class="card card-pad stack" :disabled="busy || !!already">
           <ItemForm :draft="draft" :errors="errors" :flags="flags" :release="cardRelease" from @update:draft="onDraft"
@@ -133,6 +144,7 @@ import CatalogMatch from './CatalogMatch.vue'
 import ConfirmSheet from './ui/ConfirmSheet.vue'
 import DuplicatePrompt from './DuplicatePrompt.vue'
 import FollowUps from './FollowUps.vue'
+import Icon from './ui/Icon.vue'
 import IntakePhoto from './IntakePhoto.vue'
 import ItemForm from './ItemForm.vue'
 import OccasionPicker from './OccasionPicker.vue'
@@ -147,10 +159,13 @@ import { answer, cardToDraft, clearFlags, confirmItem, followUps, itemErrors } f
 import { forgetDraft, loadDraft, saveDraft } from '../lib/intakeDrafts'
 import { fullPriceNote, fullPriceOf, priceProblem } from '../lib/money'
 import { candidateOf, pickedRefs, useOwnedCheck } from '../lib/owned'
-import { canAddPhoto, cardLocked, cardPhotos, dropAddedPhotos, photoChoice } from '../lib/stacks'
+import {
+  addPlan, addedSays, canAddPhoto, cardLocked, cardPhotos, dropAddedPhotos, keepOnReread, keptMain, photoChoice, rereadHint, rereadLeftOut,
+  rereadOffer, rereadWent, restoreAdded,
+} from '../lib/stacks'
 
 const props = defineProps({ job: { type: Object, required: true } })
-const emit = defineEmits(['finished'])
+const emit = defineEmits(['finished', 'reread'])
 
 const card = computed(() => (props.job.status === 'needs_review' ? props.job.card : null))
 const draft = ref(null)
@@ -194,9 +209,11 @@ onMounted(async () => {
   const catId = kept?.draft?.category_id || card.value?.category_id
     || (fromHit ? categoryForKind(hit.value.hints?.kind, cats ? Object.values(cats.byId) : []) : '')
   fields.value = catId ? await categoryFields(catId).catch(() => []) : []
-  if (kept?.photos) {   // photos added on this card earlier (their previews are gone after a reload)
-    added.value = (kept.photos.added || []).map((p) => ({ id: p.id, url: null }))
-    mainId.value = kept.photos.mainId || null
+  if (kept?.photos) {   // photos added on this card earlier: their previews are gone after a reload, so they are signed again
+    const ids = (kept.photos.added || []).map((p) => p.id).filter(Boolean)
+    const answer = ids.length ? await api.signPhotos(ids).catch(() => null) : []
+    added.value = restoreAdded(kept.photos.added, answer)
+    mainId.value = keptMain(kept.photos.mainId, ids, added.value)
   }
   if (kept?.kind === 'single') {
     ({ draft: draft.value, flags: flags.value, question: question.value } = kept)
@@ -225,22 +242,41 @@ const photos = computed(() => cardPhotos(props.job.photos, added.value, mainId.v
 const shown = computed(() => photos.value.find((p) => p.id === shownId.value) || photos.value[0] || null)
 const shownIndex = computed(() => photos.value.indexOf(shown.value))
 
+// Several at once (Ethan's check of batch U, 2026-12-09), up to the card's 15: sent one after another, "Adding 2 of 5…".
+const addingAt = ref('')
 async function addPhoto(e) {
-  const file = e.target.files?.[0]
+  const picked = [...(e.target.files || [])]
   e.target.value = ''
-  if (!file || !canAddPhoto(added.value)) return // the slot is gone at the cap; the server refuses an 11th too
+  const { take, over } = addPlan(picked.length, added.value.length)
+  if (!take) return // the slot is gone at the cap; the server refuses a 16th too
   adding.value = true
   photoError.value = ''
+  let failed = 0
+  let lastError = ''
+  const unseen = [] // HEIC and the like: the browser can't preview them, so the server's JPEG is signed instead
   try {
-    const photo = await api.uploadIntakePhoto(file)
-    // Chrome and Firefox can't show HEIC; the thumbnail falls back to a blank. The server converts it anyway.
-    const url = /^image\/(jpeg|png|webp|gif)$/.test(file.type) ? URL.createObjectURL(file) : null
-    added.value = [...added.value, { id: photo.id, url }]
-    shownId.value = photo.id
-  } catch (err) {
-    photoError.value = `Could not add the photo. ${err.message}`
+    for (const [n, file] of picked.slice(0, take).entries()) {
+      addingAt.value = take > 1 ? `Adding ${n + 1} of ${take}…` : 'Adding…'
+      try {
+        const photo = await api.uploadIntakePhoto(file)
+        const url = /^image\/(jpeg|png|webp|gif)$/.test(file.type) ? URL.createObjectURL(file) : null
+        if (!url) unseen.push(photo.id)
+        added.value = [...added.value, { id: photo.id, url }]
+        shownId.value = photo.id
+      } catch (err) {
+        failed += 1
+        lastError = err.message
+      }
+    }
+    if (unseen.length) {
+      const signed = await api.signPhotos(unseen).catch(() => [])
+      const urls = new Map(signed.map((p) => [p.id, p.url]))
+      added.value = added.value.map((p) => (urls.get(p.id) && !p.url ? { ...p, url: urls.get(p.id) } : p))
+    }
+    photoError.value = addedSays({ failed, over, lastError })
   } finally {
     adding.value = false
+    addingAt.value = ''
   }
 }
 
@@ -291,8 +327,51 @@ const questions = computed(() => {
 // R1 review: a price that can't be saved (its field shows why) holds the save, so it is never dropped silently.
 const canSave = computed(() => draft.value && draft.value.name.trim() && draft.value.category_id
   && hitNow.value !== 'pending' && !priceProblem(draft.value, cardRelease.value))
-// Save and Discard wait for a photo being added (it would otherwise land after the save, on no item).
-const locked = computed(() => cardLocked({ busy: busy.value, adding: adding.value }))
+// Save and Discard wait for a photo being added (it would otherwise land after the save, on no item), and for one being sent
+// to be read again.
+const locked = computed(() => cardLocked({ busy: busy.value, adding: adding.value || !!rereading.value }))
+
+// "Add a photo and read again" under the AI's question (Ethan's check of batch U, 2026-12-09): the new photos are uploaded,
+// join the job after its own (up to 4 in all), and the AI reads the card again from all of them. The card keeps the photos
+// added on it and forgets the old reading and the changes to it; the page shows "being read" until the new card is ready.
+const reread = computed(() => rereadOffer({ mode: props.job.mode, status: props.job.status, question: question.value,
+  photos: props.job.photos?.length || 0, saved: !!already.value }))
+const rereading = ref('')
+const rereadError = ref('')
+async function readAgain(e) {
+  const picked = [...(e.target.files || [])]
+  e.target.value = ''
+  const files = picked.slice(0, reread.value.room)
+  if (!files.length || locked.value) return
+  rereadError.value = ''
+  const leftOut = rereadLeftOut(picked.length, reread.value.room) // said on the page, which shows the job being read
+  const ids = []
+  const keep = () => saveDraft(props.job.id, keepOnReread({ photos: { mainId: mainId.value, added: added.value.map((p) => ({ id: p.id })) },
+    hitDeclined: hitDeclined.value }))
+  try {
+    for (const [n, file] of files.entries()) {
+      rereading.value = files.length > 1 ? `Uploading ${n + 1} of ${files.length}…` : 'Uploading…'
+      ids.push((await api.uploadIntakePhoto(file)).id)
+    }
+    rereading.value = 'Sending to the AI…'
+    const job = await api.rereadIntakeJob(props.job.id, ids)
+    keep()
+    emit('reread', job, leftOut)
+  } catch (err) {
+    // The reply can be lost after the database took the photos (a dropped connection, a 5xx after the commit): ask how the
+    // job is now. Sent to the AI after all: the same as success, so the new reading isn't hidden behind the old draft.
+    const now = ids.length ? await api.getIntakeJob(props.job.id).catch(() => null) : null
+    if (rereadWent(now, ids)) {
+      keep()
+      emit('reread', now, leftOut)
+      return
+    }
+    await dropAddedPhotos(api, ids) // uploaded but not in the job: never left behind
+    rereadError.value = `Could not read it again. ${err.message}`
+  } finally {
+    rereading.value = ''
+  }
+}
 
 function onDraft(next) {
   flags.value = clearFlags(draft.value, next, flags.value)
@@ -466,6 +545,10 @@ fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow
 .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .saved-link { display: block; margin-top: 4px; font-weight: 600; }
 .photo { gap: 8px; align-content: start; }
+.reread { display: grid; gap: 6px; justify-items: start; }
+.reread-btn { position: relative; gap: 6px; }
+.reread-btn:focus-within { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.reread-btn.busy { opacity: 0.7; }
 .release { display: grid; gap: 4px; }
 .release .title { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
 .offer-acts { flex-wrap: wrap; gap: 8px; }

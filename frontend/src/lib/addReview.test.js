@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  REVIEW_NOTE, STEPS, addAddress, addLines, addRequest, barcodeOf, closeAsk, closeNeedsAsk, closesAfterUpload, legacyIntake, nextStep, sheetTitle,
+  REVIEW_NOTE, STEPS, addAddress, addLines, addRequest, barcodeOf, afterUpload, closeAsk, closeNeedsAsk, closesAfterUpload, legacyIntake, nextStep, sheetTitle,
 } from './addItems.js'
 import { batchBar, batchProblem, failedWords, releasePreviews } from './photoBatch.js'
 import { POLL_MS, READING_POLL_MS, clearReview, forgetReview, noteJobs, readingCount, readingDelay, refreshReview, review, reviewLine } from './review.js'
@@ -238,7 +238,7 @@ test('Items: the + and the button beside the title open the sheet; the Review li
   const top = template('components', 'ui', 'ListTop.vue')
   assert.ok(top.indexOf('name="after-stats"') < top.indexOf('type="search"'))
   const s = read('views', 'ItemsView.vue')
-  assert.match(s, /import \{ addRequest \} from '\.\.\/lib\/addItems'/)
+  assert.match(s, /import \{ addRequest, afterUpload \} from '\.\.\/lib\/addItems'/)
   assert.match(s, /router\.replace\(\{ query: rest \}\)/, 'the address is cleaned as the sheet opens')
   assert.match(s, /forgetReview\(\)\s*\n\s*refreshReview\(\)/, 'after the upload the line is asked again at once')
 })
@@ -349,7 +349,7 @@ test('some photos didn\'t upload: the sheet stays open with them and their messa
   assert.equal(closesAfterUpload(1), false)
   assert.equal(closesAfterUpload(3), false)
   const s = read('components', 'AddItemsSheet.vue')
-  assert.match(s, /function onUploaded\(created, left = 0\) \{\s*\n\s*emit\('uploaded', created\)\s*\n\s*if \(closesAfterUpload\(left\)\) close\(\)/)
+  assert.match(s, /function onUploaded\(created, left = 0\) \{\s*\n\s*emit\('uploaded', created, left\)\s*\n\s*if \(closesAfterUpload\(left\)\) close\(\)/)
   assert.match(read('components', 'PhotoBatch.vue'), /emit\('uploaded', created, uploads\.state\.list\.length\)/)
 })
 
@@ -436,4 +436,15 @@ test('a step change puts focus back in the sheet (the control that had it is gon
   assert.match(s, /watch\(step, async \(\) => \{\s*\n\s*await nextTick\(\)/)
   assert.match(s, /if \(!panel \|\| panel\.contains\(document\.activeElement\)\) return/)
   assert.match(s, /\(panel\.querySelector\('\[data-autofocus\]'\) \?\? panel\)\.focus\(/)
+})
+
+// ---- Ethan's check of batch U (2026-12-09) ----
+
+test('"Upload and read" opens Review once every photo is sent; with some left in the sheet Items stays', () => {
+  assert.equal(afterUpload(0), '/intake')
+  assert.equal(afterUpload(), '/intake')
+  assert.equal(afterUpload(2), null)
+  const v = read('views', 'ItemsView.vue')
+  assert.match(v, /@uploaded="onUploaded"/)
+  assert.match(v, /function onUploaded\(created, left = 0\) \{[\s\S]*?const to = afterUpload\(left\)\s*\n\s*if \(to\) router\.push\(to\)/)
 })

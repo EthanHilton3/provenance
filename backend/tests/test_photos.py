@@ -348,3 +348,46 @@ def test_unattached_delete_logs_a_file_it_could_not_remove(client, caplog):
     use(client, FakeSupabase([(200, [{'id': PHOTO, 'storage_path': PATH}]), (500, {'message': 'storage down'})]))
     assert client.delete(f'/api/photos/{PHOTO}/unattached', headers=AUTH).status_code == 204
     assert PATH in caplog.text
+
+
+# --- a review card's added photos signed again after a reload (Ethan's check of batch U, 2026-12-09) ------------
+
+def test_sign_photos_by_id_in_the_order_asked_mine_only_and_never_the_path(client):
+    second = {**ROW, 'id': '55555555-5555-4555-8555-555555555555', 'item_id': None,
+              'storage_path': f'{USER_A}/55555555-5555-4555-8555-555555555555.jpg'}
+    signed = [{'path': r['storage_path'], 'signedURL': f'/object/sign/photos/{r["storage_path"]}?token=T{i}', 'error': None}
+              for i, r in enumerate([ROW, second])]
+    gone = '66666666-6666-4666-8666-666666666666'
+    # The database answers in its own order; one asked for is gone (or another owner's: RLS hides it the same way).
+    fake = use(client, FakeSupabase([(200, [ROW, second]), (200, signed)]))
+    r = client.get(f'/api/photos?ids={second["id"]},{gone},{PHOTO},{PHOTO}', headers=AUTH)
+    assert r.status_code == 200
+    body = r.json()
+    assert [p['id'] for p in body] == [second['id'], PHOTO]
+    assert body[0]['url'].endswith(f'{second["storage_path"]}?token=T1') and body[0]['item_id'] is None
+    assert all('storage_path' not in p and p['url_expires_in'] == 3600 for p in body)
+    select = fake.calls[0]
+    assert select.url.path == '/rest/v1/photos'
+    assert select.url.params['id'] == f'in.({second["id"]},{gone},{PHOTO})'  # each once
+    assert select.headers['authorization'] == AUTH['Authorization']  # as the user: RLS decides whose
+
+
+@pytest.mark.parametrize('ids', ['', 'nope', ','.join(['44444444-4444-4444-8444-444444444444'] * 2 + ['x']),
+                                 ','.join(f'{n:08d}-4444-4444-8444-444444444444' for n in range(51))])
+def test_sign_photos_refuses_no_ids_bad_ids_and_too_many(client, ids):
+    fake = use(client, FakeSupabase([]))
+    assert client.get(f'/api/photos?ids={ids}', headers=AUTH).status_code == 422
+    assert not fake.calls
+
+
+def test_sign_photos_with_none_found_or_signing_down_still_answers(client):
+    fake = use(client, FakeSupabase([(200, [])]))
+    assert client.get(f'/api/photos?ids={PHOTO}', headers=AUTH).json() == []
+    assert not calls_to(fake, '/storage/')
+    use(client, FakeSupabase([(200, [ROW]), (503, {'message': 'down'})]))
+    body = client.get(f'/api/photos?ids={PHOTO}', headers=AUTH).json()
+    assert [p['id'] for p in body] == [PHOTO] and body[0]['url'] is None
+
+
+def test_sign_photos_needs_a_sign_in(client):
+    assert client.get(f'/api/photos?ids={PHOTO}').status_code == 401

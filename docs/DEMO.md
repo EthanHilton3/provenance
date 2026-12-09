@@ -853,9 +853,9 @@ The add-items sheet and Review from batch run U ([record](../progress/u2-add-rev
    back as cards to check, under Review."
 2. **Photos to read.** Choose photos: three. The sheet moves to "Photos to read". Select two, **Same item**: one tile
    with a count; tap it to unstack. Many items explains its cost. Close the sheet: it asks first, starting on Cancel.
-3. **Upload.** Upload and read: the sheet closes and the Review line at the top of Items says "2 photos being read",
-   then "2 photos waiting for you" once the fake worker is done.
-4. **Review.** Tap Review: the page lists each photo with Review, Try again or Add by hand, and Discard; a card's back
+3. **Upload.** Upload and read: the sheet closes and Review opens (changed 2026-12-09), with the photos being read, then
+   ready once the fake worker is done. Back on Items, the Review line says "2 photos waiting for you".
+4. **Review.** The page lists each photo with Review, Try again or Add by hand, and Discard; a card's back
    row says "‹ Review". Nothing waiting: "Add items" opens the sheet.
 5. **A barcode not in the catalog.** Scan, type a code the fake catalog doesn't know, Photograph the box: the sheet
    opens on the photo step with the barcode kept ("Don't keep it" drops it).
@@ -880,7 +880,8 @@ The one item page from batch run U ([record](../progress/u3-item-page.md)). Loca
 4. **Turn for good.** Edit: under a photo, Turn, then Save. The thumbnails, the Items tile and the collection's tile show
    it turned; Turn it on round to undo it.
 5. **Changed elsewhere.** Open Edit in two tabs and save both: the second shows the conflict panel inside the sheet.
-6. **Delete.** More ⋯ › Delete: the sheet starts on Cancel and says how many photos go with it.
+6. **Delete.** More ⋯ › Delete: the sheet starts on Cancel and says how many photos go with it. More lists Edit first
+   too (2026-12-09).
 
 ## Known rough edges
 
@@ -888,3 +889,26 @@ The one item page from batch run U ([record](../progress/u3-item-page.md)). Loca
 - **Full screen on a phone:** the next button sits over the photo.
 - **Not covered:** a real phone's pinch and double tap, the real worker reading a turned photo, the cloud (the migration
   is local until Ethan's yes).
+
+# Fixes from Ethan's check of batch U (2026-12-09)
+
+[Record](../progress/u-check-fixes.md). Local Supabase with `20261209100000_reread_intake_job.sql` (`npx supabase
+migration up`), the fake worker; any photos.
+
+## Steps
+
+1. **Upload goes to Review.** Items › + › Choose photos, two photos, Upload and read: Review opens and shows them being
+   read, then ready.
+2. **Several added photos.** Open a card, **Add photos**, pick three at once: "Adding 1 of 3…" and three thumbnails. Reload
+   the page: all of them still show (they are signed again).
+3. **Read again.** On a card where the AI asks something, change a field, then **Add a photo and read again** and pick
+   the back of the box: the page says it is waiting for the AI, then the new card comes back read from both photos, your
+   change replaced, the added photos kept, "1 more fits" or "2 more fit".
+4. **Edit in More.** An item's More ⋯: Edit, then Delete.
+
+## Known rough edges
+
+- **The iPhone's Choose photos** picking one at a time: see the record for the cause found on the phone.
+- **Read again** spends one more AI read of every photo of the card (a few tenths of a cent); it counts toward the daily
+  limit, a little over when the card was made the same day.
+- **Not covered here:** the real model reading again (one paid check, see the record), a real phone.

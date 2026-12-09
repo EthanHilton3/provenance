@@ -1,7 +1,7 @@
 /**
  * The Add items sheet (docs/VISUAL_DIRECTION.md section 7 "Items", U2): behind Items' + on a phone and its "Add items" button on a
  * laptop. Two steps in one sheet: the four ways in ("Add items"), then, once photos are picked, "Photos to read". The words, the
- * counts, the step rule and the old addresses are here so a test can run them without a browser.
+ * counts, the step rule, where an upload leads and the old addresses are here so a test can run them without a browser.
  */
 import { BARCODE_HINT, ENOUGH_HINT } from './hints.js'
 import { atLimit, lookupsBlocked, lookupsLine, photosLine } from './limits.js'
@@ -63,6 +63,13 @@ export function closeAsk(count) {
  * that didn't) stay, with the "didn't upload" message and Try again, as on the old page; closing would drop them unseen.
  */
 export const closesAfterUpload = (left = 0) => left === 0
+
+/**
+ * Where Items goes after an upload: to Review (`/intake`) once every photo was sent, so the owner sees them being read and
+ * opens each card from there (Ethan, 2026-12-09, after his check of batch U); nowhere while some are left in the sheet.
+ */
+export const afterUpload = (left = 0) => (closesAfterUpload(left) ? REVIEW_PATH : null)
+export const REVIEW_PATH = '/intake'
 
 // --- the old and the new addresses ---
 

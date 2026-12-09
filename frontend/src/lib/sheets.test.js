@@ -122,9 +122,10 @@ test('the item page: Edit, then the More menu with Delete, on the back row; no b
   const v = read('views/ItemDetailView.vue')
   // U3 (VISUAL_DIRECTION section 7, the back row): Edit is its own button, then More ⋯, where Delete lives.
   assert.match(template('views/ItemDetailView.vue'), /<BackRow[^>]*>[\s\S]*?data-edit @click="openEdit"[\s\S]*?<Menu\b[^>]*:items="MENU"[\s\S]*?<\/BackRow>/)
-  assert.match(v, /const MENU = \[\s*\{ id: 'delete', label: 'Delete', icon: 'trash', danger: true \},\s*\]/)
+  assert.match(v, /const MENU = ITEM_MENU/)
+  assert.match(v, /if \(id === 'edit'\) openEdit\(\)/)
   assert.doesNotMatch(template('views/ItemDetailView.vue'), /askDelete = true/)
-  for (const m of v.matchAll(/icon: '([a-z-]+)'/g)) assert.ok(ICONS[m[1]], `the icon ${m[1]} exists`)
+  for (const m of read('lib/itemPage.js').matchAll(/icon: '([a-z-]+)'/g)) assert.ok(ICONS[m[1]], `the icon ${m[1]} exists`)
 })
 
 test('Thumb: 58 px, radius 10, the ring, the scheme shadow, the name in Fraunces on a tint', () => {
