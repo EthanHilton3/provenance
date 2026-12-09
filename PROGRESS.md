@@ -28,6 +28,13 @@ Current state only. Session records are in [progress/](progress/), linked from [
   Everything inside with Arrange by and Order, the shared link laid out like a collection). Its three questions are
   answered (below). C2 with G1 as its fourth part is merged and its migrations pushed (2026-12-07). Next: the close-name
   threshold Eval after D1's import.
+- **Batch run U** ([plan](docs/BATCH_U_PLAN.md), 2026-12-07, $0, fakes only): three stacked branches, `u1-frame`,
+  `u2-add-review`, `u3-item-page`, merged in that order.
+  - **U1 built** ([record](progress/u1-frame.md)): the frame. Collections is home at `/`, Items at `/items`; the phone
+    has the top bar (the page name fades in, Account), the Collections · Items · Sets tab bar and a floating + that
+    hides on scroll; the laptop has the rail with its review notice. Pages opened from a list have a history-aware back
+    row; About, the credits and Sign out are in the Account sheet (`/about` opens it). Its review (medium) found 5,
+    all fixed with tests. No migration.
 - **G1 built** (batch run C2 part 4, branch `g1-givers`; [record](progress/g1-givers.md), [plan](docs/G1_PLAN.md)): a
   thing has as many givers as gave it, each with their own thank-you, and groups ("Aunts and Uncles") give as the people
   in them at the time and show by the group's name. The From picker is on the add form, Edit (with "Who was in it for

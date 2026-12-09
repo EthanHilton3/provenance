@@ -3,7 +3,7 @@
        switch between the search and the quiet line, then the groups, which fold (section 6.3); the folded set is kept per
        grouping on this device. Things with no occasion or no giver are the last group. An occasion's or a person's group
        has an Open link to its page. G1: by Person, a group that gave is a heading of its own (the group icon), and a thing
-       shows under every heading it belongs to. Until U1 and U2, Add items (the type-it-in form for now) sits beside the title and the two intake cards stay. -->
+       shows under every heading it belongs to. Until U2, Add items (the type-it-in form for now) is the button beside the title on a laptop and the floating + on a phone, and the two intake cards stay. -->
   <div class="stack">
     <ListTop v-model="query" title="Items" :lede="lede" search-label="Search your things" :show-label="showLabel"
              :quiet="{ lead: 'Sorted by', value: sortWords(THING_SORTS, sort) }" @reset="sort = 'newest'">
@@ -92,12 +92,16 @@
     </section>
 
     <Button v-if="next" variant="soft" block :busy="loading" @click="loadMore">Load more</Button>
+
+    <!-- Until U2's sheet, Add items on a phone goes to the type-it-in form, as the labelled button beside the title does. -->
+    <FloatingAdd label="Add items" to="/items/new" data-fab-add-items />
   </div>
 </template>
 
 <script setup>
 import Skeleton from '../components/ui/Skeleton.vue'
 import Button from '../components/ui/Button.vue'
+import FloatingAdd from '../components/FloatingAdd.vue'
 import Message from '../components/ui/Message.vue'
 import Icon from '../components/ui/Icon.vue'
 import ListRow from '../components/ui/ListRow.vue'
@@ -116,6 +120,7 @@ import { groups as groupStore, loadGroups } from '../lib/groups'
 import { covers, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
 import { atLimit, lookupsBlocked, lookupsLine, photosLine } from '../lib/limits'
+import { review, refreshReview } from '../lib/review'
 import { vVisible } from '../lib/visible'
 
 const PAGE = 50
@@ -143,20 +148,15 @@ const reload = () => fetchPage(null)
 const loadMore = () => fetchPage(next.value)
 
 // Photos from earlier visits still waiting for a review or a retry, so unfinished intake is never forgotten.
-const toReview = ref(0)
-async function countIntake() {
-  try {
-    const open = await api.listIntakeJobs({ open: true, limit: 100 })
-    toReview.value = open.filter((j) => j.status === 'needs_review' || j.status === 'failed').length
-  } catch { /* the list works without it */ }
-}
+// The count is lib/review.js's, the one the laptop's rail notice reads too.
+const toReview = computed(() => review.count)
 // Today's counts against the daily limits, under the two Add buttons (P2). The buttons work without them.
 const limits = ref(null)
 async function loadLimits() {
   try { limits.value = await api.limitsToday() } catch { /* the buttons work without them */ }
 }
 // The occasions' and people's names for those groupings, asked again each visit (a page may have renamed or merged one).
-onMounted(() => { reload(); countIntake(); loadLimits(); loadOccasions({ fresh: true }); loadPeople({ fresh: true }); loadGroups({ fresh: true }) })
+onMounted(() => { reload(); refreshReview(); loadLimits(); loadOccasions({ fresh: true }); loadPeople({ fresh: true }); loadGroups({ fresh: true }) })
 
 // When this grouping's names didn't load, say so (the groups would only say "An occasion" or "Someone").
 const namesError = computed(() => namesProblem(by.value, { occasions: occasions.error, people: people.error, groups: groupStore.error }))

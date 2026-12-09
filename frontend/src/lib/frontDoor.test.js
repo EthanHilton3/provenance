@@ -20,7 +20,7 @@ const LOGIN = at('login', '/login', { public: true, bare: true })
 // ---- the redirect rules ----
 
 test('signed out: the home address goes to the front page, not to the log-in form', () => {
-  assert.deepEqual(gate(at('items', '/'), false), { name: 'welcome' })
+  assert.deepEqual(gate(at('collections', '/'), false), { name: 'welcome' })
 })
 
 test('signed out: any other private page goes to log in and remembers where you were going', () => {
@@ -34,9 +34,9 @@ test('signed out: the front page and the log-in page are open', () => {
 })
 
 test('signed in: the front page and the log-in page go to the app; everything else is open', () => {
-  assert.deepEqual(gate(WELCOME, true), { name: 'items' })
-  assert.deepEqual(gate(LOGIN, true), { name: 'items' })
-  assert.equal(gate(at('items', '/'), true), undefined)
+  assert.deepEqual(gate(WELCOME, true), { name: 'collections' })
+  assert.deepEqual(gate(LOGIN, true), { name: 'collections' })
+  assert.equal(gate(at('collections', '/'), true), undefined)
   assert.equal(gate(at('item', '/items/abc'), true), undefined)
 })
 
@@ -50,7 +50,7 @@ test('the router runs the rule after the session is read, with welcome and login
 
 test('signing out lands on the front page, and an expired session on the log-in page', () => {
   const app = read('App.vue')
-  assert.match(app, /await signOut\(\)\s*router\.replace\(\{ name: 'welcome' \}\)/)
+  assert.match(read('components', 'AccountSheet.vue'), /await signOut\(\)\s*clearReview\(\)\s*accountOpen\.value = false\s*await router\.replace\(\{ name: 'welcome' \}\)/)
   assert.match(read('lib', 'backend.js'), /router\.replace\(\{ name: 'login', query: \{ redirect: here\.fullPath, expired: '1' \} \}\)/)
   // The app's bar and page column are for the app: the two bare pages bring their own.
   assert.match(app, /<RouterView v-if="route\.meta\.bare" \/>/)
@@ -97,8 +97,8 @@ test('the credits: TMDB with its logo and notice, and Open Library (no IGDB unti
   assert.deepEqual(CREDITS.map((c) => c.name), ['Open Library'])
   assert.doesNotMatch(page, /IGDB/)
   assert.match(page, /v-for="c in CREDITS"/)
-  // The About page shows the same one, not its own copy.
-  assert.match(template('views', 'AboutView.vue'), /<TmdbCredit\b/)
+  // The Account sheet (where About and Credits live since U1) shows the same one, not its own copy.
+  assert.match(template('components', 'AccountSheet.vue'), /<TmdbCredit\b/)
 })
 
 test('the jar is above the headline on a phone and to the right of the words, 300 px, on a laptop', () => {
@@ -183,15 +183,17 @@ test('every text file under src is valid UTF-8 (a label saved as Windows-1252 sh
 })
 
 test('signed out, the home address goes to the front page whatever follows it (a query or a hash)', () => {
-  assert.deepEqual(gate({ name: 'items', fullPath: '/?ref=x', path: '/', meta: {} }, false), { name: 'welcome' })
-  assert.deepEqual(gate({ name: 'items', fullPath: '/#top', path: '/', meta: {} }, false), { name: 'welcome' })
+  assert.deepEqual(gate({ name: 'collections', fullPath: '/?ref=x', path: '/', meta: {} }, false), { name: 'welcome' })
+  assert.deepEqual(gate({ name: 'collections', fullPath: '/#top', path: '/', meta: {} }, false), { name: 'welcome' })
   // Another private page still keeps its way back.
   assert.deepEqual(gate({ name: 'item', fullPath: '/items/abc?x=1', path: '/items/abc', meta: {} }, false), { name: 'login', query: { redirect: '/items/abc?x=1' } })
 })
 
-test("the About page's back link says Items, not 'my things'", () => {
-  assert.match(template('views', 'AboutView.vue'), /aria-label="Back to Items"/)
-  assert.doesNotMatch(template('views', 'AboutView.vue'), /my things/i)
+test("the Account sheet holds About and Credits (U1), and says Items, never 'my things'", () => {
+  const t = template('components', 'AccountSheet.vue')
+  assert.match(t, /About Provenance/)
+  assert.match(t, /Credits/)
+  assert.doesNotMatch(t, /my things/i)
 })
 
 test('a log-in or log-out in another tab moves this one: signed out on a private page goes to the front page area, signed in on the front page goes to the app', async () => {
@@ -205,7 +207,7 @@ test('a log-in or log-out in another tab moves this one: signed out on a private
   auth.user = null
   await nextTick()
   assert.deepEqual(moves.splice(0), [{ name: 'login', query: { redirect: '/items/abc' } }])
-  route.value = { name: 'items', fullPath: '/', path: '/', meta: {} }
+  route.value = { name: 'collections', fullPath: '/', path: '/', meta: {} }
   auth.user = { id: 'u' }
   await nextTick()
   assert.deepEqual(moves.splice(0), [], 'signing in on a private page changes nothing')
@@ -215,7 +217,7 @@ test('a log-in or log-out in another tab moves this one: signed out on a private
   route.value = { name: 'welcome', fullPath: '/welcome', meta: { public: true } }
   auth.user = { id: 'u' }
   await nextTick()
-  assert.deepEqual(moves.splice(0), [{ name: 'items' }])
+  assert.deepEqual(moves.splice(0), [{ name: 'collections' }])
   stop()
   auth.user = null
   await nextTick()
