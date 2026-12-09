@@ -44,13 +44,14 @@
       </div>
     </details>
 
-    <label class="form-row">
-      <span>Condition</span>
-      <select class="input" :value="draft.condition_grade || ''" @change="patch({ condition_grade: $event.target.value })">
-        <option value="">Not set</option>
-        <option v-for="[v, label] in CONDITIONS" :key="v" :value="v">{{ label }}</option>
-      </select>
-    </label>
+    <!-- U3: condition as chips (VISUAL_DIRECTION section 7, the item page's Edit). Tapping the chosen one again clears it. -->
+    <div class="form-row">
+      <span :id="`${uid}-cond`" class="label">Condition</span>
+      <div class="flex flex-wrap gap-2" role="radiogroup" :aria-labelledby="`${uid}-cond`" data-condition-chips>
+        <Chip v-for="[v, label] in CONDITIONS" :key="v" mode="single" :selected="draft.condition_grade === v"
+              @click="patch({ condition_grade: draft.condition_grade === v ? '' : v })">{{ label }}</Chip>
+      </div>
+    </div>
 
     <!-- Three answers, because "not recorded" is real: the AI often can't tell, and a guess must not become a fact. -->
     <div class="form-row">
@@ -108,6 +109,7 @@
 
 <script setup>
 import Segmented from './ui/Segmented.vue'
+import Chip from './ui/Chip.vue'
 import Icon from './ui/Icon.vue'
 import { computed, ref } from 'vue'
 import { CONDITIONS, MORE_DETAILS } from '../lib/item'

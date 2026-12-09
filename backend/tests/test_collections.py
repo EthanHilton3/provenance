@@ -362,6 +362,7 @@ def test_share_page_needs_no_sign_in_and_is_laid_out_like_a_collection(client):
                {'item_id': 'not-listed', 'storage_path': f'{USER_A}/secret.jpg'}]),
         (200, [{'collection_id': KID, 'storage_path': cover}, {'collection_id': 'not-listed', 'storage_path': f'{USER_A}/covers/x.jpg'}]),
         signed(p1, p2, cover),
+        (200, [{'storage_path': p2, 'turn': 270}]),                  # U3: the turns of the shared things' photos
     ]))
     r = client.get(f'/api/shared/{TOKEN}')                       # no Authorization header at all
     assert r.status_code == 200 and r.headers['cache-control'] == 'no-store'
@@ -377,12 +378,18 @@ def test_share_page_needs_no_sign_in_and_is_laid_out_like_a_collection(client):
     # Everything inside: each thing once, with every place it is in, said from here ([] is Manga itself).
     assert {t['name']: t['places'] for t in out['inside']} == {
         'Akira 1': [[]], 'Trigun 1': [['Trigun'], ['Trigun', 'Deep']], 'Trigun 2': [['Trigun', 'Deep']]}
-    anon, photos, covers, sign = fake.calls
+    anon, photos, covers, sign, turns = fake.calls
     assert anon.url.path == '/rest/v1/rpc/shared_collection_tree' and anon.headers['authorization'] == 'Bearer anon-test'
     assert body(anon) == {'p_token': TOKEN, 'p_collection_id': None}
     assert photos.url.path == '/rest/v1/rpc/shared_collection_photos' and photos.headers['authorization'] == 'Bearer service-test'
     assert covers.url.path == '/rest/v1/rpc/shared_collection_covers' and covers.headers['authorization'] == 'Bearer service-test'
     assert body(sign) == {'expiresIn': 600, 'paths': sorted([p1, p2, cover])}
+    # U3: the turns are asked for with the service key, for the shared things' photos only (never the uploaded cover),
+    # and each goes out beside its URL.
+    assert turns.url.path == '/rest/v1/rpc/photo_turns' and turns.headers['authorization'] == 'Bearer service-test'
+    assert body(turns) == {'p_paths': sorted([p1, p2])}
+    assert [m['turn'] for m in trigun['mosaic']] == [270, 0] and out['things'][0]['photo_turn'] == 0
+    assert {t['name']: t['photo_turn'] for t in out['inside']} == {'Akira 1': 0, 'Trigun 1': 270, 'Trigun 2': 0}
     for field in ('price_paid', 'location', 'notes', 'giver', 'occasion', 'owner_id', 'storage_path', 'cover_path', 'secret'):
         assert field not in r.text
     # Review 1: no time goes out, anywhere in the reply; an order-only rank instead.
@@ -405,7 +412,8 @@ def test_a_collection_inside_the_link_opens_with_its_way_back_and_signs_only_wha
     assert [t['name'] for t in out['things']] == ['Trigun 2', 'Trigun 1']
     assert body(fake.calls[0]) == {'p_token': TOKEN, 'p_collection_id': DEEP}
     # Akira 1 (in Manga, above Deep) is never signed for this page, and no covers are asked for (none inside Deep).
-    assert body(fake.calls[-1]) == {'expiresIn': 600, 'paths': [p2]} and len(fake.calls) == 3
+    assert body(fake.calls[2]) == {'expiresIn': 600, 'paths': [p2]} and len(fake.calls) == 4
+    assert body(fake.calls[3]) == {'p_paths': [p2]}                     # U3: the turns of what it shows only
 
 
 def test_a_collection_outside_the_link_is_the_same_as_a_wrong_link(client):

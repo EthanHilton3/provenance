@@ -33,7 +33,7 @@
 
     <ul v-if="jobs.length" class="jobs card" aria-label="Photos waiting">
       <li v-for="j in jobs" :key="j.id" class="job" :class="j.status" :data-job="j.status">
-        <Thumb :src="urlFor(j)" :name="jobRow(j).title" />
+        <Thumb :src="urlFor(j)" :turn="j.photo?.turn ?? 0" :name="jobRow(j).title" />
         <div class="body">
           <p class="title">{{ jobRow(j).title }}</p>
           <p class="facts">

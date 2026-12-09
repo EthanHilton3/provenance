@@ -103,7 +103,7 @@
       <template v-else>
         <p class="m-0 text-[15px] leading-snug text-muted">Choose up to four things from anywhere inside it, in the order they show. With none chosen, the newest four show.</p>
         <Message v-if="c?.has_cover" tone="info" data-cover-note>Your uploaded photo shows while it is set. Remove it to show these.</Message>
-        <TickList v-model="coverPicks" :items="inside ?? []" :loading="insideLoading" :max="MAX_COVERS" :photo="(t) => t.photo_url"
+        <TickList v-model="coverPicks" :items="inside ?? []" :loading="insideLoading" :max="MAX_COVERS" :photo="(t) => t.photo_url" :turn="(t) => t.photo_turn"
                   :line="(t) => placeLine(t.places, c?.name)" label="Cover things" search-label="Search everything inside"
                   empty-text="Nothing in here yet. Add things, and the newest four show on the cover." data-cover-list />
       </template>

@@ -39,6 +39,13 @@ Current state only. Session records are in [progress/](progress/), linked from [
     Scan a barcode, Type it in, with today's counts); picked photos move to its Photos to read step, with P1's stacks
     and P2's barcodes. A Review line at the top of Items (waiting, or being read) opens Review (`/intake`); Items'
     intake cards are gone. Its review (high) found 11, 10 fixed with tests, the last DEMO's wording. No migration.
+  - **U3 built** ([record](progress/u3-item-page.md)): the one item page in the spec's order (frame 3b with Turn for this
+    view and Full screen, thumbnails and Make main, details, From chips, thank-yous, In sets, In collections; two
+    columns on a laptop); full screen with zoom, swipe and keys; Edit as a pull-up sheet (a right panel on a laptop)
+    with each photo's Main and Turn, the 409 panel inside; Delete in More. A photo's turn is stored and drawn in every
+    tile, thumbnail and the shared link; the worker turns it before the AI reads it. Its review (high) found 8, 7 fixed
+    with tests, one not real. Migration `20261207100000_photo_turn.sql` (**local only:** waits for a dry run and
+    Ethan's yes; push it soon after the merge, since the local app points at the cloud).
 - **G1 built** (batch run C2 part 4, branch `g1-givers`; [record](progress/g1-givers.md), [plan](docs/G1_PLAN.md)): a
   thing has as many givers as gave it, each with their own thank-you, and groups ("Aunts and Uncles") give as the people
   in them at the time and show by the group's name. The From picker is on the add form, Edit (with "Who was in it for
@@ -249,6 +256,12 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- Batch run U: U1 the frame on the phone (the tabs, Back keeping your place, the + on scroll, Account; Save and Cancel
+  above the tab bar while editing) ([record](progress/u1-frame.md#for-ethan-to-check)); U2 the add sheet's counts, a
+  stack, the close question, the Review line updating by itself, a barcode miss to a photo, the camera's "2 of 4"
+  ([record](progress/u2-add-review.md#for-ethan-to-check)); U3 after the migration's push: Turn, full screen by hand
+  (pinch, double tap, pull down), Make main, Edit in two tabs, Delete, and the "Needs a thank-you" switch beside its
+  words ([record](progress/u3-item-page.md#for-ethan-to-check)).
 - G1: on a wedding gift give it a group and a person; on its page mark one of the group's people sent and undo it;
   in Edit tick someone else in for this gift; Change who's in it on the group's page (the old gifts keep who was in
   it); a person's page with "With ‹group›"; Items by Person; delete a group

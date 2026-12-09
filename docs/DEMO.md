@@ -864,3 +864,27 @@ The add-items sheet and Review from batch run U ([record](../progress/u2-add-rev
 
 - **The review card** keeps today's look until U5.
 - **Not covered:** a real phone's camera and HEIC photos, the real worker, swipe to close.
+
+# The item page demo (U3)
+
+The one item page from batch run U ([record](../progress/u3-item-page.md)). Local Supabase with the photo-turn migration
+(`npx supabase db reset`); one thing with three photos, in a set and a collection, with a giver and a price.
+
+## Steps
+
+1. **The frame.** Open the thing: its main photo on a blur of its own colours, "Main photo · 1 of 3", Turn and Full
+   screen at the bottom right. Tap Turn twice: it turns a quarter each time. Leave and come back: it is upright again.
+2. **Full screen.** Tap the photo: black, "1 of 3"; the arrow keys (or a swipe) move between photos, Escape (or a pull
+   down) closes it and the focus goes back.
+3. **Make main.** Tap the second thumbnail, then Make main: it is first, and the Items tile follows.
+4. **Turn for good.** Edit: under a photo, Turn, then Save. The thumbnails, the Items tile and the collection's tile show
+   it turned; Turn it on round to undo it.
+5. **Changed elsewhere.** Open Edit in two tabs and save both: the second shows the conflict panel inside the sheet.
+6. **Delete.** More ⋯ › Delete: the sheet starts on Cancel and says how many photos go with it.
+
+## Known rough edges
+
+- **Edit at 390 px** fits two photos to a row (each has three buttons under it).
+- **Full screen on a phone:** the next button sits over the photo.
+- **Not covered:** a real phone's pinch and double tap, the real worker reading a turned photo, the cloud (the migration
+  is local until Ethan's yes).

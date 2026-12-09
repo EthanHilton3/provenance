@@ -15,7 +15,7 @@ const router = createRouter({
     { path: '/collections/:id', name: 'collection', component: () => import('./views/CollectionView.vue'), props: true, meta: pageMeta('collection', { wide: true }) },
     { path: '/items', name: 'items', component: () => import('./views/ItemsView.vue'), meta: pageMeta('items') },
     { path: '/items/new', name: 'add', component: () => import('./views/AddItemView.vue'), meta: pageMeta('add') },
-    { path: '/items/:id', name: 'item', component: () => import('./views/ItemDetailView.vue'), props: true, meta: pageMeta('item') },
+    { path: '/items/:id', name: 'item', component: () => import('./views/ItemDetailView.vue'), props: true, meta: pageMeta('item', { wide: true }) },
     { path: '/scan', name: 'scan', component: () => import('./views/ScanView.vue'), meta: pageMeta('scan') },
     // Review (U2): the photos waiting. The old /intake?barcode=<code> (the scan page's "Photograph the box") is the Add items sheet on Items now.
     { path: '/intake', name: 'intake', component: () => import('./views/IntakeView.vue'), meta: pageMeta('intake'), beforeEnter: (to) => legacyIntake(to.query) },

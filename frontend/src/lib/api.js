@@ -166,6 +166,10 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     listPhotos: (itemId) => request('GET', `/items/${enc(itemId)}/photos`),
     uploadPhoto: (itemId, file, onProgress) => upload(`/items/${enc(itemId)}/photos`, file, onProgress),
     deletePhoto: (photoId) => request('DELETE', `/photos/${enc(photoId)}`),
+    /** U3: keeps a photo's turn (0, 90, 180 or 270, clockwise) for every view and the AI; the file is never rewritten. */
+    turnPhoto: (photoId, turn) => request('PATCH', `/photos/${enc(photoId)}`, { turn }),
+    /** U3: "Make main": the photo goes first among its item's photos, the rest keep their order. */
+    makeMainPhoto: (photoId) => request('POST', `/photos/${enc(photoId)}/main`),
     /** For "Add photo" on a review card: deletes the photo only while it is on no item and in no job (409 otherwise). */
     deleteUnattachedPhoto: (photoId) => request('DELETE', `/photos/${enc(photoId)}/unattached`),
     /** A photo with no item yet, for intake. */

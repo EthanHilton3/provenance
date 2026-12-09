@@ -53,14 +53,14 @@
           </span>
           <span class="count tabular-nums">{{ g.items.length }}</span>
           <span v-if="folded.has(g.id)" v-visible="() => g.items.slice(0, 3).forEach((it) => wantCover(it.id))" class="peek" aria-hidden="true" data-peek>
-            <Thumb v-for="it in g.items.slice(0, 3)" :key="it.id" :src="covers[it.id]" :name="it.name" :size="30" />
+            <Thumb v-for="it in g.items.slice(0, 3)" :key="it.id" :src="covers[it.id]" :turn="coverTurns[it.id]" :name="it.name" :size="30" />
           </span>
         </button>
         <RouterLink v-if="g.to" :to="g.to" class="btn btn-quiet btn-sm shrink-0" :aria-label="`Open ${g.name}`" data-open-group>Open</RouterLink>
       </div>
       <ul v-show="!folded.has(g.id)" :id="`g-${g.id}`" class="list">
         <ListRow v-for="it in g.items" :key="it.id" :to="`/items/${it.id}`" :title="it.name" v-visible="() => wantCover(it.id)">
-          <template #leading><Thumb :src="covers[it.id]" :name="it.name" /></template>
+          <template #leading><Thumb :src="covers[it.id]" :turn="coverTurns[it.id]" :name="it.name" /></template>
           <template v-if="subline(it)">{{ subline(it) }}</template>
         </ListRow>
       </ul>
@@ -96,7 +96,7 @@ import { GROUPINGS, countThings, groupItems, namesProblem, readFolded, writeFold
 import { loadOccasions, occasions } from '../lib/occasions'
 import { loadPeople, people } from '../lib/people'
 import { groups as groupStore, loadGroups } from '../lib/groups'
-import { covers, wantCover } from '../lib/photos'
+import { coverTurns, covers, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
 import { forgetReview, readingDelay, review, refreshReview } from '../lib/review'
 import { vVisible } from '../lib/visible'

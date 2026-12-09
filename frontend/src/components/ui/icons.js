@@ -35,6 +35,9 @@ export const ICONS = {
   camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 9.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   photos: 'M6 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 16l5-5 4 4 3-3 4 4',
   barcode: 'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 9v6M10 9v6M13 9v6M16 9v6',
+  // U3: turn a photo a quarter clockwise (an arrow over a photo's frame), and full screen (four corners)
+  turn: 'M5 10.5a7 7 0 0 1 12.6-4.2M18.5 2.8v4h-4M6.5 13.5h11a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z',
+  expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   // the keepsake box (the Items tab's object, as plain lines)
   box: 'M4.2 5h15.6A1.2 1.2 0 0 1 21 6.2v2.1a1.2 1.2 0 0 1-1.2 1.2H4.2A1.2 1.2 0 0 1 3 8.3V6.2A1.2 1.2 0 0 1 4.2 5zM4.5 9.5V19A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5V9.5M9.8 12.5h4.4a.8.8 0 0 1 .8.8v1.9a.8.8 0 0 1-.8.8H9.8a.8.8 0 0 1-.8-.8v-1.9a.8.8 0 0 1 .8-.8z',
   // Not drawn in the spec (VISUAL_DIRECTION section 4); simple placeholders until Ethan says how they should look.

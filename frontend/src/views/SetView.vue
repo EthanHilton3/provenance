@@ -44,7 +44,7 @@
 
       <TileGrid v-if="tiles.length" :label="`Pieces of ${s.name}`">
         <li v-for="t in tiles" :key="t.key">
-          <Tile v-if="t.kind === 'thing'" :to="`/items/${t.thing.id}`" :name="t.thing.name" :meta="thingTileMeta(t)" :src="t.thing.photo_url" />
+          <Tile v-if="t.kind === 'thing'" :to="`/items/${t.thing.id}`" :name="t.thing.name" :meta="thingTileMeta(t)" :src="t.thing.photo_url" :turn="t.thing.photo_turn ?? 0" />
           <Tile v-else missing action :number="t.position" :name="t.name" :aria-label="missingLabel(t)" data-missing-tile @click="startFill(t.piece)" />
         </li>
       </TileGrid>

@@ -41,7 +41,7 @@ router = APIRouter()
 
 COLUMNS = ('id,mode,status,card,error,attempts,max_attempts,occasion_id,barcode,barcode_source,barcode_lookup,'
            'photo_count,created_at,updated_at,'
-           'photos(id,storage_path,item_id,width,height,position,created_at),items!items_intake_job_fk(id,name),'
+           'photos(id,storage_path,item_id,width,height,position,turn,created_at),items!items_intake_job_fk(id,name),'
            # P2: the shared release the worker found by a barcode read off the photos (catalog facts only)
            f'barcode_release:releases!intake_jobs_barcode_release_id_fkey({RELEASE_SELECT})')
 # A job's photos in order: the first is the main one, the one the AI was told is photo 1.
@@ -164,7 +164,7 @@ def _public(row: dict, urls: dict | None = None) -> dict:
     out['barcode_hit'] = _barcode_hit(row)
     photos = _job_photos(row)
     out['photo_ids'] = [p['id'] for p in photos]
-    out['photos'] = [{'id': p['id'], 'width': p.get('width'), 'height': p.get('height'),
+    out['photos'] = [{'id': p['id'], 'width': p.get('width'), 'height': p.get('height'), 'turn': p.get('turn') or 0,
                       'url': (urls or {}).get(p['storage_path']) if p.get('storage_path') else None,
                       'url_expires_in': SIGNED_URL_SECONDS} for p in photos]
     out['photo'] = next((p for p, raw in zip(out['photos'], photos) if raw.get('storage_path')), None)  # the main one

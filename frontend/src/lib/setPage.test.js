@@ -250,7 +250,9 @@ test('Fill this piece is the one-choice tick list with the piece named (it opens
 test('the item page has In sets and In collections, as components, after the details', () => {
   const t = template('views/ItemDetailView.vue')
   assert.match(t, /<ItemSets :item-id="props\.id" :item-name="item\.name" \/>\s*<ItemCollections :item-id="props\.id"/)
-  assert.ok(t.indexOf('<ItemSets') > t.indexOf('<DetailList') && t.indexOf('<ItemSets') < t.indexOf('Photos <span'))
+  // U3: after the details and the thank-yous, and they are the page's last parts (7 and 8).
+  assert.ok(t.indexOf('<ItemSets') > t.indexOf('data-details') && t.indexOf('<ItemSets') > t.indexOf('data-item-thanks'))
+  assert.ok(t.indexOf('<ItemCollections') < t.indexOf('<PhotoViewer'))
 })
 
 test('In sets: the name (a link), "8 of 13", the strip, the box line and Add to a set', () => {
