@@ -197,19 +197,20 @@ const PHOTOS = [{ id: 'a', turn: 0 }, { id: 'b', turn: 90 }, { id: 'c', turn: 0 
 
 test('Edit\'s photos: Main and Turn are kept in the sheet and saved with it, only what changed', () => {
   const pd = photoDraft(PHOTOS)
-  assert.deepEqual(pd, { main: 'a', turns: { a: 0, b: 90, c: 0 }, cutouts: { a: false, b: false, c: false } })
-  assert.deepEqual(photoChanges(PHOTOS, pd), { main: null, turns: [], cutouts: [] })
+  assert.deepEqual(pd, { main: 'a', turns: { a: 0, b: 90, c: 0 }, cutouts: { a: false, b: false, c: false },
+    framings: { a: { cutout: null, taken: null }, b: { cutout: null, taken: null }, c: { cutout: null, taken: null } } })
+  assert.deepEqual(photoChanges(PHOTOS, pd), { main: null, turns: [], cutouts: [], framings: [] })
   assert.equal(photosChanged(PHOTOS, pd), false)
   pd.turns.c = nextTurn(pd.turns.c)
   pd.turns.b = nextTurn(nextTurn(nextTurn(pd.turns.b)))   // three taps from 90 is back to 0
   pd.main = 'c'
-  assert.deepEqual(photoChanges(PHOTOS, pd), { main: 'c', turns: [{ id: 'b', turn: 0 }, { id: 'c', turn: 90 }], cutouts: [] })
+  assert.deepEqual(photoChanges(PHOTOS, pd), { main: 'c', turns: [{ id: 'b', turn: 0 }, { id: 'c', turn: 90 }], cutouts: [], framings: [] })
   assert.deepEqual(draftOrder(PHOTOS, pd).map((p) => p.id), ['c', 'a', 'b'])
   // A photo deleted meanwhile is left out; four taps is no change.
   pd.turns.a = 360
   assert.deepEqual(photoChanges(PHOTOS.slice(1), { ...pd, main: 'a' }).main, null)
-  assert.deepEqual(photoChanges(PHOTOS, { main: 'a', turns: { a: 360 } }), { main: null, turns: [], cutouts: [] })
-  assert.deepEqual(photoChanges(PHOTOS, null), { main: null, turns: [], cutouts: [] })
+  assert.deepEqual(photoChanges(PHOTOS, { main: 'a', turns: { a: 360 } }), { main: null, turns: [], cutouts: [], framings: [] })
+  assert.deepEqual(photoChanges(PHOTOS, null), { main: null, turns: [], cutouts: [], framings: [] })
 })
 
 const ITEM = { id: 'i', version: 3, name: 'Spirited Away', category_id: 'c1', attributes: { format: 'Blu-ray' }, givers: [],

@@ -13,6 +13,7 @@
            cover's things the same, from their `cutout_url`. `framing` frames the photo as taken (null: cover).
        `turn` (U3) is the photo's stored turn, and each mosaic photo may carry its own (`{ url, name, turn }`): drawn turned,
        still filling its slot.
+       V4b: a tile that opens an item or a collection is a grow's source (lib/grow.js finds it by `data-tile`); pressed it scales to .97.
        With `to` it is a link, with `action` a button; the whole tile is one target, named by its name and meta. A photo that fails to load
        shows the tint and says so (`photo-error`), so a page whose signed URLs have run out can fetch fresh ones. -->
   <component :is="to ? RouterLink : action ? 'button' : 'div'" v-bind="to ? { to } : action ? { type: 'button' } : {}"
@@ -150,13 +151,15 @@ const variant = computed(() => (props.missing ? 'missing' : props.progress !== n
 .cut-box { filter: drop-shadow(0 10px 14px rgb(var(--pv-photo-scrim) / 0.35)); }
 .bar { background: rgb(var(--pv-photo-ink) / 0.3); }
 .missing { border: 1.5px dashed rgb(var(--faint) / 0.7); }
-.missing-action { cursor: pointer; transition: background-color 0.15s; }
+.missing-action { cursor: pointer; transition: background-color 0.15s, transform 0.15s ease-out; }
 @media (hover: hover) and (pointer: fine) {
   .missing-action:hover { background-color: rgb(var(--field)); }
 }
 .tile:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .bar-fill { animation: pv-fill 0.6s ease-out; }
+  /* V4b (section 8, Tile press): a tile you can open scales to .97 while pressed, 150 ms ease-out (the lift's transition). */
+  a.tile:active, button.tile:active { transform: scale(0.97); }
 }
 @keyframes pv-fill { from { width: 0; } }
 </style>

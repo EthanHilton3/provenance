@@ -4,7 +4,7 @@
        its fields, condition as chips, where it came from, who gave it) under the photos, each with Main, Turn and (V4a) Cut out.
        Closing it with changes (a swipe down, Escape, the close button, a tap outside, Cancel) asks first; while saving it
        can't be closed. Saving sends the item's changes with its version (a 409 shows the ConflictPanel here, inside the
-       sheet), then each photo's turn and the main one, each a small write of its own (lib/itemPage.js photoChanges).
+       sheet), then each photo's turn, Cut out switch and framing (Adjust, V4b) and the main one, each a small write of its own (lib/itemPage.js photoChanges).
        Deleting a photo asks first and is at once, as before. -->
   <Sheet :model-value="modelValue" title="Edit" variant="panel" :dismissible="!saving" @update:model-value="onSheet">
     <template v-if="draft">
@@ -21,6 +21,8 @@
               <button type="button" class="mini icon" :disabled="saving" :aria-label="`Delete photo ${i + 1}`" data-edit-delete
                       @click="photoToDelete = p"><Icon name="trash" :size="18" /></button>
             </div>
+            <!-- V4b (section 6.4): Adjust, the photo's zoom and position on tiles and covers; saved with the sheet. -->
+            <button type="button" class="mini" :disabled="saving || !p.url" :aria-label="`Adjust photo ${i + 1}`" data-edit-adjust @click="adjusting = p">Adjust</button>
             <!-- V4a (section 6.4): Cut out, for any photo; saved with the sheet. -->
             <div class="flex items-center gap-2" data-edit-cut-out>
               <span :id="`edit-cut-${p.id}`" class="text-[13px] font-semibold text-text">Cut out<span class="sr-only">, photo {{ i + 1 }}</span></span>
@@ -49,6 +51,11 @@
     </template>
   </Sheet>
 
+  <!-- Adjust: the sheet over Edit; Done keeps the framing here, and Save writes it with the rest. -->
+  <AdjustSheet :model-value="!!adjusting" :photo="adjusting" :name="draft?.name || item.name" :turn="adjusting ? (pd.turns[adjusting.id] ?? adjusting.turn ?? 0) : 0"
+               :framings="adjusting ? pd.framings[adjusting.id] : undefined" :cutout-on="adjusting ? !!pd.cutouts[adjusting.id] : false"
+               @update:model-value="(v) => { if (!v) adjusting = null }" @done="onAdjusted" />
+
   <ConfirmSheet v-model="asking" title="Discard your changes?" message="What you changed here isn't saved yet." confirm-label="Discard"
                 cancel-label="Keep editing" danger @confirm="discard" />
 
@@ -61,6 +68,7 @@
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import Button from '../ui/Button.vue'
 import ConfirmSheet from '../ui/ConfirmSheet.vue'
+import AdjustSheet from './AdjustSheet.vue'
 import Icon from '../ui/Icon.vue'
 import Message from '../ui/Message.vue'
 import Sheet from '../ui/Sheet.vue'
@@ -94,7 +102,7 @@ const emit = defineEmits(['update:modelValue', 'saved', 'photos-changed', 'notic
 // ---- Editing, with optimistic locking: `base` is the item as loaded, and its version goes with the save.
 const base = ref(null)
 const draft = ref(null)
-const pd = reactive({ main: null, turns: {}, cutouts: {} })
+const pd = reactive({ main: null, turns: {}, cutouts: {}, framings: {} })
 const saving = ref(false)
 const saveError = ref('')
 const fieldErrors = ref({})
@@ -206,7 +214,7 @@ async function save(onto) {
  *  A photo deleted elsewhere is skipped (counted in `gone`); any other failure is marked as the photos' and thrown. */
 async function savePhotos() {
   const changes = photoChanges(props.photos, pd)
-  if (!changes.main && !changes.turns.length && !changes.cutouts.length) return { gone: 0 }
+  if (!changes.main && !changes.turns.length && !changes.cutouts.length && !changes.framings.length) return { gone: 0 }
   try {
     return await savePhotoChanges(changes, api)
   } catch (e) {
@@ -223,6 +231,12 @@ function useTheirs() {
   finish()
 }
 
+// ---- Adjust (V4b): a photo's framing, kept in the sheet and saved with it.
+const adjusting = ref(null)
+function onAdjusted({ id, framings }) {
+  if (id) pd.framings[id] = framings
+}
+
 // ---- Deleting a photo (asks first; at once, as the old viewer's Delete did).
 const photoToDelete = ref(null)
 // The deleted photo's own buttons are gone when its confirm closes: focus goes to the first photo's Turn, else Save.
@@ -236,6 +250,7 @@ async function removePhoto() {
     await api.deletePhoto(photoToDelete.value.id)
     delete pd.turns[photoToDelete.value.id]
     delete pd.cutouts[photoToDelete.value.id]
+    delete pd.framings[photoToDelete.value.id]
     if (pd.main === photoToDelete.value.id) pd.main = null
     photoToDelete.value = null
     emit('photos-changed')
@@ -250,6 +265,7 @@ async function removePhoto() {
 watch(() => props.modelValue, (open) => {
   if (open) return
   asking.value = false
+  adjusting.value = null
   if (!deletingPhoto.value) { photoToDelete.value = null; deleteError.value = '' }
 })
 </script>

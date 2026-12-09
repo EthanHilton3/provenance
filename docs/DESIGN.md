@@ -249,7 +249,7 @@ S14a (Dec 4) nests collections: `collections.parent_id` (a same-owner key; delet
 inside it, never the things) and a trigger that refuses a third level (Anime and manga › Manga › Trigun is the deepest)
 and a loop, on insert and on a move that carries a subtree, under a per-owner advisory lock. `collection_items.cover_rank`
 (1 to 3, unique per collection) held the chosen cover photos (moved to `collection_covers` in CK1, below). `collection_summaries()` (security invoker) gives every
-collection's Subcollections, Things and Sets counted over every level below, and its three mosaic photos.
+collection's Collections inside, Things and Sets counted over every level below, and its three mosaic photos.
 `get_shared_collection(token)` now returns the shared collection and the ones inside it, catalog-safe fields only, for
 anon; `shared_collection_photos(token)` gives the main photos' paths of exactly those things to the service role, which
 signs them for ten minutes. After the review (`20261204130000_collections_review_fixes.sql`), every change to a
@@ -525,7 +525,7 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
 - [x] **S14: Fri Dec 4** (4 h, re-estimated by V3 from 2.5): built to [VISUAL_DIRECTION](VISUAL_DIRECTION.md) §6 and §7. Built 2026-12-04 in batch run C as S14a (nested collections, the list top and tile, sharing by link; [record](../progress/s14a-collections.md)) and S14b (occasions and people on Items, their pages, merge, thank-yous; [record](../progress/s14b-occasions-people.md)); migrations `20261204120000`, `20261204130000` and `20261204140000` (local only)
   - **The Collections tab** (home once U1 lands): collections nested **at most two deep** (a new migration: `parent_id`
     on `collections`, a trigger that refuses a third level and a loop, DB tests); a collection's counts
-    (Subcollections · Things · Sets, every level below) from one query; its things shown loose; its + menu (add things,
+    (Collections inside · Things · Sets, every level below) from one query; its things shown loose; its + menu (add things,
     new collection inside, only the first at depth two); New collection (name, Inside, a tick list); Add things (a
     searchable tick list). The shared **list top** (search, filter button, quiet line) and the **tile** are built here
     as components, for Items and Sets to reuse.
@@ -561,6 +561,11 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
   migration: the cutout and framing columns on `photos`, `claim_cutout()`).
   - **Built 2026-12-09 in a batch run, unattended** (branch `v4a-cutouts`; [record](../progress/v4a-cutouts.md); migration
     `20261209120000_photo_cutouts.sql`, local only).
+- [x] **V4b: the look, after V4a** ([spec §6.4](VISUAL_DIRECTION.md#64-cutouts-and-framing-added-2026-12-09-v4)):
+  tiles that grow into the item page's photo frame and a collection's cover band (and back), photos as slides on the
+  item page (swipe, arrows, dots, a thumbnail row), the Cut out · As taken switch there, the colour wash, Just added on
+  Items, the collection cover band, "15 things" and "Collections inside", and Adjust in Edit (per-photo framing). No migration.
+  - **Built 2026-12-09 in a batch run, unattended** (branch `v4b-look`; [record](../progress/v4b-look.md); no migration).
 
 **Week 4: ship and report**
 

@@ -15,7 +15,11 @@
           <Segmented v-model="sort" :options="THING_SORTS" labelledby="item-sort" />
         </div>
       </template>
-      <template #between><Segmented v-model="by" :options="GROUPINGS" label="Group by" data-grouping /></template>
+      <!-- V4: Just added, under the search and above the switch (hidden while searching, and when there is nothing). -->
+      <template #between>
+        <JustAdded v-if="justList.length" :items="justList" />
+        <Segmented v-model="by" :options="GROUPINGS" label="Group by" data-grouping />
+      </template>
       <template v-if="groups.length" #quiet-after>
         <!-- Two buttons, Fold all and Open all (changed 2026-12-04; it was one word that flipped). -->
         <span><button type="button" class="fold-all" data-fold-all @click="foldAll(true)">Fold all</button><span aria-hidden="true"> · </span><button type="button" class="fold-all" data-open-all @click="foldAll(false)">Open all</button></span>
@@ -79,6 +83,7 @@ import Skeleton from '../components/ui/Skeleton.vue'
 import Button from '../components/ui/Button.vue'
 import AddItemsSheet from '../components/AddItemsSheet.vue'
 import FloatingAdd from '../components/FloatingAdd.vue'
+import JustAdded from '../components/JustAdded.vue'
 import ReviewLine from '../components/ReviewLine.vue'
 import Message from '../components/ui/Message.vue'
 import Icon from '../components/ui/Icon.vue'
@@ -98,6 +103,7 @@ import { loadPeople, people } from '../lib/people'
 import { groups as groupStore, loadGroups } from '../lib/groups'
 import { coverTurns, covers, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
+import { justAdded } from '../lib/justAdded'
 import { forgetReview, readingDelay, review, refreshReview } from '../lib/review'
 import { vVisible } from '../lib/visible'
 
@@ -190,6 +196,9 @@ function reloadNames() {
   if (by.value === 'occasion') loadOccasions({ fresh: true })
   else if (by.value === 'person') { loadPeople({ fresh: true }); loadGroups({ fresh: true }) }
 }
+
+// V4: the 8 newest things, none while a search is on.
+const justList = computed(() => justAdded(items.value, { query: query.value }))
 
 const lede = computed(() => (items.value.length ? `${plural(items.value.length, 'thing')}${next.value ? ' loaded so far' : ''}` : ''))
 

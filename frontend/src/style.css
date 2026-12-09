@@ -133,7 +133,7 @@ a { color: rgb(var(--accent)); text-decoration: underline; }
 /* The tab bar and the floating + never cover the last row: room for both under the page (none on a laptop, which has neither). */
 .app.framed .page-col, .app.framed .page-col-wide { padding-bottom: calc(var(--pv-nav-h) + 96px); }
 @media (min-width: 1024px) { .app.framed .page-col, .app.framed .page-col-wide { padding-bottom: 48px; } }
-.stack { display: grid; gap: 16px; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 /* U3: a box a turned photo is drawn in (lib/turn.js): its size is what cqw and cqh measure. The image inside is absolute. */
 .turn-box { container-type: size; }
 .row { display: flex; align-items: center; gap: 8px; }
@@ -177,6 +177,25 @@ a { color: rgb(var(--accent)); text-decoration: underline; }
   from { background-position: 150% 0; }
   to { background-position: -50% 0; }
 }
+
+/* V4b (section 8): the two grows. A tile and the page it opens share one view-transition-name for 320 ms (lib/grow.js); the rest of
+   the page just changes, so the old page is hidden and the new one isn't blended with it. Clipped to radius 16 while it moves.
+   Not under reduced motion (grow.js doesn't start one either). */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { display: none; }
+  ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-group(root) { animation: none; }
+  ::view-transition-group(grow) {
+    animation-duration: 320ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    overflow: clip; border-radius: 16px;
+  }
+  ::view-transition-old(grow), ::view-transition-new(grow) {
+    width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal;
+    animation-duration: 320ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+/* The item page's colour wash (section 7): it sits behind the page's top, so the page body is its containing block. */
+.app-body:has(.item-wash) { position: relative; }
 
 /* Reduced motion stops everything that moves: the shimmer, the progress bar's fill, the switch's knob, the press. */
 @media (prefers-reduced-motion: reduce) {

@@ -2,7 +2,7 @@
 
 Every private call goes through the user's own token, so Row Level Security does the access check; the database's
 nesting trigger refuses a third level and a loop, and this module turns its errors into plain words. The counts
-(Subcollections, Things, Sets, every level below; Sets only the sets on my Sets tab) and the mosaic's four photos come
+(Collections inside, Things, Sets, every level below; Sets only the sets on my Sets tab) and the mosaic's four photos come
 from one query, `collection_summaries()`. Covers (CK1) are up to four things from the collection or any collection below
 it, kept in their own table and set only through `set_collection_covers()`.
 
