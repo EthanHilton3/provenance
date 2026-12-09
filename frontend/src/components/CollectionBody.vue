@@ -85,7 +85,7 @@
             <span class="gname">{{ g.name }}</span>
             <span class="count tabular-nums">{{ g.items.length }}</span>
             <span v-if="folded.has(g.id)" class="peek" aria-hidden="true" data-peek>
-              <Thumb v-for="t in g.items.slice(0, 3)" :key="t.id" :src="t.photo_url" :turn="t.photo_turn ?? 0" :name="t.name" :size="30" />
+              <Thumb v-for="t in g.items.slice(0, 3)" :key="t.id" v-bind="tilePicture(t)" :name="t.name" :size="30" />
             </span>
           </button>
           <TileGrid v-show="!folded.has(g.id)" :id="gid(i)" :label="g.name">

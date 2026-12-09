@@ -78,7 +78,9 @@ test('a tile or thumbnail with no turn is drawn as before; a turned one gets the
 
 test('every list that shows a photo passes its stored turn', () => {
   assert.match(read('lib/photos.js'), /coverTurns\[id\] = main\?\.turn \?\? 0/)
-  assert.match(template('views/ItemsView.vue'), /<Thumb :src="covers\[it.id\]" :turn="coverTurns\[it.id\]"/)
+  // V4c: Items' tiles and peeks bind coverPicture(id) (lib/photos.js), which passes the main photo's turn on.
+  assert.match(template('views/ItemsView.vue'), /<Tile [^>]*v-bind="coverPicture\(it.id\)"/)
+  assert.match(read('lib/photos.js'), /turn: coverTurns\[itemId\] \?\? 0,/)
   // V4a: a tile binds tilePicture(t) (lib/cutouts.js), which passes t.photo_turn on as its turn, with the cutout.
   const turned = (s) => (s.match(/:turn="t.photo_turn \?\? 0"|v-bind="tilePicture\(t\)"/g) || []).length
   assert.equal(turned(template('components/CollectionBody.vue')), 4)
@@ -86,9 +88,9 @@ test('every list that shows a photo passes its stored turn', () => {
   assert.match(template('views/SetView.vue'), /v-bind="tilePicture\(t.thing\)"/)
   assert.match(read('lib/cutouts.js'), /turn: t\?\.photo_turn \?\? 0/)
   assert.match(template('views/IntakeView.vue'), /:turn="j.photo\?.turn \?\? 0"/)
-  assert.match(template('components/ui/TickList.vue'), /:turn="photo \? \(turn \? turn\(t\) : 0\) : coverTurns\[t.id\]"/)
-  assert.match(template('views/CollectionView.vue'), /:turn="\(t\) => t.photo_turn"/)
-  assert.match(template('components/NewSetSheet.vue'), /:turn="coverTurns\[p.itemId\]"/)
+  assert.match(template('components/ui/TickList.vue'), /<Thumb v-bind="picture \? picture\(t\) : coverPicture\(t.id\)"/)
+  assert.match(template('views/CollectionView.vue'), /:picture="tilePicture"/)
+  assert.match(template('components/NewSetSheet.vue'), /v-bind="coverPicture\(p.itemId\)"/)
   // A mosaic's photos carry their own turn from the server ({ url, name, turn }), which Tile reads per slot.
   assert.match(read('lib/givers.js'), /photo_turn: t.photo_turn \?\? 0/)
   const api = read('lib/api.js')

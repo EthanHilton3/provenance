@@ -61,7 +61,7 @@
               <button type="button" class="fill" :class="{ on: p.itemId }" :aria-pressed="Boolean(p.itemId)"
                       :aria-label="p.itemId ? `Piece ${i + 1}: filled with ${thingName(p.itemId)}; change` : `Piece ${i + 1}: tick one you own`"
                       :data-fill="i + 1" @click="openFill(i)">
-                <Thumb v-if="p.itemId" v-visible="() => wantCover(p.itemId)" :src="covers[p.itemId]" :turn="coverTurns[p.itemId]" :name="thingName(p.itemId)" fill />
+                <Thumb v-if="p.itemId" v-visible="() => wantCover(p.itemId)" v-bind="coverPicture(p.itemId)" :name="thingName(p.itemId)" fill />
                 <Icon v-else name="box" :size="20" />
               </button>
               <button v-if="pieces.length > 1" type="button" class="remove" :aria-label="`Remove piece ${i + 1}`" @click="removePiece(i)">
@@ -115,7 +115,7 @@ import TmdbCredit from './TmdbCredit.vue'
 import { api } from '../lib/backend'
 import { categoryPath, loadCategories } from '../lib/categories'
 import { allItems, moreThings } from '../lib/collections'
-import { coverTurns, covers, wantCover } from '../lib/photos'
+import { coverPicture, wantCover } from '../lib/photos'
 import {
   FIND_DELAY_MS, MIN_FIND, askCounter, filledCount, makeSetLabel, newPiece, nextPieceName, piecesToSend, resultLine, startPieces,
 } from '../lib/sets'

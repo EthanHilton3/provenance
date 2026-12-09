@@ -8,7 +8,7 @@
     <h2 id="just-added-h" class="m-0 text-[17px] font-semibold leading-snug text-text">Just added</h2>
     <ul class="row" aria-label="Just added" data-just-added-row>
       <li v-for="it in items" :key="it.id">
-        <Tile :to="`/items/${it.id}`" :name="it.name" :meta="whenWords(it.created_at, now)" v-bind="coverPicture(it.id)" />
+        <Tile :to="`/items/${it.id}`" :name="it.name" :meta="whenWords(it.created_at, now)" v-bind="coverPicture(it.id)" @photo-error="retryCover(it.id)" />
       </li>
     </ul>
   </section>
@@ -18,7 +18,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Tile from './ui/Tile.vue'
 import { whenWords } from '../lib/justAdded'
-import { coverPicture, wantCover } from '../lib/photos'
+import { coverPicture, retryCover, wantCover } from '../lib/photos'
 
 const props = defineProps({
   /** The things to show, newest first (lib/justAdded.js justAdded): { id, name, created_at }. */
