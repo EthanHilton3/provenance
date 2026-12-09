@@ -309,6 +309,12 @@ fields as the add form (photos with Main and Turn, title, category, the category
 from); swiping down with changes asks first. On a laptop the page is two columns (the frame and thumbnails 420 px on
 the left, parts 5 to 8 on the right) and Edit is a panel on the right.
 
+**Changed 2026-12-09 (Ethan, in chat; option A on the private canvas "Provenance RDB6: correcting the shared
+catalog"):** correcting the shared catalog starts from **More**. Its menu, top to bottom: **Suggest a correction**
+(pencil icon, with "Fix a shared fact, such as the title" under it), **Catalog history** (clock), **Report a problem**
+(flag), a divider, then **Delete** in `warn-text`. The item page itself gets no new line and Edit stays private
+fields only. Built in RDB7; until then More holds Delete alone.
+
 ### The front door (added 2026-12-03)
 
 Canvas board "Q6, take 3". A signed-out visitor lands on a **front page**, in the order of Continuity's
@@ -346,6 +352,10 @@ change, 100 to 250 ms except one celebration, plain CSS, and **everything stops 
 ## 9. Open, and later
 
 - **S15:** are sets made by users shared (catalog facts only, like releases) or private?
+- **Credits beside TMDB facts on the item page** ([RELEASE_DB_SOURCES.md](RELEASE_DB_SOURCES.md) F3 asks for them
+  "next to TMDB data too"): the More menu (2026-12-09) puts none there. Ethan decides before TMDB facts show on the
+  item page: small "from TMDB" labels (13 px, `faint`) beside those facts, as on the canvas's option B, or another
+  place.
 - **Later:** Continuity's six themes in an Appearance picker (light versions of them were only derived for the canvas);
   catalog cover art as an optional extra picture; a mascot.
 - **Rejected along the way:** tile shapes that follow the object (one tile wins); a Show-missing switch inside

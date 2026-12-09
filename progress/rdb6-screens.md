@@ -1,4 +1,4 @@
-## RDB6: screens for correcting the shared catalog (mockups done, wait for Ethan's pick)
+## RDB6: screens for correcting the shared catalog (mockups done; Ethan picked A)
 
 Branch `rdb6-screens`, from `rdb4-coverage`. Part 4 of RDB batch 1 (batch run, CLAUDE.md K). Plan session: mockups
 only, no app code, no migration. The dated change in `VISUAL_DIRECTION.md` waits for Ethan's pick (CLAUDE.md D).
@@ -65,4 +65,14 @@ only, no app code, no migration. The dated change in `VISUAL_DIRECTION.md` waits
 2. Read the row notes' other choices: button words, Why? folded or open, the Not accepted reasons, and whether
    "Approve with a change" is in the first build.
 
-**Model:** Opus (building and review agents). **Hours:** 0.5 (13:20 to 13:38). **OpenAI spend:** $0.
+### Ethan's pick (2026-12-09, in chat)
+
+- **Row 1: A, the More menu.** Written into `VISUAL_DIRECTION.md` "The item page" as a dated change. Options B and C
+  are not built.
+- **Still open:** A puts no credit beside TMDB facts on the item page (F3). Listed in `VISUAL_DIRECTION.md` "9. Open,
+  and later" for Ethan to decide before TMDB facts show there.
+- Rows 2 to 4 (button words, Why?, the Not accepted reasons, Approve with a change) are not picked yet; they wait for
+  RDB7, along with the 11 questions in `RELEASE_DB_DESIGN.md`.
+
+**Model:** Opus (building and review agents). **Hours:** 0.75 (agents 13:20 to 13:38, 0.5; Ethan's review of the
+canvas, 0.25, per Ethan). **OpenAI spend:** $0.
