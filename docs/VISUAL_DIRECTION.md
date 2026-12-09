@@ -45,6 +45,21 @@ questions"; built in batch run B2, [plan](BATCH_B2_PLAN.md)):
 | Front door | **A front page and a log-in page in Continuity's pattern, before Dec 10** (§7 "The front door") |
 | Long titles | **Always shown in full** (they wrap; never cut) |
 
+**Changed 2026-12-09, V4 "Items and Collections that wow"** (Ethan picked row E, "Today's spec, plus the changes you
+kept", on the private canvas linked in [the V4 record](../progress/v4-wow-mockups.md)). Three far-apart directions and
+a Lightbox idea were tried and dropped; E is today's spec plus these. **No token changes.**
+
+| Question | Decision |
+|---|---|
+| Cutouts | **The background can be taken off any photo**, chosen per photo; the main photo is on by default. Made on the owner's computer by a free local model, one photo at a time, after saving; the item page shows the progress (§6.4) |
+| Framing | **Zoom and position are saved per photo**, separately for the cutout and the photo as taken, as numbers, never a new file. They frame tiles and covers; the item page always shows the whole photo (§6.4, Adjust) |
+| Opening things | **A tile grows into what it opens:** an item tile into the item page's photo, a collection tile into its page's cover band, and back (§8) |
+| Item photos | **Any number of photos as slides:** swipe on a phone, arrows on a laptop, dots and a thumbnail row that follows; a "Cut out · As taken" switch on photos that have a cutout (the item page) |
+| Colour wash | **The item's tint washes the top of the item page** (the item page) |
+| Just added | **A row at the top of Items** (Items). Not on Collections |
+| Collection meta | **"15 things"** (every level below), with " · 3 limited" once limited editions are recorded. "2 inside" was unclear and is gone from the tile; the page's stat says **Collections inside** (§6.2, A collection) |
+| Dropped | Display covers (things arranged as a shelf), press and hold for a quick look, the hover flip, Lightbox, the other directions |
+
 ## 2. Tokens
 
 ### 2.1 Colour: Ledger
@@ -206,6 +221,11 @@ Variants, same frame:
   **Changed 2026-12-04 (Ethan's batch C check, canvas board 1):** a collection's cover is either **a photo uploaded for
   it**, filling the tile, or **up to four things chosen from anywhere inside it** (its subcollections too) as a 2 × 2 grid
   (3 px gaps); with none chosen, the four newest from it and below. A set tile keeps the three-photo mosaic.
+  **Changed 2026-12-09 (V4):** a collection's meta line is **"15 things"**, counting every level below (no "2 inside"),
+  and " · 3 limited" is added once limited editions are recorded.
+- **A thing whose main photo has a cutout** (V4, 2026-12-09; §6.4): the cutout, framed by its saved zoom and position,
+  over the item's tint at 20% on `field` instead of the photo filling the tile; `drop-shadow(0 10px 14px rgb(0 0 0 /
+  .35))`. The same in a collection's 2 × 2 cover and in Just added.
 - **Missing piece** (a set's page only): no photo; a 1.5 px dashed border (`faint` at 70%), the piece's number in
   Fraunces 36 `faint` and its name in 12 px `muted`, centred.
 - **No photo yet:** the tint block with the name, as today's placeholder.
@@ -219,6 +239,34 @@ turns 90° when open (150 ms), the name (17 px 600) and the count (13 px `muted`
 (30 px, overlapping) at the right of its heading. **Fold all** and **Open all** are two buttons in the quiet line
 (changed 2026-12-04; it was one word that flipped). The folded set is kept
 per grouping on the device.
+
+### 6.4 Cutouts and framing (added 2026-12-09, V4)
+
+**Choosing.** Wherever photos are added (a review card, the add form, Edit), each photo has a **Cut out** switch; the
+main photo's starts on, the others off. Edit can turn it on or off for any photo later. Turning it off shows the photo
+as taken everywhere; the cutout file is kept, so turning it back on is instant.
+
+**Making them.** A cutout is made after the item is saved (on confirm, for a review card), by a worker on the owner's
+computer running the open-source **BiRefNet** model (`birefnet-general` through rembg, MIT, about 42 s a photo on a
+laptop CPU, no per-photo cost, no OpenAI). One photo at a time, the main photo first. The original is never changed;
+the cutout is its own file beside it (WebP with transparency, trimmed to the object, about 70 to 120 KB), private to
+the owner like every photo. A worker may write a cutout and its status, nothing else: no facts about the item (§1).
+
+**Progress, on the item page.** While any of its photos wait or are being cut out, a line under the photo frame: a 4 px
+bar (accent on `chip`) and "Cutting out 3 of 5 · about 2 min left" (13 px `muted`; the estimate counts 42 s a photo).
+The bar moves a step per photo. The thumbnail being cut out pulses gently (opacity 1 to .6, 1.2 s); waiting ones carry
+a small `faint` dot. When one is done its photo **cross-fades to the cutout** (250 ms), unless "As taken" is showing.
+If nothing has moved for two minutes the line says **"Waiting for the cutout worker"**. A failed one says "Couldn't
+cut this one out" with **Try again**. The item can be used all the while; tiles show the photo as taken until its
+cutout is done.
+
+**Adjust (framing).** In Edit, each photo has **Adjust**: a sheet showing the photo in a 4:5 tile frame, a
+**Cut out · As taken** switch (on a photo with a cutout) choosing which version is being framed, pinch and drag on a
+phone, drag and a zoom slider on a laptop (100% to 300%), **Reset**, and **Done**. Each version keeps its own zoom
+and position (numbers on the photo, not a new file). The framing shows wherever that photo is the tile's picture:
+tiles, collection covers, Just added. The default framing for a cutout fits the object inside the tile with room for
+the name (4% from each side, 6% from the top, 20% from the bottom, centred); for a photo as taken, `cover` as today.
+
 
 ## 7. Screens
 
@@ -237,8 +285,12 @@ Built from the parts above; the phone board's numbers in brackets.
 
 - Back row "‹ Collections" (or "‹ parent name") and More (rename, change the cover photos, move, share by link,
   delete).
-- Title; **stat row: Subcollections · Things · Sets**, each **counting every level below** (Anime and manga: 2, 9, 2).
-  "Sets" counts the sets that any of those things belongs to.
+- **Cover band** (V4, 2026-12-09): under the back row, the collection's cover across the page, radius 22, 150 px high
+  on a phone and 220 on a laptop: the uploaded cover photo filling it, or the cover things side by side (3 px gaps),
+  each shown whole (`contain`, its cutout when it has one) over its tint. Tapping a collection tile **grows the tile
+  into this band** (§8); Back shrinks it home.
+- Title; **stat row: Collections inside · Things · Sets** (renamed from Subcollections 2026-12-09), each **counting
+  every level below** (Anime and manga: 2, 9, 2). "Sets" counts the sets that any of those things belongs to.
 - List top ("Search Anime and manga", "Sorted by newest first").
 - **Show: By collection · Everything inside** (Segmented, under the stat row; added 2026-12-04, board 3). By collection
   is the layout below. Everything inside lists every thing at every level in one grid, each tile tagged top left with
@@ -266,6 +318,10 @@ Built from the parts above; the phone board's numbers in brackets.
 - Title "Items", lede "N things · M limited editions".
 - The **Review line** when photos are waiting: a 44 px row on `accent` at 16% over `card`, a dot, "2 photos waiting for
   you", "Review" (underlined). It opens Review (today's intake page).
+- **Just added** (V4, 2026-12-09), under the search and above the Category · Occasion · Person switch: a heading (17 px
+  600) and one sideways row of the 8 newest things as tiles (128 px wide on a phone, 176 on a laptop, gaps 10 and 16,
+  snapping), the meta line saying when ("Today", "Yesterday", "Dec 3"). Hidden while searching or filtering, and when
+  there is nothing.
 - List top with the Category · Occasion · Person switch and foldable groups (§6.3). An occasion's or a person's page is
   as decided on Dec 2 (its items, rename, merge, delete, thank-yous to send).
   **Changed 2026-12-04 (boards 5a, 5b):** the page shows **every thing** of the occasion or person as tiles; the
@@ -333,8 +389,18 @@ The same page whichever list it was opened from:
    right, white icons on `rgba(0,0,0,.55)`, 44 px tap targets: **Turn** (a quarter turn clockwise each tap, 200 ms;
    only for this view, forgotten on leaving the page) and **Full screen**. Tapping the photo itself also opens full
    screen.
+   **Changed 2026-12-09 (V4):** the frame holds **every photo as a slide** (the recipe above on each). On a phone,
+   swipe sideways (scroll snap); on a laptop, two round **arrow buttons** at mid-height, left and right (44 px, white
+   icon on `rgba(0,0,0,.55)`, faded to 30% at the first and last photo), and the arrow keys. The tag says "Main photo ·
+   1 of 8" or "Photo 3 of 8". On a photo with a cutout, a small **Cut out · As taken** switch top right (28 px
+   segments, white on `rgba(0,0,0,.55)`; for this view only, like Turn); the cutout shows whole, with the same drop
+   shadow. Under the frame, **dots** (6 px, white at 25%, the current one accent and a touch larger; they wrap), then
+   the cutout progress line when there is one (§6.4).
+   **The colour wash:** behind the top of the page (560 px, full width), a radial gradient of the item's tint at 45%
+   fading to nothing by 72%, as on the canvas.
 2. **Thumbnails:** every photo (58 px), the shown one ringed in accent, then an add-photo slot (dashed). Selecting
-   another shows **Make main**.
+   another shows **Make main**. **Changed 2026-12-09 (V4):** the row scrolls sideways and keeps the shown photo in view;
+   tapping a thumbnail slides the frame to it.
 3. **Full screen:** the photo on black, as large as the screen allows (`object-fit: contain`), pinch and double-tap to
    zoom on a phone, swipe or arrow keys between the item's photos, "2 of 5" at the top, Turn (this view only, as in 1)
    and a close button (Esc on a laptop; swipe down on a phone).
@@ -358,7 +424,7 @@ The same page whichever list it was opened from:
 
 Back row: "‹ where you came from", **Edit** and More (Delete lives there). **Changed 2026-12-09 (Ethan's check of
 batch U):** More lists **Edit** first, then Delete, so Edit is found from either place. **Edit** opens the pull-up sheet with the same
-fields as the add form (photos with Main and Turn, title, category, the category's fields, condition as chips, where it came
+fields as the add form (photos with Main, Turn, Cut out and Adjust (§6.4), title, category, the category's fields, condition as chips, where it came
 from); swiping down with changes asks first. On a laptop the page is two columns (the frame and thumbnails 420 px on
 the left, parts 5 to 8 on the right) and Edit is a panel on the right.
 
@@ -395,6 +461,15 @@ change, 100 to 250 ms except one celebration, plain CSS, and **everything stops 
 | Group fold | chevron 90°, 150 ms; the group's tiles appear without animating height |
 | Saved | the deal-in above (900 ms, the one long motion); "Saved" fades 1.1 s; the line rises 600 ms after a 900 ms delay |
 | Set progress | Continuity's ProgressBar fill (600 ms from 0 on mount) |
+| Tile press | scales to .97 while pressed, 150 ms ease-out (V4) |
+| Item opens (V4) | **the tile grows into the item page's photo frame**, in every list (Items in any grouping, Just added, a collection's things, a set, an occasion or a person), 320 ms, `cubic-bezier(.2,.8,.2,1)`; Back shrinks it into its tile and restores the scroll |
+| Collection opens (V4) | **the tile grows into the cover band** (§7 A collection), 320 ms, the same curve, clipped to radius 16 while it moves; Back reverses it |
+| Cutout arrives (V4) | the photo cross-fades to its cutout, 250 ms |
+| Cutout working (V4) | its thumbnail pulses, opacity 1 to .6, 1.2 s, while it is being cut out |
+
+**The two grows (V4)** are View Transitions (`document.startViewTransition`, one shared `view-transition-name` on the
+tile and its target at a time). They are the second exception to 100 to 250 ms, after Saved, because the movement is
+the point. Where View Transitions are missing, or under reduced motion, the page simply changes.
 
 ## 9. Open, and later
 
