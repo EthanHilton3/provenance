@@ -121,7 +121,7 @@ import { readFolded, writeFolded } from '../lib/groupings'
 
 const props = defineProps({
   title: { type: String, required: true },
-  /** The stat row: Subcollections · Things · Sets. */
+  /** The stat row: Collections inside · Things · Sets. */
   stats: { type: Array, required: true },
   searchLabel: { type: String, required: true },
   /** Where this collection's view is kept on the device (lib/collections viewKey). */

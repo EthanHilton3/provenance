@@ -172,6 +172,8 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     turnPhoto: (photoId, turn) => request('PATCH', `/photos/${enc(photoId)}`, { turn }),
     /** V4a: a photo's Cut out switch. On queues it for the cutout worker (instant if its cutout was made before); off keeps the file. */
     setPhotoCutout: (photoId, wanted) => request('PATCH', `/photos/${enc(photoId)}`, { cutout_wanted: Boolean(wanted) }),
+    /** V4b (Adjust): a photo's framing. `changes` is { cutout_framing?, taken_framing? }, each { zoom, x, y } or null (the default). */
+    setPhotoFraming: (photoId, changes) => request('PATCH', `/photos/${enc(photoId)}`, changes),
     /** V4a: "Try again" on a cutout that failed. */
     retryCutout: (photoId) => request('POST', `/photos/${enc(photoId)}/cutout/retry`),
     /** U3: "Make main": the photo goes first among its item's photos, the rest keep their order. */

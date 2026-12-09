@@ -201,3 +201,105 @@ export function framingStyle(framing) {
   const pct = (v) => `${Math.round(v * 10000) / 100}%`
   return { transform: `translate(${pct(f.x)}, ${pct(f.y)}) scale(${f.zoom})`, transformOrigin: '50% 50%' }
 }
+
+// ---- Adjust (V4b; section 6.4): framing a photo in a 4:5 tile ------------------------------------------------------------
+//
+// A framing is {zoom, x, y}: the picture is laid out the default way in the tile, scaled by `zoom` about the tile's centre and
+// moved by `x` and `y`, fractions of the tile's width and height (framingStyle above draws it). Adjust's preview is a real
+// Tile with the same numbers, so the preview and every tile agree exactly. Each version (the cutout, the photo as taken)
+// keeps its own.
+
+export const DEFAULT_FRAMING = Object.freeze({ zoom: 1, x: 0, y: 0 })
+export const MIN_ZOOM = 1
+export const MAX_ZOOM = 3
+/** How far a cutout may be moved from the middle, in tile widths and heights (it is a loose object on a tint). */
+export const CUTOUT_PAN = 0.5
+
+/**
+ * How far a version may be moved from the middle at this zoom (a fraction of the tile). A photo as taken fills the tile
+ * (`cover`), so it may move only as far as keeps its edge outside the tile: (zoom - 1) / 2. A cutout floats on a tint, so it
+ * may go CUTOUT_PAN either way, and more once zoomed.
+ */
+export function panLimit(version, zoom) {
+  const spare = Math.max(0, (zoom - 1) / 2)
+  return version === 'cutout' ? CUTOUT_PAN + spare : spare
+}
+
+/** A framing kept inside what the database takes and what keeps the picture on the tile. */
+export function clampFraming(f, version = 'taken') {
+  const base = cleanFraming(f) ?? DEFAULT_FRAMING
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, base.zoom))
+  const lim = Math.min(1, panLimit(version, zoom))
+  const clamp = (v) => Math.min(lim, Math.max(-lim, v)) || 0 // (no -0)
+  return { zoom, x: clamp(base.x), y: clamp(base.y) }
+}
+
+/** Whether a framing is the default (null, or zoom 1 and no move). */
+export function isDefaultFraming(f) {
+  const c = cleanFraming(f)
+  return !c || (c.zoom === 1 && c.x === 0 && c.y === 0)
+}
+
+const round4 = (v) => Math.round(v * 10000) / 10000
+
+/** What to save for a framing: null for the default (it puts the default back), else the numbers to four places. */
+export function framingToSave(f, version = 'taken') {
+  const c = clampFraming(f, version)
+  if (isDefaultFraming(c)) return null
+  return { zoom: round4(c.zoom), x: round4(c.x), y: round4(c.y) }
+}
+
+/** Two framings that draw the same (null and the default are the same). */
+export function sameFraming(a, b, version = 'cutout') {
+  const x = framingToSave(a, version)
+  const y = framingToSave(b, version)
+  if (!x || !y) return !x && !y
+  return x.zoom === y.zoom && x.x === y.x && x.y === y.y
+}
+
+/** A drag of `dx`, `dy` pixels over a frame `w` by `h` px: the picture follows the finger. */
+export function dragFraming(f, dx, dy, w, h, version = 'taken') {
+  const c = cleanFraming(f) ?? DEFAULT_FRAMING
+  if (!(w > 0) || !(h > 0)) return clampFraming(c, version)
+  return clampFraming({ zoom: c.zoom, x: c.x + dx / w, y: c.y + dy / h }, version)
+}
+
+/** A pinch that changed the finger gap by `scale` (new gap over start gap) while the middle moved `dx`, `dy` px. */
+export function pinchFraming(start, scale, dx, dy, w, h, version = 'taken') {
+  const c = cleanFraming(start) ?? DEFAULT_FRAMING
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, c.zoom * (Number(scale) > 0 ? Number(scale) : 1)))
+  return clampFraming({ zoom, x: c.x + (w > 0 ? dx / w : 0), y: c.y + (h > 0 ? dy / h : 0) }, version)
+}
+
+/** The zoom slider: this zoom, the move kept (and pulled back in if the new zoom allows less of it). */
+export function zoomTo(f, zoom, version = 'taken') {
+  const c = cleanFraming(f) ?? DEFAULT_FRAMING
+  return clampFraming({ ...c, zoom: Number(zoom) }, version)
+}
+
+/** "150%": the slider's words (100% to 300%). */
+export function zoomPercent(zoom) {
+  return `${Math.round((cleanFraming({ zoom, x: 0, y: 0 })?.zoom ?? 1) * 100)}%`
+}
+
+/** A photo's two framings as the photo list gives them (flat columns): {cutout, taken}, each {zoom, x, y} or null. */
+export function photoFramings(photo) {
+  const of = (p) => cleanFraming({ zoom: photo?.[`${p}_zoom`] ?? NaN, x: photo?.[`${p}_x`] ?? NaN, y: photo?.[`${p}_y`] ?? NaN })
+  return { cutout: of('cutout'), taken: of('taken') }
+}
+
+/**
+ * What a list's cover for an item needs from its main photo (a row of the photo list): the URL, the turn, and what a tile
+ * shows of it: the cutout (only when it is switched on and made) and each version's framing.
+ */
+export function photoLook(photo) {
+  const f = photoFramings(photo)
+  const cut = showsCutout(photo) ? photo.cutout_url : null
+  return {
+    url: photo?.url ?? null,
+    turn: photo?.turn ?? 0,
+    cutout: cut,
+    cutoutFraming: cut ? f.cutout : null,
+    framing: f.taken,
+  }
+}

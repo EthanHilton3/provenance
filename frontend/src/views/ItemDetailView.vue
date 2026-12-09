@@ -5,6 +5,8 @@
        On a laptop two columns: the frame and thumbnails 420 px at the left, parts 5 to 8 at the right. Edit is a pull-up
        sheet (a panel at the right on a laptop); full screen is its own view. -->
   <div class="stack">
+    <!-- V4b (section 7): the item's tint washes the top of the page, 560 px high and as wide as the page, clear by 72%. -->
+    <div v-if="item && !notFound" class="item-wash" :style="{ '--wash': tintWash(item.name) }" aria-hidden="true" data-item-wash />
     <BackRow name="Items" to="/items">
       <template v-if="item && !loading">
         <Button variant="soft" size="sm" data-edit @click="openEdit"><Icon name="pencil" :size="16" />Edit</Button>
@@ -30,7 +32,7 @@
 
     <div v-else-if="item" class="item-page">
       <!-- 1 and 2: the photos -->
-      <div class="left grid gap-3">
+      <div class="left">
         <ItemPhotos :key="id" ref="photosEl" v-model:index="shownIndex" :name="item.name" :photos="photos" :view-turns="viewTurns"
                     :uploading="uploads.busy()" :making-main="makingMain" :progress="progress" :retrying="retrying"
                     @turn="turnView" @full="openFull" @make-main="makeMain" @files="addPhotos" @retry="retryCutouts" />
@@ -189,6 +191,7 @@ import { itemThankRows, rowMarkSays, rowMarkedSays, rowsBody, sentWords } from '
 import { ITEM_MENU, detailCells, deleteSays, itemSubline } from '../lib/itemPage'
 import { detailRows, keepNames } from '../lib/item'
 import { forgetCover, setCover } from '../lib/photos'
+import { tintWash } from '../lib/thumb'
 import { useUploads } from '../lib/uploads'
 
 const props = defineProps({ id: { type: String, required: true } })
@@ -260,7 +263,7 @@ async function loadPhotos() {
     noteMove(got, id)
     photos.value = stampSigned(got)
     const main = got.find((p) => p.url)
-    setCover(id, main?.url ?? null, main?.turn ?? 0)
+    setCover(id, main?.url ?? null, main?.turn ?? 0, main)
     if (shownIndex.value >= photos.value.length) shownIndex.value = 0
     schedulePoll()
   } catch (e) {
@@ -356,7 +359,7 @@ function openFull(opener) {
 }
 // Back to the button that opened it; if the photos changed under it, the frame's photo.
 const photosEl = ref(null)
-const viewerReturn = () => (viewerOpener?.isConnected ? viewerOpener : document.querySelector('[data-frame-photo]'))
+const viewerReturn = () => (viewerOpener?.isConnected ? viewerOpener : document.querySelector('[data-frame-photo][data-current]'))
 
 const makingMain = ref(false)
 async function makeMain(photoId) {
@@ -544,7 +547,14 @@ watch(() => props.id, () => { closeSheets(); resetView(); load() }, { immediate:
 </script>
 
 <style scoped>
-.item-page { display: grid; gap: 20px; }
+.item-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.left { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+/* The colour wash: a radial gradient of the item's tint at 45%, fading to nothing by 72%, behind the top of the page. It hangs
+   from the page body (style.css makes that its containing block while it is here) and sits behind everything. */
+.item-wash {
+  position: absolute; inset: 0 0 auto 0; z-index: -1; height: 560px; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, var(--wash) 0%, transparent 72%);
+}
 /* A laptop: the frame and thumbnails 420 px at the left, the rest at the right. */
 @media (min-width: 1024px) {
   .item-page { grid-template-columns: 420px minmax(0, 1fr); gap: 36px; align-items: start; }

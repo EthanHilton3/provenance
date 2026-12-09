@@ -511,8 +511,8 @@ most with a photo.
 3. **Add → New collection inside:** "Manga", Inside already set to Anime and manga, tick a thing. Then from Manga,
    **Add → New collection inside** again: "Trigun" with three things.
 4. **Two deep.** On Trigun, Add has no chevron and goes straight to Add things: there is no "New collection inside".
-   Back (top left) to Manga, then Anime and manga: Subcollections 2, Things 5 (every level below), and Collections
-   shows "2 inside · 5 things" on its tile, the four newest things' photos as a 2 × 2 grid (CK1).
+   Back (top left) to Manga, then Anime and manga: Collections inside 2, Things 5 (every level below), and Collections
+   shows "5 things" on its tile, the four newest things' photos as a 2 × 2 grid (CK1).
 5. **Cover photos:** Trigun's More → Change the cover photos, tick one: Manga's tile of Trigun leads with it. Since CK1
    the list holds everything inside, from the collections below too (see the CK1 section).
 6. **Move:** Trigun's More → Move offers Top level and the collections it can fit into (never one that would make it
@@ -948,3 +948,39 @@ start the cutout worker yet.
 - **Items** is still rows of thumbnails (U4's tiles aren't built), so it shows no cutouts.
 - **Not covered:** a real phone, many photos queued at once on the real model, the cloud (the migration is local until
   Ethan's yes).
+
+# V4b: the look (no migration)
+
+**Setup.** Local stack, backend and frontend as in the sections above; fakes are fine. Seed a few things with
+photos (the fake worker and `--fake` cutouts give them cutouts). Phone width: a 390 px window or the device toolbar.
+
+## Steps
+
+1. **Just added.** Items: under the search line a "Just added" row of the eight newest things, each with "Today",
+   "Yesterday" or a date like "Dec 3"; it scrolls sideways. Type in the search: the row goes. Clear it: it returns.
+2. **Grows.** Tap a tile in Just added: it grows into the item page's photo frame (a third of a second). Back: it
+   shrinks to the same tile and the list is where you left it. The same from an Items row's thumbnail and from a
+   collection's tile into its cover band.
+3. **Press.** Hold a tile down: it shrinks a little (to 97%) and springs back on release.
+4. **Slides.** On a thing with several photos: swipe the photo sideways (a phone) or use the arrows or the left and
+   right arrow keys (a laptop). The tag says "Main photo · 1 of 8", then "Photo 3 of 8"; the dots and the thumbnail
+   row follow, the row scrolling to keep the current one in view. Tap a thumbnail: the frame goes there. Turn and Full
+   screen act on the photo you are on.
+5. **Cut out · As taken.** Top right of the frame, on a photo with a cutout: switch to As taken and back. It only
+   changes this view; leave the page and return, and it is back to Cut out.
+6. **The wash.** Behind the top of the item page, a soft glow in the thing's tint, fading out about 560 px down.
+7. **Cover band.** Open a collection: a band at the top (150 px, 220 on a laptop) with the uploaded cover, or the cover
+   things side by side, each whole. A collection without a cover has the tint band.
+8. **Wording.** A collection tile says "15 things"; its page's stat row says "Collections inside".
+9. **Adjust.** Edit a thing, Adjust under a photo: a 4:5 preview as the tile will show it. Drag to move, pinch (a
+   phone) or the slider or mouse wheel (a laptop) to zoom, Cut out · As taken to frame each, Reset, Done. Save: the
+   tile and the item page frame show it. Cancel instead of Save: nothing changed.
+10. **Reduced motion.** With the system's reduce-motion setting on, the grows, the press and the slide cross-fades
+    are plain changes.
+
+## Known rough edges
+
+- Pinch was not tried with real fingers (the walk had a mouse); the maths is tested.
+- A browser without View Transitions (older Firefox) simply changes page, as with reduced motion.
+- The grow waits up to 1.2 s for the target to appear, then gives up and changes page plainly.
+- The cover band shows each thing whole and unframed; Adjust's framing shows on tiles and the item page, not the band.

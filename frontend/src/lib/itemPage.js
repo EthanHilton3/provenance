@@ -2,6 +2,7 @@
 // they can be tested without a browser: the frame's tag, the full screen's keys and place, its zoom, and the Edit
 // sheet's photos (Main and Turn, saved with the sheet) and its ask-first rule.
 
+import { framingToSave, photoFramings, sameFraming } from './cutouts.js'
 import { buildPatch } from './item.js'
 import { normTurn } from './turn.js'
 
@@ -73,22 +74,24 @@ export function clampPan(x, y, scale, width, height) {
 
 // ---- Edit: the photos, with Main and Turn ---------------------------------------------------------------------------
 
-/** The photos as Edit starts them: each with its stored turn and (V4a) its Cut out switch, the main one first. */
+/** The photos as Edit starts them: each with its stored turn, (V4a) its Cut out switch and (V4b) its two framings, the main one first. */
 export function photoDraft(photos = []) {
   return {
     main: photos[0]?.id ?? null,
     turns: Object.fromEntries(photos.map((p) => [p.id, normTurn(p.turn)])),
     cutouts: Object.fromEntries(photos.map((p) => [p.id, Boolean(p.cutout_wanted)])),
+    framings: Object.fromEntries(photos.map((p) => [p.id, photoFramings(p)])),
   }
 }
 
 /**
  * What saving the sheet changes about the photos: `main` (a photo id to make main, or null), `turns` ([{id, turn}] for
- * each photo whose turn changed) and `cutouts` ([{id, wanted}] for each photo whose Cut out switch changed, V4a). A photo
- * deleted meanwhile is left out.
+ * each photo whose turn changed), `cutouts` ([{id, wanted}] for each photo whose Cut out switch changed, V4a) and `framings`
+ * ([{id, changes: { cutout_framing?, taken_framing? }}] for each photo whose framing changed in Adjust, V4b: each a
+ * {zoom, x, y}, or null for the default put back). A photo deleted meanwhile is left out.
  */
 export function photoChanges(photos = [], draft = null) {
-  if (!draft) return { main: null, turns: [], cutouts: [] }
+  if (!draft) return { main: null, turns: [], cutouts: [], framings: [] }
   const ids = new Set(photos.map((p) => p.id))
   const main = draft.main && ids.has(draft.main) && photos[0]?.id !== draft.main ? draft.main : null
   const turns = photos
@@ -97,12 +100,22 @@ export function photoChanges(photos = [], draft = null) {
   const cutouts = photos
     .filter((p) => draft.cutouts && p.id in draft.cutouts && Boolean(draft.cutouts[p.id]) !== Boolean(p.cutout_wanted))
     .map((p) => ({ id: p.id, wanted: Boolean(draft.cutouts[p.id]) }))
-  return { main, turns, cutouts }
+  const framings = []
+  for (const p of photos) {
+    const now = draft.framings?.[p.id]
+    if (!now) continue
+    const was = photoFramings(p)
+    const changes = {}
+    if (!sameFraming(now.cutout, was.cutout, 'cutout')) changes.cutout_framing = framingToSave(now.cutout, 'cutout')
+    if (!sameFraming(now.taken, was.taken, 'taken')) changes.taken_framing = framingToSave(now.taken, 'taken')
+    if (Object.keys(changes).length) framings.push({ id: p.id, changes })
+  }
+  return { main, turns, cutouts, framings }
 }
 
 /**
- * Saves Edit's photo changes (from photoChanges): each turn, each Cut out switch (V4a), then the main one, each its own
- * write through `api` ({turnPhoto, setPhotoCutout, makeMainPhoto}). A photo deleted somewhere else meanwhile (404) is
+ * Saves Edit's photo changes (from photoChanges): each turn, each Cut out switch (V4a), each framing (V4b), then the main one,
+ * each its own write through `api` ({turnPhoto, setPhotoCutout, setPhotoFraming, makeMainPhoto}). A photo deleted somewhere else meanwhile (404) is
  * skipped and the rest are still saved (review: one gone photo used to stop the rest, while the sheet said "The rest is
  * saved"). Any other failure stops there and is thrown. Returns `{ gone }`, how many photos were gone.
  */
@@ -113,6 +126,7 @@ export async function savePhotoChanges(changes, api) {
   }
   for (const t of changes?.turns || []) await write(() => api.turnPhoto(t.id, t.turn))
   for (const c of changes?.cutouts || []) await write(() => api.setPhotoCutout(c.id, c.wanted))
+  for (const f of changes?.framings || []) await write(() => api.setPhotoFraming(f.id, f.changes))
   if (changes?.main) await write(() => api.makeMainPhoto(changes.main))
   return { gone }
 }
@@ -137,7 +151,7 @@ export function photoSaveSays({ gone = 0, error = null, itemSaved = false } = {}
 /** Whether the photos part of Edit has anything to save. */
 export function photosChanged(photos, draft) {
   const c = photoChanges(photos, draft)
-  return Boolean(c.main || c.turns.length || c.cutouts.length)
+  return Boolean(c.main || c.turns.length || c.cutouts.length || c.framings.length)
 }
 
 /** The photos in the order Edit shows them: the one chosen as main first, the rest as they are. */

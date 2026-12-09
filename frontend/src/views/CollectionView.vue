@@ -1,7 +1,7 @@
 <template>
   <!-- A collection (docs/VISUAL_DIRECTION.md section 7, "A collection"): the back row (BackRow: "‹ Collections" or the parent's name,
        and More: Rename, Change the cover photos, Move, Share by link, Delete); then CollectionBody: the title and the stat row
-       (Subcollections · Things · Sets, every level below), the Show switch (By collection · Everything inside, CK3), the list
+       (Collections inside · Things · Sets, every level below), the Show switch (By collection · Everything inside, CK3), the list
        top with Filter and sort (Arrange by, Order); By collection shows the collections directly inside it as tiles, then its
        own things as plain tiles, with no grouping by set and no pieces it lacks. Add, beside the title on a laptop (the floating
        + on a phone), opens the menu (Add things to this collection, New collection inside); two deep, the second is gone and Add goes
@@ -10,6 +10,9 @@
     <BackRow :name="backName" :to="backTo">
       <Menu v-if="data" :items="MORE" :label="`Options for ${c.name}`" @select="onMore" />
     </BackRow>
+
+    <!-- V4 (section 7): the cover band, under the back row; the collection tile that opened this page grew into it. -->
+    <CoverBand v-if="data && c" :key="c.id" :collection="c" />
 
     <div v-if="loading && !data" class="grid gap-4">
       <Skeleton variant="line" :count="2" label="Loading this collection" />
@@ -171,6 +174,7 @@ import TickList from '../components/ui/TickList.vue'
 import Tile from '../components/ui/Tile.vue'
 import BackRow from '../components/BackRow.vue'
 import CollectionBody from '../components/CollectionBody.vue'
+import CoverBand from '../components/CoverBand.vue'
 import FloatingAdd from '../components/FloatingAdd.vue'
 import NewCollectionSheet from '../components/NewCollectionSheet.vue'
 import { api } from '../lib/backend'

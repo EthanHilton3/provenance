@@ -16,6 +16,20 @@ export const TINT_CLASSES = [
   'bg-gradient-to-br from-warn/25 to-field',
 ]
 
+// The role colour each tint starts from (the `from-` colour above), for the item page's wash (V4b).
+const TINT_ROLES = ['raised', 'mark-body', 'chip', 'accent-deep', 'good', 'warn']
+
+/**
+ * The item page's colour wash (section 7, the item page, V4b): the item's tint at 45%, as a colour to put in a radial gradient
+ * that fades to nothing by 72%. The same name always gets the same colour, as its tile does.
+ */
+export function tintWash(name, alpha = 0.45) {
+  return `rgb(var(--${TINT_ROLES[tintFor(name)]}) / ${alpha})`
+}
+
+/** The wash's size (section 7): behind the top of the page, 560 px high, full width, clear by 72% of the way out. */
+export const WASH = Object.freeze({ height: 560, from: 0.45, clearBy: 72 })
+
 /** A small stable number from a name, 0 to THUMB_TINTS - 1. */
 export function tintFor(name) {
   let h = 0

@@ -6,18 +6,20 @@ export const MAX_DEPTH = 2
 
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
-/** A collection tile's meta line: "2 inside · 9 things" (no "0 inside"). */
+/**
+ * A collection tile's meta line (changed 2026-12-09, V4): "15 things", counting every level below (no "2 inside"), and
+ * " · 3 limited" once limited editions are recorded. Nothing records one yet, so the lists send no `limited`; the day they do
+ * (a count above 0 on the collection), the words appear.
+ */
 export function collectionMeta(c) {
-  const parts = []
-  if (c.subcollections) parts.push(`${c.subcollections} inside`)
-  parts.push(plural(c.things ?? 0, 'thing'))
-  return parts.join(' · ')
+  const limited = Number(c?.limited) || 0
+  return `${plural(c?.things ?? 0, 'thing')}${limited > 0 ? ` · ${limited} limited` : ''}`
 }
 
-/** A collection page's stat row: Subcollections · Things · Sets, each counting every level below. */
+/** A collection page's stat row: Collections inside · Things · Sets, each counting every level below (renamed 2026-12-09, V4). */
 export function statRow(c) {
   return [
-    { label: 'Subcollections', value: c.subcollections ?? 0 },
+    { label: 'Collections inside', value: c.subcollections ?? 0 },
     { label: 'Things', value: c.things ?? 0 },
     { label: 'Sets', value: c.sets ?? 0 },
   ]
@@ -46,6 +48,19 @@ export function collectionPicture(c) {
   if (c?.cover_url) return { src: c.cover_url, mosaic: null }
   return { src: null, mosaic: c?.mosaic?.length ? c.mosaic : null }
 }
+
+/**
+ * What a collection page's cover band shows (section 7, "A collection", V4): its uploaded cover photo, filling the band, or its
+ * cover things side by side (up to four, each whole), or, with neither, the tint. A thing with no photo is left out.
+ */
+export function coverBand(c) {
+  if (c?.cover_url) return { kind: 'photo', url: c.cover_url }
+  const things = (c?.mosaic ?? []).filter((m) => m && (m.url || m.cutout_url)).slice(0, MAX_COVERS)
+  return things.length ? { kind: 'things', things } : { kind: 'tint' }
+}
+
+/** The band's height: 150 px on a phone, 220 on a laptop (section 7). */
+export const COVER_BAND_HEIGHT = Object.freeze({ phone: 150, laptop: 220 })
 
 /** The cover sheet's two ways (section 7 "A collection", board 1): Upload a photo · Choose things. */
 export const COVER_WAYS = [

@@ -4,7 +4,7 @@
        Fraunces on a tint made from the scheme's roles (the same name always gets the same tint). The name is nearly always
        printed beside it, so the picture is decorative unless `decorative` is off. `fill` makes it fill its box (a tile).
        `turn` (U3) is the photo's stored turn (0, 90, 180 or 270): it is drawn turned and still fills the square. -->
-  <div class="turn-box shrink-0 overflow-hidden rounded-thumb" :class="fill ? 'absolute inset-0' : 'relative'" :style="box" :data-tint="tint">
+  <div class="turn-box shrink-0 overflow-hidden rounded-thumb" :class="fill ? 'absolute inset-0' : 'relative'" :style="box" :data-tint="tint" data-thumb>
     <img v-if="src && !failed" :src="src" :alt="decorative ? '' : `Photo of ${name}`" loading="lazy" decoding="async"
          class="absolute object-cover" :class="turned ? '' : 'inset-0 h-full w-full'" :style="turned" :data-turn="turn || undefined"
          @error="failed = true" />

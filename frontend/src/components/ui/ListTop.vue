@@ -83,7 +83,7 @@ defineProps({
   title: { type: String, required: true },
   /** 15 px muted under the title ("4 collections"); a page with `stats` has the stat row instead. */
   lede: { type: String, default: '' },
-  /** [{ label, value }]: Subcollections · Things · Sets. */
+  /** [{ label, value }]: Collections inside · Things · Sets. */
   stats: { type: Array, default: null },
   modelValue: { type: String, default: '' },
   /** "Search collections", "Search Anime and manga". */

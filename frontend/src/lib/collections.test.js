@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   COLLECTION_SORTS, MAX_DEPTH, SHARE_SAYS, THING_SORTS, addLabel, addMenu, allItems, canHoldCollections, collectionMeta, collectionPicture,
-  MAX_COVERS, coverLabel, deleteMessage, descendantsOf, heightOf, insideChoices, makeLabel, matches, moreThings, mosaicSlots, moveChoices,
+  MAX_COVERS, coverBand, coverLabel, deleteMessage, descendantsOf, heightOf, insideChoices, makeLabel, matches, moreThings, mosaicSlots, moveChoices,
   pathName, photosStale, REFRESH_GAP_MS,
   placeLine, setMeta, shareLink, sortCollections, sortThings, sortWords, statRow, thingMeta, toggleTick, treeOrder,
 } from './collections.js'
@@ -28,11 +28,16 @@ const at = (id) => ALL.find((c) => c.id === id)
 
 // ---- words ----
 
-test('a collection tile says what is inside, and the stat row counts every level', () => {
-  assert.equal(collectionMeta({ subcollections: 2, things: 9 }), '2 inside · 9 things')
+test('a collection tile says how many things (every level below), and the stat row counts every level', () => {
+  // V4 (2026-12-09): "15 things", never "2 inside"; " · N limited" only once limited editions are recorded (none are yet).
+  assert.equal(collectionMeta({ subcollections: 2, things: 9 }), '9 things')
   assert.equal(collectionMeta({ subcollections: 0, things: 1 }), '1 thing')
+  assert.equal(collectionMeta({ things: 0 }), '0 things')
+  assert.equal(collectionMeta({ subcollections: 2, things: 15, limited: 3 }), '15 things · 3 limited')
+  assert.equal(collectionMeta({ things: 15, limited: 0 }), '15 things')
+  assert.doesNotMatch(collectionMeta({ subcollections: 5, things: 15 }), /inside/)
   assert.deepEqual(statRow({ subcollections: 2, things: 9, sets: 2 }).map((s) => `${s.label} ${s.value}`),
-    ['Subcollections 2', 'Things 9', 'Sets 2'])
+    ['Collections inside 2', 'Things 9', 'Sets 2'])
   assert.equal(setMeta(8, 13), '8 of 13 · 62%')
   assert.equal(setMeta(0, 0), '0 of 0 · 0%')
 })
@@ -324,4 +329,27 @@ test("review 10: signed in, the shared page's bar opens Provenance instead of Lo
   const t = template('views/SharedCollectionView.vue')
   assert.match(t, /<Button v-if="auth\.user" to="\/"[^>]*>Open Provenance<\/Button>\s*<Button v-else to="\/login"/)
   assert.match(read('views/SharedCollectionView.vue'), /import \{ auth \} from '\.\.\/lib\/auth'/)
+})
+
+test('V4: the cover band shows the uploaded photo, else the cover things side by side (up to four, those with a picture), else the tint', () => {
+  assert.deepEqual(coverBand({ cover_url: 'u', mosaic: [{ url: 'x' }] }), { kind: 'photo', url: 'u' })
+  const mosaic = [{ item_id: 'a', url: 'a.jpg' }, { item_id: 'b', url: null }, { item_id: 'c', cutout_url: 'c.webp' }, { item_id: 'd', url: 'd' },
+    { item_id: 'e', url: 'e' }, { item_id: 'f', url: 'f' }]
+  const band = coverBand({ mosaic })
+  assert.equal(band.kind, 'things')
+  assert.deepEqual(band.things.map((t) => t.item_id), ['a', 'c', 'd', 'e'], 'a thing with no picture is left out, four at most')
+  assert.deepEqual(coverBand({ mosaic: [{ item_id: 'z', url: null }] }), { kind: 'tint' })
+  assert.deepEqual(coverBand({}), { kind: 'tint' })
+  assert.deepEqual(coverBand(null), { kind: 'tint' })
+})
+
+test('V4: the cover band is under the back row, radius 22, 150 px on a phone and 220 on a laptop, and is the target of the collection grow', () => {
+  const band = read('components', 'CoverBand.vue')
+  assert.match(band, /\.band \{[^}]*height: 150px;[^}]*border-radius: 22px;/)
+  assert.match(band, /@media \(min-width: 1024px\) \{ \.band \{ height: 220px; \} \}/)
+  assert.match(band, /\.things \{[^}]*gap: 3px;/)
+  assert.match(band, /data-grow-target="collection"/)
+  assert.match(band, /object-contain/)
+  const t = read('views', 'CollectionView.vue')
+  assert.ok(t.indexOf('<BackRow') < t.indexOf('<CoverBand') && t.indexOf('<CoverBand') < t.indexOf('<CollectionBody'))
 })

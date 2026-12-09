@@ -197,19 +197,20 @@ const PHOTOS = [{ id: 'a', turn: 0 }, { id: 'b', turn: 90 }, { id: 'c', turn: 0 
 
 test('Edit\'s photos: Main and Turn are kept in the sheet and saved with it, only what changed', () => {
   const pd = photoDraft(PHOTOS)
-  assert.deepEqual(pd, { main: 'a', turns: { a: 0, b: 90, c: 0 }, cutouts: { a: false, b: false, c: false } })
-  assert.deepEqual(photoChanges(PHOTOS, pd), { main: null, turns: [], cutouts: [] })
+  assert.deepEqual(pd, { main: 'a', turns: { a: 0, b: 90, c: 0 }, cutouts: { a: false, b: false, c: false },
+    framings: { a: { cutout: null, taken: null }, b: { cutout: null, taken: null }, c: { cutout: null, taken: null } } })
+  assert.deepEqual(photoChanges(PHOTOS, pd), { main: null, turns: [], cutouts: [], framings: [] })
   assert.equal(photosChanged(PHOTOS, pd), false)
   pd.turns.c = nextTurn(pd.turns.c)
   pd.turns.b = nextTurn(nextTurn(nextTurn(pd.turns.b)))   // three taps from 90 is back to 0
   pd.main = 'c'
-  assert.deepEqual(photoChanges(PHOTOS, pd), { main: 'c', turns: [{ id: 'b', turn: 0 }, { id: 'c', turn: 90 }], cutouts: [] })
+  assert.deepEqual(photoChanges(PHOTOS, pd), { main: 'c', turns: [{ id: 'b', turn: 0 }, { id: 'c', turn: 90 }], cutouts: [], framings: [] })
   assert.deepEqual(draftOrder(PHOTOS, pd).map((p) => p.id), ['c', 'a', 'b'])
   // A photo deleted meanwhile is left out; four taps is no change.
   pd.turns.a = 360
   assert.deepEqual(photoChanges(PHOTOS.slice(1), { ...pd, main: 'a' }).main, null)
-  assert.deepEqual(photoChanges(PHOTOS, { main: 'a', turns: { a: 360 } }), { main: null, turns: [], cutouts: [] })
-  assert.deepEqual(photoChanges(PHOTOS, null), { main: null, turns: [], cutouts: [] })
+  assert.deepEqual(photoChanges(PHOTOS, { main: 'a', turns: { a: 360 } }), { main: null, turns: [], cutouts: [], framings: [] })
+  assert.deepEqual(photoChanges(PHOTOS, null), { main: null, turns: [], cutouts: [], framings: [] })
 })
 
 const ITEM = { id: 'i', version: 3, name: 'Spirited Away', category_id: 'c1', attributes: { format: 'Blu-ray' }, givers: [],
@@ -369,4 +370,14 @@ test('More on the item page: Edit first, then Delete last as the danger item (Et
   assert.equal(ITEM_MENU[0].label, 'Edit')
   assert.ok(!ITEM_MENU[0].danger)
   assert.ok(ITEM_MENU.at(-1).danger)
+})
+
+test('a framing is compared under its own version\'s clamp: a pan a photo as taken can\'t hold is no change, a cutout can', () => {
+  const photos = [{ id: 'a', turn: 0 }]
+  const drifted = { zoom: 1, x: 0.3, y: 0 } // a photo as taken at 100% can't move; a cutout can
+  const taken = photoChanges(photos, { framings: { a: { cutout: null, taken: drifted } } })
+  assert.deepEqual(taken.framings, [], 'as taken clamps back to the default: nothing to save')
+  const cut = photoChanges(photos, { framings: { a: { cutout: drifted, taken: null } } })
+  assert.deepEqual(cut.framings, [{ id: 'a', changes: { cutout_framing: { zoom: 1, x: 0.3, y: 0 } } }])
+  assert.match(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'itemPage.js'), 'utf8'), /sameFraming\(now\.taken, was\.taken, 'taken'\)/)
 })
