@@ -1,8 +1,9 @@
 ## U-check: fixes from Ethan's check of batch U (built and checked)
 
 Branch `u-check-fixes`, from `u3-item-page` at da72ae8 (a fourth stacked PR after batch U's three). Test/fix session.
-Migration: `20261209100000_reread_intake_job.sql` (local only; waits for a dry run and Ethan's yes, after the merge).
-Intake prompt: unchanged. Commit: pending Ethan's yes.
+Migration: `20261209100000_reread_intake_job.sql` (pushed to the cloud on 2026-12-09 after the merge (PRs #63 to #66),
+a dry run and Ethan's yes; the remote list shows all 33).
+Intake prompt: unchanged. Commits 241f69e (code) and 3dff594 (log), merged in #66 after #63 to #65 (batch U).
 
 Worked in a separate worktree (`..\provenance-ucheck`): another session switched the main folder to its own branch
 (`v4-wow-mockups`) a few minutes in. Nothing of that session's was touched.
