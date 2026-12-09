@@ -213,6 +213,13 @@ Current state only. Session records are in [progress/](progress/), linked from [
   ([record](progress/v2-direction.md)). Ledger only, the bell jar with a gem, tabs **Collections · Items · Sets** (no Add
   tab; a floating + instead), a top bar on every page, one item page, Edit as a pull-up sheet, collections nested two
   deep. S14 and S15 are rewritten to match and re-estimated (DESIGN.md build plan).
+- **V4 done (Dec 9):** Items and Collections that wow, mockups on a private canvas ([record](progress/v4-wow-mockups.md)).
+  Ethan picked row E: today's spec plus **cutouts** (chosen per photo, made by a free local model, BiRefNet, about 42 s
+  a photo, with a progress line on the item page), **framing** per photo for the cutout and the photo as taken,
+  **tiles that grow** into the item page and a collection's new cover band, **photos as slides** (swipe, arrows),
+  **Just added** on Items, the colour wash and "15 things" on collection tiles. In VISUAL_DIRECTION ("changed
+  2026-12-09", §6.4 new); no token changes. CLAUDE.md E gains the cutout worker's one exception. Builds next as V4a
+  then V4b (below).
 
 ## Next, in order (to the Dec 10 deadline)
 
@@ -229,6 +236,7 @@ F3, F5, F6, P1, D1's tooling.
 | Dec 5 | **Batch run C2 with G1** (several givers and groups, [plan](docs/G1_PLAN.md)); batch C's checks and the cloud dry run for its migrations; **D1 local import** (after batch C: its `db reset`s would wipe it); the close-name threshold Eval (~0.5 h, $0); U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
 | Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
 | Dec 8–10 | Buffer; S19 submit |
+| Dec 9 on | **V4a** cutouts (a migration and the local worker, stacked on batch U's `u3-item-page`; then a cloud push on Ethan's yes so it runs on his photos), then **V4b** the look (no migration). Not at the same time as batch run D: they share the local database |
 
 **If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3. Never cut S14, S15, S16 or S17 to S19, or
 F1, F2, P1 and F5 before D1's import.
