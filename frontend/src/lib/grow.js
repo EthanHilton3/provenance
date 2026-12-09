@@ -9,19 +9,29 @@
 //   - The router's beforeEach starts the transition (the guard waits until the browser has the old picture), naming the tile.
 //   - The router's afterEach waits for the new page's target (`[data-grow-target="item"]` or `"collection"`; Back: the tile,
 //     after the list has loaded and the scroll is restored), names it, and lets the update finish. A page that never gets a
-//     target within MAX_WAIT_MS just changes.
+//     target within its budget (waitBudget) just changes.
+//   - V4 check, fix 1: the page is frozen while it waits, so the waits are short, and the far end is made to be there at once.
+//     The tap hands the tile's pictures to the page it opens (lib/growHandoff.js), which draws a stand-in frame or cover band
+//     from them before its data arrives; the lists keep what they showed last (lib/pageCache.js), so Back finds its tile.
 //   - The way back is the same in reverse, when the page left is the one the grow opened and the page returned to is the list
 //     it came from.
 // The pure parts (what a path is, which navigation grows, which tile to shrink into) are tested in grow.test.js.
 
+import { handOff, isMosaic, picturesOf } from './growHandoff.js'
 import { motionWanted } from './motion.js'
 import { scrollIdle } from './scrollRestore.js'
 
 export const GROW_NAME = 'grow'
 export const GROW_MS = 320
 export const GROW_EASING = 'cubic-bezier(.2,.8,.2,1)'
-/** The longest the page waits, frozen, for the other end of a grow (the item arriving, the list loading). */
-export const MAX_WAIT_MS = 1200
+/**
+ * The longest the page waits, frozen, for the other end of a grow (V4 check, fix 1: it was 1.2 s, and the item page's
+ * frame came only with its data, so every tap froze the page for about a second). Opening: the stand-in frame is drawn at
+ * once, so a short wait is plenty. Back: the list draws what it showed last, then the scroll is put back.
+ */
+export const FORWARD_WAIT_MS = 350
+export const BACK_WAIT_MS = 600
+export const MAX_WAIT_MS = Math.max(FORWARD_WAIT_MS, BACK_WAIT_MS)
 /** A tapped tile is only remembered this long: a navigation that doesn't follow isn't a grow. */
 export const PENDING_MS = 3000
 
@@ -76,9 +86,12 @@ export function growableClick(e = {}, link = {}) {
   return true
 }
 
-/** Whether the page waits for the grow's other end: a page that is opening does; Back tries once (the list is already drawn). */
-export function waitsForTarget(mode) {
-  return mode === 'forward'
+/**
+ * How long, at most, the page waits for the grow's other end: both ways wait, briefly (V4 check, fix 2: Back tried once, before
+ * the list had drawn, so the in-app Back link never shrank). 0 for anything else.
+ */
+export function waitBudget(mode) {
+  return mode === 'forward' ? FORWARD_WAIT_MS : mode === 'back' ? BACK_WAIT_MS : 0
 }
 
 /** Whether the grows can run: View Transitions exist, the tab is showing, and motion is wanted. */
@@ -106,6 +119,10 @@ function onClick(e) {
   try { g = growPath(new URL(a.href, globalThis.location.href).pathname) } catch { /* not a link of ours */ }
   const el = g ? sourceOf(a) : null
   pending = g && el ? { ...g, path: new URL(a.href, globalThis.location.href).pathname, el, place: a.closest('[data-grow-place]')?.dataset.growPlace ?? '', at: Date.now() } : null
+  // Fix 1: what the tile shows goes with the tap, so the page it opens can draw its frame or band at once.
+  if (pending) {
+    handOff({ kind: g.kind, id: g.id, name: el.querySelector('.overlay p')?.textContent?.trim() ?? '', pictures: picturesOf(el), mosaic: isMosaic(el) })
+  }
 }
 
 function settle(job, ok) {
@@ -194,23 +211,24 @@ async function arrive(doc, to, failure) {
   const expected = job.mode === 'forward' ? growPath(to.path)?.id === job.id : to.fullPath === origin?.listPath
   if (!expected) return settle(job, false)
   try {
+    const deadline = Date.now() + waitBudget(job.mode) // one budget for everything the page waits for, frozen
     await sleep(0) // the router asks where to scroll once the page has drawn
     if (job.mode === 'back') {
-      await scrollIdle()
+      // The scroll is put back once the list has drawn; wait for that, but never past the budget.
+      await Promise.race([scrollIdle(), sleep(Math.max(0, deadline - Date.now()))])
       await sleep(40)
     }
-    const deadline = Date.now() + MAX_WAIT_MS
     let el = null
     for (;;) {
       if (job.settled) return
       el = job.mode === 'forward'
         ? [...doc.querySelectorAll(`[data-grow-target="${job.kind}"]`)].find((t) => !job.before.has(t)) ?? null
         : findTile(doc, job)
-      if (el || !waitsForTarget(job.mode) || Date.now() > deadline) break
+      if (el || Date.now() > deadline) break
       await sleep(30)
     }
     if (!el) return settle(job, false)
-    await imagesReady(el)
+    await imagesReady(el, 150) // the tile's own pictures are already loaded; a short grace for any that aren't
     if (job.settled) return
     if (job.src?.isConnected) job.src.style.viewTransitionName = ''
     el.style.viewTransitionName = GROW_NAME

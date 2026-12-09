@@ -61,10 +61,12 @@ import TileGrid from '../components/ui/TileGrid.vue'
 import FloatingAdd from '../components/FloatingAdd.vue'
 import NewCollectionSheet from '../components/NewCollectionSheet.vue'
 import { api } from '../lib/backend'
+import { recall, remember } from '../lib/pageCache'
 import { COLLECTION_SORTS, collectionMeta, collectionPicture, matches, plural, sortCollections, sortWords } from '../lib/collections'
 
 const router = useRouter()
-const list = ref([])
+// V4 check, fix 2: what this page showed last in this visit draws at once (Back finds its tile), then it asks again.
+const list = ref(recall('collections') ?? [])
 const loading = ref(false)
 const error = ref('')
 const query = ref('')
@@ -79,7 +81,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    list.value = await api.listCollections()
+    list.value = remember('collections', await api.listCollections())
   } catch (e) {
     error.value = e.message
   } finally {
