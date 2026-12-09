@@ -104,10 +104,10 @@ def test_share_link_hides_price_and_location(two_users):
             col = conn.execute('select id from collections where share_token = %s', (token,)).fetchone()[0]
             conn.execute('insert into collection_items (collection_id, item_id) values (%s, %s)', (col, item))
         with as_role(conn, 'anon'):
-            cur = conn.execute('select * from get_shared_collection(%s)', (token,))
+            cur = conn.execute('select * from shared_collection_tree(%s)', (token,))
             columns = [d.name for d in cur.description]
             rows = cur.fetchall()
-            assert conn.execute('select count(*) from get_shared_collection(%s)', ('wrong-token-' + 'x' * 20,)).fetchone()[0] == 0
+            assert conn.execute('select count(*) from shared_collection_tree(%s)', ('wrong-token-' + 'x' * 20,)).fetchone()[0] == 0
     assert len(token) == 24
-    assert [r[2] for r in rows] == ['Ocarina of Time 3D']
+    assert [r[columns.index('item_name')] for r in rows] == ['Ocarina of Time 3D']  # S14a, CK3: the columns changed
     assert not {'price_paid', 'location', 'notes', 'giver_id', 'occasion_id'} & set(columns)

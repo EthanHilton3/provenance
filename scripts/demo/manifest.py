@@ -58,6 +58,19 @@ class PersonE(_M):
     relationship: str | None = Field(default=None, max_length=100)
 
 
+class GroupE(_M):
+    """G1: people who give together, as "Aunts and Uncles": 1 to 30 people (keys), in order."""
+    key: Key
+    name: str = Field(min_length=1, max_length=60)
+    members: list[Key] = Field(min_length=1, max_length=30)
+
+
+class GroupGift(_M):
+    """A gift from some of a group's people (who was in it for this gift)."""
+    group: Key
+    people: list[Key] = Field(min_length=1, max_length=100)
+
+
 class OccasionE(_M):
     key: Key
     name: str = Field(min_length=1, max_length=120)
@@ -129,9 +142,22 @@ class ItemE(_M):
     signed_by: str | None = Field(default=None, max_length=300)
     attributes: dict[str, str | bool | int | float] = Field(default_factory=dict)
     occasion: Key | None = None
+    # Who gave it (G1): `giver` is one person's key (as before); `givers` several, each a person's or a group's key
+    # (a group gives its members) or {group, people} for some of them. One or the other, not both. `thank_you_sent`
+    # marks every giver's thank-you sent.
     giver: Key | None = None
+    givers: list[Key | GroupGift] = Field(default_factory=list, max_length=50)
     photos: list[PhotoRef] = Field(default_factory=list, max_length=20)
     release: ReleaseRef | None = None
+
+    @model_validator(mode='after')
+    def _one_way(self):
+        if self.giver and self.givers:
+            raise ValueError('an item lists giver or givers, not both')
+        return self
+
+    def giver_refs(self) -> list[str | GroupGift]:
+        return [self.giver] if self.giver else list(self.givers)
 
 
 class JobE(_M):
@@ -186,6 +212,7 @@ class Manifest(_M):
     expected_email: str = Field(min_length=3, max_length=200)
     photos_dir: str = Field(min_length=1, max_length=300)      # relative to the manifest file, or absolute
     people: list[PersonE] = Field(default_factory=list)
+    groups: list[GroupE] = Field(default_factory=list)
     occasions: list[OccasionE] = Field(default_factory=list)
     items: list[ItemE] = Field(default_factory=list)
     jobs: list[JobE] = Field(default_factory=list)
@@ -275,14 +302,21 @@ def check(manifest: Manifest, *, manifest_path: Path | None = None, today: date 
 
     # keys: unique across people, occasions, items and jobs, and every reference points at one
     seen: dict[str, str] = {}
-    for kind, entries in (('person', manifest.people), ('occasion', manifest.occasions),
+    for kind, entries in (('person', manifest.people), ('group', manifest.groups), ('occasion', manifest.occasions),
                           ('item', manifest.all_items()), ('job', manifest.jobs)):
         for e in entries:
             if e.key in seen:
                 errs.append(f'{kind} "{e.key}": the key is already used by a {seen[e.key]}')
             seen[e.key] = kind
     people = {p.key for p in manifest.people}
+    groups = {g.key for g in manifest.groups}
     occasions = {o.key: o for o in manifest.occasions}
+    for g in manifest.groups:
+        for m in g.members:
+            if m not in people:
+                errs.append(f'group "{g.key}": member "{m}" is not in people')
+        if len(set(g.members)) != len(g.members):
+            errs.append(f'group "{g.key}": someone is listed twice')
 
     def date_ok(where: str, d: date | None) -> None:
         if d is not None and d > today:
@@ -325,6 +359,15 @@ def check(manifest: Manifest, *, manifest_path: Path | None = None, today: date 
             errs.append(f'{where}: occasion "{i.occasion}" is not in occasions')
         if i.giver and i.giver not in people:
             errs.append(f'{where}: giver "{i.giver}" is not in people')
+        for g in i.givers:
+            if isinstance(g, str) and g not in people and g not in groups:
+                errs.append(f'{where}: giver "{g}" is not in people or groups')
+            elif isinstance(g, GroupGift):
+                if g.group not in groups:
+                    errs.append(f'{where}: group "{g.group}" is not in groups')
+                for k in g.people:
+                    if k not in people:
+                        errs.append(f'{where}: giver "{k}" (with "{g.group}") is not in people')
         r = i.release
         if r:
             for w in r.all_works():   # a set lists its films, each checked, never a collection's ref

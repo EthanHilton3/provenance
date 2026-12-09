@@ -100,7 +100,7 @@ def test_an_edit_saves_the_item_then_fills_the_price(client):
 def test_a_stale_edit_is_409_and_fills_nothing(client):
     fake = use(client, FakeSupabase([(200, []), (200, [{'id': ITEM, 'version': 5, 'release_id': REL}])]))
     r = client.patch(f'/api/items/{ITEM}', headers=AUTH, json={'version': 3, 'name': 'Mine', 'full_price': {'amount': 5}})
-    assert r.status_code == 409 and calls_to(fake, '/rpc/') == []
+    assert r.status_code == 409 and calls_to(fake, '/rpc/set_release_msrp') == []
 
 
 def test_the_item_is_saved_even_when_the_price_cannot_be(client):
@@ -134,11 +134,16 @@ def test_any_failure_filling_the_price_still_answers_201(client, monkeypatch, br
 
 
 def test_get_item_reads_the_names_for_the_from_line(client):
-    fake = use(client, FakeSupabase([(200, [{'id': ITEM, 'occasion': {'name': 'A birthday'}, 'giver': None}])]))
+    givers = [{'person': 'p1', 'name': 'Aunt Sue', 'group': None, 'group_name': None, 'sent': False, 'sent_on': None,
+               'to_send': False}]
+    fake = use(client, FakeSupabase([(200, [{'id': ITEM, 'occasion': {'name': 'A birthday'}}]), (200, givers)]))
     r = client.get(f'/api/items/{ITEM}', headers=AUTH)
     assert r.status_code == 200 and r.json()['occasion'] == {'name': 'A birthday'}
-    assert fake.calls[0].url.params['select'] == '*,occasion:occasions(name),giver:people(name)'
-    assert fake.calls[0].headers['authorization'] == 'Bearer good'        # the owner's own rows, through RLS
+    assert fake.calls[0].url.params['select'] == '*,occasion:occasions(name,thank_yous)'   # CK2: the switch
+    # G1: the givers, in order, each with their own thank-you.
+    assert r.json()['givers'] == givers and fake.calls[1].url.path == '/rest/v1/rpc/givers_of'
+    assert json.loads(fake.calls[1].content) == {'p_item_id': ITEM}
+    assert all(c.headers['authorization'] == 'Bearer good' for c in fake.calls)   # the owner's own rows, through RLS
 
 
 # --- confirm ---------------------------------------------------------------------------------------------------------

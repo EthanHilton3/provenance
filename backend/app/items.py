@@ -4,18 +4,23 @@ R1: a create or an edit may carry `full_price`, the full price (MSRP) of the ite
 on the item: it fills the release's price through set_release_msrp() (service role) only when the release has none,
 and the reply's `full_price` says whether it was set or the release kept its own. What I paid (`price_paid`), who gave
 it and the occasion stay on my private item.
+
+G1: who gave it is `givers` (a list of picks, see givers.py), saved with the item's own columns in one transaction
+(save_item(), the G1 review); each giver has their own thank-you (POST /api/thank-yous). The item keeps
+`thank_you_needed`.
 """
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from .auth import db_for, storage_for
 from .db import Rest, service_db
+from .givers import GIVERS_FIELD, Givers, save_item
 from .photos import remove_item_photos
 from .storage import Storage
 
@@ -34,6 +39,17 @@ Attributes = Annotated[dict[AttrKey, AttrValue], Field(max_length=100)]
 
 
 MAX_FULL_PRICE = Decimal('1000000')
+
+
+def _not_ahead(d: date) -> date:
+    """A thank-you's date: not before 1900 and at most a day ahead of the server's today (time zones), as the
+    database's mark_thank_yous() checks."""
+    if d < date(1900, 1, 1) or d > date.today() + timedelta(days=1):
+        raise ValueError("that date can't be right")
+    return d
+
+
+SentOn = Annotated[date, AfterValidator(_not_ahead)]
 
 
 class FullPrice(BaseModel):
@@ -56,14 +72,17 @@ class ItemCreate(BaseModel):
     release_id: UUID | None = None
     parent_item_id: UUID | None = None
     occasion_id: UUID | None = None
-    giver_id: UUID | None = None
+    # G1: who gave it, in order (a person, or a group: all of it or just some of its people).
+    givers: Givers | None = GIVERS_FIELD
     source: str | None = Field(default=None, max_length=300)
     acquired_on: date | None = None
     date_is_approximate: bool = False
     condition_grade: Condition | None = None
     sealed: bool | None = None  # null = not recorded (the AI often can't tell sealed from opened)
     intent: Intent = 'keep'
-    thank_you_sent: bool = False
+    # CK2: null follows the occasion's switch; true or false is this item's own choice. G1: each giver's thank-you is
+    # their own row (sent and the date), marked through POST /api/thank-yous.
+    thank_you_needed: bool | None = None
     price_paid: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
     location: str | None = Field(default=None, max_length=300)
     notes: str | None = Field(default=None, max_length=5000)
@@ -77,7 +96,12 @@ class ItemCreate(BaseModel):
 
     def row(self) -> dict:
         """The item's own columns, for the insert."""
-        return self.model_dump(mode='json', exclude={'full_price'})
+        return self.model_dump(mode='json', exclude={'full_price', 'givers'})
+
+    def confirm_row(self) -> dict:
+        """A review card's item for confirm_intake_job(): its columns and its givers (from the user's card, never the
+        model), saved in the same transaction."""
+        return {**self.row(), **({'givers': [g.arg() for g in self.givers]} if self.givers else {})}
 
 
 class ItemUpdate(BaseModel):
@@ -91,14 +115,14 @@ class ItemUpdate(BaseModel):
     release_id: UUID | None = None
     parent_item_id: UUID | None = None
     occasion_id: UUID | None = None
-    giver_id: UUID | None = None
+    givers: Givers | None = GIVERS_FIELD     # G1: replaces them all ([] for none); checked against `version` too
     source: str | None = Field(default=None, max_length=300)
     acquired_on: date | None = None
     date_is_approximate: bool | None = None
     condition_grade: Condition | None = None
     sealed: bool | None = None
     intent: Intent | None = None
-    thank_you_sent: bool | None = None
+    thank_you_needed: bool | None = None     # an explicit null: back to following the occasion
     price_paid: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
     location: str | None = Field(default=None, max_length=300)
     notes: str | None = Field(default=None, max_length=5000)
@@ -113,8 +137,7 @@ class ItemUpdate(BaseModel):
         sent = self.model_fields_set - {'version'}
         if not sent:
             raise ValueError('nothing to update')
-        for required in ('name', 'category_id', 'date_is_approximate', 'intent', 'thank_you_sent',
-                         'attributes'):
+        for required in ('name', 'category_id', 'date_is_approximate', 'intent', 'attributes', 'givers'):
             if required in sent and getattr(self, required) is None:
                 raise ValueError(f'{required} cannot be null')
         return self
@@ -133,6 +156,10 @@ async def category_fields(category_id: UUID, db: Rest = Depends(db_for)):
     return await db.rpc('category_fields', {'p_category_id': str(category_id)})
 
 
+# Items grouped by Person (G1): each thing's givers, enough to put it under every heading it belongs to.
+LIST_SELECT = '*,givers:item_givers(person_id,via_group_id,position)'
+
+
 @router.get('/items')
 async def list_items(
     category_id: UUID | None = None,
@@ -144,7 +171,7 @@ async def list_items(
     """Newest first. Keyset pagination: pass the last row's created_at and id as before_created_at and before_id."""
     if (before_created_at is None) != (before_id is None):
         raise HTTPException(422, 'before_created_at and before_id go together')
-    params = {'select': '*', 'order': 'created_at.desc,id.desc', 'limit': str(limit)}
+    params = {'select': LIST_SELECT, 'order': 'created_at.desc,id.desc', 'limit': str(limit)}
     if category_id:
         params['category_id'] = f'eq.{category_id}'
     if before_created_at:
@@ -155,12 +182,13 @@ async def list_items(
 
 @router.get('/items/{item_id}')
 async def get_item(item_id: UUID, db: Rest = Depends(db_for)):
-    """The item, with the names of its occasion and giver (`occasion`, `giver`: {name} or null) for the item page's
-    "From" line (R1). Both are the owner's own rows (same-owner keys and RLS)."""
-    rows = await db.select('items', {'select': '*,occasion:occasions(name),giver:people(name)', 'id': f'eq.{item_id}'})
+    """The item, with its occasion's name and thank-you switch (`occasion`: {name, thank_yous} or null; CK2: "Needs a
+    thank-you" follows it unless the item has its own choice) and (G1) its `givers` in order, a group's people
+    together: [{person, name, group, group_name, sent, sent_on, to_send}]. All the owner's own rows (RLS)."""
+    rows = await db.select('items', {'select': '*,occasion:occasions(name,thank_yous)', 'id': f'eq.{item_id}'})
     if not rows:
         raise HTTPException(404, 'No such item')
-    return rows[0]
+    return {**rows[0], 'givers': await db.rpc('givers_of', {'p_item_id': str(item_id)})}
 
 
 async def fill_full_price(http, release_id: str, price: FullPrice) -> dict:
@@ -188,26 +216,58 @@ async def with_full_price(http, row: dict, price: FullPrice | None) -> dict:
 @router.post('/items', status_code=201)
 async def create_item(body: ItemCreate, request: Request, db: Rest = Depends(db_for)):
     # owner_id is not sent: the column defaults to auth.uid() and the RLS policy requires it to match.
-    rows = await db.insert('items', body.row())
-    return await with_full_price(request.app.state.http, rows[0], body.full_price)
+    if body.givers:
+        # G1 review: the item and its givers in one transaction (save_item()), so givers that can't be saved (someone
+        # was deleted meanwhile) leave no item behind and a retry doesn't make it twice.
+        row = await save_item(db, None, None, body.row(), body.givers)
+    else:
+        rows = await db.insert('items', body.row())
+        row = rows[0]
+    return await with_full_price(request.app.state.http, row, body.full_price)
+
+
+async def current_item(db: Rest, item_id) -> dict | None:
+    """The item as it is now, with its givers (a 409's `current`, so the page's conflict panel and its next save know
+    who gave it now too)."""
+    rows = await db.select('items', {'select': '*', 'id': f'eq.{item_id}'})
+    if not rows:
+        return None
+    return {**rows[0], 'givers': await db.rpc('givers_of', {'p_item_id': str(item_id)})}
+
+
+async def changed_since(db: Rest, item_id) -> HTTPException:
+    current = await current_item(db, item_id)
+    if current is None:
+        return HTTPException(404, 'No such item')
+    return HTTPException(409, detail={'message': 'Changed since you loaded it', 'current': current})
 
 
 @router.patch('/items/{item_id}')
 async def update_item(item_id: UUID, body: ItemUpdate, request: Request, db: Rest = Depends(db_for)):
-    values = body.model_dump(mode='json', exclude={'version', 'full_price'}, exclude_unset=True)
-    if not values:   # only a full price for the release: nothing on the item changes, so no version check
+    """The item's own columns, checked against `version`. With (G1) `givers`, the columns and the givers are saved
+    together through save_item(), all or nothing (G1 review): a refused giver saves neither. The reply carries `givers`
+    when they were saved; a 409's `current` carries them always."""
+    values = body.model_dump(mode='json', exclude={'version', 'full_price', 'givers'}, exclude_unset=True)
+    picks = body.givers if 'givers' in body.model_fields_set else None
+    if not values and picks is None:   # only a full price for the release: nothing on the item changes, no version check
         current = await db.select('items', {'select': '*', 'id': f'eq.{item_id}'})
         if not current:
             raise HTTPException(404, 'No such item')
         return await with_full_price(request.app.state.http, current[0], body.full_price)
-    rows = await db.update('items', {'id': f'eq.{item_id}', 'version': f'eq.{body.version}'}, values)
-    if rows:
-        return await with_full_price(request.app.state.http, rows[0], body.full_price)
-    # No row changed: either it does not exist or is not yours, or someone saved first.
-    current = await db.select('items', {'select': '*', 'id': f'eq.{item_id}'})
-    if not current:
-        raise HTTPException(404, 'No such item')
-    raise HTTPException(409, detail={'message': 'Changed since you loaded it', 'current': current[0]})
+    if picks is not None:
+        try:
+            row = await save_item(db, item_id, body.version, values, picks)
+        except HTTPException as e:
+            if e.status_code == 409:
+                raise await changed_since(db, item_id) from None
+            raise
+    else:
+        rows = await db.update('items', {'id': f'eq.{item_id}', 'version': f'eq.{body.version}'}, values)
+        if not rows:
+            # No row changed: either it does not exist or is not yours, or someone saved first.
+            raise await changed_since(db, item_id)
+        row = rows[0]
+    return await with_full_price(request.app.state.http, row, body.full_price)
 
 
 @router.delete('/items/{item_id}', status_code=204)

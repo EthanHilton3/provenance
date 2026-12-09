@@ -9,13 +9,19 @@ from fastapi.responses import JSONResponse
 from .auth import AuthUser, current_user
 from .barcodes import router as barcodes_router
 from .catalog import router as catalog_router
+from .collections import router as collections_router
+from .groups import router as groups_router
 from .config import get_settings
 from .db import DbError
 from .intake import router as intake_router
 from .items import router as items_router
 from .occasions import router as occasions_router
+from .owned import router as owned_router
+from .people import router as people_router
 from .photos import router as photos_router
 from .releases import router as releases_router
+from .sets import router as sets_router
+from .thank_yous import router as thank_yous_router
 
 logger = logging.getLogger(__name__)
 
@@ -54,13 +60,19 @@ def create_app() -> FastAPI:
     async def me(user: AuthUser = Depends(current_user)):
         return {'id': user.id, 'email': user.email}
 
+    app.include_router(owned_router, prefix='/api')
     app.include_router(items_router, prefix='/api')
     app.include_router(photos_router, prefix='/api')
     app.include_router(intake_router, prefix='/api')
     app.include_router(occasions_router, prefix='/api')
+    app.include_router(people_router, prefix='/api')
+    app.include_router(groups_router, prefix='/api')
+    app.include_router(thank_yous_router, prefix='/api')
     app.include_router(barcodes_router, prefix='/api')
     app.include_router(catalog_router, prefix='/api')
     app.include_router(releases_router, prefix='/api')
+    app.include_router(collections_router, prefix='/api')
+    app.include_router(sets_router, prefix='/api')
     return app
 
 

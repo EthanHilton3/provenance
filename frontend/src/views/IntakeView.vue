@@ -11,7 +11,7 @@
 <template>
   <div class="stack">
     <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to my things"><Icon name="chevron-left" :size="18" />Back</RouterLink>
+      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to Items"><Icon name="chevron-left" :size="18" />Back</RouterLink>
     </div>
     <h1 class="page-title">Add from photos</h1>
 
@@ -21,7 +21,7 @@
     </Message>
 
     <Message v-if="route.query.saved" tone="info" live="status">
-      Saved {{ route.query.saved }} {{ route.query.saved === '1' ? 'item' : 'items' }}. <RouterLink to="/">See my things</RouterLink>
+      Saved {{ route.query.saved }} {{ route.query.saved === '1' ? 'item' : 'items' }}. <RouterLink to="/">Open Items</RouterLink>
       <span v-if="route.query.note" class="saved-note">{{ route.query.note }}</span>
     </Message>
 
