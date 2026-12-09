@@ -412,6 +412,9 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
   - **RDB3 design ([record](progress/rdb3-design.md)):** [RELEASE_DB_DESIGN.md](docs/RELEASE_DB_DESIGN.md), one edit history
     for every shared table, sources per fact, identifiers, merges, moderation, draft contributor terms, nine
     migrations in order; 11 questions wait for Ethan (the Supabase plan decides RDB5's shape).
+  - **RDB4 coverage ([record](progress/rdb4-coverage.md)):** of 28 of Ethan's items with a barcode, UPCitemdb's free
+    trial finds 24 (86%, target 80%, small sample); the sources we may keep find 4, all books;
+    [RELEASE_DB_COVERAGE.md](docs/RELEASE_DB_COVERAGE.md).
 - Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
 - Limited editions in the Items lede ("N things · M limited editions", VISUAL_DIRECTION §7 Items): nothing records one
   yet (S14b review).
