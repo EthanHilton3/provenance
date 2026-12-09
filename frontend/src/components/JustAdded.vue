@@ -39,6 +39,8 @@ watch(() => props.items, (list) => list.forEach((it) => wantCover(it.id)), { imm
 .row {
   display: flex; gap: 10px; margin: 0 -16px; padding: 4px 16px 6px; list-style: none; overflow-x: auto; scroll-snap-type: x proximity;
   scroll-padding: 0 16px; scrollbar-width: thin;
+  /* V4 check, fix 3: a quiet scrollbar in the theme's colours, not the system's grey (a mouse on a laptop still needs one). */
+  scrollbar-color: rgb(var(--faint) / 0.45) transparent;
 }
 .row > li { flex: none; width: 128px; scroll-snap-align: start; }
 @media (min-width: 640px) { .row { margin: 0 -24px; padding: 4px 24px 6px; scroll-padding: 0 24px; } }

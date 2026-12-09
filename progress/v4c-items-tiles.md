@@ -40,6 +40,13 @@ Hours: 2026-12-09, 14:00 to 14:40, no pauses: **0.75 h** (40 min, rounded up to 
 ### Where it differs from the plan
 
 - Stacked on V4b instead of branching from main after its merge (Ethan's choice). Merge V4b first.
+- **Merged with main before the PR**, which by then had V4b (#70) and V4's check fixes (#71). Only PROGRESS.md and
+  PROJECT_LOG.md conflicted (both sides kept; the Total is 71.0). One fix where the two met: #71 hands a tapped tile's
+  picture to the item page and marked a cutout by `[data-tile-cutout]` only, so a thank-you row's cutout thumbnail would
+  have stood in as a full photo; `picturesOf()` (lib/growHandoff.js) now reads `[data-thumb-cutout]` too (tested in
+  v4Check.test.js). After the merge: frontend 655 passed, the build passes, and an Items tile into the item page and the
+  in-app Back link were walked again (local, fakes). #71 changed no backend or database code, so those suites were not
+  re-run.
 
 ### Checks
 

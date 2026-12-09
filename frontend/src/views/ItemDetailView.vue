@@ -15,7 +15,16 @@
     </BackRow>
 
     <div v-if="loading" class="item-page">
-      <Skeleton variant="block" height="h-[280px] lg:h-[470px]" label="Loading this item" />
+      <!-- V4 check, fix 1: opened from a tile, the frame is drawn at once from the tile's own picture (the grow's target),
+           and the page's own frame replaces it when the item arrives. -->
+      <div v-if="standIn" class="stand-in" data-grow-target="item" data-stand-in aria-label="Loading this item" role="img">
+        <div class="absolute inset-0" :class="[TINTS[tintFor(standIn.name || '')], standIn.pic.cutout ? 'opacity-[.2]' : 'opacity-[.35]']" />
+        <span class="stand-box turn-box" :class="{ cut: standIn.pic.cutout }">
+          <img :src="standIn.pic.url" alt="" class="absolute object-contain" :class="coverTurnStyle(standIn.pic.turn) ? '' : 'inset-0 h-full w-full'"
+               :style="coverTurnStyle(standIn.pic.turn)" decoding="async" />
+        </span>
+      </div>
+      <Skeleton v-else variant="block" height="h-[280px] lg:h-[470px]" label="Loading this item" />
       <Skeleton variant="line" :count="4" label="Loading this item" aria-hidden="true" />
     </div>
 
@@ -191,7 +200,9 @@ import { itemThankRows, rowMarkSays, rowMarkedSays, rowsBody, sentWords } from '
 import { ITEM_MENU, detailCells, deleteSays, itemSubline } from '../lib/itemPage'
 import { detailRows, keepNames } from '../lib/item'
 import { forgetCover, setCover } from '../lib/photos'
-import { tintWash } from '../lib/thumb'
+import { TINT_CLASSES as TINTS, tintFor, tintWash } from '../lib/thumb'
+import { coverTurnStyle } from '../lib/turn'
+import { standInPicture, takeHandoff } from '../lib/growHandoff'
 import { useUploads } from '../lib/uploads'
 
 const props = defineProps({ id: { type: String, required: true } })
@@ -204,12 +215,16 @@ const error = ref('')
 const notFound = ref(false)
 const notice = ref('')
 const photoError = ref('')
+// V4 check, fix 1: the tapped tile's picture, drawn as the frame while the item loads ({ name, pic }), or null.
+const standIn = ref(null)
 
 async function load() {
   const id = props.id
   loading.value = true
   error.value = ''
   notFound.value = false
+  const h = takeHandoff('item', id)
+  standIn.value = standInPicture(h) ? { name: h.name, pic: standInPicture(h) } : null
   try {
     const [it] = await Promise.all([api.getItem(id), loadCategories()])
     if (id !== props.id) return // another item was opened meanwhile: its own load shows it
@@ -549,6 +564,14 @@ watch(() => props.id, () => { closeSheets(); resetView(); load() }, { immediate:
 <style scoped>
 .item-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .left { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+/* V4 check, fix 1: the stand-in frame, drawn from the tapped tile's picture while the item loads: the frame's size, radius and
+   card, the picture contained in 84% by 88% over its tint (a cutout with the frame's drop shadow). */
+.stand-in {
+  position: relative; height: 280px; overflow: hidden; border-radius: 22px; background: rgb(var(--card));
+  border: 1px solid rgb(var(--line) / var(--pv-hairline-a)); box-shadow: 0 10px 28px rgb(var(--pv-photo-scrim) / 0.18);
+}
+.stand-box { position: absolute; left: 8%; top: 6%; width: 84%; height: 88%; }
+.stand-box.cut { filter: drop-shadow(0 10px 14px rgb(var(--pv-photo-scrim) / 0.35)); }
 /* The colour wash: a radial gradient of the item's tint at 45%, fading to nothing by 72%, behind the top of the page. It hangs
    from the page body (style.css makes that its containing block while it is here) and sits behind everything. */
 .item-wash {
@@ -559,6 +582,7 @@ watch(() => props.id, () => { closeSheets(); resetView(); load() }, { immediate:
 @media (min-width: 1024px) {
   .item-page { grid-template-columns: 420px minmax(0, 1fr); gap: 36px; align-items: start; }
   .left { position: sticky; top: 24px; }
+  .stand-in { height: 470px; }
 }
 /* Two columns of details: the label 12 px muted, the value 15 px 600. Long ones take the whole line. */
 .details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 16px; }

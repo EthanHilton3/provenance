@@ -1,6 +1,7 @@
 /** Who is signed in. Small enough that a reactive object does the job a store library would. */
 import { reactive } from 'vue'
 import { supabase } from './supabase'
+import { forget } from './pageCache'
 
 export const auth = reactive({ user: null, ready: false })
 
@@ -15,6 +16,8 @@ export const authReady = (async () => {
     auth.ready = true
   }
   supabase.auth.onAuthStateChange((_event, session) => {
+    // The lists kept in memory (lib/pageCache.js) belong to whoever was signed in: another account starts empty.
+    if ((session?.user?.id ?? null) !== (auth.user?.id ?? null)) forget()
     auth.user = session?.user ?? null
   })
 })()
@@ -41,5 +44,6 @@ export async function signOut() {
   // Clear this device even if the server call fails (offline, session already expired).
   const { error } = await supabase.auth.signOut({ scope: 'local' })
   auth.user = null
+  forget() // nothing of this account stays in memory
   if (error) console.error('Sign out:', error)
 }

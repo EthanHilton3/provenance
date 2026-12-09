@@ -134,7 +134,7 @@ test('a collection\'s page uses CollectionBody, keeps its view by its id and rea
   assert.match(t, /<CollectionBody v-else-if="data"[^>]*:store-key="viewKey\(c\.id\)"/)
   assert.match(t, /:inside="inside" :inside-loading="insideLoading" :inside-error="insideError" @need-inside="loadInside"/)
   assert.match(t, /:thing-to="\(t\) => `\/items\/\$\{t\.id\}`"/)
-  assert.match(s, /data\.value = out\s+inside\.value = null/)                // fresh after any change
+  assert.match(s, /data\.value = remember\(`collection:\$\{id\}`, out\)\s+inside\.value = null/)                // fresh after any change
 })
 
 test('the cover sheet: Upload a photo · Choose things; upload, replace and remove', () => {

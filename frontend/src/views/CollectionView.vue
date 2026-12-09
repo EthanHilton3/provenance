@@ -13,6 +13,8 @@
 
     <!-- V4 (section 7): the cover band, under the back row; the collection tile that opened this page grew into it. -->
     <CoverBand v-if="data && c" :key="c.id" :collection="c" />
+    <!-- V4 check, fix 1: opened from a tile, the band is drawn at once from the tile's pictures (the grow's target). -->
+    <CoverBand v-else-if="standIn && loading" :key="'stand-in'" :collection="standIn" data-stand-in />
 
     <div v-if="loading && !data" class="grid gap-4">
       <Skeleton variant="line" :count="2" label="Loading this collection" />
@@ -175,6 +177,8 @@ import Tile from '../components/ui/Tile.vue'
 import BackRow from '../components/BackRow.vue'
 import CollectionBody from '../components/CollectionBody.vue'
 import CoverBand from '../components/CoverBand.vue'
+import { standInCollection, takeHandoff } from '../lib/growHandoff'
+import { forget, recall, remember } from '../lib/pageCache'
 import FloatingAdd from '../components/FloatingAdd.vue'
 import NewCollectionSheet from '../components/NewCollectionSheet.vue'
 import { api } from '../lib/backend'
@@ -212,21 +216,31 @@ const ownIds = computed(() => (data.value?.things ?? []).map((t) => t.id))
 const link = computed(() => (data.value?.share?.token ? shareLink(data.value.share.token) : ''))
 
 async function load() {
+  const id = props.id
   loading.value = true
   error.value = ''
   try {
-    const [out] = await Promise.all([api.getCollection(props.id), loadCategories().catch(() => null)])
-    data.value = out
+    const [out] = await Promise.all([api.getCollection(id), loadCategories().catch(() => null)])
+    if (id !== props.id) return // another collection was opened meanwhile: its own load shows it
+    data.value = remember(`collection:${id}`, out)
     inside.value = null            // Everything inside (and the cover sheet) read it again when they need it
     insideError.value = ''
     notFound.value = false
   } catch (e) {
-    if (e.status === 404) { notFound.value = true; data.value = null } else error.value = e.message
+    if (id !== props.id) return
+    if (e.status === 404) { notFound.value = true; data.value = null; forget(`collection:${id}`) } else error.value = e.message
   } finally {
-    loading.value = false
+    if (id === props.id) loading.value = false
   }
 }
-watch(() => props.id, () => { data.value = null; query.value = ''; notice.value = ''; load() }, { immediate: true })
+// V4 check, fix 2: a collection seen in this visit shows what it showed last at once (so Back finds its tile), then asks again.
+// Fix 1: one opened from a tile draws its band from the tile's pictures while it loads.
+const standIn = ref(null)
+watch(() => props.id, (id) => {
+  data.value = recall(`collection:${id}`) ?? null
+  standIn.value = data.value ? null : standInCollection(takeHandoff('collection', id))
+  query.value = ''; notice.value = ''; load()
+}, { immediate: true })
 
 // ---- the sheets ----
 const busy = ref(false)
