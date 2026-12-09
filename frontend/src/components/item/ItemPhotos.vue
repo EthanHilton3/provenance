@@ -182,6 +182,7 @@ let lockTimer = null
 function onScroll() {
   const el = scroller.value
   if (!el) return
+  if (lastWidth && el.clientWidth !== lastWidth) { onSlidesResize(); return } // fix 5: a re-snap after a width change isn't a swipe
   const i = slideIndexAt(el.scrollLeft, el.clientWidth, props.photos.length)
   if (lockTo !== null) {
     if (i === lockTo) { lockTo = null; clearTimeout(lockTimer) }
@@ -218,6 +219,24 @@ watch(() => props.photos.length, async () => {
   followThumb(false)
 })
 const onResize = () => goTo(props.index, false)
+// V4 check, fix 5: when the slides' own width changes (a sheet opening hides the page's scrollbar, a turn of the phone),
+// the scroll is put back on the shown photo at once, and the scroll that causes is not read as a swipe.
+let lastWidth = 0
+let sizeWatch = null
+function onSlidesResize() {
+  const w = scroller.value?.clientWidth ?? 0
+  if (!w || w === lastWidth) return
+  const had = lastWidth
+  lastWidth = w
+  if (had) goTo(props.index, false)
+}
+// The slides come and go with the photos (none yet, then one added): watch whichever is there.
+watch(scroller, (el) => {
+  sizeWatch?.disconnect()
+  sizeWatch = null
+  lastWidth = el?.clientWidth ?? 0
+  if (el && typeof ResizeObserver === 'function') { sizeWatch = new ResizeObserver(onSlidesResize); sizeWatch.observe(el) }
+})
 
 // ---- The arrow keys move the slides, unless something else is using them (typing, a switch, a dialog).
 function onKey(e) {
@@ -236,6 +255,7 @@ onMounted(async () => {
   followThumb(false)
 })
 onBeforeUnmount(() => {
+  sizeWatch?.disconnect()
   document.removeEventListener('keydown', onKey)
   window.removeEventListener('resize', onResize)
   clearTimeout(lockTimer)
@@ -311,7 +331,11 @@ defineExpose({ focusPhoto: () => scroller.value?.querySelector('[data-current]')
 }
 .round:focus-visible { outline: 2px solid rgb(var(--pv-photo-ink)); outline-offset: 2px; }
 /* V4b: the thumbnails scroll sideways (and keep the shown one in view); room round them for the ring. */
-.thumbs { display: flex; flex: 1; gap: 10px; overflow-x: auto; padding: 6px; margin: -6px; scrollbar-width: thin; }
+/* V4 check, fix 3: positioned, so the add slot's hidden file input (absolute) stays inside the row's scroll box instead of
+   widening the page on a phone; no scrollbar (a swipe, the wheel and the keys still scroll it; the ring says which is shown). */
+.thumbs { position: relative; display: flex; flex: 1; gap: 10px; overflow-x: auto; padding: 6px; margin: -6px; scrollbar-width: none; }
+.thumbs::-webkit-scrollbar { display: none; }
+.add-slot { position: relative; }
 .thumbs > li { flex: none; }
 .thumb-btn { display: block; padding: 0; border: 0; background: none; border-radius: 10px; cursor: pointer; }
 .thumb-btn.on { box-shadow: 0 0 0 2px rgb(var(--ground)), 0 0 0 4px rgb(var(--accent)); }

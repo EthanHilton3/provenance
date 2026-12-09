@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { GROW_EASING, GROW_MS, GROW_NAME, MAX_WAIT_MS, PENDING_MS, growPath, growableClick, pickCandidate, planGrow, routeKind, supported, waitsForTarget } from './grow.js'
+import { BACK_WAIT_MS, FORWARD_WAIT_MS, GROW_EASING, GROW_MS, GROW_NAME, MAX_WAIT_MS, PENDING_MS, growPath, growableClick, pickCandidate, planGrow, routeKind, supported, waitBudget } from './grow.js'
 import { WASH, tintFor, tintWash } from './thumb.js'
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -115,11 +115,44 @@ test('installGrow notes router.replace and push-with-replace, and clears the not
   assert.match(read('lib', 'grow.js'), /const replace = replacing\s+replacing = false\s+const mode = planGrow\(\{ pending, origin, to, from, replace \}\)/)
 })
 
-test('Back looks for its tile once and gives up at once; only the way in waits', () => {
-  assert.equal(waitsForTarget('forward'), true)
-  assert.equal(waitsForTarget('back'), false)
-  assert.match(read('lib', 'grow.js'), /if \(el \|\| !waitsForTarget\(job\.mode\) \|\| Date\.now\(\) > deadline\) break/)
-  assert.match(read('lib', 'grow.js'), /if \(!el\) return settle\(job, false\)/)
+// ---- V4 check (Ethan's walk): every grow froze the page for about a second; the in-app Back never shrank ----
+
+test('both ways wait for the other end, briefly: the page is frozen while it waits', () => {
+  assert.equal(waitBudget('forward'), FORWARD_WAIT_MS)
+  assert.equal(waitBudget('back'), BACK_WAIT_MS)
+  assert.equal(waitBudget(null), 0)
+  assert.ok(FORWARD_WAIT_MS <= 400, 'opening: the stand-in is drawn at once, so the wait is short (it was 1.2 s)')
+  assert.ok(BACK_WAIT_MS <= 650, 'Back: the list draws what it showed last, so the wait is short')
+  assert.equal(MAX_WAIT_MS, Math.max(FORWARD_WAIT_MS, BACK_WAIT_MS))
+  const grow = read('lib', 'grow.js')
+  // Back waits too (it tried once, before the list had drawn), and the scroll's return never runs past the budget.
+  assert.match(grow, /if \(el \|\| Date\.now\(\) > deadline\) break/)
+  assert.match(grow, /const deadline = Date\.now\(\) \+ waitBudget\(job\.mode\)/)
+  assert.match(grow, /await Promise\.race\(\[scrollIdle\(\), sleep\(Math\.max\(0, deadline - Date\.now\(\)\)\)\]\)/)
+  assert.match(grow, /if \(!el\) return settle\(job, false\)/)
+})
+
+test('a tap hands the tile\'s pictures to the page it opens, which draws its frame or band from them at once', () => {
+  const grow = read('lib', 'grow.js')
+  assert.match(grow, /handOff\(\{ kind: g\.kind, id: g\.id, name: [^}]+pictures: picturesOf\(el\), mosaic: isMosaic\(el\) \}\)/)
+  const page = read('views', 'ItemDetailView.vue')
+  assert.match(page, /<div v-if="standIn" class="stand-in" data-grow-target="item" data-stand-in/)
+  assert.match(page, /const h = takeHandoff\('item', id\)/)
+  const coll = read('views', 'CollectionView.vue')
+  assert.match(coll, /<CoverBand v-else-if="standIn && loading" :key="'stand-in'" :collection="standIn" data-stand-in \/>/)
+  assert.match(coll, /standInCollection\(takeHandoff\('collection', id\)\)/)
+})
+
+test('the lists draw what they showed last at once, so Back finds its tile', () => {
+  assert.match(read('views', 'CollectionsView.vue'), /const list = ref\(recall\('collections'\) \?\? \[\]\)/)
+  assert.match(read('views', 'CollectionsView.vue'), /list\.value = remember\('collections', await api\.listCollections\(\)\)/)
+  assert.match(read('views', 'CollectionView.vue'), /data\.value = recall\(`collection:\$\{id\}`\) \?\? null/)
+  assert.match(read('views', 'CollectionView.vue'), /data\.value = remember\(`collection:\$\{id\}`, out\)/)
+  assert.match(read('views', 'ItemsView.vue'), /const kept = recall\('items'\)/)
+  assert.match(read('views', 'ItemsView.vue'), /remember\('items', got\)/)
+  // Nothing of one account is kept for the next.
+  assert.match(read('lib', 'auth.js'), /forget\(\) \/\/ nothing of this account stays in memory/)
+  assert.match(read('lib', 'auth.js'), /!== \(auth\.user\?\.id \?\? null\)\) forget\(\)/)
 })
 
 test('only a plain click on a link that stays here starts a grow', () => {

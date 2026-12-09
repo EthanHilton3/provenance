@@ -104,12 +104,15 @@ import { groups as groupStore, loadGroups } from '../lib/groups'
 import { coverTurns, covers, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
 import { justAdded } from '../lib/justAdded'
+import { firstPageAgain, recall, remember } from '../lib/pageCache'
 import { forgetReview, readingDelay, review, refreshReview } from '../lib/review'
 import { vVisible } from '../lib/visible'
 
 const PAGE = 50
-const items = ref([])
-const next = ref(null)
+// V4 check, fix 2: what Items showed last in this visit draws at once (Back finds its row), then the first page is asked again.
+const kept = recall('items')
+const items = ref(kept?.items ?? [])
+const next = ref(kept?.next ?? null)
 const loading = ref(false)
 const error = ref('')
 const query = ref('')
@@ -120,8 +123,10 @@ async function fetchPage(cursor) {
   error.value = ''
   try {
     const [page] = await Promise.all([api.listItems({ limit: PAGE, cursor }), loadCategories()])
-    items.value = cursor ? [...items.value, ...page.items] : page.items
-    next.value = page.next
+    const got = cursor ? { items: [...items.value, ...page.items], next: page.next } : firstPageAgain(page.items, page.next, items.value, next.value, PAGE)
+    items.value = got.items
+    next.value = got.next
+    remember('items', got)
   } catch (e) {
     error.value = e.message
   } finally {

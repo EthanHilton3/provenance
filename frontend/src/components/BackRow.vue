@@ -14,7 +14,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { backPlan } from '../lib/backRow'
+import { backPlan, knownName } from '../lib/backRow'
 import Icon from './ui/Icon.vue'
 
 const props = defineProps({
@@ -25,7 +25,7 @@ const props = defineProps({
 const router = useRouter()
 const route = useRoute()
 // The entry before this one is read again when the address changes (a collection inside a collection reuses this row).
-const plan = computed(() => (route.fullPath, backPlan(typeof history !== 'undefined' ? history.state : null, { name: props.name, to: props.to })))
+const plan = computed(() => (route.fullPath, backPlan(typeof history !== 'undefined' ? history.state : null, { name: props.name, to: props.to }, knownName)))
 const href = computed(() => router.resolve(props.to).href)
 
 function go(e) {
