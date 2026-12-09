@@ -107,4 +107,4 @@ Nothing known. The collection tile's meta change (§2 of the brief) was already 
 
 Tappable dots; the band showing framing; the limited-edition count once recorded.
 
-**Model:** Sonnet (batch part). **Hours:** to be measured. **OpenAI spend:** $0.
+**Model:** Sonnet (batch part). **Hours:** 1.25 (12:58 to 14:06, unattended build, review and fixes; the cloud push ran inside that time; no pauses) (from session timestamps, pauses over 15 minutes removed). **OpenAI spend:** $0.
