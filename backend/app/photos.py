@@ -150,6 +150,42 @@ async def list_item_photos(item_id: UUID, db: Rest = Depends(db_for), storage: S
     return [{**_public(r), 'url': urls.get(r['storage_path']), 'url_expires_in': SIGNED_URL_SECONDS} for r in rows]
 
 
+MAX_SIGN = 50  # a card holds 4 read photos and 15 added ones; room to spare, never a whole library
+
+
+def _photo_ids(raw: str) -> list[UUID]:
+    """`ids` as comma-separated UUIDs, 1 to MAX_SIGN, each once, in the order given; a 422 otherwise."""
+    parts = [p.strip() for p in raw.split(',') if p.strip()]
+    if not 1 <= len(parts) <= MAX_SIGN:
+        raise HTTPException(422, detail={'message': f'Ask for 1 to {MAX_SIGN} photos'})
+    try:
+        ids = [UUID(p) for p in parts]
+    except ValueError:
+        raise HTTPException(422, detail={'message': 'That is not a photo id'}) from None
+    return list(dict.fromkeys(ids))
+
+
+@router.get('/photos')
+async def sign_photos(ids: str, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
+    """Fresh signed URLs for some of my photos, by id (`?ids=a,b`), in the order asked. For photos added on a review card
+    ("Add photo", P1): the card keeps only their ids on this device, and after a reload it asks here again, since a
+    preview made on the device is gone and a signed URL lasts an hour (Ethan's check of batch U, 2026-12-09). As the user,
+    so RLS gives only my own: another owner's photo or a gone one is simply left out (the card drops it). Each says
+    whether it is on an item or in a job, so the card can tell a photo still its own from one saved elsewhere."""
+    wanted = _photo_ids(ids)
+    rows = await db.select('photos', {'select': f'{PUBLIC_COLUMNS},storage_path',
+                                      'id': f'in.({",".join(str(i) for i in wanted)})'})
+    urls = {}
+    if rows:
+        try:
+            urls = await storage.sign([r['storage_path'] for r in rows])
+        except StorageError as e:  # the card still works without pictures
+            logger.warning('Could not sign photo URLs: %s', e)
+    order = {str(i): n for n, i in enumerate(wanted)}
+    rows.sort(key=lambda r: order.get(r['id'], len(order)))
+    return [{**_public(r), 'url': urls.get(r['storage_path']), 'url_expires_in': SIGNED_URL_SECONDS} for r in rows]
+
+
 class TurnBody(BaseModel):
     model_config = ConfigDict(extra='forbid')
     turn: Literal[0, 90, 180, 270]

@@ -86,7 +86,8 @@ Spec: **§7 "Items [7, 8]"** (the Review line and the Add items sheet, with the 
    camera shot "+ Another photo of this item" and "Next item", "2 of 4 · front and back is enough"; select and "Same
    item"; a stack as one tile with a count; tap to unstack), One item · Many items, the occasion, and **Upload and read
    N** at the bottom. The barcode read off photos (P2) and the scan page's "not in the catalog, take a photo" path come
-   here too (the barcode kept with the item). After uploading the sheet closes and Items' Review line shows them.
+   here too (the barcode kept with the item). After uploading the sheet closes and Items' Review line shows them
+   (changed 2026-12-09 after Ethan's check: Review opens instead).
    The upload logic moves out of `IntakeView` into a component and a lib module; its rules and tests stay.
 3. **The Review line** at the top of Items (44 px, `accent` at 16% over `card`, a dot, "2 photos waiting for you",
    "Review" underlined) → the Review page. Items' two intake cards go.

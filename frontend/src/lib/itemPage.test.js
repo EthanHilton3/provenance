@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { coverTurnStyle, nextTurn, normTurn, sideways, turnStyle, turnedSize, TURNS } from './turn.js'
 import {
-  asksBeforeClosing, clampPan, clampZoom, deleteSays, detailCells, doubleTapZoom, draftOrder, frameTag, itemSubline,
+  ITEM_MENU, asksBeforeClosing, clampPan, clampZoom, deleteSays, detailCells, doubleTapZoom, draftOrder, frameTag, itemSubline,
   photoChanges, photoDraft, photoSaveSays, photosChanged, savePhotoChanges, stepIndex, swipeAction, viewerCount, viewerKey,
 } from './itemPage.js'
 import { draftFrom } from './item.js'
@@ -359,4 +359,11 @@ test('review: Make main keeps the photo you picked meanwhile; Edit clears an old
   assert.match(t, /data-needs-thanks>\s*<dt[^>]*>[\s\S]*?<\/dt>\s*<dd[^>]*><Switch /)
   // The cell's own grid would stack the switch under its words: the thank-you cell is a row (beats .cell's display).
   assert.match(s, /\.cell\.thanks-cell \{ display: flex; align-items: center; gap: 12px; \}/)
+})
+
+test('More on the item page: Edit first, then Delete last as the danger item (Ethan, 2026-12-09)', () => {
+  assert.deepEqual(ITEM_MENU.map((m) => m.id), ['edit', 'delete'])
+  assert.equal(ITEM_MENU[0].label, 'Edit')
+  assert.ok(!ITEM_MENU[0].danger)
+  assert.ok(ITEM_MENU.at(-1).danger)
 })

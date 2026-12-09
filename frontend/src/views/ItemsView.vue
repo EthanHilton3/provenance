@@ -89,7 +89,7 @@ import Thumb from '../components/ui/Thumb.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../lib/backend'
-import { addRequest } from '../lib/addItems'
+import { addRequest, afterUpload } from '../lib/addItems'
 import { categories, loadCategories } from '../lib/categories'
 import { THING_SORTS, matches, plural, sortThings, sortWords } from '../lib/collections'
 import { GROUPINGS, countThings, groupItems, namesProblem, readFolded, writeFolded } from '../lib/groupings'
@@ -167,11 +167,14 @@ function takeAddRequest() {
 watch(() => [route.query.add, route.query.barcode], takeAddRequest, { immediate: true })
 // A barcode kept from the scan page goes with that one visit to the sheet: closed without its photo, the next + is an ordinary one.
 watch(adding, (open) => { if (!open) keptBarcode.value = '' })
-// The photos were sent: the Review line shows them at once (they are being read), and today's photo count moves.
-function onUploaded() {
+// The photos were sent: the counts are asked for again, and once every photo is sent (the sheet closed) Review opens, where
+// they are being read (Ethan, 2026-12-09). Photos left in the sheet (some didn't upload) keep Items and the sheet open.
+function onUploaded(created, left = 0) {
   forgetReview()
   refreshReview()
   loadLimits()
+  const to = afterUpload(left)
+  if (to) router.push(to)
 }
 // Today's counts against the daily limits, in the sheet (P2). The sheet works without them.
 const limits = ref(null)

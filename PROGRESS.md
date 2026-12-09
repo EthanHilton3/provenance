@@ -7,8 +7,9 @@ Current state only. Session records are in [progress/](progress/), linked from [
 - **main:** everything through batch run B merged (PRs #25 to #30: P1, F5, T1 to T4), then the B2 plan (#32) and the
   U3 photo-view plan (#31), on 2026-12-03 and 12-04; before them batch run A (F6, F3, D1's tooling, the P1 plan), V2 and
   V3, S13, the sister-app plan and the workflow docs.
-- **Cloud database:** all 31 migrations applied, through G1's `20261204224000_auth_delete_triggers.sql`
-  (`npx supabase migration list --remote`). The last 20 (batch B2's, C's, C2's and G1's) were pushed on 2026-12-07 after
+- **Cloud database:** 32 migrations applied, through U3's `20261207100000_photo_turn.sql`, pushed on 2026-12-08 after a
+  dry run and Ethan's yes (`npx supabase migration list --remote`). U-check's `20261209100000_reread_intake_job.sql` is
+  **local only**: it waits for a dry run and Ethan's yes, soon after its merge. Before U3, the last 20 (batch B2's, C's, C2's and G1's) were pushed on 2026-12-07 after
   a dry run and Ethan's yes ([record](progress/cloud-push-c-g1.md)); until then the local app, whose backend points at
   the cloud, showed only errors. A worker on prompt v4 can run against the cloud. D2 still looks for releases shared
   before F6 from combo text, which a combo save now twins. The app is not deployed (S16). **A migration merged to main
@@ -44,8 +45,15 @@ Current state only. Session records are in [progress/](progress/), linked from [
     columns on a laptop); full screen with zoom, swipe and keys; Edit as a pull-up sheet (a right panel on a laptop)
     with each photo's Main and Turn, the 409 panel inside; Delete in More. A photo's turn is stored and drawn in every
     tile, thumbnail and the shared link; the worker turns it before the AI reads it. Its review (high) found 8, 7 fixed
-    with tests, one not real. Migration `20261207100000_photo_turn.sql` (**local only:** waits for a dry run and
-    Ethan's yes; push it soon after the merge, since the local app points at the cloud).
+    with tests, one not real. Migration `20261207100000_photo_turn.sql` (in the cloud since 2026-12-08, on Ethan's
+    yes).
+  - **U-check, a fourth stacked branch** (`u-check-fixes`, from `u3-item-page`; [record](progress/u-check-fixes.md)):
+    the fixes from Ethan's check of batch U. Upload and read opens Review; a review card's Add photos takes several (up
+    to 15) and its added photos come back after a reload (signed again); "Add a photo and read again" under the AI's
+    question (the AI reads the card again from up to 4 photos; each extra read, and each Try again, now counts toward
+    the daily limit); Edit first in the item page's More. The iPhone picking one photo at a time didn't happen again (a
+    test page and the app both pick several on Ethan's phone); no change. A paid check of read again passed (about $0.002).
+    Migration `20261209100000_reread_intake_job.sql` (local only; push after the merge, on a dry run and Ethan's yes).
 - **G1 built** (batch run C2 part 4, branch `g1-givers`; [record](progress/g1-givers.md), [plan](docs/G1_PLAN.md)): a
   thing has as many givers as gave it, each with their own thank-you, and groups ("Aunts and Uncles") give as the people
   in them at the time and show by the group's name. The From picker is on the add form, Edit (with "Who was in it for
@@ -259,9 +267,11 @@ catch-up, S9 to S12).
 - Batch run U: U1 the frame on the phone (the tabs, Back keeping your place, the + on scroll, Account; Save and Cancel
   above the tab bar while editing) ([record](progress/u1-frame.md#for-ethan-to-check)); U2 the add sheet's counts, a
   stack, the close question, the Review line updating by itself, a barcode miss to a photo, the camera's "2 of 4"
-  ([record](progress/u2-add-review.md#for-ethan-to-check)); U3 after the migration's push: Turn, full screen by hand
+  ([record](progress/u2-add-review.md#for-ethan-to-check)); U3: Turn, full screen by hand
   (pinch, double tap, pull down), Make main, Edit in two tabs, Delete, and the "Needs a thank-you" switch beside its
-  words ([record](progress/u3-item-page.md#for-ethan-to-check)).
+  words ([record](progress/u3-item-page.md#for-ethan-to-check)); U-check, after its migration's push: Upload and read
+  lands on Review, Add photos with several, a reload keeps them, read again on a card with a question, Edit in More
+  ([record](progress/u-check-fixes.md#for-ethan-to-check)).
 - G1: on a wedding gift give it a group and a person; on its page mark one of the group's people sent and undo it;
   in Edit tick someone else in for this gift; Change who's in it on the group's page (the old gifts keep who was in
   it); a person's page with "With ‹group›"; Items by Person; delete a group

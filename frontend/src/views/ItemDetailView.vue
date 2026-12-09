@@ -184,7 +184,7 @@ import { categoryFields, categoryPath, loadCategories } from '../lib/categories'
 import { attributeRows } from '../lib/fields'
 import { itemThanks, nextNeeded, todayIso } from '../lib/groupings'
 import { itemThankRows, rowMarkSays, rowMarkedSays, rowsBody, sentWords } from '../lib/givers'
-import { detailCells, deleteSays, itemSubline } from '../lib/itemPage'
+import { ITEM_MENU, detailCells, deleteSays, itemSubline } from '../lib/itemPage'
 import { detailRows, keepNames } from '../lib/item'
 import { forgetCover, setCover } from '../lib/photos'
 import { useUploads } from '../lib/uploads'
@@ -427,13 +427,13 @@ async function confirmMark() {
   }
 }
 
-// ---- More ⋯ on the back row (VISUAL_DIRECTION section 7, the item page): Delete lives there; Edit is its own button.
-const MENU = [
-  { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
-]
+// ---- More ⋯ on the back row (VISUAL_DIRECTION section 7, the item page): Edit first (it is also its own button; Ethan,
+// 2026-12-09), then Delete.
+const MENU = ITEM_MENU
 const askDelete = ref(false)
 function onMenu(id) {
-  if (id === 'delete') askDelete.value = true
+  if (id === 'edit') openEdit()
+  else if (id === 'delete') askDelete.value = true
 }
 const deleting = ref(false)
 const deleteError = ref('')

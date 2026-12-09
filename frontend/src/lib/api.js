@@ -174,6 +174,8 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     deleteUnattachedPhoto: (photoId) => request('DELETE', `/photos/${enc(photoId)}/unattached`),
     /** A photo with no item yet, for intake. */
     uploadIntakePhoto: (file, onProgress) => upload('/photos', file, onProgress),
+    /** Fresh signed URLs for some of my photos, in the order asked; a gone one (or another owner's) is left out. */
+    signPhotos: (ids) => request('GET', `/photos?ids=${ids.map(enc).join(',')}`),
 
     listOccasions: () => request('GET', '/occasions'),
     createOccasion: (occasion) => request('POST', '/occasions', occasion),
@@ -299,5 +301,7 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
 
     discardIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/discard`),
     retryIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/retry`),
+    /** "Add a photo and read again": the new photos (uploaded with uploadIntakePhoto) join the job; the AI reads it again. */
+    rereadIntakeJob: (id, photoIds) => request('POST', `/intake/jobs/${enc(id)}/reread`, { photo_ids: photoIds }),
   }
 }

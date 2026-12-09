@@ -5,6 +5,15 @@
 import { buildPatch } from './item.js'
 import { normTurn } from './turn.js'
 
+/**
+ * More ⋯ on the item page's back row: Edit first, then Delete (a danger item, last, under a line). Edit is also its own
+ * button beside More; Ethan looked for it in More too (2026-12-09, VISUAL_DIRECTION section 7 "The item page").
+ */
+export const ITEM_MENU = Object.freeze([
+  { id: 'edit', label: 'Edit', icon: 'pencil' },
+  { id: 'delete', label: 'Delete', icon: 'trash', danger: true },
+])
+
 /** The frame's tag: "Main photo · 1 of 2" on the first (main) photo, "Photo 2 of 3" on another. */
 export function frameTag(index, count) {
   if (!count) return ''

@@ -329,3 +329,27 @@ async def retry_job(job_id: UUID, db: Rest = Depends(db_for), storage: Storage =
     toward the daily limit."""
     await db.rpc('retry_intake_job', {'p_job_id': str(job_id)})
     return (await _with_urls([await _job_row(db, job_id)], storage))[0]
+
+
+class Reread(BaseModel):
+    """"Add a photo and read again" (Ethan's check of batch U, 2026-12-09): 1 to 3 new photos, uploaded unattached with
+    POST /api/photos, for a card the AI read from fewer than 4."""
+    model_config = ConfigDict(extra='forbid')
+    photo_ids: list[UUID] = Field(min_length=1, max_length=MAX_STACK - 1)
+
+    @model_validator(mode='after')
+    def _once(self):
+        if len(set(self.photo_ids)) != len(self.photo_ids):
+            raise ValueError('A photo is sent twice')
+        return self
+
+
+@router.post('/intake/jobs/{job_id}/reread')
+async def reread_job(job_id: UUID, body: Reread, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
+    """The AI reads the card again from all its photos: the job's own (the main one first) and the new ones after them, up
+    to 4. Only a waiting single card (needs review, or failed); the read counts toward the daily limit as a retry does
+    (every photo again). The job goes back to the queue with its card cleared; the reply is the job as now. 404 for a job
+    or photo that isn't mine, 409 for a card not waiting (saved, being read, a shelf photo) or a photo already used, 400
+    past 4 photos (PostgREST's answer to 22023), 429 over the daily limit. reread_intake_job() in the database does every check, under the job's lock."""
+    await db.rpc('reread_intake_job', {'p_job_id': str(job_id), 'p_photo_ids': [str(p) for p in body.photo_ids]})
+    return (await _with_urls([await _job_row(db, job_id)], storage))[0]

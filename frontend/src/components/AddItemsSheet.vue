@@ -3,8 +3,8 @@
   laptop. Step one, "Add items": Take a photo (primary, large) with "Front and back is enough..." and today's photo count; Choose
   photos (the library, several at once); Scan a barcode ("Most exact, if it has one." and today's lookups); Type it in. Under them
   one line: where the photos go. Photos picked or taken (or a barcode kept from the scan page) are step two in the same sheet,
-  "Photos to read" (PhotoBatch), with "Upload and read N" at the bottom. After the upload the sheet closes; Items' Review line
-  shows the photos. Closing with photos picked asks first (the question starts on Cancel), so a stray tap can't lose them.
+  "Photos to read" (PhotoBatch), with "Upload and read N" at the bottom. After the upload the sheet closes and Items opens
+  Review, where the photos are being read (Ethan, 2026-12-09). Closing with photos picked asks first (the question starts on Cancel), so a stray tap can't lose them.
   The rules are in lib/addItems.js.
 -->
 <template>
@@ -106,7 +106,7 @@ function onSheet(open) {
 /** Some photos sent: Items asks for the counts. The sheet closes only when nothing is left in it; photos that didn't upload stay,
  *  with their message and Try again. */
 function onUploaded(created, left = 0) {
-  emit('uploaded', created)
+  emit('uploaded', created, left)
   if (closesAfterUpload(left)) close()
 }
 

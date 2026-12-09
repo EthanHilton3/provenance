@@ -310,3 +310,37 @@ def test_fake_model_answers_a_stack_by_its_first_photo():
     red_first = asyncio.run(propose(FakeAIClient(), 'single', [png((200, 30, 30)), png((30, 30, 200))], CATEGORIES))[0]
     blue_first = asyncio.run(propose(FakeAIClient(), 'single', [png((30, 30, 200)), png((200, 30, 30))], CATEGORIES))[0]
     assert 'Zelda' in red_first['name'] and 'mug' in blue_first['name']
+
+
+# --- "Add a photo and read again" (Ethan's check of batch U, 2026-12-09) ----------------------------------------
+
+NEW1, NEW2 = '77777777-7777-4777-8777-777777777777', '88888888-8888-4888-8888-888888888888'
+
+
+def test_reread_sends_the_new_photos_to_the_database_and_answers_with_the_job(client):
+    fake = use(client, FakeSupabase([(200, [{'id': JOB}]), (200, [job_row('queued')]), SIGNED]))
+    r = client.post(f'/api/intake/jobs/{JOB}/reread', headers=AUTH, json={'photo_ids': [NEW2, NEW1]})
+    assert r.status_code == 200 and r.json()['status'] == 'queued' and r.json()['card'] is None
+    rpc = fake.calls[0]
+    assert rpc.url.path.endswith('/rpc/reread_intake_job')
+    assert json.loads(rpc.content) == {'p_job_id': JOB, 'p_photo_ids': [NEW2, NEW1]}   # the order sent is kept
+    assert rpc.headers['authorization'] == AUTH['Authorization']                       # as the user
+
+
+@pytest.mark.parametrize('body', [{}, {'photo_ids': []}, {'photo_ids': [NEW1, NEW1]}, {'photo_ids': ['nope']},
+                                  {'photo_ids': [NEW1, NEW2, PHOTO, JOB]}, {'photo_ids': [NEW1], 'mode': 'group'}])
+def test_reread_refuses_a_bad_body_before_the_database(client, body):
+    fake = use(client, FakeSupabase([]))
+    assert client.post(f'/api/intake/jobs/{JOB}/reread', headers=AUTH, json=body).status_code == 422
+    assert not fake.calls
+
+
+@pytest.mark.parametrize('code,status', [('PT404', 404), ('PT409', 409), ('PT429', 429), ('22023', 400)])
+def test_reread_refusals_pass_through(client, code, status):
+    use(client, FakeSupabase([(status, {'code': code, 'message': 'nope'})]))
+    r = client.post(f'/api/intake/jobs/{JOB}/reread', headers=AUTH, json={'photo_ids': [NEW1]})
+    assert r.status_code == status and r.json()['detail']['message'] == 'nope'
+
+
+def test_reread_needs_a_sign_in(client):
+    assert client.post(f'/api/intake/jobs/{JOB}/reread', json={'photo_ids': [NEW1]}).status_code == 401

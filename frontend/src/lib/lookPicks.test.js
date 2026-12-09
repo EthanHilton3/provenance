@@ -89,7 +89,8 @@ test('a review card takes at most 15 added photos (Ethan, 2026-12-04), the same 
   const card = read('components', 'IntakeCard.vue')
   assert.match(card, /<li v-if="canAddPhoto\(added\)">/, 'the slot goes at the cap')
   assert.match(card, /canAddPhoto\(added\) \? ADDED_PHOTO_HINT : ADDED_FULL_HINT/)
-  assert.match(card, /if \(!file \|\| !canAddPhoto\(added\.value\)\) return/, 'a stray 11th file is ignored')
+  // Several at once since Ethan's check of batch U (2026-12-09): addPlan takes only what fits under the cap.
+  assert.match(card, /const \{ take, over \} = addPlan\(picked\.length, added\.value\.length\)\s*\n\s*if \(!take\) return/, 'a stray 16th file is ignored')
 })
 
 test('the Add items sheet carries the front-and-back hint under Take a photo (review 2), and the photo step names the cap from MAX_STACK (review 6)', () => {
