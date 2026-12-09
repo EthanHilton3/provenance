@@ -144,4 +144,4 @@ Counts after the fixes: DB 476, backend 930 passed and 14 skipped, frontend 597;
 - V4b: the Cut out · As taken switch, Adjust (framing), the grows, slides and the rest of §6.
 - Items tiles with cutouts when U4 builds the tiles.
 
-**Model:** Opus. **Hours:** to be measured (started 2026-12-09 11:44 MST, unattended). **OpenAI spend:** $0.
+**Model:** Opus. **Hours:** 1.25 (11:42 to 12:53, unattended build, review and fixes; no pauses) (from session timestamps, pauses over 15 minutes removed). **OpenAI spend:** $0.
