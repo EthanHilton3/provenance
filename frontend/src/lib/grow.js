@@ -43,7 +43,8 @@ export function routeKind(route) {
  * Which way a navigation grows: 'forward' (the tapped tile's page opens), 'back' (the page a grow opened gives way to the list
  * it grew from), or null (a plain page change).
  */
-export function planGrow({ pending = null, origin = null, to, from, now = Date.now() }) {
+export function planGrow({ pending = null, origin = null, to, from, now = Date.now(), replace = false }) {
+  if (replace) return null // router.replace (a delete or a missing page sends you away): there is no tile to grow from or shrink into
   if (pending && now - pending.at < PENDING_MS) {
     const g = growPath(to?.path)
     if (g && g.kind === pending.kind && g.id === pending.id) return 'forward'
@@ -66,6 +67,20 @@ export function pickCandidate(cands = [], place = '', viewHeight = 0) {
     ?? shown[0])?.i ?? -1
 }
 
+/** Whether a click on a link may start a grow: a plain left click on a link that stays in this tab and in the app. */
+export function growableClick(e = {}, link = {}) {
+  if (e.defaultPrevented || (e.button ?? 0) !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false
+  if (link.target && link.target !== '_self') return false
+  if (link.download) return false
+  if (/\bexternal\b/i.test(link.rel ?? '')) return false
+  return true
+}
+
+/** Whether the page waits for the grow's other end: a page that is opening does; Back tries once (the list is already drawn). */
+export function waitsForTarget(mode) {
+  return mode === 'forward'
+}
+
 /** Whether the grows can run: View Transitions exist, the tab is showing, and motion is wanted. */
 export function supported(doc = globalThis.document, motion = motionWanted) {
   return Boolean(doc && typeof doc.startViewTransition === 'function' && !doc.hidden && motion())
@@ -77,15 +92,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let pending = null  // the tile last tapped
 let origin = null   // the grow that opened the page showing: { kind, id, listPath, place }
 let active = null   // the transition under way
+let replacing = false // the navigation about to start is a router.replace
 
 function sourceOf(a) {
   return a.matches('[data-tile]') ? a : a.querySelector('[data-thumb]')
 }
 
 function onClick(e) {
-  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
   const a = e.target?.closest?.('a[href]')
   if (!a || a.hasAttribute('data-back')) return
+  if (!growableClick(e, { target: a.getAttribute('target'), download: a.hasAttribute('download'), rel: a.getAttribute('rel') })) { pending = null; return }
   let g = null
   try { g = growPath(new URL(a.href, globalThis.location.href).pathname) } catch { /* not a link of ours */ }
   const el = g ? sourceOf(a) : null
@@ -106,7 +122,9 @@ function cleanup(job) {
 }
 
 function begin(doc, to, from) {
-  const mode = planGrow({ pending, origin, to, from })
+  const replace = replacing
+  replacing = false
+  const mode = planGrow({ pending, origin, to, from, replace })
   const tapped = pending
   pending = null
   if (!mode || !supported(doc)) return undefined
@@ -188,7 +206,7 @@ async function arrive(doc, to, failure) {
       el = job.mode === 'forward'
         ? [...doc.querySelectorAll(`[data-grow-target="${job.kind}"]`)].find((t) => !job.before.has(t)) ?? null
         : findTile(doc, job)
-      if (el || Date.now() > deadline) break
+      if (el || !waitsForTarget(job.mode) || Date.now() > deadline) break
       await sleep(30)
     }
     if (!el) return settle(job, false)
@@ -207,6 +225,11 @@ async function arrive(doc, to, failure) {
 /** Starts the grows: call once, with the router, after it is made. */
 export function installGrow(router, doc = globalThis.document) {
   doc.addEventListener('click', onClick, true)
+  // vue-router doesn't say whether a navigation replaces: note the router.replace calls (and push with replace) ourselves.
+  const replaceFn = router.replace.bind(router)
+  router.replace = (loc) => { replacing = true; return replaceFn(loc) }
+  const pushFn = router.push.bind(router)
+  router.push = (loc) => { if (loc && typeof loc === 'object' && loc.replace) replacing = true; return pushFn(loc) }
   router.beforeEach((to, from) => begin(doc, to, from))
-  router.afterEach((to, _from, failure) => { void arrive(doc, to, failure) })
+  router.afterEach((to, _from, failure) => { replacing = false; void arrive(doc, to, failure) })
 }

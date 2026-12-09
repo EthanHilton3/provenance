@@ -2,7 +2,8 @@
 
 Branch `v4b-look`, from main at ad736bc (V4a merged). Builds the V4 look in `docs/VISUAL_DIRECTION.md` §6.4 and the
 rows it changes in §3 and §6.2 (this batch run's V4b part).
-Migration: none. Intake prompt: unchanged.
+Migration: none. Intake prompt: unchanged. V4a's `20261209120000_photo_cutouts.sql` was pushed to the cloud on Ethan's yes on
+2026-12-09 (the dry run showed only that one migration), so the cloud is up to date.
 Commit: see the log (`git log --oneline v4b-look`). No PR yet.
 
 ### What was built
@@ -51,13 +52,30 @@ Commit: see the log (`git log --oneline v4b-look`). No PR yet.
 - **Two small layout fixes beyond the brief:** `.stack` and `.item-page` are one `minmax(0,1fr)` column (an unconstrained
   grid let the thumbnail row widen the whole page on a phone).
 
+### Review fixes (a fresh medium review of 6737784, no spec differences)
+
+1. **A Back grow with no tile.** A `router.replace` (Delete from More, a 404) is no longer planned as a grow (`planGrow`
+   takes `replace`; `installGrow` notes `router.replace` and push-with-replace and clears the note after every
+   navigation), and Back looks for its tile once and settles at once if it isn't there (`waitsForTarget`).
+2. **A deleted main photo's cutout on tiles.** `setCover` always rewrites `coverLooks` (null-safe), and a failed read in
+   `pump` deletes it.
+3. **Just added's "Today".** `now` is a ref refreshed on `visibilitychange` and window focus.
+4. **Adjust's stale fingers.** The pointers and the gesture start are cleared when the sheet opens or closes, and
+   `lostpointercapture` ends a touch like `pointercancel`.
+5. **Links that don't grow.** `growableClick` skips `target` other than `_self`, `download`, `rel="external"` and clicks
+   already prevented.
+6. **`sameFraming` with its version.** `photoChanges` compares each side under its own clamp.
+
+Review fixes' run: DB 476 passed, backend 930 passed (14 skipped), frontend 634 passed, `npm run build` passes. The fixes
+are covered by unit and source tests; the replace and Back cases were not re-walked in the browser.
+
 ### Where it differs from the plan
 
 Nothing known. The collection tile's meta change (§2 of the brief) was already partly there; only the wording moved.
 
 ### Checks
 
-- Frontend: 626 passed (new: slides, justAdded, grow, the Adjust maths, wording, the band), `npm run build` passes (includes the colour check). Backend: 930 passed, 14 skipped (none new). DB: 476 passed (none new).
+- Frontend: 634 passed after the review fixes (626 at the first commit; 8 new for the fixes), `npm run build` passes (includes the colour check). Backend: 930 passed, 14 skipped (none new). DB: 476 passed (none new).
   The 2 tests that failed on the CRLF working tree before this part (`giversReview`, `uCheck`) pass once the files I edit are LF.
 - Browser walk (local, fakes, Chrome): laptop width and 390 px (two iframes, since the window would not resize). Grows
   forward and back from Items, a row, a collection tile and a nested collection, with the list's scroll restored; slides

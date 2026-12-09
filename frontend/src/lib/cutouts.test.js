@@ -368,3 +368,24 @@ test('Just added and the lists read each cover\'s cutout and framing from the sa
   assert.match(p, /coverLooks\[id\] = photoLook\(main\)/)
   assert.match(read('views', 'ItemDetailView.vue'), /setCover\(id, main\?\.url \?\? null, main\?\.turn \?\? 0, main\)/)
 })
+
+test('a thing whose main photo is gone shows no cutout: setCover always rewrites the look, and a failed read drops it', () => {
+  const p = read('lib', 'photos.js')
+  assert.match(p, /^  coverLooks\[itemId\] = photoLook\(main\)/m)
+  assert.doesNotMatch(p, /if \(main\) coverLooks/)
+  assert.match(p, /\.catch\(\(\) => \{ covers\[id\] = null; delete coverLooks\[id\] \}\)/)
+  const gone = photoLook(null)
+  assert.equal(gone.cutout, null)
+  assert.equal(gone.cutoutFraming, null)
+  assert.equal(gone.url, null)
+})
+
+test('sameFraming clamps as the version it is told, and Adjust forgets its fingers whenever the sheet opens or closes', () => {
+  const drifted = { zoom: 1, x: 0.3, y: 0 }
+  assert.equal(sameFraming(drifted, null, 'taken'), true)
+  assert.equal(sameFraming(drifted, null, 'cutout'), false)
+  const a = read('components', 'item', 'AdjustSheet.vue')
+  assert.match(a, /watch\(\(\) => props\.modelValue, \(open\) => \{\s*pointers\.clear\(\)\s*start = null\s*if \(!open\) return/)
+  assert.match(a, /@pointercancel="up" @lostpointercapture="up"/)
+  assert.ok(a.indexOf('const pointers = new Map()') < a.indexOf('watch(() => props.modelValue'), 'declared before the immediate watch reads it')
+})

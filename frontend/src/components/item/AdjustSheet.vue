@@ -8,7 +8,7 @@
     <div class="grid justify-items-center gap-4" data-adjust>
       <Segmented v-if="hasCutout" v-model="version" :options="VERSIONS" label="Which version to frame" class="w-full max-w-[280px]" data-adjust-version />
       <div ref="stage" class="stage" data-adjust-stage tabindex="0" role="group" :aria-label="`Framing of ${name}. Drag to move, pinch or scroll to zoom, arrow keys nudge.`"
-           @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @wheel.prevent="wheel" @keydown="key">
+           @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel.prevent="wheel" @keydown="key">
         <Tile :name="name" :src="photo?.url ?? null" :turn="turn" :cutout="version === 'cutout' ? photo?.cutout_url ?? null : null"
               :cutout-framing="frames.cutout" :framing="frames.taken" />
       </div>
@@ -56,9 +56,15 @@ const VERSIONS = [{ value: 'cutout', label: 'Cut out' }, { value: 'taken', label
 const hasCutout = computed(() => Boolean(props.photo?.cutout_url && props.photo.cutout_status === 'done'))
 const version = ref('taken')
 const frames = reactive({ cutout: null, taken: null })
+// The fingers down on the stage. Cleared whenever the sheet opens or closes, so a gesture cut off by closing can't make the
+// next one-finger drag look like a pinch.
+const pointers = new Map()
+let start = null
 const current = computed(() => clampFraming(frames[version.value], version.value))
 
 watch(() => props.modelValue, (open) => {
+  pointers.clear()
+  start = null
   if (!open) return
   frames.cutout = props.framings?.cutout ?? null
   frames.taken = props.framings?.taken ?? null
@@ -76,8 +82,6 @@ function onSheet(open) { if (!open) emit('update:modelValue', false) }
 
 // ---- Gestures: one finger drags, two pinch (and drag), the wheel zooms, the arrow keys nudge.
 const stage = ref(null)
-const pointers = new Map()
-let start = null
 function begin() {
   start = { f: current.value, pts: [...pointers.values()].map((p) => ({ ...p })) }
 }

@@ -250,9 +250,9 @@ export function framingToSave(f, version = 'taken') {
 }
 
 /** Two framings that draw the same (null and the default are the same). */
-export function sameFraming(a, b) {
-  const x = framingToSave(a, 'cutout')
-  const y = framingToSave(b, 'cutout')
+export function sameFraming(a, b, version = 'cutout') {
+  const x = framingToSave(a, version)
+  const y = framingToSave(b, version)
   if (!x || !y) return !x && !y
   return x.zoom === y.zoom && x.x === y.x && x.y === y.y
 }

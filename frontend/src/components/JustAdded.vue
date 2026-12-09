@@ -15,7 +15,7 @@
 </template>
 
 <script setup>
-import { watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Tile from './ui/Tile.vue'
 import { whenWords } from '../lib/justAdded'
 import { coverPicture, wantCover } from '../lib/photos'
@@ -24,7 +24,12 @@ const props = defineProps({
   /** The things to show, newest first (lib/justAdded.js justAdded): { id, name, created_at }. */
   items: { type: Array, required: true },
 })
-const now = new Date()
+// "Today" and "Yesterday" are read against this: refreshed when the tab comes back or the window is focused, so the words stay
+// right on a page left open overnight.
+const now = ref(new Date())
+const refresh = () => { if (!document.hidden) now.value = new Date() }
+onMounted(() => { document.addEventListener('visibilitychange', refresh); window.addEventListener('focus', refresh) })
+onBeforeUnmount(() => { document.removeEventListener('visibilitychange', refresh); window.removeEventListener('focus', refresh) })
 // Each tile's cover is read as the list reads its rows' (a few at a time).
 watch(() => props.items, (list) => list.forEach((it) => wantCover(it.id)), { immediate: true })
 </script>

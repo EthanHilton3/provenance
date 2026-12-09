@@ -54,3 +54,11 @@ test('Items shows Just added under the search and above the switch; a row of til
   assert.match(c, /:meta="whenWords\(it\.created_at, now\)" v-bind="coverPicture\(it\.id\)"/)
   assert.match(c, /data-grow-place="just-added"/)
 })
+
+test('Just added re-reads the date when the tab comes back or the window is focused, so Today and Yesterday stay right overnight', () => {
+  const c = read('components', 'JustAdded.vue')
+  assert.match(c, /const now = ref\(new Date\(\)\)/)
+  assert.match(c, /document\.addEventListener\('visibilitychange', refresh\); window\.addEventListener\('focus', refresh\)/)
+  assert.match(c, /document\.removeEventListener\('visibilitychange', refresh\); window\.removeEventListener\('focus', refresh\)/)
+  assert.match(c, /if \(!document\.hidden\) now\.value = new Date\(\)/)
+})

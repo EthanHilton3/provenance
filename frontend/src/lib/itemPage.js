@@ -106,8 +106,8 @@ export function photoChanges(photos = [], draft = null) {
     if (!now) continue
     const was = photoFramings(p)
     const changes = {}
-    if (!sameFraming(now.cutout, was.cutout)) changes.cutout_framing = framingToSave(now.cutout, 'cutout')
-    if (!sameFraming(now.taken, was.taken)) changes.taken_framing = framingToSave(now.taken, 'taken')
+    if (!sameFraming(now.cutout, was.cutout, 'cutout')) changes.cutout_framing = framingToSave(now.cutout, 'cutout')
+    if (!sameFraming(now.taken, was.taken, 'taken')) changes.taken_framing = framingToSave(now.taken, 'taken')
     if (Object.keys(changes).length) framings.push({ id: p.id, changes })
   }
   return { main, turns, cutouts, framings }

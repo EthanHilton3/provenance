@@ -371,3 +371,13 @@ test('More on the item page: Edit first, then Delete last as the danger item (Et
   assert.ok(!ITEM_MENU[0].danger)
   assert.ok(ITEM_MENU.at(-1).danger)
 })
+
+test('a framing is compared under its own version\'s clamp: a pan a photo as taken can\'t hold is no change, a cutout can', () => {
+  const photos = [{ id: 'a', turn: 0 }]
+  const drifted = { zoom: 1, x: 0.3, y: 0 } // a photo as taken at 100% can't move; a cutout can
+  const taken = photoChanges(photos, { framings: { a: { cutout: null, taken: drifted } } })
+  assert.deepEqual(taken.framings, [], 'as taken clamps back to the default: nothing to save')
+  const cut = photoChanges(photos, { framings: { a: { cutout: drifted, taken: null } } })
+  assert.deepEqual(cut.framings, [{ id: 'a', changes: { cutout_framing: { zoom: 1, x: 0.3, y: 0 } } }])
+  assert.match(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'itemPage.js'), 'utf8'), /sameFraming\(now\.taken, was\.taken, 'taken'\)/)
+})

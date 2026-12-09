@@ -252,8 +252,8 @@ Current state only. Session records are in [progress/](progress/), linked from [
   `backend/requirements-cutouts.txt`, the model file not downloaded by it); the item page's progress line, pulse and
   dots, "Waiting for the cutout worker", Try again and a 250 ms cross-fade; tiles, collection covers and the shared
   link show the cutout on its tint with a shadow. Framing is stored (for V4b) but not yet set anywhere. $0, fakes and
-  one free real run. Migration `20261209120000_photo_cutouts.sql` (**local only until Ethan's yes for the cloud
-  push**).
+  one free real run. Migration `20261209120000_photo_cutouts.sql` (**pushed to the cloud on Ethan's yes, 2026-12-09**; the
+  dry run showed only that one migration, so the cloud is up to date).
 - **V4b built** (branch `v4b-look`, from main; [record](progress/v4b-look.md)): the look, no migration. Tiles **grow**
   into the item page's photo frame and a collection's cover band with a View Transition (320 ms, reversed on Back, a plain
   change under reduced motion); a tile press scales to .97; the item page's photos are **slides** (swipe on a phone,
@@ -277,7 +277,7 @@ F3, F5, F6, P1, D1's tooling.
 | Dec 5 | **Batch run C2 with G1** (several givers and groups, [plan](docs/G1_PLAN.md)); batch C's checks and the cloud dry run for its migrations; **D1 local import** (after batch C: its `db reset`s would wipe it); the close-name threshold Eval (~0.5 h, $0); U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
 | Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
 | Dec 8–10 | Buffer; S19 submit |
-| Dec 9 on | **V4a** cutouts: merged. **V4b** the look: built (branch `v4b-look`, no migration). Next: **the cloud push of `20261209120000_photo_cutouts.sql`** (a dry run, then Ethan's yes), so the cutout worker runs on his photos. Not at the same time as batch run D: they share the local database |
+| Dec 9 on | **V4a** cutouts: merged. **V4b** the look: built (branch `v4b-look`, no migration). The cloud has V4a's migration (pushed 2026-12-09), so the cutout worker can run on his photos. Not at the same time as batch run D: they share the local database |
 
 **If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3. Never cut S14, S15, S16 or S17 to S19, or
 F1, F2, P1 and F5 before D1's import.
@@ -289,7 +289,7 @@ catch-up, S9 to S12).
 
 - V4b the look, on the phone and the laptop: the grows (an Items tile, a row, a collection tile, and Back), the slides and
   Cut out · As taken, Just added, the cover band, Adjust in Edit with a real pinch ([record](progress/v4b-look.md#for-ethan-to-check)).
-- V4a cutouts, after its cloud push and with the worker running: a new thing's main photo cut out and cross-faded in,
+- V4a cutouts, with the worker running: a new thing's main photo cut out and cross-faded in,
   the review card's switch, Edit's switch off and on, "Waiting for the cutout worker" with the worker stopped, a
   collection's cover and a shared link ([record](progress/v4a-cutouts.md#for-ethan-to-check)).
 - Batch run U: U1 the frame on the phone (the tabs, Back keeping your place, the + on scroll, Account; Save and Cancel

@@ -25,7 +25,7 @@ function pump() {
         coverTurns[id] = main?.turn ?? 0
         coverLooks[id] = photoLook(main)
       })
-      .catch(() => { covers[id] = null })
+      .catch(() => { covers[id] = null; delete coverLooks[id] })
       .finally(() => { running--; pump() })
   }
 }
@@ -46,7 +46,7 @@ export function forgetCover(itemId) {
 export function setCover(itemId, url, turn = 0, main = null) {
   covers[itemId] = url
   coverTurns[itemId] = turn ?? 0
-  if (main) coverLooks[itemId] = photoLook(main)
+  coverLooks[itemId] = photoLook(main) // also for no main photo (a deleted one): the old cutout must not linger
 }
 
 /** What a Tile shows for an item whose cover has been read (V4b: Just added): `src`, `turn`, `cutout`, `cutoutFraming`, `framing`. */

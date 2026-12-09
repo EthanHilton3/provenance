@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { GROW_EASING, GROW_MS, GROW_NAME, MAX_WAIT_MS, PENDING_MS, growPath, pickCandidate, planGrow, routeKind, supported } from './grow.js'
+import { GROW_EASING, GROW_MS, GROW_NAME, MAX_WAIT_MS, PENDING_MS, growPath, growableClick, pickCandidate, planGrow, routeKind, supported, waitsForTarget } from './grow.js'
 import { WASH, tintFor, tintWash } from './thumb.js'
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -94,4 +94,42 @@ test('the wash is the item\'s own tint at 45%, 560 px, clear by 72%', () => {
   assert.equal(tintWash('Trigun'), tintWash('Trigun'), 'the same name, the same colour')
   assert.equal(tintWash('Trigun'), tintWash('  trigun '), 'as its tile')
   assert.ok(tintFor('Trigun') >= 0)
+})
+
+// ---- Fixes from V4b's review ----
+
+test('a router.replace (a delete, a missing page) is a plain change, never a grow', () => {
+  const now = 1000
+  const origin = { kind: 'item', id: 'a', listPath: '/items', place: '' }
+  const from = { name: 'item', params: { id: 'a' } }
+  assert.equal(planGrow({ origin, to: { fullPath: '/items' }, from, now }), 'back')
+  assert.equal(planGrow({ origin, to: { fullPath: '/items' }, from, now, replace: true }), null, 'Delete replaces /items')
+  const pending = { kind: 'item', id: 'a', at: now }
+  assert.equal(planGrow({ pending, to: { path: '/items/a' }, from: {}, now, replace: true }), null, 'a created thing replacing the add page')
+})
+
+test('installGrow notes router.replace and push-with-replace, and clears the note after every navigation', () => {
+  assert.match(read('lib', 'grow.js'), /router\.replace = \(loc\) => \{ replacing = true;/)
+  assert.match(read('lib', 'grow.js'), /loc\.replace\) replacing = true/)
+  assert.match(read('lib', 'grow.js'), /router\.afterEach\(\(to, _from, failure\) => \{ replacing = false;/)
+  assert.match(read('lib', 'grow.js'), /const replace = replacing\s+replacing = false\s+const mode = planGrow\(\{ pending, origin, to, from, replace \}\)/)
+})
+
+test('Back looks for its tile once and gives up at once; only the way in waits', () => {
+  assert.equal(waitsForTarget('forward'), true)
+  assert.equal(waitsForTarget('back'), false)
+  assert.match(read('lib', 'grow.js'), /if \(el \|\| !waitsForTarget\(job\.mode\) \|\| Date\.now\(\) > deadline\) break/)
+  assert.match(read('lib', 'grow.js'), /if \(!el\) return settle\(job, false\)/)
+})
+
+test('only a plain click on a link that stays here starts a grow', () => {
+  assert.equal(growableClick({ button: 0 }, {}), true)
+  assert.equal(growableClick({ button: 0 }, { target: '_self' }), true)
+  assert.equal(growableClick({ button: 0 }, { target: '_blank' }), false)
+  assert.equal(growableClick({ button: 0 }, { download: true }), false)
+  assert.equal(growableClick({ button: 0 }, { rel: 'noopener external' }), false)
+  assert.equal(growableClick({ button: 0, defaultPrevented: true }, {}), false)
+  assert.equal(growableClick({ button: 1 }, {}), false)
+  assert.equal(growableClick({ button: 0, ctrlKey: true }, {}), false)
+  assert.match(read('lib', 'grow.js'), /growableClick\(e, \{ target: a\.getAttribute\('target'\), download: a\.hasAttribute\('download'\), rel: a\.getAttribute\('rel'\) \}\)/)
 })

@@ -560,7 +560,7 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
   progress and cross-fades to the cutout; tiles and collection covers show it on the tint with a drop shadow (a
   migration: the cutout and framing columns on `photos`, `claim_cutout()`).
   - **Built 2026-12-09 in a batch run, unattended** (branch `v4a-cutouts`; [record](../progress/v4a-cutouts.md); migration
-    `20261209120000_photo_cutouts.sql`, local only).
+    `20261209120000_photo_cutouts.sql`, in the cloud since 2026-12-09).
 - [x] **V4b: the look, after V4a** ([spec §6.4](VISUAL_DIRECTION.md#64-cutouts-and-framing-added-2026-12-09-v4)):
   tiles that grow into the item page's photo frame and a collection's cover band (and back), photos as slides on the
   item page (swipe, arrows, dots, a thumbnail row), the Cut out · As taken switch there, the colour wash, Just added on
