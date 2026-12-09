@@ -95,3 +95,25 @@ def clean_photo(data: bytes) -> CleanPhoto:
     except (OSError, SyntaxError, ValueError, EOFError, Image.DecompressionBombError) as e:
         raise Unreadable('The image is damaged or cannot be read') from e
     return CleanPhoto(out.getvalue(), taken_at, clean.width, clean.height)
+
+
+# U3: a photo's stored turn (photos.turn), clockwise. The file in storage is never rewritten; the worker turns the pixels
+# in memory before the AI reads a turned photo again, so it reads it the way its owner sees it. Pillow's ROTATE_* turn
+# counter-clockwise, so a clockwise quarter is ROTATE_270.
+_CLOCKWISE = {90: Image.Transpose.ROTATE_270, 180: Image.Transpose.ROTATE_180, 270: Image.Transpose.ROTATE_90}
+
+
+def turned_jpeg(jpeg: bytes, turn: int | None) -> bytes:
+    """The stored JPEG turned clockwise by `turn` (0, 90, 180 or 270); 0 (or none) gives the same bytes back. Raises
+    Unreadable for a file that can't be decoded, ValueError for any other turn."""
+    if not turn:
+        return jpeg
+    if turn not in _CLOCKWISE:
+        raise ValueError(f'A turn is 0, 90, 180 or 270, not {turn}')
+    try:
+        img = Image.open(io.BytesIO(jpeg), formats=['JPEG'])
+        out = io.BytesIO()
+        img.convert('RGB').transpose(_CLOCKWISE[turn]).save(out, 'JPEG', quality=90)
+    except (OSError, SyntaxError, ValueError, EOFError, UnidentifiedImageError, Image.DecompressionBombError) as e:
+        raise Unreadable('The image is damaged or cannot be read') from e
+    return out.getvalue()

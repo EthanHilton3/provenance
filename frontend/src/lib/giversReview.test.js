@@ -23,7 +23,7 @@ test('a save the server refused (a giver was deleted) is retried on the same ver
   assert.equal(buildPatch(base, draft).version, 4)
   const retry = buildPatch(base, { ...draft, givers: [{ person: 'sue' }, { person: 'al' }] })
   assert.deepEqual(retry, { name: 'Brass lamp', givers: [{ person: 'sue' }, { person: 'al' }], version: 4 })
-  const page = read('views', 'ItemDetailView.vue')
+  const page = read('components', 'item', 'EditItemSheet.vue')   // U3: Edit's save moved into the sheet
   const refused = page.slice(page.indexOf('} else {\n      saveError.value = e.message'), page.indexOf('} finally {\n    saving.value = false'))
   assert.match(refused, /e.status === 422 && e.body\?.detail\?.reason\) \{ loadPeople\(\{ fresh: true \}\); loadGroups\(\{ fresh: true \}\) \}/)
   assert.doesNotMatch(refused, /base.value =/, 'nothing was saved, so the page keeps its version')
@@ -67,9 +67,9 @@ test('the conflict panel lists a change of givers, and a save on top shows the g
   assert.deepEqual(differences(base, { ...base, givers: undefined }), [])
   // Use their version: their givers.
   assert.deepEqual(keepNames(current, base).givers, current.givers)
-  const page = read('views', 'ItemDetailView.vue')
-  assert.match(page, /const shown = onto \? keepNames\(onto, item.value\) : item.value/)
-  assert.match(page, /item.value = keepNames\(row, shown\)/)
+  const page = read('components', 'item', 'EditItemSheet.vue')   // U3: Edit's save moved into the sheet
+  assert.match(page, /const shown = onto \? keepNames\(onto, props.item\) : props.item/)
+  assert.match(page, /const saved = keepNames\(row, shown\)[\s\S]*?emit\('saved', \{ item: saved/)
 })
 
 // 6: taking a group out in Edit and ticking it again brings back who was in it for this gift.
@@ -87,5 +87,5 @@ test('a group ticked again in Edit comes back with who was in it then, not every
   assert.match(t, /togglePick\(picks, c.kind, c.id, saved\)/)
   assert.match(t, /togglePick\(picks, 'group', g.id, saved\)/)
   assert.match(read('components', 'ItemForm.vue'), /:saved="savedGivers"/)
-  assert.match(read('views', 'ItemDetailView.vue'), /const savedPicks = computed\(\(\) => picksFromGivers\(base.value\?.givers\)\)/)
+  assert.match(read('components', 'item', 'EditItemSheet.vue'), /const savedPicks = computed\(\(\) => picksFromGivers\(base.value\?.givers\)\)/)
 })

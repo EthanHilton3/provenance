@@ -53,7 +53,7 @@ About five minutes: a batch of single photos, one shelf photo, the follow-up que
 
 ## Steps
 
-1. **Batch.** Items › Add from photos. Choose a red, a green, a blue and a black photo. Keep "One item". In "All from an occasion" pick "+ New occasion…", type Christmas 2025, Add occasion. Upload and read 4 photos. *Point out: one job per photo; the list checks for progress on its own and stops checking once nothing is waiting.*
+1. **Batch.** Items › + › Choose photos. Choose a red, a green, a blue and a black photo. Keep "One item". In "All from an occasion" pick "+ New occasion…", type Christmas 2025, Add occasion. Upload and read 4 photos. *Point out: one job per photo; the list checks for progress on its own and stops checking once nothing is waiting.*
 2. **The sure card.** Review the game. The photo sits beside the form; Platform is already Switch, Region US. Tap "Complete in box" in the question box. Sealed shows Opened with "AI guess": sealed is never shown as certain. The occasion is Christmas 2025. Save item: the next card opens.
 3. **The unsure card.** On the mug, the name is marked "The AI was not sure what this is", and the AI's own question is shown as written. Change the name: the mark goes away.
 4. **Two tabs.** Open the same mug card in a second tab, Save there, then Save in the first: "Already saved" with a link to the one item. Nothing is duplicated.
@@ -156,7 +156,7 @@ About five minutes: a photo card that finds its film, saving it to the shared ca
 
 ## Steps
 
-1. **The match.** Add from photos, one green photo, Review. Under the form: "Which film is this?" with **Spirited Away (2001)**, its Japanese title, TMDB, and **Best match**, already chosen. *Point out: the AI's search text was cleaned in code; the year in it is a hint, not part of the title.*
+1. **The match.** Items › + › Choose photos, one green photo; Review. Under the form: "Which film is this?" with **Spirited Away (2001)**, its Japanese title, TMDB, and **Best match**, already chosen. *Point out: the AI's search text was cleaned in code; the year in it is a hint, not part of the title.*
 2. **Share it.** "Add this release to the shared catalog" is ticked, and the line under it says what is shared (title, format, edition, barcode; the film's title, year and kind) and what stays private. Tap Opened and Blu-ray, type a note ("Gift from grandma"), Save. The item is linked to a new shared release, linked to the TMDB film. The note is only on your item.
 3. **Use it?** Upload another green photo. Set Packaging to Standard case, Blu-ray, Save: "This looks like a release that's already in the shared catalog. Use it?" with Spirited Away · Blu-ray · Standard edition · 2001. Use this one: the item links to that release; nothing new is made.
 4. **Not a duplicate.** A third green photo, left as Steelbook, Blu-ray, Save: no question, because a steelbook is a different release. It gets its own release under the same film.
@@ -302,7 +302,7 @@ not what the real model gets from a back photo.
 
 ## Steps
 
-1. **The line.** Add from photos: "Each photo is its own item. Front and back of one thing? Stack them. Front and back is enough to identify it. Add detail photos later, on the card." (the last two sentences added in T5; after a camera shot the count reads "1 of 4 · front and back is enough") *Point out:
+1. **The line.** Items › + › Choose photos (the Photos to read step since U2): "Each photo is its own item. Front and back of one thing? Stack them. Front and back is enough to identify it. Add detail photos later, on the card." (the last two sentences added in T5; after a camera shot the count reads "1 of 4 · front and back is enough") *Point out:
    nothing is grouped for you.*
 2. **Stack from the library.** Choose 3 red photos and a blue one. Tap two red tiles (a tick on each), then **Same item**:
    one tile with "2 photos". Tap that tile: two tiles again. Stack all three red: "Upload and read 2 items (4 photos)".
@@ -336,7 +336,7 @@ S12 demo: no cost. Photos: **yellow** = a 4K Lord of the Rings trilogy box set (
 
 ## Steps
 
-1. **The set, not chosen.** Add from photos, a yellow photo, Review. "Which film is this?" starts with **The Lord of
+1. **The set, not chosen.** Items › + › Choose photos, a yellow photo; Review. "Which film is this?" starts with **The Lord of
    the Rings Collection · Whole set · 3 films, 2001 to 2003**, then the single films and None of these. Nothing is
    chosen. *Point out: the 2027 film is a single choice but not in the set: only films already out are in a box.*
 2. **Pick it.** Its three films appear, ticked because the box lists them (F7); untick any not in your box (Untick all, then Save, says "Tick the
@@ -402,9 +402,9 @@ the shared catalog and the cache, so a walk never spends the real daily lookups.
 
 ## Steps
 
-1. **The counters.** Items: under Add from photos, "Photos read today: 0 of 200"; under Scan a barcode, "Barcode lookups
+1. **The counters.** Items › + (the add-items sheet since U2): under Take a photo, "Photos read today: 0 of 200"; under Scan a barcode, "Barcode lookups
    today: 0 of 20".
-2. **Read on the device.** Add from photos, Choose photos: both. The barcode photo's tile says **Barcode read** at once;
+2. **Read on the device.** Items › + › Choose photos: both. The barcode photo's tile says **Barcode read** at once;
    the plain one says nothing. Tap "Many items": the label goes (a shelf photo never takes a code). Back to One item,
    Upload and read 2 photos. *Point out: no network and no AI read the code; it is the scan page's decoder.*
 3. **The card.** Review the barcode photo: "Found by barcode 200000001230, read off the photo", **Test Pattern**,
@@ -816,3 +816,99 @@ Carter, one from Cousin Al alone, and one from the group (Aunt Sue and Uncle Bob
 - **Light mode at 390 px** was walked with the dark rules switched off in a frame, not by the system setting.
 - **Not covered:** a real phone, a review card confirmed through the fake worker in the browser (the API and the
   database tests cover confirm with givers), the cloud (the migration is local until Ethan's yes).
+
+# The frame demo (U1)
+
+The app's frame from batch run U ([record](../progress/u1-frame.md)). Fakes are enough: any local account with a few
+things, a collection two deep and a set.
+
+## Steps
+
+1. **Home is Collections.** Sign in: the page is Collections. On a phone the top bar has the bell jar wordmark and your
+   initial; the tab bar has Collections, Items and Sets. Scroll: the page name fades into the bar once the big title
+   is under it, and the + slides away, coming back when you stop or scroll up.
+2. **The right tab.** Open a collection, a set and an item: the tab bar keeps Collections, Sets and Items lit. The back
+   row says where Back goes ("‹ Collections", "‹ Sets").
+3. **Back keeps your place.** On Items scroll well down, open a thing, tap Back: Items is where you left it.
+4. **Account.** Tap your initial (or the account at the foot of the rail on a laptop): you, On your phone, Your data,
+   About, Credits and Sign out. Escape or the round close button closes it and the focus goes back. `/about` opens it.
+5. **Laptop.** At 1024 px and wider the rail replaces both bars; with a photo waiting it says "1 photo waiting for you ·
+   Review them". Each page's add button sits beside its title; there is no +.
+6. **Nothing here.** A made-up address shows "Nothing here" with a link home.
+
+## Known rough edges
+
+- **Items' +** opens the type-it-in form until U2's add-items sheet.
+- **Not covered:** a real phone (the walk used frames at 390 and 320 px), swipe to close, reduced motion.
+
+# Adding and Review demo (U2)
+
+The add-items sheet and Review from batch run U ([record](../progress/u2-add-review.md)). Fakes: the fake worker
+(`python -m app.worker --fake`) against local Supabase; any photos.
+
+## Steps
+
+1. **The sheet.** Items › + (on a laptop, Add items beside the title): Take a photo, Choose photos, Scan a barcode, Type
+   it in, each with its line and today's count ("Photos read today: 0 of 200"), and "Photos are read for you and come
+   back as cards to check, under Review."
+2. **Photos to read.** Choose photos: three. The sheet moves to "Photos to read". Select two, **Same item**: one tile
+   with a count; tap it to unstack. Many items explains its cost. Close the sheet: it asks first, starting on Cancel.
+3. **Upload.** Upload and read: the sheet closes and Review opens (changed 2026-12-09), with the photos being read, then
+   ready once the fake worker is done. Back on Items, the Review line says "2 photos waiting for you".
+4. **Review.** The page lists each photo with Review, Try again or Add by hand, and Discard; a card's back
+   row says "‹ Review". Nothing waiting: "Add items" opens the sheet.
+5. **A barcode not in the catalog.** Scan, type a code the fake catalog doesn't know, Photograph the box: the sheet
+   opens on the photo step with the barcode kept ("Don't keep it" drops it).
+
+## Known rough edges
+
+- **The review card** keeps today's look until U5.
+- **Not covered:** a real phone's camera and HEIC photos, the real worker, swipe to close.
+
+# The item page demo (U3)
+
+The one item page from batch run U ([record](../progress/u3-item-page.md)). Local Supabase with the photo-turn migration
+(`npx supabase db reset`); one thing with three photos, in a set and a collection, with a giver and a price.
+
+## Steps
+
+1. **The frame.** Open the thing: its main photo on a blur of its own colours, "Main photo · 1 of 3", Turn and Full
+   screen at the bottom right. Tap Turn twice: it turns a quarter each time. Leave and come back: it is upright again.
+2. **Full screen.** Tap the photo: black, "1 of 3"; the arrow keys (or a swipe) move between photos, Escape (or a pull
+   down) closes it and the focus goes back.
+3. **Make main.** Tap the second thumbnail, then Make main: it is first, and the Items tile follows.
+4. **Turn for good.** Edit: under a photo, Turn, then Save. The thumbnails, the Items tile and the collection's tile show
+   it turned; Turn it on round to undo it.
+5. **Changed elsewhere.** Open Edit in two tabs and save both: the second shows the conflict panel inside the sheet.
+6. **Delete.** More ⋯ › Delete: the sheet starts on Cancel and says how many photos go with it. More lists Edit first
+   too (2026-12-09).
+
+## Known rough edges
+
+- **Edit at 390 px** fits two photos to a row (each has three buttons under it).
+- **Full screen on a phone:** the next button sits over the photo.
+- **Not covered:** a real phone's pinch and double tap, the real worker reading a turned photo, the cloud (the migration
+  is local until Ethan's yes).
+
+# Fixes from Ethan's check of batch U (2026-12-09)
+
+[Record](../progress/u-check-fixes.md). Local Supabase with `20261209100000_reread_intake_job.sql` (`npx supabase
+migration up`), the fake worker; any photos.
+
+## Steps
+
+1. **Upload goes to Review.** Items › + › Choose photos, two photos, Upload and read: Review opens and shows them being
+   read, then ready.
+2. **Several added photos.** Open a card, **Add photos**, pick three at once: "Adding 1 of 3…" and three thumbnails. Reload
+   the page: all of them still show (they are signed again).
+3. **Read again.** On a card where the AI asks something, change a field, then **Add a photo and read again** and pick
+   the back of the box: the page says it is waiting for the AI, then the new card comes back read from both photos, your
+   change replaced, the added photos kept, "1 more fits" or "2 more fit".
+4. **Edit in More.** An item's More ⋯: Edit, then Delete.
+
+## Known rough edges
+
+- **The iPhone's Choose photos** picking one at a time: see the record for the cause found on the phone.
+- **Read again** spends one more AI read of every photo of the card (a few tenths of a cent); it counts toward the daily
+  limit, a little over when the card was made the same day.
+- **Not covered here:** the real model reading again (one paid check, see the record), a real phone.

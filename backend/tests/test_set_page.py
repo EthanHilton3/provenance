@@ -438,3 +438,18 @@ def test_a_hand_filled_piece_can_be_emptied_from_the_item_pages_route(client):
     w = world()
     assert client.put(f'/api/sets/{SET_ID}/pieces/2', headers=AUTH, json={'item_id': None}).json() == {'filled': False, 'cleared': True}
     assert w.calls_to('DELETE', 'set_piece_items') and not w.calls_to('PATCH', 'set_piece_items')
+
+
+def test_a_set_pages_tile_carries_its_main_photos_turn(client):
+    """U3: the turn comes with the photo in the same nested select (no extra call); an old row without one is 0."""
+    turned = item_row(ITEM, 'Trigun, Volume 2', photos=[PATH, f'{USER_A}/back.jpg'])
+    turned['photos'][0]['turn'] = 90
+    turned['photos'][1]['turn'] = 180
+    world(progress=[progress_row()], members=TRIGUN_MEMBERS,
+          fills=[{'position': 2, 'item_id': ITEM, 'items': turned},
+                 {'position': 4, 'item_id': ITEM_B, 'items': item_row(ITEM_B, 'Trigun, Volume 4', photos=[f'{USER_A}/v4.jpg'])}])
+    out = client.get(f'/api/sets/{SET_ID}', headers=AUTH).json()
+    assert out['pieces'][1]['thing']['photo_turn'] == 90       # the main (first) photo's turn, not the back's
+    assert out['pieces'][3]['thing']['photo_turn'] == 0
+    from app.sets import FILLS_SELECT, PIECES_SELECT
+    assert 'photos(storage_path,position,turn,created_at)' in FILLS_SELECT and 'turn' in PIECES_SELECT

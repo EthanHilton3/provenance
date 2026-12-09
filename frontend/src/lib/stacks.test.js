@@ -2,8 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   MAX_STACK, addedIds, canAddTo, canRemove, cardLocked, cardPhotos, countText, dropAddedPhotos, followMerge, photoChoice,
-  placeInStack, readyStacks, stackLabel, stackTogether, stacksOf, unstack,
+  placeInStack, readyStacks, stackLabel, stackTogether, stacksOf, unstack, MAX_ADDED, addPlan, addedSays, keepOnReread, keptMain, rereadHint, rereadOffer, restoreAdded,
 } from './stacks.js'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const entry = (key, stack, extra = {}) => ({ key, stack, status: 'waiting', ...extra })
 
@@ -65,7 +68,7 @@ test('the review card shows the main photo first and confirm sends only what cha
 })
 
 test('a camera shot, Next item, a second shot, Same item, then + Another photo: the new shot joins the merged item', () => {
-  // The same steps IntakeView takes: onFiles (camera) sets cameraStack; sameItem follows the merge; anotherShot places.
+  // The same steps PhotoBatch takes: onFiles (camera) sets cameraStack; sameItem follows the merge; anotherShot places.
   let list = [entry('A', 'sA')]
   let camera = 'sA'
   camera = null                                   // Next item
@@ -113,4 +116,82 @@ test('discarding a card deletes the photos added on it, through the unattached-o
   assert.deepEqual(calls, ['x1', 'saved'])
   assert.deepEqual(addedIds(null), [])
   assert.deepEqual(addedIds({ kind: 'single' }), [])
+})
+
+// ---- Ethan's check of batch U (2026-12-09) ----
+
+test('a card\'s added photos after a reload: signed again; gone or taken ones dropped; no answer keeps them blank', () => {
+  const kept = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]
+  const answer = [
+    { id: 'c', url: 'https://x/c', item_id: null, intake_job_id: null },
+    { id: 'a', url: 'https://x/a', item_id: null, intake_job_id: null },
+    { id: 'd', url: 'https://x/d', item_id: 'item-1', intake_job_id: null }, // saved onto an item from another tab
+  ] // 'b' is gone
+  assert.deepEqual(restoreAdded(kept, answer), [{ id: 'a', url: 'https://x/a' }, { id: 'c', url: 'https://x/c' }])
+  assert.deepEqual(restoreAdded(kept, null), kept.map((p) => ({ id: p.id, url: null })))
+  assert.deepEqual(restoreAdded([], []), [])
+  assert.deepEqual(restoreAdded([{ id: 'a' }], [{ id: 'a', url: null, item_id: null, intake_job_id: null }]), [{ id: 'a', url: null }])
+})
+
+test('the main photo after a reload: kept, unless it was an added photo that is gone', () => {
+  assert.equal(keptMain(null, ['a'], []), null)
+  assert.equal(keptMain('job-photo-2', ['a'], []), 'job-photo-2') // a photo the AI read is never dropped here
+  assert.equal(keptMain('a', ['a', 'b'], [{ id: 'a' }]), 'a')
+  assert.equal(keptMain('b', ['a', 'b'], [{ id: 'a' }]), null)
+})
+
+test('Add photos on a card takes several, up to 15 in all, and says what was left out', () => {
+  assert.equal(MAX_ADDED, 15)
+  assert.deepEqual(addPlan(5, 0), { take: 5, over: 0 })
+  assert.deepEqual(addPlan(20, 0), { take: 15, over: 5 })
+  assert.deepEqual(addPlan(3, 13), { take: 2, over: 1 })
+  assert.deepEqual(addPlan(2, 15), { take: 0, over: 2 })
+  assert.equal(addedSays({}), '')
+  assert.equal(addedSays({ over: 1 }), 'One photo was left out: a card holds 15.')
+  assert.equal(addedSays({ failed: 2, over: 3, lastError: 'Photo is over the 15 MB limit' }),
+    '2 photos could not be added. Photo is over the 15 MB limit. 3 photos were left out: a card holds 15.')
+})
+
+test('the card\'s Add photos input takes several, and a reload signs added photos again', () => {
+  const card = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'components', 'IntakeCard.vue'), 'utf8')
+  assert.match(card, /<input class="sr-only" type="file" accept="image\/\*" multiple :disabled="locked \|\| !!already" @change="addPhoto" \/>/)
+  assert.match(card, /await api\.signPhotos\(ids\)\.catch\(\(\) => null\)/)
+  assert.match(card, /added\.value = restoreAdded\(kept\.photos\.added, answer\)/)
+})
+
+test('"Add a photo and read again": a single card waiting, with a question from the AI and room under 4 photos', () => {
+  const base = { mode: 'single', status: 'needs_review', question: 'Which edition is it?', photos: 1 }
+  assert.deepEqual(rereadOffer(base), { show: true, room: 3 })
+  assert.deepEqual(rereadOffer({ ...base, photos: 3 }), { show: true, room: 1 })
+  assert.equal(rereadOffer({ ...base, photos: 4 }).show, false)
+  assert.equal(rereadOffer({ ...base, question: '' }).show, false)
+  assert.equal(rereadOffer({ ...base, mode: 'group' }).show, false)
+  assert.equal(rereadOffer({ ...base, status: 'failed' }).show, false)
+  assert.equal(rereadOffer({ ...base, saved: true }).show, false)
+  assert.match(rereadHint(3), /up to 4; 3 more fit/)
+  assert.match(rereadHint(1), /one more fits/)
+  assert.match(rereadHint(2), /Changes you made on this card are replaced; photos you added stay\./)
+})
+
+test('read again keeps the added photos, the main one and the barcode answer, and drops the old reading', () => {
+  const kept = { kind: 'single', draft: { name: 'Old' }, flags: { name: true }, question: 'Which?', hitUsed: true, hitDeclined: true,
+    photos: { mainId: 'a', added: [{ id: 'a' }] } }
+  assert.deepEqual(keepOnReread(kept), { photos: { mainId: 'a', added: [{ id: 'a' }] }, hitDeclined: true })
+  assert.deepEqual(keepOnReread(null), { photos: { mainId: null, added: [] }, hitDeclined: false })
+  assert.equal(keepOnReread(kept).kind, undefined) // so the new card is built from the new reading
+})
+
+test('the card offers read again under a question from the AI; the page shows it being read', () => {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const card = readFileSync(join(here, '..', 'components', 'IntakeCard.vue'), 'utf8')
+  assert.match(card, /<FollowUps [^>]*>\s*<template v-if="reread\.show" #after-question>/)
+  assert.match(card, /Add a photo and read again/)
+  assert.match(card, /await api\.rereadIntakeJob\(props\.job\.id, ids\)/)
+  assert.match(card, /await dropAddedPhotos\(api, ids\) \/\/ uploaded but not in the job/)
+  assert.match(card, /adding: adding\.value \|\| !!rereading\.value/)
+  const follow = readFileSync(join(here, '..', 'components', 'FollowUps.vue'), 'utf8')
+  assert.match(follow, /<p v-if="aiQuestion" class="ai">[\s\S]*?<\/p>\s*<!--[^>]*-->\s*<slot v-if="aiQuestion" name="after-question" \/>/)
+  const page = readFileSync(join(here, '..', 'views', 'ReviewView.vue'), 'utf8')
+  assert.match(page, /<IntakeCard [^>]*@reread="onReread"/)
+  assert.match(page, /function onReread\(j, said = ''\) \{\s*note\.value = said\s*\/\/[^\n]*\n\s*job\.value = j/)
 })

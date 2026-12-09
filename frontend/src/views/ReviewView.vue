@@ -4,12 +4,10 @@
 -->
 <template>
   <div class="stack">
-    <div class="row">
-      <RouterLink to="/intake" class="btn btn-quiet btn-sm back" aria-label="Back to photos"><Icon name="chevron-left" :size="18" />Photos</RouterLink>
-      <span class="spacer" />
+    <BackRow name="Review" to="/intake">
       <span v-if="waiting > 0" class="muted small">{{ waiting }} more to review</span>
-    </div>
-    <h1 class="page-title">{{ job?.mode === 'group' ? 'Check the shelf' : 'Check the card' }}</h1>
+    </BackRow>
+    <h1 class="page-title" data-page-title>{{ job?.mode === 'group' ? 'Check the shelf' : 'Check the card' }}</h1>
 
     <Message v-if="note" tone="info" live="status">{{ note }}</Message>
 
@@ -33,7 +31,7 @@
 
     <template v-else>
       <IntakeGrid v-if="job.mode === 'group'" :key="job.id" :job="job" @finished="next" />
-      <IntakeCard v-else :key="job.id" :job="job" @finished="next" />
+      <IntakeCard v-else :key="job.id" :job="job" @finished="next" @reread="onReread" />
     </template>
   </div>
 </template>
@@ -41,7 +39,7 @@
 <script setup>
 import Skeleton from '../components/ui/Skeleton.vue'
 import Message from '../components/ui/Message.vue'
-import Icon from '../components/ui/Icon.vue'
+import BackRow from '../components/BackRow.vue'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import IntakeCard from '../components/IntakeCard.vue'
@@ -51,6 +49,7 @@ import { loadCategories } from '../lib/categories'
 import { afterSaveQuery, nextDelay, statusText } from '../lib/intake'
 import { loadOccasions } from '../lib/occasions'
 import { forgetCover } from '../lib/photos'
+import { forgetReview, refreshReview } from '../lib/review'
 
 const props = defineProps({ id: { type: String, required: true } })
 const router = useRouter()
@@ -101,11 +100,21 @@ async function next({ saved, items = [], note: said = '' }) {
   else router.replace({ path: '/intake', query: afterSaveQuery(savedSoFar, note.value) })
 }
 
+// "Add a photo and read again" (Ethan's check of batch U, 2026-12-09): the job is back with the AI. This page shows it being
+// read and updates by itself; the new card opens when it is ready. The rail and Items' line count it as being read at once.
+function onReread(j, said = '') {
+  note.value = said // photos left out over the 4
+  job.value = j
+  delay = 0
+  forgetReview()
+  refreshReview()
+  load()
+}
+
 watch(() => props.id, () => { job.value = null; delay = 0; load() }, { immediate: true })
 onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <style scoped>
-.back { margin-left: -18px; }
 .saved-link { display: block; margin-top: 4px; font-weight: 600; }
 </style>

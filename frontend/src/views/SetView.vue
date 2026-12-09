@@ -1,17 +1,14 @@
 <template>
-  <!-- A set's page (docs/VISUAL_DIRECTION.md section 7, "A set"): the back row ("‹ Sets" and More: Rename and Delete for my own
+  <!-- A set's page (docs/VISUAL_DIRECTION.md section 7, "A set"): the back row (BackRow: "‹ Sets" and More: Rename and Delete for my own
        set, Remove from my sets for a ready-made one); the title and the stat row (Have · Still need · Done); a line "In your
        collections: Trigun" when its pieces are in any; the list top ("Search this set", "In number order"); then the tiles in
        number order: a piece I have is an item tile (a box holding several pieces is one tile with all its numbers), a piece
        I'm missing is a missing tile in its place, and a missing tile opens "Fill this piece". This page and the Sets list are
        the only places gaps appear. No add button. -->
   <div class="grid gap-5">
-    <div class="-mb-2 flex min-h-11 items-center justify-between gap-2" data-back-row>
-      <RouterLink to="/sets" class="btn btn-quiet btn-sm -ml-3 min-w-0" data-back>
-        <Icon name="chevron-left" :size="18" /><span class="truncate">Sets</span>
-      </RouterLink>
+    <BackRow name="Sets" to="/sets">
       <Menu v-if="data" :items="setMenu(s)" :label="`Options for ${s.name}`" @select="onMore" />
-    </div>
+    </BackRow>
 
     <div v-if="loading && !data" class="grid gap-4">
       <Skeleton variant="line" :count="2" label="Loading this set" />
@@ -21,7 +18,7 @@
     </div>
 
     <section v-else-if="notFound" class="card card-pad grid gap-3">
-      <h1 class="page-title">Set not found</h1>
+      <h1 class="page-title" data-page-title>Set not found</h1>
       <p class="text-muted">It may have been deleted, or taken off your Sets tab.</p>
       <Button variant="soft" to="/sets">Back to Sets</Button>
     </section>
@@ -47,7 +44,7 @@
 
       <TileGrid v-if="tiles.length" :label="`Pieces of ${s.name}`">
         <li v-for="t in tiles" :key="t.key">
-          <Tile v-if="t.kind === 'thing'" :to="`/items/${t.thing.id}`" :name="t.thing.name" :meta="thingTileMeta(t)" :src="t.thing.photo_url" />
+          <Tile v-if="t.kind === 'thing'" :to="`/items/${t.thing.id}`" :name="t.thing.name" :meta="thingTileMeta(t)" :src="t.thing.photo_url" :turn="t.thing.photo_turn ?? 0" />
           <Tile v-else missing action :number="t.position" :name="t.name" :aria-label="missingLabel(t)" data-missing-tile @click="startFill(t.piece)" />
         </li>
       </TileGrid>
@@ -76,7 +73,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import Button from '../components/ui/Button.vue'
 import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
-import Icon from '../components/ui/Icon.vue'
+import BackRow from '../components/BackRow.vue'
 import ListTop from '../components/ui/ListTop.vue'
 import Menu from '../components/ui/Menu.vue'
 import Message from '../components/ui/Message.vue'

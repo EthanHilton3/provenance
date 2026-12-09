@@ -118,7 +118,7 @@ test('a skeleton is marked busy, and the segmented control finds its radios insi
 })
 
 test('the sign-in switch, the sealed choice and the intake mode are Segmented controls', () => {
-  for (const f of ['views/SignInView.vue', 'components/ItemForm.vue', 'views/IntakeView.vue']) {
+  for (const f of ['views/SignInView.vue', 'components/ItemForm.vue', 'components/PhotoBatch.vue']) {
     assert.match(template(join(src, f)), /<Segmented\b/, f)
   }
 })

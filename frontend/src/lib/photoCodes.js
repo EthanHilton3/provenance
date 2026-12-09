@@ -1,5 +1,5 @@
 /**
- * Barcodes read off photos on the device, before upload (P2). Each photo picked or taken in Add from photos goes
+ * Barcodes read off photos on the device, before upload (P2). Each photo picked or taken in the Add items sheet goes
  * through the scan page's own decoder (lib/scanner.js decodePhoto(): the browser's BarcodeDetector or the zxing-cpp
  * ponyfill, then pickCode()'s check digit), with no network and no AI. A stack's code is the first one read off its
  * photos, in order (lib/stacks.js stackCode()); the worker then looks it up before the model reads the photos.

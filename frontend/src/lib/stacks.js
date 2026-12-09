@@ -172,6 +172,86 @@ export function cardPhotos(jobPhotos, added, mainId) {
   return main ? [main, ...all.filter((p) => p !== main)] : all
 }
 
+/**
+ * A card's added photos after a reload (Ethan's check of batch U, 2026-12-09): the device kept only their ids, so the card
+ * asks for fresh signed URLs (GET /api/photos?ids=). `answer` is that reply, or null when the ask failed. A photo the reply
+ * leaves out is gone (deleted, or never mine) and is dropped, so saving can't fail on it; one now on an item or in a job was
+ * taken elsewhere and is dropped too. With no answer every photo stays, blank, as before.
+ */
+export function restoreAdded(kept, answer) {
+  const ids = (kept || []).map((p) => p.id).filter(Boolean)
+  if (!Array.isArray(answer)) return ids.map((id) => ({ id, url: null }))
+  const byId = new Map(answer.map((p) => [p.id, p]))
+  return ids.filter((id) => byId.has(id) && !byId.get(id).item_id && !byId.get(id).intake_job_id)
+    .map((id) => ({ id, url: byId.get(id).url || null }))
+}
+
+/**
+ * "Add photo" on a card takes several at once (Ethan's check of batch U, 2026-12-09). Of `picked` photos, how many fit
+ * beside the `have` already added (`take`, up to MAX_ADDED in all) and how many were left out (`over`).
+ */
+export function addPlan(picked, have) {
+  const take = Math.max(0, Math.min(picked, MAX_ADDED - have))
+  return { take, over: Math.max(0, picked - take) }
+}
+
+/** What the card says after adding photos: the ones that didn't upload and the ones over the cap; '' when all went in. */
+export function addedSays({ failed = 0, over = 0, lastError = '' } = {}) {
+  const parts = []
+  if (failed) parts.push(`${failed === 1 ? 'One photo' : `${failed} photos`} could not be added.${lastError ? ` ${lastError.trim().replace(/\.?$/, '.')}` : ''}`)
+  if (over) parts.push(`${over === 1 ? 'One photo was' : `${over} photos were`} left out: a card holds ${MAX_ADDED}.`)
+  return parts.join(' ')
+}
+
+/**
+ * "Add a photo and read again" under the AI's question (Ethan's check of batch U, 2026-12-09): the AI reads the card again
+ * from the job's photos and the new ones, up to MAX_STACK in all. Offered on a single card waiting for its owner, while the
+ * AI has a question and there is room. `room` is how many more photos it can read.
+ */
+export function rereadOffer({ mode, status, question, photos = 0, saved = false } = {}) {
+  const room = Math.max(0, MAX_STACK - photos)
+  return { show: mode === 'single' && status === 'needs_review' && Boolean(question) && room > 0 && !saved, room }
+}
+
+/** The words beside the button, and under it once photos are picked: how many it can take, and what happens to the card. */
+export function rereadHint(room) {
+  return `The AI reads the card again from every photo (up to ${MAX_STACK}; ${room === 1 ? 'one more fits' : `${room} more fit`}). Changes you made on this card are replaced; photos you added stay.`
+}
+
+/**
+ * What the card keeps on this device when it is sent to be read again: the photos added on it, the main one and the barcode
+ * answer stay; the form (the AI's old reading and the owner's changes to it) goes, so the new card is built from the new reading.
+ */
+export function keepOnReread(kept) {
+  const { photos, hitDeclined } = kept || {}
+  return { photos: photos || { mainId: null, added: [] }, hitDeclined: !!hitDeclined }
+}
+
+/** Read again with more photos picked than fit: what is said about the ones left out; '' when all fit. */
+export function rereadLeftOut(picked, room) {
+  const over = Math.max(0, picked - room)
+  if (!over) return ''
+  return `${over === 1 ? 'One photo was' : `${over} photos were`} left out: a card is read from at most ${MAX_STACK}.`
+}
+
+/**
+ * After the read-again request failed on this device: whether it went through anyway (the reply was lost after the database
+ * took the photos). `job` is the job as asked for again (or null); `ids` the photos that were sent. It went if the job is back
+ * with the AI and holds those photos.
+ */
+export function rereadWent(job, ids) {
+  if (!job || !['queued', 'processing'].includes(job.status)) return false
+  const have = new Set(job.photo_ids || (job.photos || []).map((p) => p.id))
+  return ids.length > 0 && ids.every((id) => have.has(id))
+}
+
+/** The card's main photo after restoreAdded: kept, unless it was an added photo that was dropped (then the job's first). */
+export function keptMain(mainId, addedIds, restored) {
+  if (!mainId) return null
+  if ((addedIds || []).includes(mainId) && !(restored || []).some((p) => p.id === mainId)) return null
+  return mainId
+}
+
 /** Save and Discard wait while a photo is being added: the upload would land after the item was saved, on no item. */
 export const cardLocked = ({ busy, adding }) => !!(busy || adding)
 

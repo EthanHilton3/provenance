@@ -210,7 +210,7 @@ test('the API client: a set, rename, delete, remove from my sets, fill and empty
 
 test('A set: back to Sets and More, the stat row, Search this set, no add button, missing tiles that open Fill this piece', () => {
   const t = template('views/SetView.vue')
-  assert.match(t, /<RouterLink to="\/sets"[^>]*data-back>[\s\S]*?<span class="truncate">Sets<\/span>/)
+  assert.match(t, /<BackRow name="Sets" to="\/sets">/)
   assert.match(t, /<Menu v-if="data" :items="setMenu\(s\)"/)
   assert.match(t, /<ListTop v-model="query" :title="s\.name" :stats="setStats\(s\)" search-label="Search this set" :quiet="SET_QUIET">/)
   assert.doesNotMatch(t, /<template #filter>/)                               // no filter on a set's page: search and number order only
@@ -250,7 +250,9 @@ test('Fill this piece is the one-choice tick list with the piece named (it opens
 test('the item page has In sets and In collections, as components, after the details', () => {
   const t = template('views/ItemDetailView.vue')
   assert.match(t, /<ItemSets :item-id="props\.id" :item-name="item\.name" \/>\s*<ItemCollections :item-id="props\.id"/)
-  assert.ok(t.indexOf('<ItemSets') > t.indexOf('<DetailList') && t.indexOf('<ItemSets') < t.indexOf('Photos <span'))
+  // U3: after the details and the thank-yous, and they are the page's last parts (7 and 8).
+  assert.ok(t.indexOf('<ItemSets') > t.indexOf('data-details') && t.indexOf('<ItemSets') > t.indexOf('data-item-thanks'))
+  assert.ok(t.indexOf('<ItemCollections') < t.indexOf('<PhotoViewer'))
 })
 
 test('In sets: the name (a link), "8 of 13", the strip, the box line and Add to a set', () => {

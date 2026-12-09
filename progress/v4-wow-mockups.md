@@ -56,8 +56,7 @@ How the rounds went:
 - **Just added is the 8 newest things**, hidden while searching or filtering.
 - **" · 3 limited" waits** until limited editions are recorded (PROGRESS.md "Later" already notes nothing records one).
 - **The build is two sessions,** cutouts first so Ethan can run them on his demo photos soonest: **V4a** (the data,
-  the worker, the switch, the progress line, tiles with cutouts) stacked on batch U's `u3-item-page`, where the item
-  page lives; then **V4b** (the grows, slides, wash, Just added, the cover band, the meta wording, Adjust), no
+  the worker, the switch, the progress line, tiles with cutouts) from main, now that batch U's item page is merged; then **V4b** (the grows, slides, wash, Just added, the cover band, the meta wording, Adjust), no
   migration.
 
 ### Checks
@@ -77,8 +76,8 @@ How the rounds went:
 ### For Ethan to check
 
 1. Read VISUAL_DIRECTION §1's V4 table and §6.4: they say what you picked.
-2. Merge batch U (U1 to U3) before running V4a; V4a and batch D both stack on `u3-item-page` and share the local
-   database, so run them one after the other, not together.
+2. Run V4a, then V4b (or both as one batch run), never alongside batch run D: they share the local database
+   and edit the same pages.
 
 ### Later
 

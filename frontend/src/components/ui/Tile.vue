@@ -8,6 +8,8 @@
            with `grid`, four of them as a 2 x 2 grid (3 px gaps), for a collection (changed 2026-12-04);
          - `progress` (0 to 1) adds the set's 5 px bar under the meta line;
          - `missing`: a set's missing piece, no photo, a dashed edge, its number in Fraunces and its name, centred.
+       `turn` (U3) is the photo's stored turn, and each mosaic photo may carry its own (`{ url, name, turn }`): drawn turned,
+       still filling its slot.
        With `to` it is a link, with `action` a button; the whole tile is one target, named by its name and meta. A photo that fails to load
        shows the tint and says so (`photo-error`), so a page whose signed URLs have run out can fetch fresh ones. -->
   <component :is="to ? RouterLink : action ? 'button' : 'div'" v-bind="to ? { to } : action ? { type: 'button' } : {}"
@@ -24,13 +26,18 @@
     <template v-else>
       <!-- The picture: one photo, a mosaic, or the tint. -->
       <div v-if="mosaic" class="mosaic absolute inset-0 grid gap-[3px]" :class="{ quad: grid }" aria-hidden="true">
-        <div v-for="(p, i) in slots" :key="i" class="relative overflow-hidden" :class="[i === 0 && !grid ? 'row-span-2' : '', TINTS[tintFor(p?.name ?? name)]]">
-          <img v-if="p?.url && !broken[i]" :src="p.url" alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="broken[i] = true; emit('photo-error')" />
+        <div v-for="(p, i) in slots" :key="i" class="turn-box relative overflow-hidden" :class="[i === 0 && !grid ? 'row-span-2' : '', TINTS[tintFor(p?.name ?? name)]]">
+          <img v-if="p?.url && !broken[i]" :src="p.url" alt="" loading="lazy" decoding="async" class="absolute object-cover"
+               :class="coverTurnStyle(p.turn) ? '' : 'inset-0 h-full w-full'" :style="coverTurnStyle(p.turn)" :data-turn="p.turn || undefined"
+               @error="broken[i] = true; emit('photo-error')" />
         </div>
       </div>
       <template v-else>
         <div class="absolute inset-0" :class="[TINTS[tintFor(name)], src && !failed ? 'opacity-[.35]' : '']" aria-hidden="true" />
-        <img v-if="src && !failed" :src="src" :alt="''" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="failed = true; emit('photo-error')" />
+        <div v-if="src && !failed" class="turn-box absolute inset-0" aria-hidden="true">
+          <img :src="src" :alt="''" loading="lazy" decoding="async" class="absolute object-cover" :class="turned ? '' : 'inset-0 h-full w-full'"
+               :style="turned" :data-turn="turn || undefined" @error="failed = true; emit('photo-error')" />
+        </div>
       </template>
 
       <span v-if="tag" class="photo-tag absolute left-2 top-2 inline-flex h-6 max-w-[calc(100%-16px)] items-center rounded-full px-2.5 text-[11px] font-semibold" :title="tag" data-tile-tag><span class="one-line">{{ tag }}</span></span>
@@ -52,6 +59,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { TINT_CLASSES as TINTS, tintFor } from '../../lib/thumb'
 import { mosaicSlots } from '../../lib/collections'
+import { coverTurnStyle } from '../../lib/turn'
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -61,6 +69,8 @@ const props = defineProps({
   tag: { type: String, default: '' },
   /** The photo's URL; none (or one that fails) shows the tint with the name. */
   src: { type: String, default: null },
+  /** The photo's stored turn, clockwise: 0, 90, 180 or 270 (U3). */
+  turn: { type: Number, default: 0 },
   /** [{ url, name }]: three of the things inside a set, or four inside a collection (with `grid`). */
   mosaic: { type: Array, default: null },
   /** The mosaic as a 2 x 2 grid of four: a collection's cover. */
@@ -77,6 +87,7 @@ const props = defineProps({
 
 const emit = defineEmits(['photo-error'])
 
+const turned = computed(() => coverTurnStyle(props.turn))
 const failed = ref(false)
 watch(() => props.src, () => { failed.value = false })
 // Which mosaic slots failed. New photos (a refreshed list, or a tile reused for another collection) get a fresh try.

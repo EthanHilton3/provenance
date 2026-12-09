@@ -10,10 +10,12 @@ Failure handling, so nothing is orphaned silently:
   still there, so deleting again finishes the job. (Row first would leave a file nobody could find or retry.)
 """
 import logging
+from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, ConfigDict
 
 from .auth import AuthUser, current_user, db_for, storage_for
 from .db import DbError, Rest
@@ -24,11 +26,32 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # a 48 MP HEIC is about 10 MB
-PUBLIC_COLUMNS = 'id,item_id,intake_job_id,taken_at,width,height,position,created_at'
+# U3: `turn` is how far the photo is turned for showing (0, 90, 180 or 270, clockwise); the file is never rewritten.
+PUBLIC_COLUMNS = 'id,item_id,intake_job_id,taken_at,width,height,position,turn,created_at'
+TURNS = (0, 90, 180, 270)
 
 
 def _public(row: dict) -> dict:
     return {k: v for k, v in row.items() if k != 'storage_path'}
+
+
+async def photo_turns(db: Rest, paths) -> dict[str, int]:
+    """U3: the turn of each of these photos (by storage path) that is turned; a path missing from the answer is 0. The
+    lists, mosaics and the shared link get their paths from functions that don't carry the turn, so each asks here once,
+    after signing (photo_turns() in the database: RLS gives a user only their own; the service role, for the shared
+    link, only what it asks for). Fails soft, as signing does: the photos show unturned rather than not at all."""
+    wanted = {p for p in paths if p}
+    if not wanted:
+        return {}
+    try:
+        rows = await db.rpc('photo_turns', {'p_paths': sorted(wanted)})
+    except DbError as e:
+        logger.warning('Could not read photo turns: %s', e)
+        return {}
+    if not isinstance(rows, list):
+        return {}
+    return {r['storage_path']: r['turn'] for r in rows
+            if isinstance(r, dict) and r.get('storage_path') in wanted and r.get('turn') in TURNS[1:]}
 
 
 async def _item_exists(db: Rest, item_id: UUID) -> bool:
@@ -125,6 +148,72 @@ async def list_item_photos(item_id: UUID, db: Rest = Depends(db_for), storage: S
         return []
     urls = await storage.sign([r['storage_path'] for r in rows])
     return [{**_public(r), 'url': urls.get(r['storage_path']), 'url_expires_in': SIGNED_URL_SECONDS} for r in rows]
+
+
+MAX_SIGN = 50  # a card holds 4 read photos and 15 added ones; room to spare, never a whole library
+
+
+def _photo_ids(raw: str) -> list[UUID]:
+    """`ids` as comma-separated UUIDs, 1 to MAX_SIGN, each once, in the order given; a 422 otherwise."""
+    parts = [p.strip() for p in raw.split(',') if p.strip()]
+    if not 1 <= len(parts) <= MAX_SIGN:
+        raise HTTPException(422, detail={'message': f'Ask for 1 to {MAX_SIGN} photos'})
+    try:
+        ids = [UUID(p) for p in parts]
+    except ValueError:
+        raise HTTPException(422, detail={'message': 'That is not a photo id'}) from None
+    return list(dict.fromkeys(ids))
+
+
+@router.get('/photos')
+async def sign_photos(ids: str, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
+    """Fresh signed URLs for some of my photos, by id (`?ids=a,b`), in the order asked. For photos added on a review card
+    ("Add photo", P1): the card keeps only their ids on this device, and after a reload it asks here again, since a
+    preview made on the device is gone and a signed URL lasts an hour (Ethan's check of batch U, 2026-12-09). As the user,
+    so RLS gives only my own: another owner's photo or a gone one is simply left out (the card drops it). Each says
+    whether it is on an item or in a job, so the card can tell a photo still its own from one saved elsewhere."""
+    wanted = _photo_ids(ids)
+    rows = await db.select('photos', {'select': f'{PUBLIC_COLUMNS},storage_path',
+                                      'id': f'in.({",".join(str(i) for i in wanted)})'})
+    urls = {}
+    if rows:
+        try:
+            urls = await storage.sign([r['storage_path'] for r in rows])
+        except StorageError as e:  # the card still works without pictures
+            logger.warning('Could not sign photo URLs: %s', e)
+    order = {str(i): n for n, i in enumerate(wanted)}
+    rows.sort(key=lambda r: order.get(r['id'], len(order)))
+    return [{**_public(r), 'url': urls.get(r['storage_path']), 'url_expires_in': SIGNED_URL_SECONDS} for r in rows]
+
+
+class TurnBody(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    turn: Literal[0, 90, 180, 270]
+
+
+@router.patch('/photos/{photo_id}')
+async def turn_photo(photo_id: UUID, body: TurnBody, db: Rest = Depends(db_for)):
+    """U3: keeps a photo's turn (0, 90, 180 or 270, clockwise) for every view, tile and the AI. Only the row changes; the
+    file is never rewritten, so turning on to 0 undoes it. A small write of its own, not through the item's version
+    check: the turn belongs to the photo, is a whole value (not a step), and the last one chosen is the one wanted. As
+    the user, so RLS keeps it to one's own photos: another owner's (or a missing one) is 404."""
+    rows = await db.update('photos', {'id': f'eq.{photo_id}', 'select': PUBLIC_COLUMNS}, {'turn': body.turn})
+    if not rows:
+        raise HTTPException(404, detail={'message': 'That photo isn\'t there any more.'})
+    return rows[0]
+
+
+@router.post('/photos/{photo_id}/main', status_code=204)
+async def make_main_photo(photo_id: UUID, db: Rest = Depends(db_for)):
+    """U3: "Make main": the photo goes first among its item's photos (the main one shows on every tile), the rest keep
+    their order after it; one statement in the database, with the item's photos locked. 404 for a photo that isn't mine,
+    isn't on an item, or is gone."""
+    try:
+        await db.rpc('make_main_photo', {'p_photo_id': str(photo_id)})
+    except DbError as e:
+        if isinstance(e.body, dict) and e.body.get('code') == 'PT404':
+            raise HTTPException(404, detail={'message': 'That photo isn\'t there any more.'}) from None
+        raise
 
 
 @router.delete('/photos/{photo_id}/unattached', status_code=204)

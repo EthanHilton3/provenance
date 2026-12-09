@@ -1,18 +1,15 @@
 <template>
-  <!-- A collection (docs/VISUAL_DIRECTION.md section 7, "A collection"): the back row ("‹ Collections" or the parent's name,
+  <!-- A collection (docs/VISUAL_DIRECTION.md section 7, "A collection"): the back row (BackRow: "‹ Collections" or the parent's name,
        and More: Rename, Change the cover photos, Move, Share by link, Delete); then CollectionBody: the title and the stat row
        (Subcollections · Things · Sets, every level below), the Show switch (By collection · Everything inside, CK3), the list
        top with Filter and sort (Arrange by, Order); By collection shows the collections directly inside it as tiles, then its
-       own things as plain tiles, with no grouping by set and no pieces it lacks. Add, beside the title at every width until
-       U1, opens the menu (Add things to this collection, New collection inside); two deep, the second is gone and Add goes
+       own things as plain tiles, with no grouping by set and no pieces it lacks. Add, beside the title on a laptop (the floating
+       + on a phone), opens the menu (Add things to this collection, New collection inside); two deep, the second is gone and Add goes
        straight to adding things. -->
   <div class="grid gap-5">
-    <div class="-mb-2 flex min-h-11 items-center justify-between gap-2" data-back-row>
-      <RouterLink :to="backTo" class="btn btn-quiet btn-sm -ml-3 min-w-0" data-back>
-        <Icon name="chevron-left" :size="18" /><span class="truncate">{{ backName }}</span>
-      </RouterLink>
+    <BackRow :name="backName" :to="backTo">
       <Menu v-if="data" :items="MORE" :label="`Options for ${c.name}`" @select="onMore" />
-    </div>
+    </BackRow>
 
     <div v-if="loading && !data" class="grid gap-4">
       <Skeleton variant="line" :count="2" label="Loading this collection" />
@@ -22,9 +19,9 @@
     </div>
 
     <section v-else-if="notFound" class="card card-pad grid gap-3">
-      <h1 class="page-title">Collection not found</h1>
+      <h1 class="page-title" data-page-title>Collection not found</h1>
       <p class="text-muted">It may have been deleted, or moved into a collection that was.</p>
-      <Button variant="soft" to="/collections">Back to Collections</Button>
+      <Button variant="soft" to="/">Back to Collections</Button>
     </section>
 
     <Message v-else-if="error && !data" tone="stop">
@@ -53,6 +50,9 @@
         </section>
       </template>
     </CollectionBody>
+
+    <!-- The phone's floating +: what the labelled Add beside the title does (the menu, or straight to adding things). -->
+    <FloatingAdd v-if="data" label="Add to this collection" data-fab-add @click="menu.length > 1 ? (adding = true) : openAddThings()" />
 
     <!-- Add: the menu -->
     <Sheet v-model="adding" title="Add to this collection">
@@ -103,7 +103,7 @@
       <template v-else>
         <p class="m-0 text-[15px] leading-snug text-muted">Choose up to four things from anywhere inside it, in the order they show. With none chosen, the newest four show.</p>
         <Message v-if="c?.has_cover" tone="info" data-cover-note>Your uploaded photo shows while it is set. Remove it to show these.</Message>
-        <TickList v-model="coverPicks" :items="inside ?? []" :loading="insideLoading" :max="MAX_COVERS" :photo="(t) => t.photo_url"
+        <TickList v-model="coverPicks" :items="inside ?? []" :loading="insideLoading" :max="MAX_COVERS" :photo="(t) => t.photo_url" :turn="(t) => t.photo_turn"
                   :line="(t) => placeLine(t.places, c?.name)" label="Cover things" search-label="Search everything inside"
                   empty-text="Nothing in here yet. Add things, and the newest four show on the cover." data-cover-list />
       </template>
@@ -169,7 +169,9 @@ import Skeleton from '../components/ui/Skeleton.vue'
 import TabIcon from '../components/ui/TabIcon.vue'
 import TickList from '../components/ui/TickList.vue'
 import Tile from '../components/ui/Tile.vue'
+import BackRow from '../components/BackRow.vue'
 import CollectionBody from '../components/CollectionBody.vue'
+import FloatingAdd from '../components/FloatingAdd.vue'
 import NewCollectionSheet from '../components/NewCollectionSheet.vue'
 import { api } from '../lib/backend'
 import { categories, categoryPath, loadCategories } from '../lib/categories'
@@ -198,7 +200,7 @@ const query = ref('')
 
 const c = computed(() => data.value?.collection ?? null)
 const parent = computed(() => data.value?.path?.at(-1) ?? null)
-const backTo = computed(() => (parent.value ? `/collections/${parent.value.id}` : '/collections'))
+const backTo = computed(() => (parent.value ? `/collections/${parent.value.id}` : '/'))
 const backName = computed(() => parent.value?.name ?? 'Collections')
 const menu = computed(() => addMenu(c.value))
 const ownIds = computed(() => (data.value?.things ?? []).map((t) => t.id))

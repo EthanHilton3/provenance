@@ -11,7 +11,7 @@
     <header class="sticky top-0 z-10 border-b border-line bg-ground/90 backdrop-blur" style="padding-top: env(safe-area-inset-top, 0px)">
       <div class="page-col-wide flex min-h-16 items-center justify-between gap-4 !py-0 lg:min-h-[72px]">
         <Wordmark to="/welcome" label="Provenance, the front page" />
-        <Button v-if="auth.user" to="/collections" size="sm" data-open-app>Open Provenance</Button>
+        <Button v-if="auth.user" to="/" size="sm" data-open-app>Open Provenance</Button>
         <Button v-else to="/login" size="sm">Log in</Button>
       </div>
     </header>

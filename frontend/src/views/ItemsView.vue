@@ -3,11 +3,12 @@
        switch between the search and the quiet line, then the groups, which fold (section 6.3); the folded set is kept per
        grouping on this device. Things with no occasion or no giver are the last group. An occasion's or a person's group
        has an Open link to its page. G1: by Person, a group that gave is a heading of its own (the group icon), and a thing
-       shows under every heading it belongs to. Until U1 and U2, Add items (the type-it-in form for now) sits beside the title and the two intake cards stay. -->
+       shows under every heading it belongs to. Add items (the sheet, U2) is the button beside the title on a laptop and the floating + on a phone; the Review line sits between the lede and the search when photos wait or are being read. -->
   <div class="stack">
     <ListTop v-model="query" title="Items" :lede="lede" search-label="Search your things" :show-label="showLabel"
              :quiet="{ lead: 'Sorted by', value: sortWords(THING_SORTS, sort) }" @reset="sort = 'newest'">
-      <template #action><Button to="/items/new" data-add>Add items</Button></template>
+      <template #action><Button data-add @click="openAdd">Add items</Button></template>
+      <template #after-stats><ReviewLine :waiting="review.count" :reading="review.reading" /></template>
       <template #filter>
         <div class="form-row">
           <span id="item-sort">Sort things</span>
@@ -21,32 +22,6 @@
       </template>
     </ListTop>
 
-    <RouterLink to="/intake" class="intake card" :class="{ pending: toReview, 'lit-accent': toReview }">
-      <span class="ic" aria-hidden="true">
-        <Icon name="camera" :size="22" />
-      </span>
-      <span class="text">
-        <span class="name">Add from photos</span>
-        <span class="sub">{{ toReview ? `${toReview} ${toReview === 1 ? 'photo' : 'photos'} waiting for you` : 'The AI fills in the card; you check it' }}</span>
-        <span class="sub hint">{{ ENOUGH_HINT }}</span>
-        <span v-if="photosLine(limits)" class="sub limit" :class="{ full: atLimit(limits?.photos) }">{{ photosLine(limits) }}</span>
-      </span>
-      <Icon name="chevron-right" :size="20" class="chev" />
-    </RouterLink>
-
-    <RouterLink to="/scan" class="intake card">
-      <span class="ic" aria-hidden="true">
-        <Icon name="barcode" :size="22" />
-      </span>
-      <span class="text">
-        <span class="name">Scan a barcode</span>
-        <span class="sub">Movies, games and books: the card appears at once</span>
-        <span class="sub hint">{{ BARCODE_HINT }}</span>
-        <span v-if="lookupsLine(limits)" class="sub limit" :class="{ full: lookupsBlocked(limits) }">{{ lookupsLine(limits) }}</span>
-      </span>
-      <Icon name="chevron-right" :size="20" class="chev" />
-    </RouterLink>
-
     <Message v-if="error" tone="stop">
       {{ error }}
       <template #action><button class="btn btn-quiet btn-sm" @click="reload">Try again</button></template>
@@ -58,7 +33,7 @@
       <Icon name="box" :size="56" :stroke="1" class="text-faint" />
       <h2>Nothing catalogued yet</h2>
       <p class="muted">Start with one thing you'd hate to lose track of: a game, a book, a gift. Add a photo so you'll know it at a glance.</p>
-      <RouterLink to="/items/new" class="btn btn-primary">Add your first item</RouterLink>
+      <Button data-add-first @click="openAdd">Add your first item</Button>
     </section>
 
     <Message v-if="namesError" tone="stop" data-names-error>
@@ -78,44 +53,52 @@
           </span>
           <span class="count tabular-nums">{{ g.items.length }}</span>
           <span v-if="folded.has(g.id)" v-visible="() => g.items.slice(0, 3).forEach((it) => wantCover(it.id))" class="peek" aria-hidden="true" data-peek>
-            <Thumb v-for="it in g.items.slice(0, 3)" :key="it.id" :src="covers[it.id]" :name="it.name" :size="30" />
+            <Thumb v-for="it in g.items.slice(0, 3)" :key="it.id" :src="covers[it.id]" :turn="coverTurns[it.id]" :name="it.name" :size="30" />
           </span>
         </button>
         <RouterLink v-if="g.to" :to="g.to" class="btn btn-quiet btn-sm shrink-0" :aria-label="`Open ${g.name}`" data-open-group>Open</RouterLink>
       </div>
       <ul v-show="!folded.has(g.id)" :id="`g-${g.id}`" class="list">
         <ListRow v-for="it in g.items" :key="it.id" :to="`/items/${it.id}`" :title="it.name" v-visible="() => wantCover(it.id)">
-          <template #leading><Thumb :src="covers[it.id]" :name="it.name" /></template>
+          <template #leading><Thumb :src="covers[it.id]" :turn="coverTurns[it.id]" :name="it.name" /></template>
           <template v-if="subline(it)">{{ subline(it) }}</template>
         </ListRow>
       </ul>
     </section>
 
     <Button v-if="next" variant="soft" block :busy="loading" @click="loadMore">Load more</Button>
+
+    <!-- Add items on a phone opens the same sheet as the labelled button beside the title. -->
+    <FloatingAdd label="Add items" data-fab-add-items @click="openAdd" />
+    <AddItemsSheet v-model="adding" :barcode="keptBarcode" :limits="limits" @drop-barcode="keptBarcode = ''" @uploaded="onUploaded" />
   </div>
 </template>
 
 <script setup>
 import Skeleton from '../components/ui/Skeleton.vue'
 import Button from '../components/ui/Button.vue'
+import AddItemsSheet from '../components/AddItemsSheet.vue'
+import FloatingAdd from '../components/FloatingAdd.vue'
+import ReviewLine from '../components/ReviewLine.vue'
 import Message from '../components/ui/Message.vue'
 import Icon from '../components/ui/Icon.vue'
 import ListRow from '../components/ui/ListRow.vue'
 import ListTop from '../components/ui/ListTop.vue'
 import Segmented from '../components/ui/Segmented.vue'
 import Thumb from '../components/ui/Thumb.vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../lib/backend'
-import { BARCODE_HINT, ENOUGH_HINT } from '../lib/hints'
+import { addRequest, afterUpload } from '../lib/addItems'
 import { categories, loadCategories } from '../lib/categories'
 import { THING_SORTS, matches, plural, sortThings, sortWords } from '../lib/collections'
 import { GROUPINGS, countThings, groupItems, namesProblem, readFolded, writeFolded } from '../lib/groupings'
 import { loadOccasions, occasions } from '../lib/occasions'
 import { loadPeople, people } from '../lib/people'
 import { groups as groupStore, loadGroups } from '../lib/groups'
-import { covers, wantCover } from '../lib/photos'
+import { coverTurns, covers, wantCover } from '../lib/photos'
 import { display } from '../lib/item'
-import { atLimit, lookupsBlocked, lookupsLine, photosLine } from '../lib/limits'
+import { forgetReview, readingDelay, review, refreshReview } from '../lib/review'
 import { vVisible } from '../lib/visible'
 
 const PAGE = 50
@@ -142,21 +125,64 @@ async function fetchPage(cursor) {
 const reload = () => fetchPage(null)
 const loadMore = () => fetchPage(next.value)
 
-// Photos from earlier visits still waiting for a review or a retry, so unfinished intake is never forgotten.
-const toReview = ref(0)
-async function countIntake() {
-  try {
-    const open = await api.listIntakeJobs({ open: true, limit: 100 })
-    toReview.value = open.filter((j) => j.status === 'needs_review' || j.status === 'failed').length
-  } catch { /* the list works without it */ }
+// The Review line reads lib/review.js's counts (photos waiting for you, and photos the AI is still reading), the ones the laptop's
+// rail notice reads too. While some are still being read it asks again (5 s, slowing to 15 s while nothing changes; readingDelay), so
+// the line turns into "waiting for you" by itself. One timer at a time: each call clears the last.
+let readingTimer = null
+let readingWait = 0
+let left = false // Items has gone: an ask that answers after that schedules nothing
+const countsKey = () => `${review.count}:${review.reading}`
+function pollReading(changed = true) {
+  clearTimeout(readingTimer)
+  readingTimer = null
+  if (left || !(review.reading > 0) || document.hidden) { readingWait = 0; return }
+  readingWait = readingDelay(readingWait, changed)
+  readingTimer = setTimeout(async () => {
+    const before = countsKey()
+    await refreshReview()
+    pollReading(countsKey() !== before)
+  }, readingWait)
 }
-// Today's counts against the daily limits, under the two Add buttons (P2). The buttons work without them.
+watch(() => review.reading, () => pollReading())
+const onVisible = () => { if (!document.hidden) refreshReview(); pollReading() }
+document.addEventListener('visibilitychange', onVisible)
+onBeforeUnmount(() => { left = true; clearTimeout(readingTimer); readingTimer = null; document.removeEventListener('visibilitychange', onVisible) })
+
+// The Add items sheet (U2). Opened by the + or the button beside the title, or by an address: /items?add=1, or
+// /items?add=photos&barcode=<code> from the scan page (a barcode that isn't in the catalog keeps its code for the photo taken next).
+// Both are taken out of the address as the sheet opens, so a reload or Back doesn't open it again.
+const route = useRoute()
+const router = useRouter()
+const adding = ref(false)
+const keptBarcode = ref('')
+const openAdd = () => { adding.value = true }
+function takeAddRequest() {
+  const req = addRequest(route.query)
+  if (!req.open) return
+  keptBarcode.value = req.barcode
+  adding.value = true
+  const { add, barcode, ...rest } = route.query
+  router.replace({ query: rest })
+}
+watch(() => [route.query.add, route.query.barcode], takeAddRequest, { immediate: true })
+// A barcode kept from the scan page goes with that one visit to the sheet: closed without its photo, the next + is an ordinary one.
+watch(adding, (open) => { if (!open) keptBarcode.value = '' })
+// The photos were sent: the counts are asked for again, and once every photo is sent (the sheet closed) Review opens, where
+// they are being read (Ethan, 2026-12-09). Photos left in the sheet (some didn't upload) keep Items and the sheet open.
+function onUploaded(created, left = 0) {
+  forgetReview()
+  refreshReview()
+  loadLimits()
+  const to = afterUpload(left)
+  if (to) router.push(to)
+}
+// Today's counts against the daily limits, in the sheet (P2). The sheet works without them.
 const limits = ref(null)
 async function loadLimits() {
-  try { limits.value = await api.limitsToday() } catch { /* the buttons work without them */ }
+  try { limits.value = await api.limitsToday() } catch { /* the sheet works without them */ }
 }
 // The occasions' and people's names for those groupings, asked again each visit (a page may have renamed or merged one).
-onMounted(() => { reload(); countIntake(); loadLimits(); loadOccasions({ fresh: true }); loadPeople({ fresh: true }); loadGroups({ fresh: true }) })
+onMounted(() => { reload(); refreshReview(); pollReading(); loadLimits(); loadOccasions({ fresh: true }); loadPeople({ fresh: true }); loadGroups({ fresh: true }) })
 
 // When this grouping's names didn't load, say so (the groups would only say "An occasion" or "Someone").
 const namesError = computed(() => namesProblem(by.value, { occasions: occasions.error, people: people.error, groups: groupStore.error }))
@@ -206,10 +232,6 @@ function subline(it) {
 </script>
 
 <style scoped>
-.intake { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; color: inherit; text-decoration: none; }
-.intake:hover { background: rgb(var(--raised)); }
-.intake.pending .sub { color: rgb(var(--accent)); font-weight: 600; }
-.ic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: rgb(var(--accent) / 0.12); color: rgb(var(--accent)); }
 .empty { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 32px 20px; color: rgb(var(--muted)); }
 .empty h2 { color: rgb(var(--text)); font-family: var(--pv-font-display); font-size: 1.25rem; }
 .empty p { max-width: 34ch; }
@@ -238,12 +260,4 @@ function subline(it) {
 }
 
 .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgb(var(--line) / var(--pv-hairline-a)); }
-.text { display: grid; min-width: 0; }
-.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sub { color: rgb(var(--muted)); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sub.hint { white-space: normal; }
-.intake.pending .sub.hint { color: rgb(var(--muted)); font-weight: 400; }
-.sub.limit { white-space: normal; font-variant-numeric: tabular-nums; }
-.intake.pending .sub.limit { color: rgb(var(--muted)); font-weight: 400; }
-.sub.limit.full, .intake.pending .sub.limit.full { color: rgb(var(--warn-text)); }
 </style>

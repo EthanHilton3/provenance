@@ -349,6 +349,12 @@ Built from the parts above; the phone board's numbers in brackets.
   200", "Barcode lookups today: 10 of 20"). A barcode is also read off photos when one shows. While stacking, the
   camera says "2 of 4 · front and back is enough"; a review card's Add photo slot says "Add up to 15. These
   are for you; they aren't sent to the AI." (Changed 2026-12-04: a card holds 15 added photos, so the hint gives the number.)
+  **Changed 2026-12-09 (Ethan's check of batch U):** after **Upload and read** the sheet closes and **Review** opens,
+  where the photos show as being read (it was Items, with its Review line). A review card's slot is **Add photos** and
+  takes several at once, up to the 15. Under the AI's question on a review card, **Add a photo and read again** (a soft
+  small button with the camera icon) and the line "The AI reads the card again from every photo (up to 4; N more fit).
+  Changes you made on this card are replaced; photos you added stay." The card then shows as being read until the new
+  card is ready.
 
 ### Sets [10, 11, 12, 13]
 
@@ -416,7 +422,8 @@ The same page whichever list it was opened from:
    "Add to a collection". **Added 2026-12-04 (Ethan's answer for C2):** each chip has a quiet **Remove from this
    collection**, which asks first, as a set's piece can be taken out.
 
-Back row: "‹ where you came from", **Edit** and More (Delete lives there). **Edit** opens the pull-up sheet with the same
+Back row: "‹ where you came from", **Edit** and More (Delete lives there). **Changed 2026-12-09 (Ethan's check of
+batch U):** More lists **Edit** first, then Delete, so Edit is found from either place. **Edit** opens the pull-up sheet with the same
 fields as the add form (photos with Main, Turn, Cut out and Adjust (§6.4), title, category, the category's fields, condition as chips, where it came
 from); swiping down with changes asks first. On a laptop the page is two columns (the frame and thumbnails 420 px on
 the left, parts 5 to 8 on the right) and Edit is a panel on the right.

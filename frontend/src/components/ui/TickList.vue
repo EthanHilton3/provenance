@@ -20,7 +20,7 @@
     <ul v-else class="lit m-0 list-none overflow-hidden rounded-card p-0" :aria-label="label">
       <li v-for="t in shown" :key="t.id" v-visible="() => photo || wantCover(t.id)" class="tick-row-item">
         <label class="tick-row" :class="{ off: isOff(t.id) }">
-          <Thumb :src="photo ? photo(t) : covers[t.id]" :name="t.name" />
+          <Thumb :src="photo ? photo(t) : covers[t.id]" :turn="photo ? (turn ? turn(t) : 0) : coverTurns[t.id]" :name="t.name" />
           <span class="min-w-0 flex-1">
             <span class="block break-words text-[15px] font-semibold leading-snug">{{ t.name }}</span>
             <span v-if="lineFor(t)" class="mt-0.5 block break-words text-[13px] leading-snug text-muted">{{ lineFor(t) }}</span>
@@ -39,7 +39,7 @@ import { computed, ref } from 'vue'
 import Icon from './Icon.vue'
 import Skeleton from './Skeleton.vue'
 import Thumb from './Thumb.vue'
-import { covers, wantCover } from '../../lib/photos'
+import { coverTurns, covers, wantCover } from '../../lib/photos'
 import { matches, toggleTick } from '../../lib/collections'
 import { vVisible } from '../../lib/visible'
 
@@ -59,6 +59,8 @@ const props = defineProps({
   line: { type: Function, default: null },
   /** A thing's photo URL, when the list already has them (else each is asked for as its row scrolls into view). */
   photo: { type: Function, default: null },
+  /** With `photo`: that photo's stored turn (U3), else 0. */
+  turn: { type: Function, default: null },
 })
 const emit = defineEmits(['update:modelValue'])
 

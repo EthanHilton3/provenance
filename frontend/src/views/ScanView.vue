@@ -12,10 +12,8 @@
 -->
 <template>
   <div class="stack">
-    <div class="row">
-      <RouterLink to="/" class="btn btn-quiet btn-sm back" aria-label="Back to Items"><Icon name="chevron-left" :size="18" />Back</RouterLink>
-    </div>
-    <h1 class="page-title">{{ phase === 'found' ? 'Check the card' : 'Scan a barcode' }}</h1>
+    <BackRow name="Items" to="/items" />
+    <h1 class="page-title" data-page-title>{{ phase === 'found' ? 'Check the card' : 'Scan a barcode' }}</h1>
 
     <Message v-if="saved" tone="info" live="status">
       Saved <RouterLink :to="`/items/${saved.id}`">{{ saved.name }}</RouterLink>. Scan the next one.
@@ -51,7 +49,7 @@
       <!-- AO: a code the catalog doesn't know can still be on something of mine (kept with it); asked before the two ways on. -->
       <OwnedQuestion v-if="missMatches.length" :matches="missMatches" another-label="" />
       <div class="two">
-        <RouterLink :to="{ path: '/intake', query: { barcode: result.barcode } }" class="btn btn-primary">Photograph the box</RouterLink>
+        <RouterLink :to="addAddress({ barcode: result.barcode })" class="btn btn-primary" data-photograph>Photograph the box</RouterLink>
         <RouterLink :to="{ path: '/items/new', query: { barcode: result.barcode } }" class="btn btn-soft">Add by hand</RouterLink>
       </div>
       <p class="muted small">The AI reads the box and fills in the card for you to check.</p>
@@ -92,6 +90,7 @@
 <script setup>
 import Skeleton from '../components/ui/Skeleton.vue'
 import Message from '../components/ui/Message.vue'
+import BackRow from '../components/BackRow.vue'
 import Icon from '../components/ui/Icon.vue'
 import { computed, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
@@ -100,6 +99,7 @@ import FollowUps from '../components/FollowUps.vue'
 import ItemForm from '../components/ItemForm.vue'
 import OccasionPicker from '../components/OccasionPicker.vue'
 import OwnedQuestion from '../components/OwnedQuestion.vue'
+import { addAddress } from '../lib/addItems'
 import { api } from '../lib/backend'
 import { categoryForKind, displayBarcode, editionQuestion, lookupToDraft, missText, parseBarcode } from '../lib/barcode'
 import { isbnOf, linkPickedWork, searchable } from '../lib/catalog'
@@ -260,7 +260,6 @@ function reset({ keepSaved = false } = {}) {
 </script>
 
 <style scoped>
-.back { margin-left: -18px; }
 fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow (style.css) */
 .typed { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .photo { position: relative; }

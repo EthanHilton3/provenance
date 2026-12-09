@@ -1,7 +1,7 @@
 <template>
   <!-- The top of every list page (docs/VISUAL_DIRECTION.md section 6.1): the title in Fraunces with a lede, or a stat row for
-       a collection or a set; the page's add button beside the title (the `action` slot: the laptop's labelled button, used at
-       every width until U1 brings the floating +); the search field and the square filter button beside it, which carries an
+       a collection or a set; the page's add button beside the title (the `action` slot: the laptop's labelled button; a phone has the floating + instead,
+       which each page draws itself, so the button is hidden under 1024 px); the search field and the square filter button beside it, which carries an
        accent badge with how many filters are on; and one quiet line. Items puts its grouping switch in the `between` slot,
        and its Fold all and Open all buttons in the quiet line's `quiet-after` slot.
        The filter button opens Filter and sort (the `filter` slot): a pull-up sheet on a phone, a panel under the button from
@@ -9,10 +9,10 @@
   <header class="grid gap-4" data-list-top>
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <h1 class="page-title">{{ title }}</h1>
+        <h1 class="page-title" data-page-title>{{ title }}</h1>
         <p v-if="lede && !stats" class="page-lede tabular-nums">{{ lede }}</p>
       </div>
-      <div v-if="$slots.action" class="shrink-0 pt-1"><slot name="action" /></div>
+      <div v-if="$slots.action" class="hidden shrink-0 pt-1 lg:block" data-title-action><slot name="action" /></div>
     </div>
 
     <dl v-if="stats" class="m-0 flex flex-wrap gap-x-6 gap-y-2" data-stat-row>

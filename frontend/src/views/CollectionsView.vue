@@ -1,7 +1,7 @@
 <template>
   <!-- Collections (docs/VISUAL_DIRECTION.md section 7, "Collections, the home tab"): the title and "N collections", the list
        top (search, Filter and sort with the three sorts, the quiet line), and the top-level collections as mosaic tiles.
-       New collection is the labelled button beside the title at every width until U1 (then the phone gets the floating +). -->
+       New collection is the labelled button beside the title on a laptop; a phone has the floating + (U1). -->
   <div class="grid gap-5">
     <ListTop v-model="query" title="Collections" :lede="lede" search-label="Search collections" :show-label="showLabel"
              :quiet="{ lead: 'Sorted by', value: sortWords(COLLECTION_SORTS, sort) }" @reset="sort = 'changed'">
@@ -40,6 +40,8 @@
       </li>
     </TileGrid>
 
+    <FloatingAdd label="New collection" data-fab-new-collection @click="creating = true" />
+
     <NewCollectionSheet v-model="creating" @made="(id) => router.push(`/collections/${id}`)" />
   </div>
 </template>
@@ -56,6 +58,7 @@ import Skeleton from '../components/ui/Skeleton.vue'
 import TabIcon from '../components/ui/TabIcon.vue'
 import Tile from '../components/ui/Tile.vue'
 import TileGrid from '../components/ui/TileGrid.vue'
+import FloatingAdd from '../components/FloatingAdd.vue'
 import NewCollectionSheet from '../components/NewCollectionSheet.vue'
 import { api } from '../lib/backend'
 import { COLLECTION_SORTS, collectionMeta, collectionPicture, matches, plural, sortCollections, sortWords } from '../lib/collections'

@@ -7,8 +7,9 @@ Current state only. Session records are in [progress/](progress/), linked from [
 - **main:** everything through batch run B merged (PRs #25 to #30: P1, F5, T1 to T4), then the B2 plan (#32) and the
   U3 photo-view plan (#31), on 2026-12-03 and 12-04; before them batch run A (F6, F3, D1's tooling, the P1 plan), V2 and
   V3, S13, the sister-app plan and the workflow docs.
-- **Cloud database:** all 31 migrations applied, through G1's `20261204224000_auth_delete_triggers.sql`
-  (`npx supabase migration list --remote`). The last 20 (batch B2's, C's, C2's and G1's) were pushed on 2026-12-07 after
+- **Cloud database:** 32 migrations applied, through U3's `20261207100000_photo_turn.sql`, pushed on 2026-12-08 after a
+  dry run and Ethan's yes (`npx supabase migration list --remote`). U-check's `20261209100000_reread_intake_job.sql` is
+  **local only**: it waits for a dry run and Ethan's yes, soon after its merge. Before U3, the last 20 (batch B2's, C's, C2's and G1's) were pushed on 2026-12-07 after
   a dry run and Ethan's yes ([record](progress/cloud-push-c-g1.md)); until then the local app, whose backend points at
   the cloud, showed only errors. A worker on prompt v4 can run against the cloud. D2 still looks for releases shared
   before F6 from combo text, which a combo save now twins. The app is not deployed (S16). **A migration merged to main
@@ -28,6 +29,31 @@ Current state only. Session records are in [progress/](progress/), linked from [
   Everything inside with Arrange by and Order, the shared link laid out like a collection). Its three questions are
   answered (below). C2 with G1 as its fourth part is merged and its migrations pushed (2026-12-07). Next: the close-name
   threshold Eval after D1's import.
+- **Batch run U** ([plan](docs/BATCH_U_PLAN.md), 2026-12-07, $0, fakes only): three stacked branches, `u1-frame`,
+  `u2-add-review`, `u3-item-page`, merged in that order.
+  - **U1 built** ([record](progress/u1-frame.md)): the frame. Collections is home at `/`, Items at `/items`; the phone
+    has the top bar (the page name fades in, Account), the Collections · Items · Sets tab bar and a floating + that
+    hides on scroll; the laptop has the rail with its review notice. Pages opened from a list have a history-aware back
+    row; About, the credits and Sign out are in the Account sheet (`/about` opens it). Its review (medium) found 5,
+    all fixed with tests. No migration.
+  - **U2 built** ([record](progress/u2-add-review.md)): Items' + opens the add-items sheet (Take a photo, Choose photos,
+    Scan a barcode, Type it in, with today's counts); picked photos move to its Photos to read step, with P1's stacks
+    and P2's barcodes. A Review line at the top of Items (waiting, or being read) opens Review (`/intake`); Items'
+    intake cards are gone. Its review (high) found 11, 10 fixed with tests, the last DEMO's wording. No migration.
+  - **U3 built** ([record](progress/u3-item-page.md)): the one item page in the spec's order (frame 3b with Turn for this
+    view and Full screen, thumbnails and Make main, details, From chips, thank-yous, In sets, In collections; two
+    columns on a laptop); full screen with zoom, swipe and keys; Edit as a pull-up sheet (a right panel on a laptop)
+    with each photo's Main and Turn, the 409 panel inside; Delete in More. A photo's turn is stored and drawn in every
+    tile, thumbnail and the shared link; the worker turns it before the AI reads it. Its review (high) found 8, 7 fixed
+    with tests, one not real. Migration `20261207100000_photo_turn.sql` (in the cloud since 2026-12-08, on Ethan's
+    yes).
+  - **U-check, a fourth stacked branch** (`u-check-fixes`, from `u3-item-page`; [record](progress/u-check-fixes.md)):
+    the fixes from Ethan's check of batch U. Upload and read opens Review; a review card's Add photos takes several (up
+    to 15) and its added photos come back after a reload (signed again); "Add a photo and read again" under the AI's
+    question (the AI reads the card again from up to 4 photos; each extra read, and each Try again, now counts toward
+    the daily limit); Edit first in the item page's More. The iPhone picking one photo at a time didn't happen again (a
+    test page and the app both pick several on Ethan's phone); no change. A paid check of read again passed (about $0.002).
+    Migration `20261209100000_reread_intake_job.sql` (local only; push after the merge, on a dry run and Ethan's yes).
 - **G1 built** (batch run C2 part 4, branch `g1-givers`; [record](progress/g1-givers.md), [plan](docs/G1_PLAN.md)): a
   thing has as many givers as gave it, each with their own thank-you, and groups ("Aunts and Uncles") give as the people
   in them at the time and show by the group's name. The From picker is on the add form, Edit (with "Who was in it for
@@ -236,7 +262,7 @@ F3, F5, F6, P1, D1's tooling.
 | Dec 5 | **Batch run C2 with G1** (several givers and groups, [plan](docs/G1_PLAN.md)); batch C's checks and the cloud dry run for its migrations; **D1 local import** (after batch C: its `db reset`s would wipe it); the close-name threshold Eval (~0.5 h, $0); U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
 | Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
 | Dec 8–10 | Buffer; S19 submit |
-| Dec 9 on | **V4a** cutouts (a migration and the local worker, stacked on batch U's `u3-item-page`; then a cloud push on Ethan's yes so it runs on his photos), then **V4b** the look (no migration). Not at the same time as batch run D: they share the local database |
+| Dec 9 on | **V4a** cutouts (a migration and the local worker, from main after this plan merges; then a cloud push on Ethan's yes so it runs on his photos), then **V4b** the look (no migration), one after the other, or both as one batch run. Not at the same time as batch run D: they share the local database |
 
 **If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3. Never cut S14, S15, S16 or S17 to S19, or
 F1, F2, P1 and F5 before D1's import.
@@ -246,6 +272,14 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- Batch run U: U1 the frame on the phone (the tabs, Back keeping your place, the + on scroll, Account; Save and Cancel
+  above the tab bar while editing) ([record](progress/u1-frame.md#for-ethan-to-check)); U2 the add sheet's counts, a
+  stack, the close question, the Review line updating by itself, a barcode miss to a photo, the camera's "2 of 4"
+  ([record](progress/u2-add-review.md#for-ethan-to-check)); U3: Turn, full screen by hand
+  (pinch, double tap, pull down), Make main, Edit in two tabs, Delete, and the "Needs a thank-you" switch beside its
+  words ([record](progress/u3-item-page.md#for-ethan-to-check)); U-check, after its migration's push: Upload and read
+  lands on Review, Add photos with several, a reload keeps them, read again on a card with a question, Edit in More
+  ([record](progress/u-check-fixes.md#for-ethan-to-check)).
 - G1: on a wedding gift give it a group and a person; on its page mark one of the group's people sent and undo it;
   in Edit tick someone else in for this gift; Change who's in it on the group's page (the old gifts keep who was in
   it); a person's page with "With ‹group›"; Items by Person; delete a group

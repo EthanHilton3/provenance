@@ -5,6 +5,8 @@
 <template>
   <section v-if="aiQuestion || questions.length" class="followups" aria-label="Questions about this item">
     <p v-if="aiQuestion" class="ai"><span class="who">The AI asks</span> {{ aiQuestion }}</p>
+    <!-- Under the AI's question: "Add a photo and read again" (the review card's, Ethan 2026-12-09). -->
+    <slot v-if="aiQuestion" name="after-question" />
     <div v-for="q in questions" :key="q.key" class="q">
       <span :id="`${uid}-${q.key}`" class="label">{{ q.question }}</span>
       <div class="flex flex-wrap gap-2" role="group" :aria-labelledby="`${uid}-${q.key}`">

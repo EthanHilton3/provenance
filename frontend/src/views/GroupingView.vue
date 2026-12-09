@@ -1,6 +1,6 @@
 <template>
   <!-- An occasion's page (/occasions/:id) or a person's (/people/:id), as decided on Dec 2 (docs/VISUAL_DIRECTION.md
-       section 7 "Items"): the back row ("‹ Items", and More: Rename, Merge into…, Delete); the title, with the occasion's
+       section 7 "Items"): the back row (BackRow: "‹ Items", and More: Rename, Merge into…, Delete); the title, with the occasion's
        date (or the person's relationship) and how many things; then the thank-yous (CK2, changed 2026-12-04: the
        occasion's switch, "Thank-yous to send · N" and "Sent · N" folding, Select for several, each mark asked first);
        then every thing as tiles. Delete starts on Cancel and says the things are kept.
@@ -9,12 +9,9 @@
        Delete (its gifts stay, from each person). A person's page says which groups they are in, then "From ‹name›" and a
        foldable "With ‹group› · N" per group. The thank-yous are a row per person and thing everywhere. -->
   <div class="grid gap-5">
-    <div class="-mb-2 flex min-h-11 items-center justify-between gap-2" data-back-row>
-      <RouterLink to="/" class="btn btn-quiet btn-sm -ml-3 min-w-0" data-back>
-        <Icon name="chevron-left" :size="18" /><span class="truncate">Items</span>
-      </RouterLink>
+    <BackRow name="Items" to="/items">
       <Menu v-if="row" :items="MORE" :label="`Options for ${row.name}`" @select="onMore" />
-    </div>
+    </BackRow>
 
     <div v-if="loading && !row" class="grid gap-4">
       <Skeleton variant="line" :count="2" :label="`Loading this ${noun}`" />
@@ -24,9 +21,9 @@
     </div>
 
     <section v-else-if="notFound" class="card card-pad grid gap-3">
-      <h1 class="page-title">{{ { occasion: 'Occasion not found', person: 'Person not found', group: 'Group not found' }[kind] }}</h1>
+      <h1 class="page-title" data-page-title>{{ { occasion: 'Occasion not found', person: 'Person not found', group: 'Group not found' }[kind] }}</h1>
       <p class="text-muted">It may have been deleted, or merged into another.</p>
-      <Button variant="soft" to="/">Back to Items</Button>
+      <Button variant="soft" to="/items">Back to Items</Button>
     </section>
 
     <Message v-else-if="error && !row" tone="stop">
@@ -87,7 +84,7 @@
               <Icon name="chevron-right" :size="18" class="chev" :class="{ open: openThanks.has(g.id) }" />
               <span class="gname">{{ g.name }} <span class="count tabular-nums">· {{ g.items.length }}</span></span>
               <span v-if="!openThanks.has(g.id) && g.items.length" class="peek" aria-hidden="true" data-peek>
-                <Thumb v-for="t in g.items.slice(0, 3)" :key="t.id" :src="t.photo_url" :name="t.name" :size="30" />
+                <Thumb v-for="t in g.items.slice(0, 3)" :key="t.id" :src="t.photo_url" :turn="t.photo_turn ?? 0" :name="t.name" :size="30" />
               </span>
             </button>
             <div v-show="openThanks.has(g.id)" :id="`thanks-${g.id}`">
@@ -95,7 +92,7 @@
               <ul v-else class="m-0 list-none border-t border-line p-0" :aria-label="g.name">
                 <li v-for="t in g.items" :key="t.key" class="thank-item">
                   <label v-if="selecting && g.id === 'send'" class="thank-row cursor-pointer">
-                    <Thumb :src="t.photo_url" :name="t.name" />
+                    <Thumb :src="t.photo_url" :turn="t.photo_turn ?? 0" :name="t.name" />
                     <span class="min-w-0 flex-1">
                       <span class="block break-words text-[15px] font-semibold leading-snug">{{ t.name }}</span>
                       <span v-if="rowLine(kind, t)" class="mt-0.5 block text-[13px] leading-snug text-muted">{{ rowLine(kind, t) }}</span>
@@ -105,7 +102,7 @@
                   </label>
                   <div v-else class="thank-row">
                     <RouterLink :to="`/items/${t.id}`" class="flex min-w-0 flex-1 items-center gap-3 text-text no-underline">
-                      <Thumb :src="t.photo_url" :name="t.name" />
+                      <Thumb :src="t.photo_url" :turn="t.photo_turn ?? 0" :name="t.name" />
                       <span class="min-w-0 flex-1">
                         <span class="block break-words text-[15px] font-semibold leading-snug">{{ t.name }}</span>
                         <span v-if="rowLine(kind, t)" class="mt-0.5 block text-[13px] leading-snug text-muted">{{ rowLine(kind, t) }}</span>
@@ -119,7 +116,7 @@
             </div>
           </section>
 
-          <div v-if="selecting" class="sticky bottom-3 z-10 flex flex-wrap items-center gap-2.5 rounded-card bg-card/90 p-2 backdrop-blur" data-select-bar>
+          <div v-if="selecting" class="sticky bottom-[calc(var(--pv-nav-h)+12px)] z-10 flex flex-wrap items-center gap-2.5 rounded-card bg-card/90 p-2 backdrop-blur" data-select-bar>
             <Button :disabled="!picked.size" data-mark-several @click="ask(toSend.filter((t) => picked.has(t.key)), true)">{{ picked.size ? `Mark ${picked.size} sent` : 'Tick the ones sent' }}</Button>
             <Button variant="quiet" size="sm" data-pick-all @click="pickAll">{{ picked.size === toSend.length ? 'Untick all' : 'Tick all' }}</Button>
           </div>
@@ -132,7 +129,7 @@
           <h2 id="things-h" class="eyebrow">From {{ row.name }}</h2>
           <TileGrid>
             <li v-for="t in sections.own" :key="t.id">
-              <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" />
+              <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" :turn="t.photo_turn ?? 0" />
             </li>
           </TileGrid>
         </section>
@@ -141,13 +138,13 @@
             <Icon name="chevron-right" :size="18" class="chev" :class="{ open: !foldedWith.has(g.id) }" />
             <span class="gname">With {{ g.name }} <span class="count tabular-nums">· {{ g.things.length }}</span></span>
             <span v-if="foldedWith.has(g.id)" class="peek" aria-hidden="true" data-peek>
-              <Thumb v-for="t in g.things.slice(0, 3)" :key="t.id" :src="t.photo_url" :name="t.name" :size="30" />
+              <Thumb v-for="t in g.things.slice(0, 3)" :key="t.id" :src="t.photo_url" :turn="t.photo_turn ?? 0" :name="t.name" :size="30" />
             </span>
           </button>
           <div v-show="!foldedWith.has(g.id)" :id="`with-${g.id}`" class="border-t border-line p-3">
             <TileGrid>
               <li v-for="t in g.things" :key="t.id">
-                <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" />
+                <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" :turn="t.photo_turn ?? 0" />
               </li>
             </TileGrid>
           </div>
@@ -157,7 +154,7 @@
         <h2 id="things-h" class="eyebrow">Things</h2>
         <TileGrid>
           <li v-for="t in shown" :key="t.id">
-            <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" />
+            <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" :turn="t.photo_turn ?? 0" />
           </li>
         </TileGrid>
       </section>
@@ -218,6 +215,7 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '../components/ui/Button.vue'
 import ConfirmSheet from '../components/ui/ConfirmSheet.vue'
+import BackRow from '../components/BackRow.vue'
 import Icon from '../components/ui/Icon.vue'
 import ListTop from '../components/ui/ListTop.vue'
 import Menu from '../components/ui/Menu.vue'
@@ -497,7 +495,7 @@ const remove = () => run(async () => {
   await calls.value.remove(row.value.id)
   calls.value.forget()
   deleting.value = false
-  router.replace('/')
+  router.replace('/items')
 })
 </script>
 

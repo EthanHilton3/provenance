@@ -41,7 +41,7 @@ router = APIRouter()
 
 COLUMNS = ('id,mode,status,card,error,attempts,max_attempts,occasion_id,barcode,barcode_source,barcode_lookup,'
            'photo_count,created_at,updated_at,'
-           'photos(id,storage_path,item_id,width,height,position,created_at),items!items_intake_job_fk(id,name),'
+           'photos(id,storage_path,item_id,width,height,position,turn,created_at),items!items_intake_job_fk(id,name),'
            # P2: the shared release the worker found by a barcode read off the photos (catalog facts only)
            f'barcode_release:releases!intake_jobs_barcode_release_id_fkey({RELEASE_SELECT})')
 # A job's photos in order: the first is the main one, the one the AI was told is photo 1.
@@ -164,7 +164,7 @@ def _public(row: dict, urls: dict | None = None) -> dict:
     out['barcode_hit'] = _barcode_hit(row)
     photos = _job_photos(row)
     out['photo_ids'] = [p['id'] for p in photos]
-    out['photos'] = [{'id': p['id'], 'width': p.get('width'), 'height': p.get('height'),
+    out['photos'] = [{'id': p['id'], 'width': p.get('width'), 'height': p.get('height'), 'turn': p.get('turn') or 0,
                       'url': (urls or {}).get(p['storage_path']) if p.get('storage_path') else None,
                       'url_expires_in': SIGNED_URL_SECONDS} for p in photos]
     out['photo'] = next((p for p, raw in zip(out['photos'], photos) if raw.get('storage_path')), None)  # the main one
@@ -328,4 +328,28 @@ async def retry_job(job_id: UUID, db: Rest = Depends(db_for), storage: Storage =
     """A failed job back in the queue with fresh attempts; its photos (photo_count, so a stack of 3 is 3) count again
     toward the daily limit."""
     await db.rpc('retry_intake_job', {'p_job_id': str(job_id)})
+    return (await _with_urls([await _job_row(db, job_id)], storage))[0]
+
+
+class Reread(BaseModel):
+    """"Add a photo and read again" (Ethan's check of batch U, 2026-12-09): 1 to 3 new photos, uploaded unattached with
+    POST /api/photos, for a card the AI read from fewer than 4."""
+    model_config = ConfigDict(extra='forbid')
+    photo_ids: list[UUID] = Field(min_length=1, max_length=MAX_STACK - 1)
+
+    @model_validator(mode='after')
+    def _once(self):
+        if len(set(self.photo_ids)) != len(self.photo_ids):
+            raise ValueError('A photo is sent twice')
+        return self
+
+
+@router.post('/intake/jobs/{job_id}/reread')
+async def reread_job(job_id: UUID, body: Reread, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
+    """The AI reads the card again from all its photos: the job's own (the main one first) and the new ones after them, up
+    to 4. Only a waiting single card (needs review, or failed); the read counts toward the daily limit as a retry does
+    (every photo again). The job goes back to the queue with its card cleared; the reply is the job as now. 404 for a job
+    or photo that isn't mine, 409 for a card not waiting (saved, being read, a shelf photo) or a photo already used, 400
+    past 4 photos (PostgREST's answer to 22023), 429 over the daily limit. reread_intake_job() in the database does every check, under the job's lock."""
+    await db.rpc('reread_intake_job', {'p_job_id': str(job_id), 'p_photo_ids': [str(p) for p in body.photo_ids]})
     return (await _with_urls([await _job_row(db, job_id)], storage))[0]

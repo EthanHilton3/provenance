@@ -166,10 +166,16 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
     listPhotos: (itemId) => request('GET', `/items/${enc(itemId)}/photos`),
     uploadPhoto: (itemId, file, onProgress) => upload(`/items/${enc(itemId)}/photos`, file, onProgress),
     deletePhoto: (photoId) => request('DELETE', `/photos/${enc(photoId)}`),
+    /** U3: keeps a photo's turn (0, 90, 180 or 270, clockwise) for every view and the AI; the file is never rewritten. */
+    turnPhoto: (photoId, turn) => request('PATCH', `/photos/${enc(photoId)}`, { turn }),
+    /** U3: "Make main": the photo goes first among its item's photos, the rest keep their order. */
+    makeMainPhoto: (photoId) => request('POST', `/photos/${enc(photoId)}/main`),
     /** For "Add photo" on a review card: deletes the photo only while it is on no item and in no job (409 otherwise). */
     deleteUnattachedPhoto: (photoId) => request('DELETE', `/photos/${enc(photoId)}/unattached`),
     /** A photo with no item yet, for intake. */
     uploadIntakePhoto: (file, onProgress) => upload('/photos', file, onProgress),
+    /** Fresh signed URLs for some of my photos, in the order asked; a gone one (or another owner's) is left out. */
+    signPhotos: (ids) => request('GET', `/photos?ids=${ids.map(enc).join(',')}`),
 
     listOccasions: () => request('GET', '/occasions'),
     createOccasion: (occasion) => request('POST', '/occasions', occasion),
@@ -295,5 +301,7 @@ export function createApi({ getToken, fetch: fetchFn = (...a) => globalThis.fetc
 
     discardIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/discard`),
     retryIntakeJob: (id) => request('POST', `/intake/jobs/${enc(id)}/retry`),
+    /** "Add a photo and read again": the new photos (uploaded with uploadIntakePhoto) join the job; the AI reads it again. */
+    rereadIntakeJob: (id, photoIds) => request('POST', `/intake/jobs/${enc(id)}/reread`, { photo_ids: photoIds }),
   }
 }

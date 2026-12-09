@@ -232,12 +232,17 @@ test('the kit page shows every tile variant, the list top and the tick list', ()
 
 // ---- the pages ----
 
-test('before U1: Collections is a link in the top bar, and each page\'s add button sits beside the title', () => {
-  assert.match(template('App.vue'), /to="\/collections"/)
+test('U1: Collections is home, and each page\'s add button sits beside the title on a laptop, the floating + on a phone', () => {
   assert.match(template('views/CollectionsView.vue'), /<template #action>[\s\S]*?New collection/)
+  assert.match(template('views/CollectionsView.vue'), /<FloatingAdd label="New collection"/)
   assert.match(template('views/CollectionView.vue'), /<template #action>[\s\S]*?Add<Icon name="chevron-down"/)
+  assert.match(template('views/CollectionView.vue'), /<FloatingAdd v-if="data" label="Add to this collection"/)
+  // The labelled button is for a laptop: the list top hides it under 1024 px.
+  assert.match(template('components/ui/ListTop.vue'), /<div v-if="\$slots\.action" class="hidden [^"]*lg:block"/)
   const router = read('router.js')
-  assert.match(router, /path: '\/collections'/)
+  assert.match(router, /path: '\/', name: 'collections'/)
+  assert.match(router, /path: '\/collections', redirect: '\/'/)
+  assert.match(router, /path: '\/items', name: 'items'/)
   assert.match(router, /path: '\/collections\/:id'/)
   assert.match(router, /path: '\/s\/:token\/:cid\?'[^\n]*meta: \{ public: true, bare: true \}/)
 })
@@ -245,7 +250,8 @@ test('before U1: Collections is a link in the top bar, and each page\'s add butt
 test('a collection page: back row, stat row, search by name, More\'s five, and delete starts on Cancel', () => {
   const t = template('views/CollectionView.vue')
   const s = read('views/CollectionView.vue')
-  assert.match(t, /data-back-row/)
+  assert.match(t, /<BackRow :name="backName" :to="backTo">/)
+  assert.match(read('components/BackRow.vue'), /data-back-row/)
   assert.match(t, /:stats="statRow\(c\)"/)
   assert.match(t, /:search-label="`Search \$\{c\.name\}`"/)
   for (const m of ['Rename', 'Change the cover photos', 'Move', 'Share by link', 'Delete']) assert.match(s, new RegExp(`label: '${m}'`))
@@ -274,13 +280,13 @@ test('review 2: both tick lists say when only the newest 1,000 things are shown,
   assert.match(read('views/CollectionView.vue'), /myThingsMore\.value = page\.more/)
 })
 
-test("review 5: under 480 px the top bar keeps the 19 px wordmark and btn-sm's 14 px links", () => {
+test("review 5 (U1): the phone's bar keeps the 19 px wordmark at every width, and the old crowded top bar is gone", () => {
   const css = read('style.css')
-  assert.match(css, /\.brand \{[^}]*font-size: 19px/)
-  const narrow = [...css.matchAll(/@media \(max-width: 479px\) \{([^@]*?)\}\s*\}/g)].map((m) => m[1]).join(' ')
-  assert.ok(narrow.includes('.nav .btn'), 'the narrow rule is there')
-  assert.doesNotMatch(narrow, /\.brand/)
-  assert.doesNotMatch(narrow, /font-size/)
+  assert.doesNotMatch(css, /\.topbar|\.brand\b|data-nav|\.nav \.btn|\.fab\b/)
+  const w = template('components/Wordmark.vue')
+  assert.match(read('components/Wordmark.vue'), /bar: 'text-\[19px\]'/)
+  assert.match(w, /<span class="font-display font-semibold/)
+  assert.match(template('components/AppHeader.vue'), /<Wordmark to="\/" size="bar"/)
 })
 
 test('review 7: a shared page refetches its photos once a batch, when the ones shown are a minute old', () => {
@@ -315,6 +321,6 @@ test('review 9: Move never shows the last choices while the new ones load', () =
 
 test("review 10: signed in, the shared page's bar opens Provenance instead of Log in", () => {
   const t = template('views/SharedCollectionView.vue')
-  assert.match(t, /<Button v-if="auth\.user" to="\/collections"[^>]*>Open Provenance<\/Button>\s*<Button v-else to="\/login"/)
+  assert.match(t, /<Button v-if="auth\.user" to="\/"[^>]*>Open Provenance<\/Button>\s*<Button v-else to="\/login"/)
   assert.match(read('views/SharedCollectionView.vue'), /import \{ auth \} from '\.\.\/lib\/auth'/)
 })

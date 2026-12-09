@@ -282,7 +282,7 @@ test('Items: the list top with the switch between the search and the quiet line,
   const t = template('views/ItemsView.vue')
   assert.match(t, /<ListTop\b[^>]*title="Items"[^>]*search-label="Search your things"/)
   // Section 5.2: the labelled button beside Items' title is "Add items" (review).
-  assert.match(t, /<template #action><Button to="\/items\/new" data-add>Add items<\/Button><\/template>/)
+  assert.match(t, /<template #action><Button data-add @click="openAdd">Add items<\/Button><\/template>/)
   assert.match(t, /<template #between><Segmented v-model="by" :options="GROUPINGS"/)
   assert.match(t, /<template v-if="groups.length" #quiet-after>[\s\S]*Fold all[\s\S]*Open all/)
   assert.doesNotMatch(t, /My things|class="[^"]*\bfab\b/)
@@ -367,7 +367,8 @@ test('the page: marking asks first in a sheet that starts on Cancel, with "Sent 
 
 test('the item page: "Needs a thank-you" under From, a switch that saves with the version', () => {
   const t = template('views/ItemDetailView.vue')
-  assert.match(t, /<li v-if="r.id === 'from' && thanksChoice"[^>]*data-needs-thanks>[\s\S]*?Needs a thank-you[\s\S]*?<Switch :model-value="thanksChoice.on" labelledby="needs-thanks"/)
+  // U3: the details are two-column cells; the switch is its own cell, right after From (lib/itemPage.js detailCells).
+  assert.match(t, /<div v-else-if="c.kind === 'thanks'"[^>]*data-needs-thanks>[\s\S]*?Needs a thank-you[\s\S]*?<Switch :model-value="thanksChoice.on" labelledby="needs-thanks"/)
   const s = read('views/ItemDetailView.vue')
   assert.match(s, /api.updateItem\(props.id, \{ version: item.value.version, thank_you_needed: nextNeeded\(item.value, on\) \}\)/)
   // Review: a conflict reads the item again with its occasion (name and switch), not the bare conflict row, so the

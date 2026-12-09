@@ -70,7 +70,7 @@ import DetailList from './ui/DetailList.vue'
 import DetailRow from './ui/DetailRow.vue'
 import { computed, ref, watch } from 'vue'
 import { categoryFields } from '../lib/categories'
-import { visibleFields } from '../lib/fields'
+import { attributeRows, labelOf, visibleFields } from '../lib/fields'
 
 const props = defineProps({
   categoryId: { type: String, default: '' },
@@ -118,26 +118,8 @@ function setNumber(key, raw) {
   set(key, Number.isNaN(n) ? raw : n)
 }
 
-// An old category's field has no label here, so its key is made readable: piece_count -> Piece count.
-function labelOf(key) {
-  const words = key.replace(/_/g, ' ').trim()
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-function show(f, v) {
-  if (typeof v === 'boolean') return v ? 'Yes' : 'No'
-  return String(v)
-}
-const readRows = computed(() => {
-  const rows = []
-  for (const f of shown.value) {
-    const v = props.modelValue[f.key]
-    if (v === undefined || v === null || v === '') continue
-    rows.push({ key: f.key, label: f.label, value: show(f, v) })
-  }
-  for (const [k, v] of extras.value) rows.push({ key: k, label: labelOf(k), value: show({}, v) })
-  return rows
-})
+// Read-only: the rows come from lib/fields.js (the item page's details read them there too).
+const readRows = computed(() => attributeRows(fields.value, props.modelValue))
 </script>
 
 <style scoped>

@@ -157,9 +157,9 @@ test('the edit form: Full price beside Price paid, read-only once the release ha
   assert.match(form, /, from the shared catalog<\/p>/)
   assert.match(form, /<div v-else-if="release" class="form-row">/)
   assert.match(form, /Price paid<\/span>/)
-  const page = read('views', 'ItemDetailView.vue')
-  assert.match(page, /<ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" from edit :saved-givers="savedPicks" \/>/)
-  assert.match(page, /text-good/)
+  // U3: the form is in the Edit sheet now; the page keeps the saving line in good.
+  assert.match(read('components', 'item', 'EditItemSheet.vue'), /<ItemForm v-model:draft="draft" :errors="fieldErrors" :release="release" from edit :saved-givers="savedPicks" \/>/)
+  assert.match(read('views', 'ItemDetailView.vue'), /text-good/)
   const card = read('components', 'IntakeCard.vue')
   assert.match(card, /:release="cardRelease"/)
   assert.match(card, /if \(offer\.value\) return offer\.value\.release/)
@@ -181,9 +181,9 @@ test('1: a full price that cannot be saved holds the save instead of being dropp
   assert.match(card, /&& !priceProblem\(draft\.value, cardRelease\.value\)\)/)
   assert.match(card, /if \(priceProblem\(draft\.value, releaseId \? cardRelease\.value : null\)\) \{/)
   assert.match(read('views', 'ScanView.vue'), /&& !priceProblem\(draft\.value, result\.value\?\.release\)\)/)
-  const page = read('views', 'ItemDetailView.vue')
+  const page = read('components', 'item', 'EditItemSheet.vue')   // U3: Edit's save moved into the sheet
   const save = page.slice(page.indexOf('async function save(onto)'))
-  assert.ok(save.indexOf('priceProblem(draft.value, release.value)') < save.indexOf('api.updateItem('), 'checked before any API call')
+  assert.ok(save.indexOf('priceProblem(draft.value, props.release)') < save.indexOf('api.updateItem('), 'checked before any API call')
   assert.match(page, /!!priceProblem\(draft, release\)/)
 })
 

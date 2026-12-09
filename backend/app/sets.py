@@ -29,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .auth import AuthUser, current_user, db_for, storage_for
 from .catalog import Catalog, Unavailable
 from .collections import _sign, collection_paths
+from .photos import photo_turns
 from .config import get_settings
 from .db import DbError, Rest, service_db, user_db
 from .releases import catalog_fact, works_of_facts
@@ -102,9 +103,9 @@ async def _db(call):
         raise
 
 
-def _set(row: dict, urls: dict) -> dict:
+def _set(row: dict, urls: dict, turns: dict | None = None) -> dict:
     return {**{k: row[k] for k in SET_FIELDS},
-            'mosaic': [{'item_id': i, 'name': n, 'url': urls.get(p) if p else None}
+            'mosaic': [{'item_id': i, 'name': n, 'url': urls.get(p) if p else None, 'turn': (turns or {}).get(p, 0)}
                        for i, n, p in zip(row['mosaic_item_ids'], row['mosaic_names'], row['mosaic_paths'])]}
 
 
@@ -113,7 +114,8 @@ async def list_sets(db: Rest = Depends(db_for), storage: Storage = Depends(stora
     """The sets on my tab, newest on it first, each with its progress and a signed mosaic (never storage paths)."""
     rows = await db.rpc('set_progress', {'p_set_ids': None})
     urls = await _sign(storage, [p for r in rows for p in r['mosaic_paths']])
-    return [_set(r, urls) for r in rows]
+    turns = await photo_turns(db, [p for r in rows for p in r['mosaic_paths']])
+    return [_set(r, urls, turns) for r in rows]
 
 
 def _catalog_result(r: dict) -> dict:
@@ -213,8 +215,8 @@ async def create(body: SetCreate, db: Rest = Depends(db_for)):
 # collections those things are in come from nested selects keyed by the one set id.
 
 PIECES_SELECT = ('position,name,work_id,works(title,release_works(releases(items(id,name,category_id,created_at,'
-                 'photos(storage_path,position,created_at),collection_items(collection_id)))))')
-FILLS_SELECT = ('position,item_id,items(id,name,category_id,created_at,photos(storage_path,position,created_at),'
+                 'photos(storage_path,position,turn,created_at),collection_items(collection_id)))))')
+FILLS_SELECT = ('position,item_id,items(id,name,category_id,created_at,photos(storage_path,position,turn,created_at),'
                 'collection_items(collection_id))')
 
 
@@ -229,10 +231,15 @@ class Rename(BaseModel):
     name: str = Field(min_length=1, max_length=MAX_NAME)
 
 
-def _main_photo(item: dict) -> str | None:
+def _first_photo(item: dict) -> dict | None:
     """An item's main photo is its first (P1): by position, then by when it was added."""
     photos = sorted(item.get('photos') or [], key=lambda p: (p['position'], p['created_at']))
-    return photos[0]['storage_path'] if photos else None
+    return photos[0] if photos else None
+
+
+def _main_photo(item: dict) -> str | None:
+    first = _first_photo(item)
+    return first['storage_path'] if first else None
 
 
 def _held_by(member: dict) -> list[dict]:
@@ -269,9 +276,10 @@ def _in_collections(things: list[dict], names: dict[str, dict]) -> list[dict]:
 
 
 def _thing(item: dict, urls: dict) -> dict:
-    path = _main_photo(item)
+    first = _first_photo(item)
+    path = first['storage_path'] if first else None
     return {'id': item['id'], 'name': item['name'], 'category_id': item['category_id'],
-            'photo_url': urls.get(path) if path else None}
+            'photo_url': urls.get(path) if path else None, 'photo_turn': (first or {}).get('turn') or 0}
 
 
 @router.get('/sets/{set_id}')
