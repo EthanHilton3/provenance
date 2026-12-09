@@ -566,6 +566,13 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
   item page (swipe, arrows, dots, a thumbnail row), the Cut out · As taken switch there, the colour wash, Just added on
   Items, the collection cover band, "15 things" and "Collections inside", and Adjust in Edit (per-photo framing). No migration.
   - **Built 2026-12-09 in a batch run, unattended** (branch `v4b-look`; [record](../progress/v4b-look.md); no migration).
+- [ ] **V5a: Edit's photos, after V4** ([spec §6.5](VISUAL_DIRECTION.md#65-edits-photos-and-the-photo-viewer-added-2026-12-09-v5)):
+  a grid you drag to reorder (the first is the main photo, with a star), and a full-screen viewer per photo with Turn,
+  Cut out, Adjust, Make main and Delete; the item page's Make main goes (a migration: an owner-checked function that
+  saves an item's photo order in one go).
+- [ ] **V5b: press and hold on a collection's page, after V5a** ([spec §6.6](VISUAL_DIRECTION.md#66-press-and-hold-on-a-collections-page-added-2026-12-09-v5)):
+  hold and let go for a quick menu, hold and slide to select several, then Move to… or Remove from the collection for
+  all of them; no deleting there (moving several at once may need one new endpoint; no migration expected).
 
 **Week 4: ship and report**
 

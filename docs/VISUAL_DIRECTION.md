@@ -60,6 +60,19 @@ a Lightbox idea were tried and dropped; E is today's spec plus these. **No token
 | Collection meta | **"15 things"** (every level below), with " · 3 limited" once limited editions are recorded. "2 inside" was unclear and is gone from the tile; the page's stat says **Collections inside** (§6.2, A collection) |
 | Dropped | Display covers (things arranged as a shelf), press and hold for a quick look, the hover flip, Lightbox, the other directions |
 
+**Changed 2026-12-09 (later), V5 "Photo editing and press and hold"** (Ethan picked A3, C and D on the private canvas
+"Provenance: photo editing and press and hold", linked in [the V5 record](../progress/v5-photos-hold-mockups.md)).
+**No token changes.**
+
+| Question | Decision |
+|---|---|
+| Edit's photos | **A grid you drag to reorder; the first photo is always the main one**, marked with a star. No Main, Turn, Cut out, Adjust or Delete buttons on the photos (§6.5) |
+| One photo's tools | **Tap a photo in Edit: a full-screen viewer** (A3) with Turn, Cut out and Adjust at the bottom and Make main and Delete at the top (§6.5) |
+| Press and hold on a collection's page | **Both:** hold and let go opens a **quick menu** (D); hold and slide **selects**, adding every tile the finger passes over, then a bar acts on them all (C) (§6.6) |
+| Deleting from a collection | **Never on a collection's page.** Hold, select and the bar only move things or take them out of the collection; a thing is deleted from its own page |
+| Main photo on the item page | Set **only by the order in Edit**; the item page's Make main is gone |
+| Dropped | A2 (a sheet per photo), B (a ⋯ menu on each photo), A4 (tools popping up under a photo) |
+
 ## 2. Tokens
 
 ### 2.1 Colour: Ledger
@@ -243,7 +256,7 @@ per grouping on the device.
 ### 6.4 Cutouts and framing (added 2026-12-09, V4)
 
 **Choosing.** Wherever photos are added (a review card, the add form, Edit), each photo has a **Cut out** switch; the
-main photo's starts on, the others off. Edit can turn it on or off for any photo later. Turning it off shows the photo
+main photo's starts on, the others off. Edit can turn it on or off for any photo later, with the viewer's **Cut out** tool (§6.5). Turning it off shows the photo
 as taken everywhere; the cutout file is kept, so turning it back on is instant.
 
 **Making them.** A cutout is made after the item is saved (on confirm, for a review card), by a worker on the owner's
@@ -260,13 +273,80 @@ If nothing has moved for two minutes the line says **"Waiting for the cutout wor
 cut this one out" with **Try again**. The item can be used all the while; tiles show the photo as taken until its
 cutout is done.
 
-**Adjust (framing).** In Edit, each photo has **Adjust**: a sheet showing the photo in a 4:5 tile frame, a
+**Adjust (framing).** In Edit, the viewer's **Adjust** tool (§6.5) opens a sheet showing the photo in a 4:5 tile frame, a
 **Cut out · As taken** switch (on a photo with a cutout) choosing which version is being framed, pinch and drag on a
 phone, drag and a zoom slider on a laptop (100% to 300%), **Reset**, and **Done**. Each version keeps its own zoom
 and position (numbers on the photo, not a new file). The framing shows wherever that photo is the tile's picture:
 tiles, collection covers, Just added. The default framing for a cutout fits the object inside the tile with room for
 the name (4% from each side, 6% from the top, 20% from the bottom, centred); for a photo as taken, `cover` as today.
 
+
+### 6.5 Edit's photos and the photo viewer (added 2026-12-09, V5)
+
+**The grid.** Edit's photos are a grid of squares (3 columns, gap 10, radius 14; 3 columns in the laptop panel too),
+then the dashed **Add** square. Over it, "Photos" (15 px 600) with "6 photos" (13 px `muted`), and one line (13 px
+`muted`): "Drag to change the order. The first is the main photo. Tap a photo to turn it, cut it out, adjust it or
+delete it." **The first photo is the main one:** a 2 px accent ring (with a 2 px gap in the sheet's colour) and a tag
+top left, "Main" with a filled star (white text on `rgba(0,0,0,.6)`, 24 px, 11 px 600; the star `#F5C451`, a photo
+overlay colour like the others in §2.1, not a token). A photo set to be cut out carries a small scissors badge bottom
+right (24 px, white on `rgba(0,0,0,.6)`). Nothing else sits on the photos.
+
+**Dragging.** On a phone, press and hold a photo (250 ms) to lift it; with a mouse, a drag starts after 4 px. The lifted
+photo scales to 1.06 with a shadow and follows the finger; the others slide aside (200 ms). Over the first place, that
+slot shows as a dashed outline with a star, and a line under the grid says **"Let go here to make it the main photo"**.
+By keyboard: Space picks the focused photo up, the arrow keys move it, Space puts it down, Esc puts it back; each move
+is announced ("Photo 3, now first, the main photo"). The order is saved with Save, as one change.
+
+**The viewer (A3).** Tapping a photo (or Enter on it) opens it full screen on black, over Edit:
+- **Top** (under the status bar): a round close button left (44 px, white icon on white at 10%), "3 of 6" centred
+  (14 px 500 `muted`), and on the right **Make main** (an outlined star; on the first photo it is filled `#F5C451`
+  and says "Main photo" to screen readers, doing nothing) and **Delete** (a trash can), both the same round buttons.
+  Make main moves the photo to the front of the grid. Delete asks first ("Delete this photo?") and deletes at once,
+  as Edit does today; the viewer then shows the next photo, or closes if none are left.
+- **The photo,** whole (`contain`), across the width on `card`, 480 px high on a phone; the cutout when Cut out is on
+  and the cutout is ready. Swipe sideways for the item's other photos (the order of the grid).
+- **A strip of the photos** under it (36 px squares, radius 8, gap 6, centred), the shown one ringed in `text`, the
+  rest at 55%; tapping one jumps to it.
+- **Tools at the bottom,** three round buttons (56 px, white at 10%) with a label under each (12 px 500): **Turn** (a
+  quarter turn clockwise, 200 ms), **Cut out** (a switch: on, the circle is `accent` with an `on-accent` icon and the
+  label `accent` 600; a photo whose cutout isn't made yet says "Cut out after you save" under the tools, 13 px
+  `muted`), and **Adjust** (the framing sheet, §6.4).
+- Turn, Cut out and Make main change the grid as they go and are saved with Save; closing the viewer returns to the
+  grid with the shown photo focused. On a laptop the viewer fills the window, with the item page's arrow buttons and
+  the arrow keys; Esc closes it. Swipe down closes it on a phone.
+
+### 6.6 Press and hold on a collection's page (added 2026-12-09, V5)
+
+On a collection's page, on its **things** and its **Collections inside** (not on the cover band, and not in a link
+shared with others). A tap still opens the tile (§8's grow).
+
+**The hold.** A finger that stays on a tile for 450 ms without moving more than 10 px. Moving sooner is a scroll and
+nothing happens. When the hold fires, the tile lifts (scale 1.04 and a shadow, 150 ms) and the phone gives a short
+buzz where it can. With a mouse, holding the button down does the same, and a right-click opens the quick menu.
+
+**Hold and let go: the quick menu (D).** The page blurs and dims behind (as behind a sheet), the tile stays lifted, and
+a menu card (`raised`, radius 18, rows 46 px, 15 px, each with its icon) opens under it, or over it near the bottom:
+- On a thing: **Edit** (its Edit sheet), **Move to another collection**, **Remove from ‹this collection›**, **Select
+  several**.
+- On a collection inside: **Rename**, **Move to…**, **Change the cover**, **Remove from ‹this collection›**, **Select
+  several**.
+No Delete. Tapping outside, Esc or Back closes it.
+
+**Hold and slide: selecting (C).** Moving the finger after the hold fires turns on selecting, with the held tile
+chosen and every tile the finger then passes over added; near the top or bottom of the screen the page scrolls. After
+that, a tap chooses or un-chooses one tile (it doesn't open it); on a laptop, a click does, Shift-click chooses a run,
+and dragging across adds. **Select several** in the menu starts the same mode with that tile chosen.
+- A chosen tile has a 3 px accent ring inside its edge and a 28 px accent circle with an `on-accent` tick top right;
+  the others have an empty circle (2 px white on `rgba(0,0,0,.35)`).
+- The top bar becomes **Cancel · "3 selected" · Select all** (the page title dims to 50%), with the hint "Keep your
+  finger down and drag across more to add them" until a second tile is chosen.
+- A bar floats at the bottom (`raised`, radius 20, a shadow; centred on a laptop) with **Move to…** and **Remove from
+  ‹this collection›**, each an icon over a label on a phone. No Delete. Move to… opens the collection picker (Add to a
+  collection's); Remove asks first ("Take 3 things out of Nintendo? They stay in your things."). Both act on everything
+  chosen, then selecting ends.
+- On a collection inside, Remove moves it out to where this collection sits (the top level, or this collection's
+  parent); Move keeps the two-deep rule (§7 A collection), and the picker greys out places that would break it.
+- Cancel, Esc or Back ends selecting.
 
 ## 7. Screens
 
@@ -301,6 +381,8 @@ Built from the parts above; the phone board's numbers in brackets.
 - **Change the cover photos** (More; board 1): a sheet with **Upload a photo · Choose things**; Choose things is the
   tick list over everything inside, each row saying where the thing is ("In Manga › Trigun"), up to 4, in the order
   picked.
+- **Press and hold** a thing or a collection inside: let go for the quick menu, or slide to select several (§6.6,
+  added 2026-12-09). Nothing is deleted from this page.
 - **Collections inside:** tiles of the collections directly inside it.
 - **Things:** the things in this collection itself, as plain tiles. **No grouping by set, and no missing pieces.**
 - **+ → a menu sheet:** "Add things to this collection" (badged box) and "New collection inside" (badged cabinet).
@@ -399,12 +481,13 @@ The same page whichever list it was opened from:
    **The colour wash:** behind the top of the page (560 px, full width), a radial gradient of the item's tint at 45%
    fading to nothing by 72%, as on the canvas.
 2. **Thumbnails:** every photo (58 px), the shown one ringed in accent, then an add-photo slot (dashed). Selecting
-   another shows **Make main**. **Changed 2026-12-09 (V4):** the row scrolls sideways and keeps the shown photo in view;
+   another shows **Make main**. **Changed 2026-12-09 (V5):** no Make main here; the main photo is the first in Edit's
+   order (§6.5). **Changed 2026-12-09 (V4):** the row scrolls sideways and keeps the shown photo in view;
    tapping a thumbnail slides the frame to it.
 3. **Full screen:** the photo on black, as large as the screen allows (`object-fit: contain`), pinch and double-tap to
    zoom on a phone, swipe or arrow keys between the item's photos, "2 of 5" at the top, Turn (this view only, as in 1)
    and a close button (Esc on a laptop; swipe down on a phone).
-4. **Turning a photo for good:** in **Edit**, each photo has a Turn button; saving keeps the turn for every view,
+4. **Turning a photo for good:** in **Edit**, the viewer's Turn (§6.5; was a Turn button on each photo); saving keeps the turn for every view,
    tile and thumbnail, and for the AI if the photo is read again. The file in storage is never rewritten: the turn is
    stored with the photo (0, 90, 180 or 270), so it can be undone. That means a migration, decided and reviewed in U3.
 5. **Title** (Fraunces 24 on a phone, 36 on a laptop) and a subline (category · format).
@@ -424,7 +507,7 @@ The same page whichever list it was opened from:
 
 Back row: "‹ where you came from", **Edit** and More (Delete lives there). **Changed 2026-12-09 (Ethan's check of
 batch U):** More lists **Edit** first, then Delete, so Edit is found from either place. **Edit** opens the pull-up sheet with the same
-fields as the add form (photos with Main, Turn, Cut out and Adjust (§6.4), title, category, the category's fields, condition as chips, where it came
+fields as the add form (photos as the grid and viewer of §6.5, title, category, the category's fields, condition as chips, where it came
 from); swiping down with changes asks first. On a laptop the page is two columns (the frame and thumbnails 420 px on
 the left, parts 5 to 8 on the right) and Edit is a panel on the right.
 
@@ -466,6 +549,9 @@ change, 100 to 250 ms except one celebration, plain CSS, and **everything stops 
 | Collection opens (V4) | **the tile grows into the cover band** (§7 A collection), 320 ms, the same curve, clipped to radius 16 while it moves; Back reverses it |
 | Cutout arrives (V4) | the photo cross-fades to its cutout, 250 ms |
 | Cutout working (V4) | its thumbnail pulses, opacity 1 to .6, 1.2 s, while it is being cut out |
+| Photo drag (V5) | the lifted photo scales to 1.06 with a shadow; the others slide aside, 200 ms ease-out (§6.5) |
+| Viewer (V5) | fades in over Edit, 200 ms; Turn 200 ms as on the item page |
+| Hold (V5) | the tile lifts (scale 1.04, a shadow), 150 ms; the menu fades and scales in from .96, 150 ms; a tick pops in, 150 ms; the bottom bar slides up, 200 ms |
 
 **The two grows (V4)** are View Transitions (`document.startViewTransition`, one shared `view-transition-name` on the
 tile and its target at a time). They are the second exception to 100 to 250 ms, after Saved, because the movement is
@@ -478,5 +564,6 @@ the point. Where View Transitions are missing, or under reduced motion, the page
   only by the server. Built in S15a ([record](../progress/s15a-sets.md)).
 - **Later:** Continuity's six themes in an Appearance picker (light versions of them were only derived for the canvas);
   catalog cover art as an optional extra picture; a mascot.
-- **Rejected along the way:** tile shapes that follow the object (one tile wins); a Show-missing switch inside
+- **Rejected along the way:** a sheet per photo, a ⋯ menu on each photo, and tools popping up under a photo (V5);
+  deleting things from a collection's page (V5); tile shapes that follow the object (one tile wins); a Show-missing switch inside
   collections; sets in the laptop rail; the sparkle logo; an Add tab.

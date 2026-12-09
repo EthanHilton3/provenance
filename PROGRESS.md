@@ -266,8 +266,12 @@ Current state only. Session records are in [progress/](progress/), linked from [
   handed to the page it opens, which draws a stand-in frame or cover band at once. The in-app Back link now shrinks home (the
   lists draw what they showed last, kept in memory and cleared on sign-out). The item page no longer scrolls sideways on a
   phone; the thumbnail row has no scrollbar and Just added a quiet one; the back link says `‹ Nintendo`. No migration, $0.
-  Next: mockups for reordering photos in Edit (first is main, with a star) and press and hold on tiles (select several, then
-  move, remove or delete), before any build.
+- **V5 done (Dec 9):** photo editing and press and hold, mockups on a private canvas ([record](progress/v5-photos-hold-mockups.md)).
+  Ethan picked **A3**: Edit's photos are a grid dragged into order, the first is the main photo (a star), and tapping a
+  photo opens a full-screen viewer with Turn, Cut out, Adjust, Make main and Delete; the item page's Make main goes. On a
+  collection's page, **both C and D**: hold and let go for a quick menu, hold and slide to select several, then Move to…
+  or Remove. **No deleting from a collection's page.** In VISUAL_DIRECTION (§1's V5 table, §6.5 and §6.6 new); no token
+  changes. Builds next as V5a (a migration for the photo order) then V5b.
 
 ## Next, in order (to the Dec 10 deadline)
 
@@ -284,7 +288,7 @@ F3, F5, F6, P1, D1's tooling.
 | Dec 5 | **Batch run C2 with G1** (several givers and groups, [plan](docs/G1_PLAN.md)); batch C's checks and the cloud dry run for its migrations; **D1 local import** (after batch C: its `db reset`s would wipe it); the close-name threshold Eval (~0.5 h, $0); U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
 | Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
 | Dec 8–10 | Buffer; S19 submit |
-| Dec 9 on | **V4a** cutouts and **V4b** the look: merged; V4's check fixes after them. The cloud has V4a's migration (pushed 2026-12-09), so the cutout worker can run on his photos. Not at the same time as batch run D: they share the local database |
+| Dec 9 on | **V4a** cutouts and **V4b** the look: merged; V4's check fixes after them. Then **V5a** (Edit's photo grid and viewer, a migration) and **V5b** (press and hold on a collection's page), about 2.5 to 3.5 h together. The cloud has V4a's migration (pushed 2026-12-09), so the cutout worker can run on his photos. Not at the same time as batch run D: they share the local database |
 
 **If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3. Never cut S14, S15, S16 or S17 to S19, or
 F1, F2, P1 and F5 before D1's import.
