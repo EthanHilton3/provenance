@@ -46,7 +46,10 @@ export function useUploads() {
           // Once the bytes are up, the server still resizes and cleans the photo.
           if (f >= 1) entry.status = 'processing'
         }
-        const photo = itemId ? await api.uploadPhoto(itemId, entry.file, progress) : await api.uploadIntakePhoto(entry.file, progress)
+        // V4a: an entry's Cut out switch (the add form's); without one the server decides (on for an item's first photo).
+        const photo = itemId
+          ? await api.uploadPhoto(itemId, entry.file, progress, typeof entry.cutout === 'boolean' ? { cutout: entry.cutout } : {})
+          : await api.uploadIntakePhoto(entry.file, progress)
         entry.photo = photo
         entry.status = 'done'
         entry.progress = 1

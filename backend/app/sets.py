@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .auth import AuthUser, current_user, db_for, storage_for
 from .catalog import Catalog, Unavailable
 from .collections import _sign, collection_paths
-from .photos import photo_turns
+from .photos import _framing, look_fields, photo_turns
 from .config import get_settings
 from .db import DbError, Rest, service_db, user_db
 from .releases import catalog_fact, works_of_facts
@@ -214,9 +214,12 @@ async def create(body: SetCreate, db: Rest = Depends(db_for)):
 # things are mine alone. Nothing here sends a list of ids in a URL: a set's pieces, the things that hold them and the
 # collections those things are in come from nested selects keyed by the one set id.
 
+# A photo as a tile shows it: its turn (U3), and V4a's cutout (shown when wanted and done) and framing.
+PHOTO_LOOK = ('photos(storage_path,position,turn,created_at,cutout_wanted,cutout_status,cutout_path,'
+              'cutout_zoom,cutout_x,cutout_y,taken_zoom,taken_x,taken_y)')
 PIECES_SELECT = ('position,name,work_id,works(title,release_works(releases(items(id,name,category_id,created_at,'
-                 'photos(storage_path,position,turn,created_at),collection_items(collection_id)))))')
-FILLS_SELECT = ('position,item_id,items(id,name,category_id,created_at,photos(storage_path,position,turn,created_at),'
+                 f'{PHOTO_LOOK},collection_items(collection_id)))))')
+FILLS_SELECT = (f'position,item_id,items(id,name,category_id,created_at,{PHOTO_LOOK},'
                 'collection_items(collection_id))')
 
 
@@ -275,11 +278,26 @@ def _in_collections(things: list[dict], names: dict[str, dict]) -> list[dict]:
     return sorted((names[i] for i in ids), key=lambda c: (c['name'].lower(), c['id']))
 
 
+def _shown_cutout(photo: dict | None) -> str | None:
+    """V4a: the main photo's cutout file, when it is wanted and done (as photo_turns() in the database decides)."""
+    if photo and photo.get('cutout_wanted') and photo.get('cutout_status') == 'done':
+        return photo.get('cutout_path')
+    return None
+
+
 def _thing(item: dict, urls: dict) -> dict:
     first = _first_photo(item)
     path = first['storage_path'] if first else None
+    cutout = _shown_cutout(first)
+    look = None
+    if first:
+        cutout_url = urls.get(cutout) if cutout else None
+        look = {'cutout_url': cutout_url,
+                'cutout_framing': _framing(first.get('cutout_zoom'), first.get('cutout_x'), first.get('cutout_y')) if cutout_url else None,
+                'framing': _framing(first.get('taken_zoom'), first.get('taken_x'), first.get('taken_y'))}
     return {'id': item['id'], 'name': item['name'], 'category_id': item['category_id'],
-            'photo_url': urls.get(path) if path else None, 'photo_turn': (first or {}).get('turn') or 0}
+            'photo_url': urls.get(path) if path else None, 'photo_turn': (first or {}).get('turn') or 0,
+            **look_fields(look)}
 
 
 @router.get('/sets/{set_id}')
@@ -297,7 +315,8 @@ async def get_set(set_id: UUID, db: Rest = Depends(db_for), storage: Storage = D
     pieces = piece_things(members, fills)
     names = await collection_paths(db)
     paths = [_main_photo(pc['things'][0]) for pc in pieces if pc['things']]   # only the copy each tile shows
-    urls = await _sign(storage, paths)
+    cutouts = [_shown_cutout(_first_photo(pc['things'][0])) for pc in pieces if pc['things']]   # V4a, in the same call
+    urls = await _sign(storage, paths + [c for c in cutouts if c])
     held = {t['id']: t for pc in pieces for t in pc['all_things']}.values()
     return {
         'set': {k: rows[0][k] for k in SET_FIELDS},

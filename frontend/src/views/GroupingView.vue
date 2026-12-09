@@ -129,7 +129,7 @@
           <h2 id="things-h" class="eyebrow">From {{ row.name }}</h2>
           <TileGrid>
             <li v-for="t in sections.own" :key="t.id">
-              <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" :turn="t.photo_turn ?? 0" />
+              <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" v-bind="tilePicture(t)" />
             </li>
           </TileGrid>
         </section>
@@ -144,7 +144,7 @@
           <div v-show="!foldedWith.has(g.id)" :id="`with-${g.id}`" class="border-t border-line p-3">
             <TileGrid>
               <li v-for="t in g.things" :key="t.id">
-                <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" :turn="t.photo_turn ?? 0" />
+                <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" v-bind="tilePicture(t)" />
               </li>
             </TileGrid>
           </div>
@@ -154,7 +154,7 @@
         <h2 id="things-h" class="eyebrow">Things</h2>
         <TileGrid>
           <li v-for="t in shown" :key="t.id">
-            <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" :src="t.photo_url" :turn="t.photo_turn ?? 0" />
+            <Tile :to="`/items/${t.id}`" :name="t.name" :meta="tileMeta(kind, t)" v-bind="tilePicture(t)" />
           </li>
         </TileGrid>
       </section>
@@ -227,6 +227,7 @@ import Switch from '../components/ui/Switch.vue'
 import Thumb from '../components/ui/Thumb.vue'
 import Tile from '../components/ui/Tile.vue'
 import TileGrid from '../components/ui/TileGrid.vue'
+import { tilePicture } from '../lib/cutouts'
 import PeopleTicks from '../components/PeopleTicks.vue'
 import { api } from '../lib/backend'
 import { THING_SORTS, matches, plural, sortThings, sortWords } from '../lib/collections'

@@ -44,7 +44,7 @@
 
       <TileGrid v-if="tiles.length" :label="`Pieces of ${s.name}`">
         <li v-for="t in tiles" :key="t.key">
-          <Tile v-if="t.kind === 'thing'" :to="`/items/${t.thing.id}`" :name="t.thing.name" :meta="thingTileMeta(t)" :src="t.thing.photo_url" :turn="t.thing.photo_turn ?? 0" />
+          <Tile v-if="t.kind === 'thing'" :to="`/items/${t.thing.id}`" :name="t.thing.name" :meta="thingTileMeta(t)" v-bind="tilePicture(t.thing)" />
           <Tile v-else missing action :number="t.position" :name="t.name" :aria-label="missingLabel(t)" data-missing-tile @click="startFill(t.piece)" />
         </li>
       </TileGrid>
@@ -81,6 +81,7 @@ import Sheet from '../components/ui/Sheet.vue'
 import Skeleton from '../components/ui/Skeleton.vue'
 import Tile from '../components/ui/Tile.vue'
 import TileGrid from '../components/ui/TileGrid.vue'
+import { tilePicture } from '../lib/cutouts'
 import FillPieceSheet from '../components/FillPieceSheet.vue'
 import { api } from '../lib/backend'
 import {

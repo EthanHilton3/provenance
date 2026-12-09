@@ -246,6 +246,14 @@ Current state only. Session records are in [progress/](progress/), linked from [
   **Just added** on Items, the colour wash and "15 things" on collection tiles. In VISUAL_DIRECTION ("changed
   2026-12-09", §6.4 new); no token changes. CLAUDE.md E gains the cutout worker's one exception. Builds next as V4a
   then V4b (below).
+- **V4a built** (branch `v4a-cutouts`, from main; [record](progress/v4a-cutouts.md)): a **Cut out** switch per photo
+  on the add form, the review card and Edit (the main photo's on); a local worker, `python -m app.cutouts`, takes the
+  background off with BiRefNet (no OpenAI, about 30 s a photo on the laptop's CPU, one at a time, main photos first;
+  `backend/requirements-cutouts.txt`, the model file not downloaded by it); the item page's progress line, pulse and
+  dots, "Waiting for the cutout worker", Try again and a 250 ms cross-fade; tiles, collection covers and the shared
+  link show the cutout on its tint with a shadow. Framing is stored (for V4b) but not yet set anywhere. $0, fakes and
+  one free real run. Migration `20261209120000_photo_cutouts.sql` (**local only until Ethan's yes for the cloud
+  push**).
 
 ## Next, in order (to the Dec 10 deadline)
 
@@ -262,7 +270,7 @@ F3, F5, F6, P1, D1's tooling.
 | Dec 5 | **Batch run C2 with G1** (several givers and groups, [plan](docs/G1_PLAN.md)); batch C's checks and the cloud dry run for its migrations; **D1 local import** (after batch C: its `db reset`s would wipe it); the close-name threshold Eval (~0.5 h, $0); U1 (top bar, three tabs, rail, floating +), U3 (the one item page, now with turning photos and full screen; [spec](docs/VISUAL_DIRECTION.md#the-item-page-9-one-for-every-list)) |
 | Dec 7 | S16 deploy with D2 (cloud import); S17 report, S18 video |
 | Dec 8–10 | Buffer; S19 submit |
-| Dec 9 on | **V4a** cutouts (a migration and the local worker, from main after this plan merges; then a cloud push on Ethan's yes so it runs on his photos), then **V4b** the look (no migration), one after the other, or both as one batch run. Not at the same time as batch run D: they share the local database |
+| Dec 9 on | **V4a** cutouts: built (branch `v4a-cutouts`). Next: **the cloud push of `20261209120000_photo_cutouts.sql`** after V4a merges (a dry run, then Ethan's yes), so the cutout worker runs on his photos; then **V4b** the look (no migration). Not at the same time as batch run D: they share the local database |
 
 **If a day slips, cut in this order:** T3 and T4 polish, then U1, then U3. Never cut S14, S15, S16 or S17 to S19, or
 F1, F2, P1 and F5 before D1's import.
@@ -272,6 +280,9 @@ catch-up, S9 to S12).
 
 ## Waiting for Ethan's check (by hand)
 
+- V4a cutouts, after its cloud push and with the worker running: a new thing's main photo cut out and cross-faded in,
+  the review card's switch, Edit's switch off and on, "Waiting for the cutout worker" with the worker stopped, a
+  collection's cover and a shared link ([record](progress/v4a-cutouts.md#for-ethan-to-check)).
 - Batch run U: U1 the frame on the phone (the tabs, Back keeping your place, the + on scroll, Account; Save and Cancel
   above the tab bar while editing) ([record](progress/u1-frame.md#for-ethan-to-check)); U2 the add sheet's counts, a
   stack, the close question, the Review line updating by itself, a barcode miss to a photo, the camera's "2 of 4"

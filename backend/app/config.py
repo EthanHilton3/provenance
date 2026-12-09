@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     # D1's import picks it from his own items with scripts/owned_threshold.py (docs/OWNED_NAME_THRESHOLD.md).
     owned_name_threshold: float = Field(default=0.45, gt=0, le=1)
 
+    # The cutout worker (app/cutouts.py, V4a): where rembg keeps its models. Empty means rembg's own default (a `.rembg`
+    # folder in your home folder), where the BiRefNet model is expected at models/birefnet-general/birefnet-general.onnx.
+    # The worker never downloads the model (973 MB); it stops and says where it looked.
+    rembg_home: str = ''
+
     cors_origins: str = 'http://localhost:5174'
 
     @property

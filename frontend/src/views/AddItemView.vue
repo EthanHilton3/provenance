@@ -20,8 +20,9 @@
         <h2>Photos</h2>
         <span class="muted small">optional</span>
       </div>
-      <PhotoPicker :disabled="uploads.busy()" @files="(files) => uploads.add(files)" />
-      <UploadList :list="uploads.state.list" @remove="uploads.remove" />
+      <PhotoPicker :disabled="uploads.busy()" @files="addFiles" />
+      <UploadList :list="uploads.state.list" cutouts @remove="uploads.remove" />
+      <p v-if="uploads.state.list.length" class="muted small m-0">Cut out takes the background off after you save. The first photo is the main one.</p>
     </section>
 
     <Message v-if="error" tone="stop">{{ error }}</Message>
@@ -74,6 +75,12 @@ const failed = ref(0)
 onMounted(() => loadCategories().catch((e) => { loadError.value = `Could not load categories. ${e.message}` }))
 
 const canSave = computed(() => draft.value.name.trim() && draft.value.category_id)
+
+// V4a (section 6.4): each photo's Cut out switch. Left unset until the user touches it (review fix 5), so the server's
+// default applies at upload: on for the photo that ends up the item's main one, off for the rest (UploadList shows it).
+function addFiles(files) {
+  uploads.add(files)
+}
 
 // AO: my own items like this one (a close name in the category, or the barcode kept from a scan miss: a barcode alone
 // is enough to ask, AO review).

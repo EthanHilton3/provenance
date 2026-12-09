@@ -129,11 +129,14 @@ class Confirm(BaseModel):
     items: list[ItemCreate] = Field(min_length=1, max_length=100)
     main_photo_id: UUID | None = None
     extra_photo_ids: list[UUID] = Field(default_factory=list, max_length=MAX_EXTRA)
+    # V4a: the card's photos with the Cut out switch on (the main one starts on). Queued for the cutout worker once the
+    # item is saved; only photos that end up on that item are touched.
+    cutout_photo_ids: list[UUID] = Field(default_factory=list, max_length=MAX_STACK + MAX_EXTRA)
 
     @model_validator(mode='after')
     def _one_item(self):
-        if (self.main_photo_id or self.extra_photo_ids) and len(self.items) != 1:
-            raise ValueError('Added photos and a main photo go with one item')
+        if (self.main_photo_id or self.extra_photo_ids or self.cutout_photo_ids) and len(self.items) != 1:
+            raise ValueError('Added photos, cutouts and a main photo go with one item')
         if len(set(self.extra_photo_ids)) != len(self.extra_photo_ids):
             raise ValueError('A photo is added twice')
         return self
@@ -300,11 +303,27 @@ async def confirm_job(job_id: UUID, body: Confirm, request: Request, user: AuthU
             raise HTTPException(422, detail={'message': PLAIN.get(e.body.get('details')) or e.body.get('message')
                                              or "Those givers can't be saved."}) from None
         raise
+    # V4a: the Cut out switches first, right after the commit, so nothing that can fail later (the full price, the
+    # job's re-read) drops them.
+    if body.cutout_photo_ids and created:
+        await _want_cutouts(db, created[0]['id'], body.cutout_photo_ids)
     # The items come back in the order sent. The full price goes after the commit: the release is shared and the
     # item is already saved, so a failure here only leaves the release without one (the reply says so).
     for n, sent in enumerate(body.items[:len(created)]):
         created[n] = await with_full_price(request.app.state.http, created[n], sent.full_price)
-    return {'items': created, 'job': (await _with_urls([await _job_row(db, job_id)], storage))[0]}
+    job_after = (await _with_urls([await _job_row(db, job_id)], storage))[0]
+    return {'items': created, 'job': job_after}
+
+
+async def _want_cutouts(db: Rest, item_id: str, photo_ids: list[UUID]) -> None:
+    """V4a: turns the Cut out switch on for these photos, now on the saved item (the database queues them for the cutout
+    worker). After the save, as the user, and only photos on that item. Best effort: the item is saved either way, and a
+    switch that didn't take can be turned on in Edit; a failure is logged."""
+    try:
+        await db.update('photos', {'item_id': f'eq.{item_id}', 'id': f'in.({",".join(str(p) for p in photo_ids)})',
+                                   'select': 'id'}, {'cutout_wanted': True})
+    except DbError as e:
+        logger.warning('Saved item %s but could not switch its cutouts on: %s', item_id, e)
 
 
 @router.post('/intake/jobs/{job_id}/discard', status_code=204)

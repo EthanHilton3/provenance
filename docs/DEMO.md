@@ -912,3 +912,39 @@ migration up`), the fake worker; any photos.
 - **Read again** spends one more AI read of every photo of the card (a few tenths of a cent); it counts toward the daily
   limit, a little over when the card was made the same day.
 - **Not covered here:** the real model reading again (one paid check, see the record), a real phone.
+
+# Cutouts demo (V4a)
+
+[Record](../progress/v4a-cutouts.md). Local Supabase with `20261209120000_photo_cutouts.sql` (`npx supabase db reset`
+or `npx supabase migration up`), pointed at as in "AI intake demo (S10)" above; the fake intake worker for step 3, and
+the cutout worker with `--fake` (no model, local only, under a second a photo) or without it (the real BiRefNet model,
+about 30 to 45 s a photo, free; [RUNNING.md](../RUNNING.md#5-cutout-worker-takes-the-background-off-photos)). Don't
+start the cutout worker yet.
+
+## Steps
+
+1. **The add form.** Items › + › Type it in. Name it, pick a category, Choose photos: two. Each photo row has a **Cut
+   out** switch; the first (the main photo) is on, the second off. Turn the second on too, Save item.
+2. **Waiting.** The item page shows the photo as taken and under the frame a thin bar and "Cutting out 1 of 2 · about 2
+   min left"; the thumbnails carry a small dot. Leave it two minutes: "Waiting for the cutout worker".
+3. **Run the worker.** In a terminal, `..\.venv\Scripts\python -m app.cutouts --fake --once` (from `backend`). Within
+   five seconds the page catches up: the main photo cross-fades to its cutout (a quarter second), the thumbnails show
+   the cutouts, the line goes away. The page stops checking once nothing is waiting, and while the tab is hidden.
+4. **Tiles.** Put the item in a collection. Its tile shows the cutout over the item's tint with a soft shadow, with room
+   for the name; the collection's 2×2 cover does too.
+5. **The review card.** Items › + › Choose photos, a red photo (a Switch game to the fake model), Upload and read,
+   Review. Under the photo: Cut out, on. Save item, run the cutout worker once more: the new thing's tile is the cutout.
+6. **Edit.** On the first item, Edit: each photo has Cut out. Turn the second off, Save: its thumbnail is the photo as
+   taken again. Turn it back on and Save: the cutout is back at once (the file was kept).
+7. **Failed.** A photo the worker gave up on (three tries) says "Couldn't cut this one out" under the frame, with **Try
+   again**; tap it and the line comes back.
+
+## Known rough edges
+
+- **The fake cutter** keeps whatever differs from the colour of the photo's edges, so it suits a thing on a plain table
+  or sheet (the red photo); on a photo the thing fills, it cuts the wrong part. The real model is the one to judge.
+- **No Cut out · As taken switch** on the item page and no Adjust yet: both are V4b. A turned-off cutout is kept but
+  not shown.
+- **Items** is still rows of thumbnails (U4's tiles aren't built), so it shows no cutouts.
+- **Not covered:** a real phone, many photos queued at once on the real model, the cloud (the migration is local until
+  Ethan's yes).

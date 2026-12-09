@@ -73,30 +73,38 @@ export function clampPan(x, y, scale, width, height) {
 
 // ---- Edit: the photos, with Main and Turn ---------------------------------------------------------------------------
 
-/** The photos as Edit starts them: each with its stored turn, the main one first. */
+/** The photos as Edit starts them: each with its stored turn and (V4a) its Cut out switch, the main one first. */
 export function photoDraft(photos = []) {
-  return { main: photos[0]?.id ?? null, turns: Object.fromEntries(photos.map((p) => [p.id, normTurn(p.turn)])) }
+  return {
+    main: photos[0]?.id ?? null,
+    turns: Object.fromEntries(photos.map((p) => [p.id, normTurn(p.turn)])),
+    cutouts: Object.fromEntries(photos.map((p) => [p.id, Boolean(p.cutout_wanted)])),
+  }
 }
 
 /**
- * What saving the sheet changes about the photos: `main` (a photo id to make main, or null) and `turns` ([{id, turn}] for
- * each photo whose turn changed). A photo deleted meanwhile is left out.
+ * What saving the sheet changes about the photos: `main` (a photo id to make main, or null), `turns` ([{id, turn}] for
+ * each photo whose turn changed) and `cutouts` ([{id, wanted}] for each photo whose Cut out switch changed, V4a). A photo
+ * deleted meanwhile is left out.
  */
 export function photoChanges(photos = [], draft = null) {
-  if (!draft) return { main: null, turns: [] }
+  if (!draft) return { main: null, turns: [], cutouts: [] }
   const ids = new Set(photos.map((p) => p.id))
   const main = draft.main && ids.has(draft.main) && photos[0]?.id !== draft.main ? draft.main : null
   const turns = photos
     .filter((p) => draft.turns && p.id in draft.turns && normTurn(draft.turns[p.id]) !== normTurn(p.turn))
     .map((p) => ({ id: p.id, turn: normTurn(draft.turns[p.id]) }))
-  return { main, turns }
+  const cutouts = photos
+    .filter((p) => draft.cutouts && p.id in draft.cutouts && Boolean(draft.cutouts[p.id]) !== Boolean(p.cutout_wanted))
+    .map((p) => ({ id: p.id, wanted: Boolean(draft.cutouts[p.id]) }))
+  return { main, turns, cutouts }
 }
 
 /**
- * Saves Edit's photo changes (from photoChanges): each turn, then the main one, each its own write through `api`
- * ({turnPhoto, makeMainPhoto}). A photo deleted somewhere else meanwhile (404) is skipped and the rest are still saved
- * (review: one gone photo used to stop the rest, while the sheet said "The rest is saved"). Any other failure stops there
- * and is thrown. Returns `{ gone }`, how many photos were gone.
+ * Saves Edit's photo changes (from photoChanges): each turn, each Cut out switch (V4a), then the main one, each its own
+ * write through `api` ({turnPhoto, setPhotoCutout, makeMainPhoto}). A photo deleted somewhere else meanwhile (404) is
+ * skipped and the rest are still saved (review: one gone photo used to stop the rest, while the sheet said "The rest is
+ * saved"). Any other failure stops there and is thrown. Returns `{ gone }`, how many photos were gone.
  */
 export async function savePhotoChanges(changes, api) {
   let gone = 0
@@ -104,6 +112,7 @@ export async function savePhotoChanges(changes, api) {
     try { await call() } catch (e) { if (e?.status === 404) gone++; else throw e }
   }
   for (const t of changes?.turns || []) await write(() => api.turnPhoto(t.id, t.turn))
+  for (const c of changes?.cutouts || []) await write(() => api.setPhotoCutout(c.id, c.wanted))
   if (changes?.main) await write(() => api.makeMainPhoto(changes.main))
   return { gone }
 }
@@ -128,7 +137,7 @@ export function photoSaveSays({ gone = 0, error = null, itemSaved = false } = {}
 /** Whether the photos part of Edit has anything to save. */
 export function photosChanged(photos, draft) {
   const c = photoChanges(photos, draft)
-  return Boolean(c.main || c.turns.length)
+  return Boolean(c.main || c.turns.length || c.cutouts.length)
 }
 
 /** The photos in the order Edit shows them: the one chosen as main first, the rest as they are. */

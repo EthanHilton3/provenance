@@ -21,7 +21,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validat
 from .auth import db_for, storage_for
 from .db import Rest, service_db
 from .givers import GIVERS_FIELD, Givers, save_item
-from .photos import remove_item_photos
+from .photos import drop_cutting_photos, remove_item_photos
 from .storage import Storage
 
 logger = logging.getLogger(__name__)
@@ -272,7 +272,8 @@ async def update_item(item_id: UUID, body: ItemUpdate, request: Request, db: Res
 
 @router.delete('/items/{item_id}', status_code=204)
 async def delete_item(item_id: UUID, db: Rest = Depends(db_for), storage: Storage = Depends(storage_for)):
-    await remove_item_photos(db, storage, item_id)  # the database drops the photo rows with the item, not the files
+    rows = await remove_item_photos(db, storage, item_id)  # the database drops the photo rows with the item, not the files
+    await drop_cutting_photos(db, storage, item_id, rows)  # V4a: a cutout written meanwhile goes too
     rows = await db.delete('items', {'id': f'eq.{item_id}'})
     if not rows:
         raise HTTPException(404, 'No such item')

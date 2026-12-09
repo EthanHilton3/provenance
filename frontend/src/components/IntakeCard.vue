@@ -45,6 +45,14 @@
         <button type="button" class="btn btn-soft btn-sm" :disabled="locked" @click="mainId = shown.id">Make main</button>
         <button v-if="shown.added" type="button" class="btn btn-quiet btn-sm" :disabled="locked" @click="removeAdded(shown)">Remove</button>
       </div>
+      <!-- V4a (section 6.4): the shown photo's Cut out switch; the main photo's starts on. Made after saving. -->
+      <div v-if="shown && !already" class="cut-row" data-card-cut-out>
+        <span class="min-w-0">
+          <span id="card-cut-out" class="block text-[15px] font-semibold">Cut out</span>
+          <span class="block text-[13px] leading-snug text-muted">Takes the background off this photo after saving.</span>
+        </span>
+        <Switch :model-value="shownCut" labelledby="card-cut-out" :disabled="locked" @update:model-value="setCut" />
+      </div>
       <p v-if="!already" class="muted small">{{ canAddPhoto(added) ? ADDED_PHOTO_HINT : ADDED_FULL_HINT }}</p>
       <p v-if="added.length" class="muted small">Added photos are saved with the item.</p>
       <p v-if="photoError" class="field-error" role="alert">{{ photoError }}</p>
@@ -139,6 +147,7 @@
 <script setup>
 import Skeleton from './ui/Skeleton.vue'
 import Message from './ui/Message.vue'
+import Switch from './ui/Switch.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import CatalogMatch from './CatalogMatch.vue'
 import ConfirmSheet from './ui/ConfirmSheet.vue'
@@ -163,6 +172,7 @@ import {
   addPlan, addedSays, canAddPhoto, cardLocked, cardPhotos, dropAddedPhotos, keepOnReread, keptMain, photoChoice, rereadHint, rereadLeftOut,
   rereadOffer, rereadWent, restoreAdded,
 } from '../lib/stacks'
+import { cutoutIds, cutoutOn } from '../lib/cutouts'
 
 const props = defineProps({ job: { type: Object, required: true } })
 const emit = defineEmits(['finished', 'reread'])
@@ -214,6 +224,7 @@ onMounted(async () => {
     const answer = ids.length ? await api.signPhotos(ids).catch(() => null) : []
     added.value = restoreAdded(kept.photos.added, answer)
     mainId.value = keptMain(kept.photos.mainId, ids, added.value)
+    cutPicks.value = kept.photos.cutouts && typeof kept.photos.cutouts === 'object' ? { ...kept.photos.cutouts } : {}
   }
   if (kept?.kind === 'single') {
     ({ draft: draft.value, flags: flags.value, question: question.value } = kept)
@@ -235,6 +246,12 @@ onMounted(async () => {
 
 const added = ref([])        // {id, url}: uploaded on this card, not read by the AI
 const mainId = ref(null)     // null: the job's first photo
+// V4a (section 6.4): each photo's Cut out switch as picked here (photo id -> on); unpicked, the main photo's is on.
+const cutPicks = ref({})
+const shownCut = computed(() => (shown.value ? cutoutOn(shown.value.id, shownIndex.value, cutPicks.value) : false))
+function setCut(on) {
+  if (shown.value) cutPicks.value = { ...cutPicks.value, [shown.value.id]: on }
+}
 const shownId = ref(null)
 const adding = ref(false)
 const photoError = ref('')
@@ -304,10 +321,10 @@ async function dropAdded() {
   added.value = []
 }
 
-watch([draft, flags, added, mainId, hitUsed, hitDeclined], () => {
+watch([draft, flags, added, mainId, cutPicks, hitUsed, hitDeclined], () => {
   if (ready.value) {
     saveDraft(props.job.id, { kind: 'single', draft: draft.value, flags: flags.value, question: question.value,
-      photos: { mainId: mainId.value, added: added.value.map((p) => ({ id: p.id })) }, hitUsed: hitUsed.value,
+      photos: { mainId: mainId.value, added: added.value.map((p) => ({ id: p.id })), cutouts: cutPicks.value }, hitUsed: hitUsed.value,
       hitDeclined: hitDeclined.value })
   }
 }, { deep: true })
@@ -501,7 +518,8 @@ async function saveItem(releaseId, note = '') {
     const priced = rel?.msrp !== null && rel?.msrp !== undefined
     const keptNote = priced && typedFullPrice.value ? fullPriceNote({ status: 'kept', ...rel }) : ''
     const item = confirmItem(await cleanDraft({ ...draft.value, release_id: releaseId, ...(priced ? { full_price: '' } : {}) }))
-    const { items } = await api.confirmIntakeJob(props.job.id, [item], photoChoice(props.job.photos, added.value, mainId.value))
+    const { items } = await api.confirmIntakeJob(props.job.id, [item], {
+      ...photoChoice(props.job.photos, added.value, mainId.value), cutoutPhotoIds: cutoutIds(photos.value, cutPicks.value) })
     forgetDraft(props.job.id)
     emit('finished', { saved: items.length, items,
       note: [note, keptNote || fullPriceNote(items[0]?.full_price)].filter(Boolean).join(' ') })
@@ -568,6 +586,7 @@ fieldset { border: 0; margin: 0; min-width: 0; } /* the .card edge is its shadow
 .thumb.add { width: auto; min-width: 58px; padding: 0 10px; grid-auto-flow: column; gap: 4px; border-style: dashed; font-size: 0.85rem; }
 .thumb.add.busy { cursor: progress; opacity: 0.7; }
 .strip-acts { flex-wrap: wrap; }
+.cut-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* Side by side when there is room: the photo stays in view while you scroll the form. */
 @media (min-width: 1024px) {
   .review { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }

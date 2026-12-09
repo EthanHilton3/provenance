@@ -43,9 +43,10 @@ class Storage:
             raise StorageError(resp.status_code, body)
         return resp.json() if resp.content else None
 
-    async def upload(self, path: str, data: bytes) -> None:
-        """Fails if the path already exists (no upsert): every photo gets a new id."""
-        await self._call('POST', f'object/{BUCKET}/{path}', content=data, headers={'Content-Type': 'image/jpeg'})
+    async def upload(self, path: str, data: bytes, content_type: str = 'image/jpeg') -> None:
+        """Fails if the path already exists (no upsert): every photo gets a new id. Photos are JPEG; a cutout (V4a,
+        app/cutouts.py) is WebP with transparency, the bucket's only other type."""
+        await self._call('POST', f'object/{BUCKET}/{path}', content=data, headers={'Content-Type': content_type})
 
     async def copy(self, source: str, destination: str) -> None:
         """Server-side copy inside the bucket (no download). As the user, both paths must be in their own folder."""

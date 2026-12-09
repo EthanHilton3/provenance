@@ -1,0 +1,6 @@
+# The cutout worker only (python -m app.cutouts; V4a). Not needed by the API, the intake worker or the tests.
+# Install into the project venv:  .venv\Scripts\python -m pip install -r backend\requirements-cutouts.txt
+# rembg 2.0.91 looks for models in REMBG_HOME (default: .rembg in your home folder) under models/<name>/.
+# The BiRefNet model file (birefnet-general.onnx, 973 MB) is not downloaded by the worker; see RUNNING.md.
+-r requirements.txt
+rembg[cpu]>=2.0.91

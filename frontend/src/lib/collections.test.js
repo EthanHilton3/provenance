@@ -306,7 +306,8 @@ test('review 7: a shared page refetches its photos once a batch, when the ones s
 })
 
 test("review 8: a tile's failed mosaic slots get a fresh try when its mosaic changes", () => {
-  assert.match(read('components/ui/Tile.vue'), /watch\(\(\) => props\.mosaic, \(\) => \{ for \(const k of Object\.keys\(broken\)\) delete broken\[k\] \}\)/)
+  // V4a: and the slots whose cutout failed (brokenCut), the same way.
+  assert.match(read('components/ui/Tile.vue'), /watch\(\(\) => props\.mosaic, \(\) => \{ for \(const b of \[broken, brokenCut\]\) for \(const k of Object\.keys\(b\)\) delete b\[k\] \}\)/)
 })
 
 test('review 9: Move never shows the last choices while the new ones load', () => {

@@ -452,4 +452,4 @@ def test_a_set_pages_tile_carries_its_main_photos_turn(client):
     assert out['pieces'][1]['thing']['photo_turn'] == 90       # the main (first) photo's turn, not the back's
     assert out['pieces'][3]['thing']['photo_turn'] == 0
     from app.sets import FILLS_SELECT, PIECES_SELECT
-    assert 'photos(storage_path,position,turn,created_at)' in FILLS_SELECT and 'turn' in PIECES_SELECT
+    assert 'photos(storage_path,position,turn,created_at,' in FILLS_SELECT and 'turn' in PIECES_SELECT

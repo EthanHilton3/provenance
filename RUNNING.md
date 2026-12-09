@@ -59,6 +59,28 @@ Uses `OPENAI_API_KEY` and costs money per photo. Without a worker, uploaded phot
 Adding the demo collection to an account is a separate tool, not the worker: `scripts\demo\import_demo.py --dry-run`
 ([docs/DEMO.md](docs/DEMO.md#demo-account-d1)).
 
+## 5. Cutout worker (takes the background off photos)
+
+Once, in the repo root (rembg with the CPU onnxruntime; the model itself is not downloaded by the worker):
+
+```powershell
+.venv\Scripts\python -m pip install -r backend\requirements-cutouts.txt
+```
+
+The model file, `birefnet-general.onnx` (973 MB), goes in `.rembg\models\birefnet-general\` in your home folder, or set
+`REMBG_HOME` to the folder that holds `models\birefnet-general\`. The worker refuses to start without it, saying where
+it looked. Then:
+
+```powershell
+cd backend
+..\.venv\Scripts\python -m app.cutouts
+```
+
+Free (no OpenAI, no per-photo cost) but heavy: about 30 to 45 s a photo on a laptop CPU, one at a time, main photos
+first. Without it, photos whose Cut out is on wait ("Waiting for the cutout worker" on the item page). `--once` drains
+the queue and exits; `--fake` cuts with a simple colour rule instead of the model (local Supabase only, for walks and
+demos). Stop it when you're done.
+
 ## First-time setup
 
 ```powershell
