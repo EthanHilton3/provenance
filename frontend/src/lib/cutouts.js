@@ -34,6 +34,15 @@ export function newCutoutPick(already) {
   return already === 0
 }
 
+/**
+ * What the add form's switch shows for a waiting upload (review fix 5): the user's choice once touched (`entry.cutout`, a
+ * boolean, sent with the upload), else the server's default, which isn't sent: on for the photo that ends up first (the
+ * main one), so removing the first photo or a failed first upload still leaves the new main photo on.
+ */
+export function entryCutout(entry, index) {
+  return typeof entry?.cutout === 'boolean' ? entry.cutout : index === 0
+}
+
 // ---- The item page --------------------------------------------------------------------------------------------------
 
 /** Whether the item page shows this photo's cutout: switched on, made, and its file signed. */
@@ -76,7 +85,10 @@ export function cutoutProgress(photos = [], { now = Date.now(), seenMove = 0 } =
   if (!waiting.length && !failed.length) return null
   const done = run.filter((p) => p.cutout_status === 'done').length
   const total = run.length - failed.length
-  const lastMove = Math.max(seenMove || 0, ...run.map((p) => Date.parse(p.cutout_changed_at) || 0))
+  // Review fix 3: one queue serves all my items, so a move anywhere in it (`cutout_queue_moved_at`, given while any of
+  // this item's photos wait) means the worker is running, even while this item's photos wait behind other items'.
+  const lastMove = Math.max(seenMove || 0, ...run.map((p) => Date.parse(p.cutout_changed_at) || 0),
+    ...photos.map((p) => Date.parse(p?.cutout_queue_moved_at) || 0))
   const stale = waiting.length > 0 && lastMove > 0 && now - lastMove > STALE_SECONDS * 1000
   let text = null
   if (waiting.length) {
@@ -101,13 +113,30 @@ export function cutoutSignature(photos = []) {
  * fresh URL, and so does a cutout made again (each run writes a new file and removes the old one, so the old URL would
  * be a broken picture).
  */
-export function mergePhotos(old = [], fresh = []) {
+export function mergePhotos(old = [], fresh = [], { now = Date.now() } = {}) {
   const byId = new Map(old.map((p) => [p.id, p]))
   return fresh.map((p) => {
     const was = byId.get(p.id)
-    if (!was) return p
-    return { ...p, url: keepUrl(was.url, p.url), cutout_url: keepUrl(was.cutout_url, p.cutout_url) }
+    if (!was) return { ...p, signed_at: now, cutout_signed_at: now }
+    // Review fix 7: a URL signed more than KEEP_URL_MS ago is replaced before its hour runs out (each has its stamp).
+    const [url, signedAt] = keepSigned(was.url, was.signed_at, p.url, now)
+    const [cutout, cutSignedAt] = keepSigned(was.cutout_url, was.cutout_signed_at, p.cutout_url, now)
+    return { ...p, url, cutout_url: cutout, signed_at: signedAt, cutout_signed_at: cutSignedAt }
   })
+}
+
+function keepSigned(was, wasAt, fresh, now) {
+  const kept = keepUrl(was, fresh)
+  if (kept && kept === was && now - (wasAt || 0) < KEEP_URL_MS) return [was, wasAt]
+  return [fresh || null, now]
+}
+
+/** Signed URLs are good for an hour (the list's `url_expires_in`); after this long the page takes fresh ones. */
+export const KEEP_URL_MS = 50 * 60 * 1000
+
+/** A freshly loaded list, stamped with when its URLs were signed (for mergePhotos). */
+export function stampSigned(photos = [], now = Date.now()) {
+  return photos.map((p) => ({ ...p, signed_at: now, cutout_signed_at: now }))
 }
 
 /** The URL already shown when it signs the same file as the fresh one (signed URLs differ only in their query). */

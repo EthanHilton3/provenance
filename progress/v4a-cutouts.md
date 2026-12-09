@@ -74,8 +74,8 @@ Intake prompt: unchanged. Commit: see the branch (one local commit), no PR yet.
   migration.
 - **A set list's three-photo mosaic is unchanged** (the spec keeps it as photos).
 - **The page checks every 5 s** and keeps the URLs it has for the same files, so nothing reloads while it waits.
-- **One small race stays for item delete:** a cutout written in the instant an item is deleted can be left behind
-  (a photo's own delete catches it).
+- **A done write that fails removes the new file** (review fix 1). In the rare case the write landed but its answer was
+  lost, the photo shows as taken until it is cut out again; an orphan file would have stayed for good.
 
 ### Where it differs from the plan
 
@@ -101,9 +101,27 @@ Intake prompt: unchanged. Commit: see the branch (one local commit), no PR yet.
   and fail on a CRLF checkout (`core.autocrlf=true`) also at main; they pass once the files are LF, as they are in git.
   The counts above are with those two files LF in the working tree (re-written by this session; no content change).
 
-### Review
+### Review fixes (a fresh high-level review of db8386d; no security holes found)
 
-None in this part (the batch prompt said not to run one).
+1. **The worker's done write failing after the upload** left the file orphaned for good. The file is now removed.
+   Tested (`a failed done write removes the uploaded file`).
+2. **Deleting an item while a photo is being cut out** could leave a cutout written between the read and the delete.
+   When any photo is queued or working, the photo rows are deleted first, returning their cutout paths, and a late file
+   is removed; a write after that matches no row and the worker removes its own file. Tested (two tests).
+3. **"Waiting for the cutout worker" while the worker was busy on other items:** the list now gives
+   `cutout_queue_moved_at` (the last move of any of my cutouts) while a photo waits, and the line measures against it.
+   The estimate still counts this item's photos only. Tested (backend and frontend).
+4. **Confirm switches the cutouts on right after the commit,** before the full price and the job's re-read, so a failure
+   there can't drop them. Tested.
+5. **The add form's switches** are left unset until touched, so the server's default (on for the photo that ends up
+   main) applies; the switch shows that default (`entryCutout`). Removing the first photo or a failed first upload no
+   longer leaves the main photo off. Tested.
+6. **Another item opened in the same page** no longer cross-fades its old cutout in: ItemPhotos is keyed by the item id,
+   and the "nothing has moved" clock resets per item. Tested.
+7. **Kept signed URLs** are replaced after 50 minutes (they last an hour), and an older answer arriving after a newer
+   ask (a poll after a delete) is dropped by a sequence number. Tested.
+
+Counts after the fixes: DB 476, backend 930 passed and 14 skipped, frontend 597; `npm run build` passes.
 
 ### Not checked, and not done
 

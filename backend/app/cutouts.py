@@ -225,8 +225,13 @@ class CutoutWorker:
             await self._retry_or_fail(photo, f'Could not save the cutout (HTTP {e.status})')
             return
         wrote = await self._write(photo, {'cutout_status': 'done', 'cutout_path': path, 'cutout_error': None})
-        if wrote is False:   # matched nothing: the file is no one's. (None, the write's answer was lost: kept, it may be in use.)
+        if wrote is False:   # matched nothing: the file is no one's
             await self._remove(path, 'its photo was deleted or taken over')
+        elif wrote is None:
+            # The write failed (or its answer was lost). Nothing would ever clean this file up, so it goes; the photo comes
+            # back after its lease and is cut again. In the rare case the write did land, the app shows the photo as taken
+            # (a cutout that won't load falls back) until the cutout is made again.
+            await self._remove(path, 'its done write failed')
         if not wrote:
             return
         old = photo.get('cutout_path')

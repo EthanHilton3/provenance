@@ -31,7 +31,7 @@
     <div v-else-if="item" class="item-page">
       <!-- 1 and 2: the photos -->
       <div class="left grid gap-3">
-        <ItemPhotos ref="photosEl" v-model:index="shownIndex" :name="item.name" :photos="photos" :view-turns="viewTurns"
+        <ItemPhotos :key="id" ref="photosEl" v-model:index="shownIndex" :name="item.name" :photos="photos" :view-turns="viewTurns"
                     :uploading="uploads.busy()" :making-main="makingMain" :progress="progress" :retrying="retrying"
                     @turn="turnView" @full="openFull" @make-main="makeMain" @files="addPhotos" @retry="retryCutouts" />
         <Message v-if="photoError" tone="stop" live="none">{{ photoError }}</Message>
@@ -181,7 +181,7 @@ import UploadList from '../components/UploadList.vue'
 import { ConflictError } from '../lib/api'
 import { api } from '../lib/backend'
 import { candidateLine } from '../lib/catalog'
-import { POLL_MS, cutoutProgress, cutoutSignature, mergePhotos, shouldPoll } from '../lib/cutouts'
+import { POLL_MS, cutoutProgress, cutoutSignature, mergePhotos, shouldPoll, stampSigned } from '../lib/cutouts'
 import { categoryFields, categoryPath, loadCategories } from '../lib/categories'
 import { attributeRows } from '../lib/fields'
 import { itemThanks, nextNeeded, todayIso } from '../lib/groupings'
@@ -251,12 +251,14 @@ async function loadFields(categoryId) {
 
 async function loadPhotos() {
   const id = props.id
+  const seq = ++photosSeq
   photoError.value = ''
   try {
     const got = await api.listPhotos(id)
     if (id !== props.id) return // review: a late list for an item no longer open is dropped, not shown or cached as this one's
-    noteMove(got)
-    photos.value = got
+    if (seq !== photosSeq) return // V4a review fix 7: a newer ask answers instead
+    noteMove(got, id)
+    photos.value = stampSigned(got)
     const main = got.find((p) => p.url)
     setCover(id, main?.url ?? null, main?.turn ?? 0)
     if (shownIndex.value >= photos.value.length) shownIndex.value = 0
@@ -275,8 +277,13 @@ const now = ref(Date.now())
 const seenMove = ref(0)
 let lastSig = ''
 let pollTimer = null
+// Each ask for the photos gets a number; an answer that comes back after a newer ask began is dropped (V4a review fix 7:
+// a slow poll would otherwise bring back a photo deleted meanwhile).
+let photosSeq = 0
+let sigFor = null
 const progress = computed(() => cutoutProgress(photos.value, { now: now.value, seenMove: seenMove.value }))
-function noteMove(list) {
+function noteMove(list, id) {
+  if (sigFor !== id) { sigFor = id; lastSig = ''; seenMove.value = 0 } // another item: its own clock
   const sig = cutoutSignature(list)
   if (lastSig && sig !== lastSig) seenMove.value = Date.now()
   lastSig = sig
@@ -294,13 +301,14 @@ function schedulePoll() {
 async function pollPhotos() {
   pollTimer = null
   const id = props.id
+  const seq = ++photosSeq
   try {
     const got = await api.listPhotos(id)
-    if (id !== props.id) return
-    noteMove(got)
+    if (id !== props.id || seq !== photosSeq) return // a newer ask answers (and schedules the next round)
+    noteMove(got, id)
     photos.value = mergePhotos(photos.value, got)
   } catch { /* asked again on the next round */ }
-  if (id === props.id) schedulePoll()
+  if (id === props.id && seq === photosSeq) schedulePoll()
 }
 function onVisibility() {
   if (document.visibilityState === 'hidden') stopPolling()

@@ -55,7 +55,6 @@ import UploadList from '../components/UploadList.vue'
 import { api } from '../lib/backend'
 import { displayBarcode, parseBarcode } from '../lib/barcode'
 import { cleanDraft, loadCategories } from '../lib/categories'
-import { newCutoutPick } from '../lib/cutouts'
 import { createBody, emptyDraft } from '../lib/item'
 import { canAsk, candidateOf, useOwnedCheck } from '../lib/owned'
 import { forgetCover } from '../lib/photos'
@@ -77,10 +76,10 @@ onMounted(() => loadCategories().catch((e) => { loadError.value = `Could not loa
 
 const canSave = computed(() => draft.value.name.trim() && draft.value.category_id)
 
-// V4a (section 6.4): each photo's Cut out switch, on for the form's first photo (the item's main one), off for the rest.
+// V4a (section 6.4): each photo's Cut out switch. Left unset until the user touches it (review fix 5), so the server's
+// default applies at upload: on for the photo that ends up the item's main one, off for the rest (UploadList shows it).
 function addFiles(files) {
-  const before = uploads.state.list.length
-  uploads.add(files, (i) => ({ cutout: newCutoutPick(before + i) }))
+  uploads.add(files)
 }
 
 // AO: my own items like this one (a close name in the category, or the barcode kept from a scan miss: a barcode alone

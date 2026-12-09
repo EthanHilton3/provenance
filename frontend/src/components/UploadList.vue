@@ -1,6 +1,6 @@
 <template>
   <ul v-if="list.length" class="uploads">
-    <li v-for="e in list" :key="e.key" :class="['up', e.status]">
+    <li v-for="(e, i) in list" :key="e.key" :class="['up', e.status]">
       <img v-if="e.preview" :src="e.preview" alt="" class="thumb" @error="e.preview = null" />
       <div v-else class="thumb blank" aria-hidden="true">IMG</div>
       <div class="body">
@@ -10,10 +10,11 @@
           :value-text="e.status === 'processing' ? 'Processing' : `${Math.round(e.progress * 100)}%`"
           :class="{ 'animate-pulse motion-reduce:animate-none': e.status === 'processing' }" />
         <p class="status small" :class="{ err: e.status === 'error' }" aria-live="polite">{{ statusText(e) }}</p>
-        <!-- V4a (section 6.4): the add form's Cut out switch per photo, while it waits to upload; the first starts on. -->
-        <div v-if="cutouts && typeof e.cutout === 'boolean' && e.status === 'waiting'" class="cut" data-cut-out>
+        <!-- V4a (section 6.4): the add form's Cut out switch per photo, while it waits to upload. Untouched, it shows the
+             server's default (on for the photo that ends up main) and sends nothing; touched, it sends the choice. -->
+        <div v-if="cutouts && e.status === 'waiting'" class="cut" data-cut-out>
           <span :id="`cut-${e.key}`" class="small">Cut out</span>
-          <Switch v-model="e.cutout" :labelledby="`cut-${e.key}`" />
+          <Switch :model-value="entryCutout(e, i)" :labelledby="`cut-${e.key}`" @update:model-value="(v) => (e.cutout = v)" />
         </div>
       </div>
       <button v-if="e.status === 'waiting' || e.status === 'error'" type="button" class="btn btn-quiet btn-sm"
@@ -26,6 +27,7 @@
 import Icon from './ui/Icon.vue'
 import ProgressBar from './ui/ProgressBar.vue'
 import Switch from './ui/Switch.vue'
+import { entryCutout } from '../lib/cutouts'
 const props = defineProps({
   list: { type: Array, required: true },
   waitingText: { type: String, default: 'Uploads after you save' },

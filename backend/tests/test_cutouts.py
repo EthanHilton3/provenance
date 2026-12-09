@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 
 from app import cutouts
 from app.cutouts import CutoutWorker, PhotoProblem, encode_webp, fake_remover, make_cutout, trim_to_object
+from app.db import DbError
 from app.photos import look_fields, photo_looks
 from app.storage import StorageError
 from test_api import AUTH, ITEM, USER_A, FakeSupabase, client, use  # noqa: F401 (client is a fixture)
@@ -237,6 +238,20 @@ def test_a_late_write_after_a_delete_or_takeover_matches_nothing_and_the_file_is
     assert 'dropped' in caplog.text
 
 
+def test_a_failed_done_write_removes_the_uploaded_file(caplog):
+    """Review fix 1: the database refuses the done write after the upload; the file's path is saved nowhere, so it goes."""
+    class DownDb(FakeDb):
+        async def update(self, table, params, values):
+            self.writes.append((params, values))
+            raise DbError(503, {'message': 'down'})
+    old = f'{USER_A}/{PHOTO}-cutout-old.webp'
+    db, storage = DownDb([claimed(cutout_path=old)]), FakeStorage()
+    work(db, storage)
+    uploaded = storage.uploads[0][0]
+    assert storage.removed == [uploaded]          # the new file only; the old one is still the row's
+    assert 'retried after its lease' in caplog.text
+
+
 def test_a_new_cutout_replaces_the_old_file():
     old = f'{USER_A}/{PHOTO}-cutout-old.webp'
     db, storage = FakeDb([claimed(cutout_path=old)]), FakeStorage()
@@ -334,6 +349,22 @@ def test_the_list_signs_the_cutout_in_the_same_call_and_never_gives_its_path(cli
         assert col in fake.calls[0].url.params['select']
 
 
+def test_a_waiting_list_says_when_any_of_my_cutouts_last_moved(client):
+    """Review fix 3: one queue serves all my items, so the item page measures "nothing has moved" against all of them."""
+    row = {'id': PHOTO, 'item_id': ITEM, 'position': 0, 'turn': 0, 'storage_path': PATH, 'cutout_path': None,
+           'cutout_wanted': True, 'cutout_status': 'queued', 'cutout_changed_at': '2026-12-09T10:00:00+00:00'}
+    signed = [{'path': PATH, 'signedURL': '/object/sign/photos/a?token=1'}]
+    fake = use(client, FakeSupabase([(200, [row]), (200, signed), (200, [{'cutout_changed_at': '2026-12-09T10:05:00+00:00'}])]))
+    body = client.get(f'/api/items/{ITEM}/photos', headers=AUTH).json()
+    assert body[0]['cutout_queue_moved_at'] == '2026-12-09T10:05:00+00:00'
+    ask = fake.calls[2].url.params
+    assert ask['order'] == 'cutout_changed_at.desc' and ask['limit'] == '1' and 'item_id' not in ask
+    # nothing waiting: no extra ask, no field
+    fake = use(client, FakeSupabase([(200, [{**row, 'cutout_status': 'done'}]), (200, signed)]))
+    body = client.get(f'/api/items/{ITEM}/photos', headers=AUTH).json()
+    assert len(fake.calls) == 2 and 'cutout_queue_moved_at' not in body[0]
+
+
 def test_deleting_a_photo_removes_its_cutout_and_one_made_meanwhile(client):
     cut = f'{USER_A}/{PHOTO}-cutout-a.webp'
     late = f'{USER_A}/{PHOTO}-cutout-b.webp'
@@ -352,14 +383,41 @@ def test_deleting_an_item_removes_its_cutouts_too(client):
     assert json.loads(fake.calls[1].content) == {'prefixes': [PATH, cut, 'u/2.jpg']}
 
 
+def test_deleting_an_item_while_a_photo_is_cut_out_removes_a_cutout_made_meanwhile(client):
+    """Review fix 2: the worker writes a new cutout between the read and the delete; the photo rows go first, saying
+    their paths, so the late file is removed too. A write after that matches no row (the worker removes its own file)."""
+    cut = f'{USER_A}/{PHOTO}-cutout-a.webp'
+    late = f'{USER_A}/{PHOTO}-cutout-late.webp'
+    fake = use(client, FakeSupabase([
+        (200, [{'storage_path': PATH, 'cutout_path': cut, 'cutout_status': 'working'}]),
+        (200, []),                                                   # the files read
+        (200, [{'cutout_path': late}]),                              # the photo rows, deleted
+        (200, []),                                                   # the late file
+        (200, [{'id': ITEM}]),                                       # the item
+    ]))
+    assert client.delete(f'/api/items/{ITEM}', headers=AUTH).status_code == 204
+    removes = [json.loads(c.content)['prefixes'] for c in calls_to(fake, '/storage/v1/object/photos')]
+    assert removes == [[PATH, cut], [late]]
+    rows_delete = calls_to(fake, '/rest/v1/photos')[-1]
+    assert rows_delete.method == 'DELETE' and rows_delete.url.params['item_id'] == f'eq.{ITEM}'
+    assert fake.calls[-1].url.path == '/rest/v1/items'
+
+
+def test_deleting_an_item_with_nothing_cutting_leaves_the_rows_to_the_cascade(client):
+    fake = use(client, FakeSupabase([(200, [{'storage_path': PATH, 'cutout_path': None, 'cutout_status': 'done'}]),
+                                     (200, []), (200, [{'id': ITEM}])]))
+    assert client.delete(f'/api/items/{ITEM}', headers=AUTH).status_code == 204
+    assert [c.method for c in fake.calls] == ['GET', 'DELETE', 'DELETE'] and fake.calls[2].url.path == '/rest/v1/items'
+
+
 # --- confirm: the review card's switches -------------------------------------------------------------------------
 
 def test_confirm_switches_on_the_cards_cutouts_after_the_save_on_that_item_only(client):
     from test_intake_confirm import SIGNED, job_row
     from test_intake import JOB
     extra = '99999999-9999-4999-8999-999999999999'
-    fake = use(client, FakeSupabase([(200, [job_row()]), (200, [{'id': ITEM}]), (200, [job_row('done')]), SIGNED,
-                                     (200, [{'id': PHOTO}])]))
+    fake = use(client, FakeSupabase([(200, [job_row()]), (200, [{'id': ITEM}]), (200, [{'id': PHOTO}]),
+                                     (200, [job_row('done')]), SIGNED]))
     r = client.post(f'/api/intake/jobs/{JOB}/confirm', headers=AUTH,
                     json={'items': [{'name': 'Zelda', 'category_id': '33333333-3333-4333-8333-333333333333'}],
                           'extra_photo_ids': [extra], 'cutout_photo_ids': [PHOTO]})
@@ -368,6 +426,20 @@ def test_confirm_switches_on_the_cards_cutouts_after_the_save_on_that_item_only(
     assert len(switch) == 1 and json.loads(switch[0].content) == {'cutout_wanted': True}
     assert switch[0].url.params['item_id'] == f'eq.{ITEM}' and switch[0].url.params['id'] == f'in.({PHOTO})'
     assert switch[0].headers['authorization'] == 'Bearer good'
+
+
+def test_confirm_switches_the_cutouts_on_before_the_jobs_re_read(client):
+    """Review fix 4: the switch goes right after the commit, so a re-read that fails afterwards can't drop it."""
+    from test_intake_confirm import job_row
+    from test_intake import JOB
+    fake = use(client, FakeSupabase([(200, [job_row()]), (200, [{'id': ITEM}]), (200, [{'id': PHOTO}]),
+                                     (500, {'message': 'db down'})]))
+    r = client.post(f'/api/intake/jobs/{JOB}/confirm', headers=AUTH,
+                    json={'items': [{'name': 'Zelda', 'category_id': '33333333-3333-4333-8333-333333333333'}],
+                          'cutout_photo_ids': [PHOTO]})
+    assert r.status_code >= 500
+    calls = [(c.method, c.url.path) for c in fake.calls]
+    assert calls.index(('PATCH', '/rest/v1/photos')) == calls.index(('POST', '/rest/v1/rpc/confirm_intake_job')) + 1
 
 
 def test_confirm_with_no_cutouts_touches_no_photo(client):

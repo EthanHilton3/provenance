@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   CUTOUT_BOX, SECONDS_PER_PHOTO, STALE_SECONDS, cleanFraming, cutoutBoxStyle, cutoutIds, cutoutOn, cutoutProgress,
-  cutoutSignature, failedSays, framingStyle, mergePhotos, newCutoutPick, shouldPoll, showsCutout, thumbMark, tilePicture,
+  cutoutSignature, entryCutout, failedSays, framingStyle, KEEP_URL_MS, mergePhotos, newCutoutPick, stampSigned, shouldPoll, showsCutout, thumbMark, tilePicture,
   tileVersion, timeLeft,
 } from './cutouts.js'
 
@@ -116,12 +116,14 @@ test('the frame shows a cutout only when switched on, done and signed', () => {
 })
 
 test('a fresh ask keeps the URLs already shown, so pictures do not reload; a new cutout takes its URL', () => {
-  const old = [{ id: 'a', url: 'a.jpg?token=1', cutout_url: null, cutout_status: 'working' }, { id: 'b', url: 'b.jpg?token=1' }]
+  const T = NOW - 60_000
+  const old = stampSigned([{ id: 'a', url: 'a.jpg?token=1', cutout_url: null, cutout_status: 'working' },
+    { id: 'b', url: 'b.jpg?token=1' }], T)
   const fresh = [{ id: 'a', url: 'a.jpg?token=2', cutout_url: 'a-cut.webp?token=2', cutout_status: 'done' },
     { id: 'c', url: 'c.jpg?token=2' }]
-  assert.deepEqual(mergePhotos(old, fresh), [
-    { id: 'a', url: 'a.jpg?token=1', cutout_url: 'a-cut.webp?token=2', cutout_status: 'done' },
-    { id: 'c', url: 'c.jpg?token=2' }])
+  assert.deepEqual(mergePhotos(old, fresh, { now: NOW }), [
+    { id: 'a', url: 'a.jpg?token=1', cutout_url: 'a-cut.webp?token=2', cutout_status: 'done', signed_at: T, cutout_signed_at: NOW },
+    { id: 'c', url: 'c.jpg?token=2', signed_at: NOW, cutout_signed_at: NOW }])
   assert.notEqual(cutoutSignature(old), cutoutSignature(fresh))
   assert.equal(cutoutSignature([p('a', 'queued')]), cutoutSignature([p('a', 'queued', { url: 'x' })]))
 })
@@ -129,12 +131,53 @@ test('a fresh ask keeps the URLs already shown, so pictures do not reload; a new
 // Found in the browser walk: Try again after a failed run with an older file kept the old URL, whose file the new run
 // had removed, so the frame cross-faded to nothing.
 test('a cutout made again takes the fresh URL; the same file keeps the one shown', () => {
-  const old = [{ id: 'a', url: 'a.jpg?token=1', cutout_url: 'a-cutout-111.webp?token=1' }]
+  const old = stampSigned([{ id: 'a', url: 'a.jpg?token=1', cutout_url: 'a-cutout-111.webp?token=1' }], NOW)
   const again = [{ id: 'a', url: 'a.jpg?token=2', cutout_url: 'a-cutout-222.webp?token=2' }]
-  assert.equal(mergePhotos(old, again)[0].cutout_url, 'a-cutout-222.webp?token=2')
+  assert.equal(mergePhotos(old, again, { now: NOW })[0].cutout_url, 'a-cutout-222.webp?token=2')
   const same = [{ id: 'a', url: 'a.jpg?token=2', cutout_url: 'a-cutout-111.webp?token=2' }]
-  assert.equal(mergePhotos(old, same)[0].cutout_url, 'a-cutout-111.webp?token=1')
-  assert.equal(mergePhotos(old, [{ id: 'a', url: 'a.jpg?token=2', cutout_url: null }])[0].cutout_url, null)
+  assert.equal(mergePhotos(old, same, { now: NOW })[0].cutout_url, 'a-cutout-111.webp?token=1')
+  assert.equal(mergePhotos(old, [{ id: 'a', url: 'a.jpg?token=2', cutout_url: null }], { now: NOW })[0].cutout_url, null)
+})
+
+test('review fix 7: kept URLs are replaced before their hour runs out', () => {
+  const old = stampSigned([{ id: 'a', url: 'a.jpg?token=1', cutout_url: 'a-cut.webp?token=1' }], NOW)
+  const fresh = [{ id: 'a', url: 'a.jpg?token=2', cutout_url: 'a-cut.webp?token=2' }]
+  const soon = mergePhotos(old, fresh, { now: NOW + KEEP_URL_MS - 1000 })[0]
+  assert.equal(soon.url, 'a.jpg?token=1')
+  const later = mergePhotos(old, fresh, { now: NOW + KEEP_URL_MS + 1000 })[0]
+  assert.equal(later.url, 'a.jpg?token=2')
+  assert.equal(later.cutout_url, 'a-cut.webp?token=2')
+  assert.equal(later.signed_at, NOW + KEEP_URL_MS + 1000)
+  assert.ok(KEEP_URL_MS < 60 * 60 * 1000)        // inside the hour the list signs them for
+})
+
+test('review fix 7: an older ask answering after a newer one is dropped; the item page keys its photos by item (fix 6)', () => {
+  const view = read('views', 'ItemDetailView.vue')
+  assert.match(view, /<ItemPhotos :key="id"/)
+  assert.match(view, /const seq = \+\+photosSeq[\s\S]*?if \(seq !== photosSeq\) return/)          // loadPhotos
+  assert.match(view, /if \(id !== props\.id \|\| seq !== photosSeq\) return/)                       // pollPhotos
+  assert.match(view, /photos\.value = stampSigned\(got\)/)
+  assert.match(view, /if \(sigFor !== id\) \{ sigFor = id; lastSig = ''; seenMove\.value = 0 \}/)
+})
+
+test('review fix 3: a move anywhere in my queue means the worker is running', () => {
+  const late = Date.UTC(2026, 11, 9, 12, 0, 0) + (STALE_SECONDS + 60) * 1000
+  const waiting = [p('a', 'queued', { cutout_changed_at: at(0) })]
+  assert.equal(cutoutProgress(waiting, { now: late }).text, 'Waiting for the cutout worker')
+  const busy = [p('a', 'queued', { cutout_changed_at: at(0), cutout_queue_moved_at: new Date(late - 30_000).toISOString() })]
+  assert.equal(cutoutProgress(busy, { now: late }).stale, false)
+  assert.match(cutoutProgress(busy, { now: late }).text, /^Cutting out 1 of 1/)
+})
+
+test('review fix 5: an untouched add-form switch shows the server default and sends nothing', () => {
+  assert.equal(entryCutout({}, 0), true)
+  assert.equal(entryCutout({}, 1), false)            // the first photo removed: this one becomes index 0 and shows on
+  assert.equal(entryCutout({ cutout: false }, 0), false)
+  assert.equal(entryCutout({ cutout: true }, 3), true)
+  const add = read('views', 'AddItemView.vue')
+  assert.match(add, /function addFiles\(files\) \{\s*uploads\.add\(files\)\s*\}/)
+  assert.match(read('components', 'UploadList.vue'), /:model-value="entryCutout\(e, i\)"/)
+  assert.match(read('lib', 'uploads.js'), /typeof entry\.cutout === 'boolean' \? \{ cutout: entry\.cutout \} : \{\}/)
 })
 
 // ---- tiles -------------------------------------------------------------------------------------------------------

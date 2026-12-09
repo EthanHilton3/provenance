@@ -132,16 +132,38 @@ async def _discard(storage: Storage, path: str) -> None:
         logger.error('Orphaned photo file %s (its row was not saved, and the cleanup failed too): %s', path, e)
 
 
-async def remove_item_photos(db: Rest, storage: Storage, item_id: UUID) -> None:
+async def remove_item_photos(db: Rest, storage: Storage, item_id: UUID) -> list[dict]:
     """Deleting an item cascades its photo rows in the database but cannot reach the files, so remove those first, each
     photo's cutout too (V4a). If that fails, raise before the item is touched: the item and its rows stay, and deleting
-    again retries."""
-    rows = await db.select('photos', {'select': 'storage_path,cutout_path', 'item_id': f'eq.{item_id}'})
+    again retries. Returns the rows read, for drop_cutting_photos."""
+    rows = await db.select('photos', {'select': 'storage_path,cutout_path,cutout_status', 'item_id': f'eq.{item_id}'})
     try:
         await storage.remove([p for r in rows for p in (r['storage_path'], r.get('cutout_path')) if p])
     except StorageError as e:
         logger.error('Could not delete photo files for item %s: %s', item_id, e)
         raise HTTPException(502, detail={'message': 'Could not delete the photo files; nothing was deleted, try again'}) from None
+    return rows
+
+
+async def drop_cutting_photos(db: Rest, storage: Storage, item_id: UUID, rows: list[dict]) -> None:
+    """V4a review fix 2. While one of the item's photos waits for or is being cut out, the cutout worker can write a new
+    cutout between the read above and the item's delete, and the cascade would leave that file behind. So the photo rows
+    go first, saying their cutout paths: a file that appeared meanwhile is removed here, and a write after this matches
+    no row (the worker then removes its own file). Nothing cutting: nothing to do (the cascade is enough)."""
+    if not any(r.get('cutout_status') in ('queued', 'working') for r in rows):
+        return
+    seen = {r.get('cutout_path') for r in rows}
+    try:
+        gone = await db.delete('photos', {'item_id': f'eq.{item_id}', 'select': 'cutout_path'})
+    except DbError as e:   # the item's delete cascades them anyway; only a late cutout could be left
+        logger.error('Could not delete the photo rows of item %s before it (%s); a late cutout may be left', item_id, e.status)
+        return
+    late = [r['cutout_path'] for r in gone if r.get('cutout_path') and r['cutout_path'] not in seen]
+    if late:
+        try:
+            await storage.remove(late)
+        except StorageError as e:
+            logger.error('Orphaned cutout files %s (made while item %s was deleted): %s', late, item_id, e)
 
 
 async def read_clean(file: UploadFile) -> CleanPhoto:
@@ -224,8 +246,27 @@ async def list_item_photos(item_id: UUID, db: Rest = Depends(db_for), storage: S
             raise HTTPException(404, 'No such item')
         return []
     urls = await storage.sign([r['storage_path'] for r in rows] + [r['cutout_path'] for r in rows if r.get('cutout_path')])
+    moved = await _queue_moved_at(db) if any(_cutting(r) for r in rows) else None
     return [{**_public(r), 'url': urls.get(r['storage_path']), 'url_expires_in': SIGNED_URL_SECONDS,
-             'cutout_url': urls.get(r['cutout_path']) if r.get('cutout_path') else None} for r in rows]
+             'cutout_url': urls.get(r['cutout_path']) if r.get('cutout_path') else None,
+             **({'cutout_queue_moved_at': moved} if moved else {})} for r in rows]
+
+
+def _cutting(row: dict) -> bool:
+    return bool(row.get('cutout_wanted')) and row.get('cutout_status') in ('queued', 'working')
+
+
+async def _queue_moved_at(db: Rest) -> str | None:
+    """V4a review fix 3: when any of my photos' cutouts last moved (claimed, done, failed), across all my items. One
+    queue serves them all, so an item's photos can wait minutes behind other items' while the worker is busy; the item
+    page says "Waiting for the cutout worker" only when nothing of mine has moved. Best effort: None on failure."""
+    try:
+        rows = await db.select('photos', {'select': 'cutout_changed_at', 'cutout_changed_at': 'not.is.null',
+                                          'order': 'cutout_changed_at.desc', 'limit': '1'})
+    except DbError as e:
+        logger.warning('Could not read when the cutout queue last moved: %s', e.status)
+        return None
+    return rows[0]['cutout_changed_at'] if rows else None
 
 
 MAX_SIGN = 50  # a card holds 4 read photos and 15 added ones; room to spare, never a whole library

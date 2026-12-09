@@ -303,13 +303,15 @@ async def confirm_job(job_id: UUID, body: Confirm, request: Request, user: AuthU
             raise HTTPException(422, detail={'message': PLAIN.get(e.body.get('details')) or e.body.get('message')
                                              or "Those givers can't be saved."}) from None
         raise
+    # V4a: the Cut out switches first, right after the commit, so nothing that can fail later (the full price, the
+    # job's re-read) drops them.
+    if body.cutout_photo_ids and created:
+        await _want_cutouts(db, created[0]['id'], body.cutout_photo_ids)
     # The items come back in the order sent. The full price goes after the commit: the release is shared and the
     # item is already saved, so a failure here only leaves the release without one (the reply says so).
     for n, sent in enumerate(body.items[:len(created)]):
         created[n] = await with_full_price(request.app.state.http, created[n], sent.full_price)
     job_after = (await _with_urls([await _job_row(db, job_id)], storage))[0]
-    if body.cutout_photo_ids and created:
-        await _want_cutouts(db, created[0]['id'], body.cutout_photo_ids)
     return {'items': created, 'job': job_after}
 
 
