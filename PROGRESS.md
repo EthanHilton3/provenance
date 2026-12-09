@@ -7,9 +7,9 @@ Current state only. Session records are in [progress/](progress/), linked from [
 - **main:** everything through batch run B merged (PRs #25 to #30: P1, F5, T1 to T4), then the B2 plan (#32) and the
   U3 photo-view plan (#31), on 2026-12-03 and 12-04; before them batch run A (F6, F3, D1's tooling, the P1 plan), V2 and
   V3, S13, the sister-app plan and the workflow docs.
-- **Cloud database:** 32 migrations applied, through U3's `20261207100000_photo_turn.sql`, pushed on 2026-12-08 after a
-  dry run and Ethan's yes (`npx supabase migration list --remote`). U-check's `20261209100000_reread_intake_job.sql` is
-  **local only**: it waits for a dry run and Ethan's yes, soon after its merge. Before U3, the last 20 (batch B2's, C's, C2's and G1's) were pushed on 2026-12-07 after
+- **Cloud database:** 33 migrations applied, through U-check's `20261209100000_reread_intake_job.sql`, pushed on
+  2026-12-09 after its merge, a dry run and Ethan's yes (`npx supabase migration list --remote`). U3's
+  `20261207100000_photo_turn.sql` was pushed on 2026-12-08 on Ethan's yes. Before U3, the last 20 (batch B2's, C's, C2's and G1's) were pushed on 2026-12-07 after
   a dry run and Ethan's yes ([record](progress/cloud-push-c-g1.md)); until then the local app, whose backend points at
   the cloud, showed only errors. A worker on prompt v4 can run against the cloud. D2 still looks for releases shared
   before F6 from combo text, which a combo save now twins. The app is not deployed (S16). **A migration merged to main
@@ -53,7 +53,7 @@ Current state only. Session records are in [progress/](progress/), linked from [
     question (the AI reads the card again from up to 4 photos; each extra read, and each Try again, now counts toward
     the daily limit); Edit first in the item page's More. The iPhone picking one photo at a time didn't happen again (a
     test page and the app both pick several on Ethan's phone); no change. A paid check of read again passed (about $0.002).
-    Migration `20261209100000_reread_intake_job.sql` (local only; push after the merge, on a dry run and Ethan's yes).
+    Migration `20261209100000_reread_intake_job.sql` (in the cloud since 2026-12-09, on Ethan's yes).
 - **G1 built** (batch run C2 part 4, branch `g1-givers`; [record](progress/g1-givers.md), [plan](docs/G1_PLAN.md)): a
   thing has as many givers as gave it, each with their own thank-you, and groups ("Aunts and Uncles") give as the people
   in them at the time and show by the group's name. The From picker is on the add form, Edit (with "Who was in it for
