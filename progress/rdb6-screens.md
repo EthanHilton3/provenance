@@ -76,3 +76,17 @@ only, no app code, no migration. The dated change in `VISUAL_DIRECTION.md` waits
 
 **Model:** Opus (building and review agents). **Hours:** 0.75 (agents 13:20 to 13:38, 0.5; Ethan's review of the
 canvas, 0.25, per Ethan). **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 0.5 in the log (was 0.75). The agents' 13:20 to 13:38 ran beside batch C's
+sessions, so that time is split between the rows; Ethan's review of the canvas overlaps nothing logged and
+stays. See [the overlap audit](log-overlap-audit.md).
+
+### Finishing the batch (2026-12-09)
+
+- The four branches had been committed on 2026-12-04 but never pushed. Ethan picked A (above) and gave his review
+  time; main was merged down the stack (`rdb1-sources`, then each branch into the next), keeping both sides of the
+  PROJECT_LOG rows and of VISUAL_DIRECTION "9. Open, and later" (main had answered S15). Total 62.0, then 62.5.
+- Pushed, and stacked PRs opened: #59 (RDB1), #60 (RDB3), #61 (RDB4), #62 (RDB6). Ethan merges them in order.
+- **Hours:** 0.5 (one session, about 17 minutes, no pauses; measured from the session's timestamps). $0.
+- **Hours, adjusted 2026-12-09:** 0.25 in the log (was 0.5). 00:18 to 00:33 on Dec 9 ran beside the U check fixes and
+  the V4 mockups, so the time is split three ways. See [the overlap audit](log-overlap-audit.md).

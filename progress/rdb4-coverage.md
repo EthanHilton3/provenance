@@ -61,3 +61,7 @@ no migration. Intake prompt: unchanged. $0 cap, $0 spent.
 2. Decide whether 28 items is enough or whether RDB5 should re-measure on a bigger set once more items are scanned.
 
 **Model:** Sonnet (eval agent), Opus (review), Opus orchestrator. **Hours:** 0.75 (12:39 to 13:22). **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 0.5 in the log (was 0.75). From 12:39 to 13:22 the batch ran beside batch C's
+sessions, which are logged on their own rows, so the shared time is split between the rows. See
+[the overlap audit](log-overlap-audit.md).
