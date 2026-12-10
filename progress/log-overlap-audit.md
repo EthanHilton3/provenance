@@ -61,15 +61,17 @@ Branch `log-overlap-fix`, from main at 71c4b44. A data session on the log itself
 
 - The demo photos have no capture times left (metadata is stripped), so when Ethan was photographing on Dec 3 is read
   from his messages in the transcripts (about 4.4 h, against the record's own 4.25 h). That row stays at 3.0.
-- Time never logged: Ethan's check of batch U on Dec 8 (18:29 to 19:25), with nothing else running; rule K would put
-  it on U3 (about +0.75 h). Not added without his say.
+- Time that was never logged: Ethan's check of batch U on Dec 8 (18:29 to 19:25), with nothing else running. Added to
+  U3 on his yes (follow-up PR, U3 1.25 to 2.25, total 64.0 with this record's own row re-measured to 0.75), as rule K says.
 - Continuity sessions were also running during about 27 h of the 56 h of Provenance clock time. Only matters if
   Continuity's hours are logged elsewhere for credit.
 
 ### For Ethan to check
 
 1. The changed rows in PROJECT_LOG and the total, 62.25.
-2. Whether to add the Dec 8 check of batch U to U3.
-3. The release-database rows on PRs #59 to #62, changed before merging.
+2. Done: the Dec 8 check of batch U is on U3.
+3. The release-database rows on PRs #59 to #62, changed on `rdb6-screens` on his yes: RDB4 0.75 to 0.5, RDB6 0.75 to
+   0.5, and the "Finishing RDB batch 1" row (00:18 to 00:33 on Dec 9, beside U-check and the V4 mockups) at 0.25. The
+   00:18 stretch was that finishing session, not RDB6's canvas review, so RDB6 keeps its review time.
 
-**Model:** Opus 5.5. **Hours:** 0.5 (15:01 to about 15:20 on 2026-12-09, no pauses, rounded up, from session timestamps). **OpenAI spend:** $0.
+**Model:** Opus 5.5. **Hours:** 0.75 (15:01 to 15:25 and about 17:12 to 17:20 on 2026-12-09, the pause between removed, rounded up, from session timestamps; the second sitting added U3's check and the RDB hours). **OpenAI spend:** $0.
