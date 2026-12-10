@@ -295,6 +295,9 @@ F1, F2, P1 and F5 before D1's import.
 S14 and S15 grew in V3 (2.5 to 4 and 4.5 plan hours); Ethan keeps all of both before Dec 10 (Dec 3).
 **After Dec 10:** F4 (edition question), U2 (add-items sheet and Review, with P1's stacking), U4 (Items search and filters; its tile was built in V4c), U5 (with P1's photo strip and "Add photo"), U6's polish and the legacy CSS, D3 and D4 if not done, W4 (review
 catch-up, S9 to S12).
+**Consistency audit** (2026-12-09, [doc](docs/CONSISTENCY_AUDIT.md)): 21 findings by payoff, with what touches batch E.
+Its #1 and #2 (every item at once; the 1,000 cap on tick lists) go with E1, #4 (one FoldGroup) at the start of E2, and
+#3 (one single-pick list) and #6 (the place words) with E4's mockups. Its 375/1280 px walk is still to do.
 
 ## Waiting for Ethan's check (by hand)
 
@@ -489,6 +492,20 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - From the photo review (D1): a figures category under video games; cushions in their own category, not with rugs and
   curtains; bought, delivered and opened dates on an item; joint ownership of an item; an edition number field for
   discs; facts about a coin (its metal, say) looked up once and shared.
+- From the Dec 9 demo (Ethan, 2026-12-09). **Planned as batch E** ([plan](docs/BATCH_E_PLAN.md)): E1 every item at
+  once and thumbnails, E2 nested Category, All, date sorts and a switch to hide Just added, E3 places in the
+  database, E4 places on screen, E5 a When timeline, E6 lending. **A Plan session on the app's map comes
+  first** (tabs, Items as home, one search, a wishlist); E1 and E3 can be built meanwhile; E2, E4, E5 and E6 wait
+  for it. Still later: fuller filter and sort.
+  - **Where a thing is kept** (a box, a room, a house). Items already have a private `location` column, which the
+    backend accepts, but no screen shows it.
+  - **Faster pictures in the lists:** a small thumbnail made when a photo or cutout is saved (and once for the old
+    ones), sent with the item list instead of one request per tile; the item page shows the small one first, then the
+    full photo.
+  - **Every item at once:** no "Load more" on Items; the rest load by themselves (today the groups are built from only
+    the pages loaded).
+  - **A plain view of Items:** a look change (V4c took the rows out), so mockups and a dated change to
+    VISUAL_DIRECTION.md come first.
 
 ## Decisions still in force
 
