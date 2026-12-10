@@ -90,3 +90,5 @@ browser walk for the review fixes.
 **Model:** Opus (builder and reviewer).
 
 **Hours:** 1.25, 18:18 to 19:32 (batch run U, unattended agent time from the lead session's timestamps). **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 2.25 in the log (was 1.25). Ethan's check of the whole batch, 18:29 to 19:25 on 2026-12-08 on his phone and laptop (nothing else logged was running), is added here as CLAUDE.md K says: 74 + 56 minutes, rounded up. See [the overlap audit](log-overlap-audit.md).
