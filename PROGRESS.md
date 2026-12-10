@@ -484,6 +484,10 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
   look-ups only within their terms (TMDB, IGDB, UPCitemdb), an AI web search only as a suggestion a person confirms,
   never scraping a site that forbids it. **First step: a Plan session that plans the planning** (the questions to
   answer, the sources to check, what to read), after Dec 10.
+- **Gifting and purchase capture** ([plan](docs/GIFTING_CAPTURE_PLAN.md), 2026-12-09): forwarded receipts as order
+  cards, gift lists, ownership history and a Given filter, wishlists for occasions shared with people or links (marks
+  hidden from the owner by RLS until the reveal), offers and claim links between accounts. Sessions GC0 to GC9, 46
+  plan hours; Ethan's answers are in it (2026-12-10). GC0 (the mockups) comes after batch E's map session.
 - Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
 - Limited editions in the Items lede ("N things · M limited editions", VISUAL_DIRECTION §7 Items): nothing records one
   yet (S14b review).
