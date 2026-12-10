@@ -119,3 +119,5 @@ Worked in a separate worktree (`..\provenance-ucheck`): another session switched
 
 **Model:** Opus. **Hours:** 1.75: 00:12 to 01:10, then on 2026-12-09 09:17 to 09:33 and 11:29 to 11:45 with a few minutes between
 (the phone and paid checks; pauses over 15 minutes removed). **OpenAI spend:** about $0.002 (Ethan's run).
+
+**Hours, adjusted 2026-12-09:** 1.0 in the log (was 1.75). 64 of its 90 minutes ran at the same time as the V4 mockups session, so that time is split with that row. See [the overlap audit](log-overlap-audit.md).

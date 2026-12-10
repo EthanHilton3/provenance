@@ -64,3 +64,5 @@ Stop on tests broken after two fix attempts, a paid call, or a choice that is Et
 **Model:** Opus. **Hours:** 0.5: 01:28 to 01:41 and 12:10 to 12:15 MST on 2026-12-04 (the pause between removed), rounded up (session
 timestamps).
 **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 0.25 in the log (was 0.5). Its first part ran at the same time as the release-database plan and RDB1 (open PRs), so that time is split with them. See [the overlap audit](log-overlap-audit.md).

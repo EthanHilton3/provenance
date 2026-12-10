@@ -520,6 +520,9 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - **Build plan stays in DESIGN.md; PROJECT_LOG is the index of records** (plan default, applied in W1).
 - **Cloud pushes only after a dry run and Ethan's yes for that push.** CLAUDE.md E.
 - **PROJECT_LOG hours are actual, never the estimate.** CLAUDE.md G.
+- **Clock time is counted once in PROJECT_LOG** (Dec 9): sessions that ran at the same time split that time
+  between their rows. The whole log was checked and 16 rows cut (71.0 to 62.25 h, [audit](progress/log-overlap-audit.md));
+  the release-database rows on PRs #59 to #62 still need their hours changed before merging.
 - **Batch runs** (Dec 3): one unattended session can run several parts in a row, with subagents building and
   reviewing. Local commits need no yes, but pushes, PRs and merges still do. Agent time counts as actual hours.
   CLAUDE.md K. Planned groups: A (F6, F3, D1's tooling), B (P1, F5, T1 to T4), B2 (F7, T5, P2, R1, U6), C (S14, Already own it?, S15).

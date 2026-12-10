@@ -146,3 +146,5 @@ The test for "a stop is never quieter" now forbids `status` and lists the four `
 - `Switch` has its first real use in S14/S15 settings, if any; otherwise it stays in `/kit`.
 
 **Model:** Sonnet. **Hours:** 0.5: agent time 14:45 to 15:04 on 2026-12-03, batch run B part 5, rounded up. **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 0.25 in the log (was 0.5). All of its agent time ran while Ethan was photographing the demo items (D1 part 3), so it is split with that row. See [the overlap audit](log-overlap-audit.md).

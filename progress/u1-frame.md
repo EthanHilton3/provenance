@@ -84,3 +84,5 @@ checked by tests and by the built CSS; the sticky bars above the tab bar and the
 ### Later
 
 **Model:** Sonnet. **Hours:** 1.75 (batch run U, unattended agent time measured from the lead session's timestamps; see the batch report). **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 1.0 in the log (was 1.75). Not an overlap: the U1 reviewer stalled from 16:47 to 17:28 with no activity, a pause over 15 minutes that was counted; U1 is now 16:08 to 16:47 and 17:28 to about 17:40. See [the overlap audit](log-overlap-audit.md).

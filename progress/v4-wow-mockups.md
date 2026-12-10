@@ -84,3 +84,5 @@ How the rounds went:
 - A faster, smaller model as a choice if 42 s a photo is too slow, or running the big one on a GPU.
 
 **Model:** Opus. **Hours:** 2.0 (1 h 47 min; a 40-minute wait for the model download is left out, as a pause) (from session timestamps, pauses over 15 minutes removed). **OpenAI spend:** $0.
+
+**Hours, adjusted 2026-12-09:** 1.25 in the log (was 2.0). 64 minutes ran at the same time as U-check, so that time is split with that row. See [the overlap audit](log-overlap-audit.md).
