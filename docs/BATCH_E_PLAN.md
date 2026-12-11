@@ -4,6 +4,14 @@ From the Dec 9 demo. Ethan's answers were given in chat on 2026-12-09 (a Plan se
 No app code here. **The look changes (E2, E4) need mockups and a dated change to `VISUAL_DIRECTION.md` before they are
 built** (CLAUDE.md D). E1 and E3 change no screen's look and can be built first.
 
+**Shared with the gifting plan** ([GIFTING_CAPTURE_PLAN](GIFTING_CAPTURE_PLAN.md), 2026-12-10):
+- **Given means one thing:** you gave the thing away ([GC1](GIFTING_CAPTURE_PLAN.md#1-ownership-history-and-the-given-filter-gc1)).
+  How a thing came to you is **Bought** or **A gift**; when it came is **Got it**. No part here says "given" for a
+  thing someone gave you.
+- **Things you no longer have:** once GC1 is in, a thing you gave away, sold or lost is hidden from Items unless
+  Items' **Show** filter (Have · Given · Sold · Gone · All) says so. E2, E4, E5 and E6 each say what that means for
+  them. Whichever of a part and GC1 lands second makes its reads take the filter.
+
 ## Ethan's answers (2026-12-09, in chat)
 
 | Question | Answer |
@@ -96,11 +104,15 @@ Done when: Books shows all 6 on the first draw; a second visit to Items download
 - **The switch** becomes All · Category · Occasion · Person · Place (Place arrives with E4; until then, four).
   Five on a 375 px phone needs the mockup to show it fits.
 - **Hide Just added:** a switch in the account sheet, kept for the account (or per device: decide in the mockup).
-- **Sort by date** (Ethan, 2026-12-09), in Items' Filter and sort sheet (§6.1): **Newest logged** (`created_at`, today's
-  order), **Got it: newest first**, **Got it: oldest first**. "Got it" is the occasion's date when the item has an
-  occasion, else `acquired_on` (the schema's rule). Things with neither go last. No migration. The quiet line says
-  the sort ("Sorted by got it, oldest first"). Imported things all share their import's `created_at`, so "Got it" is
-  the sort that means something for them.
+- **Sort by date** (Ethan, 2026-12-09), in Items' Filter and sort sheet (§6.1): **Newest added** (`created_at`, today's
+  order; "Newest first" today, and "newest logged" in the answers above), **Got it: newest first**, **Got it: oldest
+  first**. "Got it" is when the thing came to you, bought or a gift: the occasion's date when the item has an
+  occasion, else `acquired_on` (the schema's rule). It is never "Given", which means you gave it away (GC1). Things
+  with neither date go last. No migration. The quiet line says the sort ("Sorted by got it, oldest first"). Imported
+  things all share their import's `created_at`, so "Got it" is the sort that means something for them.
+- **Given, sold and gone things** ([GC1](GIFTING_CAPTURE_PLAN.md#1-ownership-history-and-the-given-filter-gc1)):
+  hidden from All, every group, its count and peek, Just added and both kinds of sort unless **Show** says so. Show
+  sits in the same Filter and sort sheet, above Sort.
 
 Mockups (artifacts) first: the nested Books heading open and folded at phone and laptop widths; a subgroup inside;
 loose tiles below; the five-way switch at 375 px; the account sheet switch.
@@ -146,6 +158,9 @@ and the batch place through confirm.
   while selecting); tiles take a tick; a bar floating above the tab bar with **Move 3 to…**, **Lend…** (E6) and
   **Tick all**.
 - **Search** finds things by any place on their path.
+- **Given, sold and gone things** ([GC1](GIFTING_CAPTURE_PLAN.md#1-ownership-history-and-the-given-filter-gc1)):
+  hidden from the Place grouping, a place's page, its counts ("41 things") and a search by place unless Items'
+  **Show** says so, as in collections.
 
 Mockups (artifacts) first: the picker, the item page line, the batch line on the Add sheet, the Place grouping, a
 place's page, the delete sheet, and Select with Move to… on a phone.
@@ -156,27 +171,35 @@ place's page, the delete sheet, and Select with Move to… on a phone.
 in the list, with its occasion's date) and E2 (nested groups, the switch).
 
 Ethan's answers (2026-12-09): a **When** grouping in Items, not a page of its own; the bars can count things, split
-bought and given, money spent, and by category ("and anything else you can think of"); a date that is only "about"
+bought and gifts, money spent, and by category ("and anything else you can think of"); a date that is only "about"
 counts in its month in a lighter, hatched tone; things with no date are a "No date · N" link beside the chart.
+
+**Words** (2026-12-10): the split was "Bought or given"; it is **Bought / A gift**, its two series **Bought** and **A
+gift**, since **Given** means given away (GC1).
 
 - **The switch** becomes All · Category · Occasion · Person · Place · When. Six don't fit as equal segments at 375
   px: a sideways-scrolling row of chips, or a menu button (the mockup shows the chips).
 - **The chart** at the top of When: one bar per month (per year when the span passes about six years, or a Months ·
-  Years switch), on one axis. **Show:** Things · Spent · Full price. **Split by:** None · Bought or given · Category
+  Years switch), on one axis. **Show:** Things · Spent · Full price. **Split by:** None · Bought / A gift · Category
   (the top categories, past seven folded into Other) · Place · Person. Tapping a bar shows "Dec 2025 · 14 things · 9
-  given, 5 bought" and opens that month below. A legend for two series or more; a table view behind the chart for
+  gifts, 5 bought" and opens that month below. A legend for two series or more; a table view behind the chart for
   screen readers.
-- **Colours** (checked with the dataviz validator, 2026-12-09): bought `#13805A` and given `#7B55D6` on light; `#3FAE82`
+- **Colours** (checked with the dataviz validator, 2026-12-09): Bought `#13805A` and A gift `#7B55D6` on light; `#3FAE82`
   and `#A08CF0` on dark. Both pass every check (CVD ΔE 20.4 light, 16.1 dark). Ledger's accent `#2F6B57` reads too grey
   for a series. Category splits use the validated eight-hue order, never cycled.
 - **Spent** counts only things with a price, and says so ("From 140 of 212 with a price"). Private like every price.
 - **Below the chart:** the things grouped by year, the months folding inside (as nested Category), newest first, or
   oldest first when the sort says so.
+- **Given, sold and gone things** ([GC1](GIFTING_CAPTURE_PLAN.md#1-ownership-history-and-the-given-filter-gc1)): the
+  chart, its "No date" count, Spent's "From 140 of 212" and the groups below count only what Items' **Show** shows
+  (Have at first). When Show takes them in, a thing you gave away counts in the month it came to you, split by how it
+  came (Bought or A gift), never as "given". **Open:** the chart's own **Show** (Things · Spent · Full price) and
+  Items' Show filter would share a word on one screen; the mockups rename one.
 - **Ideas for later, from the same data:** a running total (the collection growing, its own small chart, never a second
   axis); "On this day" (what you got on this date in past years); a year-by-day heat strip that shows seasons
   (birthdays, holidays); logged against got (how far behind the logging is).
 
-Mockups: the When grouping at 390 px with the chart split bought and given, a tapped bar, the hatched "about" months,
+Mockups: the When grouping at 390 px with the chart split Bought / A gift, a tapped bar, the hatched "about" months,
 the No date link, and the six-way switch.
 
 ## E6: lending (a migration and a look change)
@@ -212,6 +235,10 @@ page** (its loan history). Phone notifications and "lent to me" are Later (below
 - **The Lent out page** (`/lent`): "Out now" grouped by person (each thing, since when, back by), then **History**
   (past loans, newest first).
 - **A person's page:** "Lent to ‹name› now" (overdue first) and "Borrowed before" (past loans).
+- **With GC1** ([its lending row](GIFTING_CAPTURE_PLAN.md#1-ownership-history-and-the-given-filter-gc1)): a given,
+  sold or gone thing can't be lent (Lend… is not offered, and Select skips it); giving a lent thing to its borrower
+  closes the loan ("Sam keeps it"). Whichever of E6 and GC1 lands second builds this. A given thing's past loans stay
+  in its history and on the Lent out page.
 
 Mockups: the Lend sheet, the item page's loan card and history, the Items line, and the Lent out page.
 
@@ -235,7 +262,8 @@ The mockups were checked against today's components; every part builds from thes
   floats above the tab bar (**Move 3 to…**, **Lend…**, **Tick all**).
 - **Icons** come from `icons.js`: `pin` for a place, `swap` for a loan, `clock` for due and overdue. No new icon.
 - **Words:** "Kept in" (label), "Move to…" (action), "Not placed", "Lent out", "Back by", "No rush", "Mark returned",
-  "Find or add a person". The sort "Newest first" becomes **"Newest added"** beside the two "Got it" sorts.
+  "Find or add a person". The sort "Newest first" becomes **"Newest added"** beside the two "Got it" sorts. How a
+  thing came is **Bought** or **A gift**; **Given** is only for giving it away (GC1).
 - **On the item page**, "Kept in" is a row in Details (as From is), and the loan is a card (as the thank-yous are).
 - **Scale:** no picker lists everything. People: search first (no list until you type). Places: search, **Recently
   used** (up to 5) and **All places** browsed one level at a time. The chart: past about six years, bars are years; a

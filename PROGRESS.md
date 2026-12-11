@@ -511,7 +511,9 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
   once and thumbnails, E2 nested Category, All, date sorts and a switch to hide Just added, E3 places in the
   database, E4 places on screen, E5 a When timeline, E6 lending. **A Plan session on the app's map comes
   first** (tabs, Items as home, one search, a wishlist); E1 and E3 can be built meanwhile; E2, E4, E5 and E6 wait
-  for it. Still later: fuller filter and sort.
+  for it. Still later: fuller filter and sort. **Words shared with the gifting plan** (2026-12-10): "Given" means
+  only "I gave it away" (GC1); how a thing came is Bought or A gift (E5's split); given, sold and gone things are
+  hidden in E2, E4 and E5 unless Items' Show filter says so.
   - **Where a thing is kept** (a box, a room, a house). Items already have a private `location` column, which the
     backend accepts, but no screen shows it.
   - **Faster pictures in the lists:** a small thumbnail made when a photo or cutout is saved (and once for the old
