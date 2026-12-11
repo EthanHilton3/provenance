@@ -81,6 +81,11 @@ erDiagram
 
 ## 1. Ownership history and the Given filter (GC1)
 
+- **Words** (2026-12-10): **Given** means one thing in this plan and in batch E: you gave the thing away. How a thing
+  came to you is **Bought** or **A gift** (E5's split), and when it came is **Got it** (E2's sorts). Batch E's parts
+  say what the Show filter hides for them: [E2](BATCH_E_PLAN.md#e2-nested-category-grouping-all-and-the-just-added-switch-a-look-change),
+  [E4](BATCH_E_PLAN.md#e4-places-on-screen-a-look-change), [E5](BATCH_E_PLAN.md#e5-the-timeline-a-when-grouping-a-look-change)
+  and [E6](BATCH_E_PLAN.md#e6-lending-a-migration-and-a-look-change).
 - **Give, sell, lose:** the item page's More gains **Gave it away…** (to whom, a person by the chip field; when, today
   unless changed; the occasion, optional: "Christmas 2026"; a note), **Sold it…** (when, for how much, private) and
   **No longer have it…** (lost, broken, thrown out, donated: a word and a date). Each writes an `item_events` row and
@@ -98,13 +103,15 @@ erDiagram
   | Sets ("what am I missing?") | Not counted as had; a piece filled by hand with it shows as missing again |
   | An occasion's or a person's page (how I got it) | Still there, with "Given to Sam" in the meta line; its thank-yous are still owed |
   | Already own it? | A question, not a duplicate: "You had one. Gave it to Sam, Dec 2026" |
-  | Lending (E6) | A given thing can't be lent; giving a lent thing to its borrower closes the loan ("Sam keeps it") |
+  | Lending ([E6](BATCH_E_PLAN.md#e6-lending-a-migration-and-a-look-change)) | A given thing can't be lent; giving a lent thing to its borrower closes the loan ("Sam keeps it") |
+  | Batch E's views: Items' All and nested groups, Place grouping, a place's page, the When chart ([E2](BATCH_E_PLAN.md#e2-nested-category-grouping-all-and-the-just-added-switch-a-look-change), [E4](BATCH_E_PLAN.md#e4-places-on-screen-a-look-change), [E5](BATCH_E_PLAN.md#e5-the-timeline-a-when-grouping-a-look-change)) | Hidden and not counted unless Show says so; with Show, the When chart counts it in the month it came to you |
 
 - **Database:** one migration: `item_events`, `items.disposition` and `disposed_on`, partial indexes for the default
   view (`(owner_id, created_at desc, id desc) where disposition is null`) and the Given view, and every read that lists
   or counts things taking `disposition is null` by default: the Items list, `grouping_things`, `collection_summaries`,
   `collection_things`, `collection_inside`, `shared_collection_tree` (always), `set_progress`, `works_i_own`,
-  `owned_matches` (returns the disposition instead of hiding it), `people_summaries`. The list of reads is the risk:
+  `owned_matches` (returns the disposition instead of hiding it), `people_summaries`, and batch E's reads that are in
+  by then (E3 and E4's place counts and a place's page, E5's When chart, E6's Lend). The list of reads is the risk:
   the session greps for every `from public.items` in the migrations and lists each in the record.
 
 ## 2. Gift lists, idea to given (GC2)
