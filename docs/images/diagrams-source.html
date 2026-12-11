@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#F5F3EE; --card:#FFFDF9; --ink:#1D211F; --muted:#545B56; --green:#2F6B57; --green-deep:#1F4A3B;
+          --glint:#D9ECE3; --chip:#ECE9E2; --line:rgba(29,33,31,.12); --flag:#FBF1DC; --flag-line:#C9A55A; --blue:#2D5BA6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: transparent; font: 15px/1.45 Inter, system-ui, sans-serif; color: var(--ink); }
+  .fig { width: 1100px; padding: 36px 40px 34px; background: var(--paper); border-radius: 22px; position: relative; margin: 20px; }
+  h2 { font: 600 28px/1.15 Fraunces, Georgia, serif; margin: 0 0 4px; letter-spacing: -.01em; }
+  .lede { color: var(--muted); margin: 0 0 26px; font-size: 15px; }
+  .eyebrow { font: 600 11px/1 Inter; letter-spacing: .12em; text-transform: uppercase; color: var(--green); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
+          box-shadow: 0 1px 0 rgba(29,33,31,.04), 0 6px 18px -10px rgba(29,33,31,.25); position: relative; z-index: 2; }
+  .card h3 { font: 600 18px/1.2 Fraunces, Georgia, serif; margin: 6px 0 6px; }
+  .card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .chip { background: var(--chip); border-radius: 999px; padding: 3px 10px; font-size: 12px; color: var(--ink); }
+  .chip.g { background: var(--glint); color: var(--green-deep); }
+  .panel { border-radius: 18px; padding: 18px; position: relative; }
+  .panel > .head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+  .panel > .head b { font: 600 17px/1 Fraunces, Georgia, serif; white-space: nowrap; }
+  .panel > .head span { color: var(--muted); font-size: 12.5px; }
+  .shared { background: #E7F1EC; border: 1.5px solid #B9D6C8; }
+  .private { background: #EFECE6; border: 1.5px dashed rgba(29,33,31,.22); }
+  svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
+  .lbl { font: 600 11.5px Inter; fill: var(--green); }
+  .lbl-bg { fill: var(--paper); }
+
+  /* figure 1 */
+  #f1 .grid { display: grid; grid-template-columns: 380px 1fr; gap: 90px; align-items: start; }
+  #f1 .shared .card + .card { margin-top: 46px; }
+  #f1 .private { display: grid; gap: 14px; }
+  #f1 .theirs { border: 1.5px dashed rgba(29,33,31,.22); border-radius: 14px; padding: 10px; background: rgba(255,255,255,.35); }
+  #f1 .theirs .who { font-size: 12px; color: var(--muted); margin: 0 0 8px 4px; }
+  #f1 .unique { border-color: var(--flag-line); background: #FFFBF1; }
+  .tag { display: inline-block; font: 600 10.5px/1 Inter; letter-spacing: .1em; text-transform: uppercase; padding: 5px 8px; border-radius: 6px; }
+  .tag.work { background: var(--green); color: #fff; }
+  .tag.rel { background: var(--green-deep); color: #fff; }
+  .tag.item { background: var(--ink); color: #fff; }
+  .tag.one { background: var(--flag-line); color: #fff; }
+  .why { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 26px; }
+  .why div { border-top: 2px solid var(--green); padding-top: 9px; font-size: 13px; color: var(--muted); }
+  .why b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 2px; }
+
+  /* figure 2 */
+  #f2 .flow { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 26px 34px; position: relative; }
+  .step { min-height: 150px; }
+  .step .n { width: 28px; height: 28px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center;
+             font: 700 13px Inter; }
+  .step .top { display: flex; align-items: center; justify-content: space-between; }
+  .who { font: 600 10.5px/1 Inter; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .who.ai { color: var(--blue); }
+  .who.you { color: var(--green); }
+  .step.ai { border-color: rgba(45,91,166,.35); }
+  .step.you { border-color: rgba(47,107,87,.45); background: #FBFDFB; }
+  .bypass { grid-column: 2 / span 2; background: var(--green); color: #fff; border-radius: 14px; padding: 12px 16px; position: relative; z-index: 2;
+            display: flex; gap: 12px; align-items: center; box-shadow: 0 6px 18px -10px rgba(31,74,59,.6); }
+  .bypass b { font: 600 16px Fraunces, Georgia, serif; }
+  .bypass span { opacity: .85; font-size: 13px; }
+  .note { align-self: center; border-left: 3px solid var(--blue); padding: 4px 0 4px 14px; font-size: 13.5px; color: var(--muted); }
+  .note b { color: var(--ink); display: block; font: 600 16px/1.25 Fraunces, Georgia, serif; margin-bottom: 4px; }
+  .rule { margin-top: 22px; display: flex; gap: 10px; align-items: center; font-size: 13.5px; color: var(--muted); }
+  .rule .dot { width: 10px; height: 10px; border-radius: 3px; }
+</style></head>
+<body>
+
+<div class="fig" id="f1">
+  <div class="eyebrow">Provenance · data model</div>
+  <h2>Two kinds of things</h2>
+  <p class="lede">Every item is private. What differs is whether it's a product other people own too.</p>
+  <div class="grid">
+    <div class="panel shared" id="sharedPanel">
+      <div class="head"><b>Shared catalog</b><span>read by every signed-in user · written only by the backend</span></div>
+      <div class="card" id="work"><span class="tag work">Work</span><h3>A New Hope</h3><p>The title itself: a film, book, game or show.</p>
+        <div class="chips"><span class="chip">1977</span><span class="chip">TMDB</span></div></div>
+      <div class="card" id="rel"><span class="tag rel">Release</span><h3>4K UHD steelbook</h3><p>One product you can buy. Filled in once, reused by everyone.</p>
+        <div class="chips"><span class="chip">barcode 0786936…</span><span class="chip">format</span><span class="chip">edition</span><span class="chip">full price</span></div></div>
+    </div>
+    <div class="panel private">
+      <div class="head"><b>Private</b><span>owner only · row-level security</span></div>
+      <div class="card" id="mine"><span class="tag item">My item</span><h3>My copy of the steelbook</h3><p>Points to one release.</p>
+        <div class="chips"><span class="chip">opened</span><span class="chip">bought 2021</span><span class="chip">price paid</span><span class="chip">a birthday gift</span><span class="chip">photos</span></div></div>
+      <div class="theirs"><p class="who">Another user's account</p>
+        <div class="card" id="theirs"><span class="tag item">Their item</span><h3>Their copy of the same release</h3>
+          <div class="chips"><span class="chip">sealed</span><span class="chip">their own price, photos, notes</span></div></div></div>
+      <div class="card unique" id="quilt"><span class="tag one">One of a kind</span><h3>Grandma's heirloom quilt</h3><p>No work or release to share: described by its name, its category's fields and its photos.</p>
+        <div class="chips"><span class="chip">release: none</span><span class="chip">never in the shared catalog</span></div></div>
+    </div>
+  </div>
+  <div class="why">
+    <div><b>Barcode scans</b>find the release by index: no AI call.</div>
+    <div><b>Sets</b>count works, so a box set fills every film in it.</div>
+    <div><b>Already own it?</b>"You have this on DVD; this is the Blu-ray."</div>
+    <div><b>Privacy</b>shared rows hold only catalog facts.</div>
+  </div>
+  <svg class="wires" id="w1"></svg>
+</div>
+
+<div class="fig" id="f2">
+  <div class="eyebrow">Provenance · photo intake</div>
+  <h2>From a photo to a saved item</h2>
+  <p class="lede">The AI proposes; the owner decides. Nothing is saved until the owner confirms the card.</p>
+  <div class="flow">
+    <div class="card step you" id="s1"><div class="top"><span class="n">1</span><span class="who you">Owner · phone</span></div>
+      <h3>Photograph it</h3><p>1 to 4 photos of one thing, or a whole shelf. The barcode is read on the phone.</p></div>
+    <div class="card step" id="s2"><div class="top"><span class="n">2</span><span class="who">API</span></div>
+      <h3>Upload</h3><p>GPS and metadata stripped, one resized JPEG kept, one job row per photo.</p></div>
+    <div class="card step" id="s3"><div class="top"><span class="n">3</span><span class="who">Worker</span></div>
+      <h3>Claim the job</h3><p><code>FOR UPDATE SKIP LOCKED</code>: each photo is read once, retried if a worker dies.</p></div>
+    <div class="card step ai" id="s4"><div class="top"><span class="n">4</span><span class="who ai">AI</span></div>
+      <h3>Propose a card</h3><p>Luna for one item, Sol for a shelf. Schema-checked JSON plus one question.</p></div>
+
+    <div class="bypass" id="bp" style="grid-column:1 / span 2; grid-row:2"><b>Known barcode</b><span>The release is found by index and the card appears at once, with no AI call.</span></div>
+
+    <div class="note" style="grid-column:1; grid-row:3"><b>The AI never writes to the database.</b> Its card is a proposal; only the owner's confirm saves anything.</div>
+    <div class="card step you" id="s7" style="grid-column:2; grid-row:3"><div class="top"><span class="n">7</span><span class="who you">Saved</span></div>
+      <h3>Saved</h3><p>A private item. A new release joins the shared catalog, unverified.</p></div>
+    <div class="card step you" id="s6" style="grid-column:3; grid-row:3"><div class="top"><span class="n">6</span><span class="who you">Owner</span></div>
+      <h3>Check the card</h3><p>Answer the question, fix anything, then confirm. "Already own it?" asks first.</p></div>
+    <div class="card step" id="s5" style="grid-column:4; grid-row:3"><div class="top"><span class="n">5</span><span class="who">Catalog</span></div>
+      <h3>Match the catalog</h3><p>TMDB, Open Library, IGDB, UPC, cached. pgvector flags a near-duplicate release.</p></div>
+  </div>
+  <svg class="wires" id="w2"></svg>
+</div>
+
+<script>
+function box(el, fig) { const a = el.getBoundingClientRect(), f = fig.getBoundingClientRect(); return {l:a.left-f.left, r:a.right-f.left, t:a.top-f.top, b:a.bottom-f.top, cx:(a.left+a.right)/2-f.left, cy:(a.top+a.bottom)/2-f.top}; }
+function wire(svg, d, opts={}) {
+  const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d', d); p.setAttribute('fill','none'); p.setAttribute('stroke', opts.color || '#2F6B57');
+  p.setAttribute('stroke-width', opts.w || 2.2); p.setAttribute('stroke-linecap','round');
+  if (opts.dash) p.setAttribute('stroke-dasharray', opts.dash);
+  p.setAttribute('marker-end', 'url(#' + (opts.marker || 'arr') + ')'); svg.appendChild(p);
+}
+function label(svg, x, y, text) {
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+  const t = document.createElementNS('http://www.w3.org/2000/svg','text'); t.setAttribute('x', x); t.setAttribute('y', y);
+  t.setAttribute('text-anchor','middle'); t.setAttribute('class','lbl'); t.textContent = text;
+  svg.appendChild(g); g.appendChild(t); const bb = t.getBBox();
+  const r = document.createElementNS('http://www.w3.org/2000/svg','rect'); r.setAttribute('x', bb.x-6); r.setAttribute('y', bb.y-3);
+  r.setAttribute('width', bb.width+12); r.setAttribute('height', bb.height+6); r.setAttribute('rx', 8); r.setAttribute('fill','#F5F3EE');
+  g.insertBefore(r, t);
+}
+function defs(svg) { svg.innerHTML = `<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2F6B57"/></marker>
+  <marker id="arrW" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F4A3B"/></marker></defs>`; }
+function draw() {
+  const f1 = document.getElementById('f1'), w1 = document.getElementById('w1'); defs(w1);
+  const W = box(document.getElementById('work'), f1), R = box(document.getElementById('rel'), f1);
+  wire(w1, `M${W.cx},${W.b+2} L${R.cx},${R.t-4}`);
+  label(w1, W.cx, (W.b+R.t)/2+4, 'released as');
+  for (const id of ['mine','theirs']) {
+    const I = box(document.getElementById(id), f1);
+    const sx = R.r+2, sy = R.cy, ex = I.l-4, ey = I.cy, mx = (sx+ex)/2;
+    wire(w1, `M${sx},${sy} C${mx},${sy} ${mx},${ey} ${ex},${ey}`, {marker:'arr'});
+  }
+  const M = box(document.getElementById('mine'), f1);
+  label(w1, (R.r+M.l)/2, (R.cy+M.cy)/2 - 8, 'release_id');
+
+  const f2 = document.getElementById('f2'), w2 = document.getElementById('w2'); defs(w2);
+  const b = id => box(document.getElementById(id), f2);
+  const s1=b('s1'), s2=b('s2'), s3=b('s3'), s4=b('s4'), s5=b('s5'), s6=b('s6'), s7=b('s7'), bp=b('bp');
+  const h = (a, c) => wire(w2, `M${a.r+3},${a.cy} L${c.l-5},${c.cy}`);
+  h(s1, s2); h(s2, s3); h(s3, s4);
+  wire(w2, `M${s4.cx},${s4.b+3} L${s5.cx},${s5.t-5}`);
+  wire(w2, `M${s5.l-3},${s5.cy} L${s6.r+5},${s5.cy}`);
+  wire(w2, `M${s6.l-3},${s6.cy} L${s7.r+5},${s7.cy}`);
+  // shortcut: step 1 down into the pill, then the pill's right end down into step 6
+  wire(w2, `M${s1.cx},${s1.b+3} L${s1.cx},${bp.t-5}`, {dash:'5 6'});
+  label(w2, s1.cx + 62, (s1.b + bp.t) / 2 + 4, 'barcode found');
+  wire(w2, `M${bp.r+3},${bp.cy} C${s6.cx},${bp.cy} ${s6.cx},${bp.cy} ${s6.cx},${s6.t-5}`, {dash:'5 6'});
+}
+document.fonts.ready.then(() => { draw(); document.body.dataset.ready = '1'; });
+</script>
+</body></html>
