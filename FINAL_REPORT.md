@@ -244,4 +244,4 @@ and I've tested it on my phone through a Cloudflare tunnel. A data export (CSV o
 - Class channel post: [Provenance in Report - Final Project](https://teams.microsoft.com/l/message/19:300a7be927c641e594f055f5a835fbe8@thread.tacv2/1796968463062?tenantId=c6fc6e9b-51fb-48a8-b779-9ee564b40413&groupId=b86c5bcb-e75f-451a-ae35-ed8e1c660524&parentMessageId=1796968463062&teamName=CS%20452%20(Fall%202026)%20002&channelName=Report%20-%20Final%20Project&createdTime=1796968463062)
 - Sharing as an example for future students: yes, share
 - Design and build plan: [docs/DESIGN.md](docs/DESIGN.md)
-- Hours log (about 72 hours): [PROJECT_LOG.md](PROJECT_LOG.md)
+- Hours log (about 66 hours): [PROJECT_LOG.md](PROJECT_LOG.md)
