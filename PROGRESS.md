@@ -4,6 +4,9 @@ Current state only. Session records are in [progress/](progress/), linked from [
 
 ## Where things are (2026-12-04)
 
+- **S17 final report is merged and submitted** (2026-12-10, PR #77, [report](FINAL_REPORT.md),
+  [record](progress/s17-final-report.md)): demo GIFs, diagrams, the class post and the collaboration report. Three bugs
+  found while recording are under "Open bugs" (10 to 12).
 - **main:** everything through batch run B merged (PRs #25 to #30: P1, F5, T1 to T4), then the B2 plan (#32) and the
   U3 photo-view plan (#31), on 2026-12-03 and 12-04; before them batch run A (F6, F3, D1's tooling, the P1 plan), V2 and
   V3, S13, the sister-app plan and the workflow docs.
@@ -431,6 +434,14 @@ S13 ([fix list](docs/EVALUATION.md#bugs-and-fix-list-by-payoff), by its numbers;
 9. ~~A strong catalog match can be wrong: the Lord of the Rings trilogy photo preselected the 1978 animated film.~~
    Found in F3, fixed in F3's review (F2's set-word stripping; such a match is now weak). Finding every film of a set
    is still F5.
+
+Found while recording the final report's demo (2026-12-10, [record](progress/s17-final-report.md)), not fixed:
+
+10. A book with no Open Library match (Dune) is offered as a new shared title made from the AI's search text, ISBN
+    included (like S13's #2, which F2 fixed for other paths).
+11. A barcode card's Name is the raw UPC listing ("Metroid Dread: Special Edition Nintendo Switch [Physical]
+    045496598013") instead of a clean title.
+12. The AI filed a novel (Dune) under Books › Textbooks.
 
 Known rough edges:
 
