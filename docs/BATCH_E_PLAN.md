@@ -36,9 +36,32 @@ built** (CLAUDE.md D). E1 and E3 change no screen's look and can be built first.
 | Fold all / Open all | Both levels |
 | Just added in All | Kept, for the same page top everywhere (sorting will come, so All won't always be newest first) |
 | Just added, off | A switch to hide the Just added row (the account sheet) |
-| Sort by date | Newest logged, or by when you got it, newest or oldest first (E2) |
+| Sort by date | Newest logged, or by when you got it, newest or oldest first (E2); "newest logged" is named **Recently added** (picks, 2026-12-11) |
 | A timeline | A **When** grouping in Items with a chart of when things arrived; see E5 |
 | Lending | Record lending a thing to a person, with an optional back-by date and a history; see E6 |
+
+## Ethan's picks on the mockups (2026-12-11, in chat)
+
+The canvas's open choices, all answered. Each part below is written to them.
+
+| Part | Choice | Pick |
+|---|---|---|
+| E2 | Things filed on the parent itself | A caption above them, **"In Books itself · 3"** |
+| E2 | A subgroup's heading | **Smaller and indented**: 15 px, 14 px in, no hairline |
+| E2 | Hide Just added | **For the account**, on every device |
+| E2 | The sort "Newest first" | Renamed **"Recently added"**, beside "Got it: newest first" and "Got it: oldest first" |
+| E2 | The five-way switch at 375 px | Fine at five. What replaces it at six (with When) is **the map session's call** |
+| E4 | A place's page | Its own things as tiles, and **each place inside as a row** ("Box 3 · 14 things") |
+| E4 | Delete, "Leave them without a place" | The places inside **move up to the top** |
+| E4 | How deep places nest | **4 levels** (house › room › shelf › box) |
+| E5 | Six groupings on a phone | **The map session's call** |
+| E5 | The chart's settings | **Trimmed:** Count: Things · Spent; Split by: None · Bought / A gift · Category. Full price, Place and Person go to Later |
+| E5 | Two "Show"s on one screen | The chart's becomes **"Count"**; Items' Show filter (GC1) keeps its word |
+| E5 | Colours; months to years | As planned: green Bought, violet A gift, hatched "about"; bars turn to years past about 6 years |
+| E6 | When the due-back line shows | **Overdue, or due within 7 days** |
+| E6 | The loan card | Accent tint; **warn with "Overdue"** when late |
+| E6 | Back by | **No rush · In 2 weeks · In 1 month · Pick a date** |
+| E6 | Lend several at once; people by search | **Both as planned**, the From picker included |
 
 ## First: the app's map (a Plan session of its own)
 
@@ -63,6 +86,9 @@ Open, for that session:
 - **Price tracking** for wishlist releases, on stores the user picks: only from sources whose terms allow it (no
   scraping a site that forbids it; APIs may need an agreement or cost money). Check each first.
 - Phone and laptop: the tab bar, the laptop rail, the search's place in the top bar.
+- **Items' views switch at six** (with E5's When): chips that scroll sideways, a menu button, or fewer views (Ethan,
+  2026-12-11, left to this session).
+- **Where Lent out lives:** a page reached from Items' due-back line, or a place of its own beside borrowing (above).
 
 ## E1: every item at once, and thumbnails (no look change)
 
@@ -101,12 +127,15 @@ Done when: Books shows all 6 on the first draw; a second visit to Items download
   levels. Folds are kept per grouping on the device, as today (§6.3).
 - **All**: the **first** grouping, on the left of the switch, and the one Items opens on (Ethan, 2026-12-09). No
   headings: every thing as tiles, newest added first. Just added stays above it.
-- **The switch** becomes All · Category · Occasion · Person · Place (Place arrives with E4; until then, four).
-  Five on a 375 px phone needs the mockup to show it fits.
-- **Hide Just added:** a switch in the account sheet, kept for the account (or per device: decide in the mockup).
-- **Sort by date** (Ethan, 2026-12-09), in Items' Filter and sort sheet (§6.1): **Newest added** (`created_at`, today's
-  order; "Newest first" today, and "newest logged" in the answers above), **Got it: newest first**, **Got it: oldest
-  first**. "Got it" is when the thing came to you, bought or a gift: the occasion's date when the item has an
+- **Loose tiles** have a caption above them, "In Books itself · 3", so they don't read as the last subgroup's.
+  **Subgroup headings** are smaller and indented: 15 px, 14 px in, no hairline (picks, 2026-12-11).
+- **The switch** becomes All · Category · Occasion · Person · Place (Place arrives with E4; until then, four). Five
+  fit at 375 px (about 67 px a segment). What replaces it at six, when E5 adds When, is the map session's call.
+- **Hide Just added:** a switch in the account sheet, **kept for the account** (every device). Stored with the
+  account, not in the browser; the build picks where (auth user metadata needs no migration).
+- **Sort by date** (Ethan, 2026-12-09), in Items' Filter and sort sheet (§6.1): **Recently added** (`created_at`,
+  today's order; "Newest first" today, and "newest logged" in the answers above; named 2026-12-11), **Got it: newest
+  first**, **Got it: oldest first**. "Got it" is when the thing came to you, bought or a gift: the occasion's date when the item has an
   occasion, else `acquired_on` (the schema's rule). It is never "Given", which means you gave it away (GC1). Things
   with neither date go last. No migration. The quiet line says the sort ("Sorted by got it, oldest first"). Imported
   things all share their import's `created_at`, so "Got it" is the sort that means something for them.
@@ -115,20 +144,21 @@ Done when: Books shows all 6 on the first draw; a second visit to Items download
   sits in the same Filter and sort sheet, above Sort.
 
 Mockups (artifacts) first: the nested Books heading open and folded at phone and laptop widths; a subgroup inside;
-loose tiles below; the five-way switch at 375 px; the account sheet switch.
+loose tiles below; the five-way switch at 375 px; the account sheet switch. Drawn at 390 px and picked (2026-12-11);
+**still to draw:** the laptop width and the Filter and sort sheet (Show above Sort, the three sorts).
 
 ## E3: places in the database (no look change)
 
 **Model: Opus** (a migration, RLS, moves). Branch `e3-places`.
 
 - A `places` table: id, owner, name, parent (nested, as collections are), created and updated. **Owner-only** (RLS),
-  never on a shared page, as `location` is today. A depth cap (as collections have).
+  never on a shared page, as `location` is today. **At most 4 levels** (house › room › shelf › box; picks, 2026-12-11).
 - `items.place_id` (nullable). The old `location` text column stays as it is (unused by any screen; leave it alone,
   or carry any text into a place by hand).
 - **A move is one step:** moving Box 3 under Attic changes its parent; its things follow because they point at the
   box. A move into its own inside is refused.
 - **Delete** takes the choice: up a level (things and places inside go to the parent), to another place, or no
-  place. One database function, all or nothing.
+  place (its things lose their place; the places inside move up to the top). One database function, all or nothing.
 - **Several at once:** one call sets the place of a list of the owner's items.
 - **Intake:** a batch's place goes on the upload (as the batch occasion does) and each review card starts with it;
   the card can change it; confirm saves it. The model never sets or proposes a place.
@@ -147,12 +177,13 @@ and the batch place through confirm.
   used** (up to 5), **All places** browsed one level at a time, **Not placed**, and **New place** (inside the place
   open, or from what was typed when nothing matches).
 - **The item page:** a row in Details, as From is: the pin icon, "Kept in", "Home › Basement › Box 3" (each part opens
-  that place) and **Move to…**; "Not placed" with **Choose a place** when it has none.
+  that place) and **Move to…**; "Not placed" with **Choose a place** when it has none. Places nest at most 4 levels.
 - **Once per batch:** on the Add items sheet, "Put them in: Box 3" (optional), carried to each card.
 - **The Place grouping** in Items: top places as headings, the places inside as foldable groups (as nested Category),
   loose things in a place below its inner places, "Not placed" last.
 - **A place's page** (`/places/<id>`, as an occasion's): eyebrow "Place", the path, the name, "3 places inside · 41
-  things", then the places inside as rows or tiles and its things as tiles. Rename, Move to…, Delete (the three
+  things", then the places inside as **rows** ("Box 3 · 14 things", each opening its page) and its own things as
+  tiles (picks, 2026-12-11). Rename, Move to…, Delete (the three
   choices, in a sheet that starts on Cancel), New place inside.
 - **Select in Items:** as on an occasion's thank-yous: a quiet **Select** button by the quiet line (it reads **Cancel**
   while selecting); tiles take a tick; a bar floating above the tab bar with **Move 3 to…**, **Lend…** (E6) and
@@ -163,7 +194,8 @@ and the batch place through confirm.
   **Show** says so, as in collections.
 
 Mockups (artifacts) first: the picker, the item page line, the batch line on the Add sheet, the Place grouping, a
-place's page, the delete sheet, and Select with Move to… on a phone.
+place's page, the delete sheet, and Select with Move to… on a phone. Drawn at 390 px and picked (2026-12-11); **still
+to draw:** the laptop width.
 
 ## E5: the timeline, a When grouping (a look change)
 
@@ -178,10 +210,11 @@ counts in its month in a lighter, hatched tone; things with no date are a "No da
 gift**, since **Given** means given away (GC1).
 
 - **The switch** becomes All · Category · Occasion · Person · Place · When. Six don't fit as equal segments at 375
-  px: a sideways-scrolling row of chips, or a menu button (the mockup shows the chips).
+  px; whether chips that scroll sideways or a menu button replace it is **the map session's call** (2026-12-11).
 - **The chart** at the top of When: one bar per month (per year when the span passes about six years, or a Months ·
-  Years switch), on one axis. **Show:** Things · Spent · Full price. **Split by:** None · Bought / A gift · Category
-  (the top categories, past seven folded into Other) · Place · Person. Tapping a bar shows "Dec 2025 · 14 things · 9
+  Years switch), on one axis. **Count:** Things · Spent. **Split by:** None · Bought / A gift · Category (the top
+  categories, past seven folded into Other). Trimmed on 2026-12-11: Full price and splits by Place and Person go to
+  Later. The chart's setting is **Count**, not Show, so it never meets Items' Show filter (GC1) on one screen. Tapping a bar shows "Dec 2025 · 14 things · 9
   gifts, 5 bought" and opens that month below. A legend for two series or more; a table view behind the chart for
   screen readers.
 - **Colours** (checked with the dataviz validator, 2026-12-09): Bought `#13805A` and A gift `#7B55D6` on light; `#3FAE82`
@@ -193,14 +226,15 @@ gift**, since **Given** means given away (GC1).
 - **Given, sold and gone things** ([GC1](GIFTING_CAPTURE_PLAN.md#1-ownership-history-and-the-given-filter-gc1)): the
   chart, its "No date" count, Spent's "From 140 of 212" and the groups below count only what Items' **Show** shows
   (Have at first). When Show takes them in, a thing you gave away counts in the month it came to you, split by how it
-  came (Bought or A gift), never as "given". **Open:** the chart's own **Show** (Things · Spent · Full price) and
-  Items' Show filter would share a word on one screen; the mockups rename one.
+  came (Bought or A gift), never as "given". The chart's own setting is **Count** (Things · Spent), so the two never
+  share a word (2026-12-11).
 - **Ideas for later, from the same data:** a running total (the collection growing, its own small chart, never a second
   axis); "On this day" (what you got on this date in past years); a year-by-day heat strip that shows seasons
   (birthdays, holidays); logged against got (how far behind the logging is).
 
 Mockups: the When grouping at 390 px with the chart split Bought / A gift, a tapped bar, the hatched "about" months,
-the No date link, and the six-way switch.
+the No date link, and the six-way switch. Picked (2026-12-11); **still to redraw:** Count in place of Show, the
+trimmed settings, the switch once the map session decides it, and the laptop width.
 
 ## E6: lending (a migration and a look change)
 
@@ -217,7 +251,7 @@ page** (its loan history). Phone notifications and "lent to me" are Later (below
   where returned on is null). Owner-only (RLS); never on a shared page. Returning sets the date; a loan is never
   deleted by returning it (it is the history). Deleting a person who has a loan asks first (as merging people does).
 - **Lend:** from the item page (**Lend…** in More, and on the place card), and from Select in Items (several things to
-  one person at once). A sheet: who, lent on (today), back by (No rush · In 2 weeks · Pick a date), a note.
+  one person at once). A sheet: who, lent on (today), back by (No rush · In 2 weeks · In 1 month · Pick a date), a note.
 - **Picking a person, as Continuity does** (Ethan, 2026-12-09; Continuity's `PeoplePicker` / `TokenField`): **no list
   of people until you type**, since the list will grow long. A search field ("Search or add a name"); matches appear
   under it as you type (up to 6, the typed letters bold, a hint such as "gave you 6 things"); picking one makes it a
@@ -226,7 +260,7 @@ page** (its loan history). Phone notifications and "lent to me" are Later (below
   **The From picker changes the same way** (the add form, Edit, a review card): today it lists every group and person
   as tick rows (G1); it becomes the chip field (several chips), with groups as matches too (the group icon), and "Pick
   as many as gave it" under it. A change to G1's look, so it goes in `VISUAL_DIRECTION.md` with the E6 picks.
-- **The item page:** above "Kept in", a card "Lent to Sam since Dec 2 · back by Jan 5" (overdue in `warn`, with the
+- **The item page:** above "Kept in", a card in the accent tint, "Lent to Sam since Dec 2 · back by Jan 5" (overdue in `warn`, with the
   icon and the word "Overdue", never colour alone) and **Mark returned** (a sheet: returned on, today; a note). Below
   the details, **Lending history**: each loan, person, from and to.
 - **Items:** a line like the Review line, "2 things are due back" (or "1 overdue"), when any are due within 7 days or
@@ -240,7 +274,8 @@ page** (its loan history). Phone notifications and "lent to me" are Later (below
   closes the loan ("Sam keeps it"). Whichever of E6 and GC1 lands second builds this. A given thing's past loans stay
   in its history and on the Lent out page.
 
-Mockups: the Lend sheet, the item page's loan card and history, the Items line, and the Lent out page.
+Mockups: the Lend sheet, the item page's loan card and history, the Items line, and the Lent out page. Picked
+(2026-12-11). Where the Lent out page lives (a page reached from Items, or more) is the map session's call.
 
 ## Built from what the app already has (checked 2026-12-09)
 
@@ -262,7 +297,7 @@ The mockups were checked against today's components; every part builds from thes
   floats above the tab bar (**Move 3 to…**, **Lend…**, **Tick all**).
 - **Icons** come from `icons.js`: `pin` for a place, `swap` for a loan, `clock` for due and overdue. No new icon.
 - **Words:** "Kept in" (label), "Move to…" (action), "Not placed", "Lent out", "Back by", "No rush", "Mark returned",
-  "Find or add a person". The sort "Newest first" becomes **"Newest added"** beside the two "Got it" sorts. How a
+  "Find or add a person". The sort "Newest first" becomes **"Recently added"** beside the two "Got it" sorts. How a
   thing came is **Bought** or **A gift**; **Given** is only for giving it away (GC1).
 - **On the item page**, "Kept in" is a row in Details (as From is), and the loan is a card (as the thank-yous are).
 - **Scale:** no picker lists everything. People: search first (no list until you type). Places: search, **Recently
@@ -288,7 +323,9 @@ The audit's walk at 375 and 1280 px is still to do; the map session or E2's mock
 
 ## Order
 
-The map session first (or beside E1 and E3). Then:
+The map session first (or beside E1 and E3); it now also decides the switch at six views and where Lent out lives.
+Then one mockup session redraws E5 to the picks, adds the laptop widths and E2's Filter and sort sheet, and writes
+the dated changes into `VISUAL_DIRECTION.md`. Then:
 E1 → E2 mockups and spec change → E2 → E3 → E4 mockups and spec change → E4 → E5 → E6. E1 and E3 can be built while
 the mockups for E2, E4, E5 and E6 are being picked.
 
@@ -300,3 +337,4 @@ the mockups for E2, E4, E5 and E6 are being picked.
 - **Things lent to you**, with the lender's back-by date: comes with sharing between accounts and joint ownership
   (things that live in two accounts), which is not designed yet (Ethan, 2026-12-09).
 - **Reminders on the phone** when a loan is due (a push notification or an email): the app has no notifications yet.
+- **More for the When chart** (trimmed from E5, 2026-12-11): Count by Full price; Split by Place and by Person.

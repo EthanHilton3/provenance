@@ -514,6 +514,10 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
   for it. Still later: fuller filter and sort. **Words shared with the gifting plan** (2026-12-10): "Given" means
   only "I gave it away" (GC1); how a thing came is Bought or A gift (E5's split); given, sold and gone things are
   hidden in E2, E4 and E5 unless Items' Show filter says so.
+  **Mockup picks** (2026-12-11, [table](docs/BATCH_E_PLAN.md#ethans-picks-on-the-mockups-2026-12-11-in-chat)): all 18
+  open choices answered (e.g. "Recently added", places 4 levels deep, the chart's Count: Things · Spent). Left before
+  batch E is fully planned: the map session (now also the switch at six views and where Lent out lives), then one
+  mockup session (E5 redrawn, laptop widths, E2's Filter and sort sheet, the `VISUAL_DIRECTION.md` changes).
   - **Where a thing is kept** (a box, a room, a house). Items already have a private `location` column, which the
     backend accepts, but no screen shows it.
   - **Faster pictures in the lists:** a small thumbnail made when a photo or cutout is saved (and once for the old
