@@ -578,7 +578,7 @@ The plan is 37.5 hours over 19 working days, plus about 3 hours already spent on
 - [x] **S13 fix F5, before D1's import** (2 h, [plan](S13_FIXES_PLAN.md)): multi-film sets on TMDB collections, so a box set links all its films (fix 3, a migration; moved up 2026-12-03); built 2026-12-03 in batch run B, migration `20261203220000_release_sets.sql` (local only), prompt unchanged ([record](../progress/f5-film-sets.md))
 - [ ] **S13 fix F4, after Dec 10** (0.75 h, [plan](S13_FIXES_PLAN.md)): the edition question first (fix 5)
 - [ ] **S16: Mon Dec 7** (1.5 h): deploy (static frontend, one backend container); collaboration reviews
-- [ ] **S17: Tue Dec 8** (2 h): final report: diagrams, learnings, AI integration, scaling, concurrency, failover
+- [x] **S17: Tue Dec 8** (2 h): final report: diagrams, learnings, AI integration, scaling, concurrency, failover
 - [ ] **S18: Wed Dec 9** (1.5 h): demo video, class channel post, presentation prep
 - [ ] **S19: Thu Dec 10** (1 h): buffer; submit the final report and the collaboration report
 
