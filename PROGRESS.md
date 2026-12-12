@@ -300,7 +300,8 @@ S14 and S15 grew in V3 (2.5 to 4 and 4.5 plan hours); Ethan keeps all of both be
 catch-up, S9 to S12).
 **Consistency audit** (2026-12-09, [doc](docs/CONSISTENCY_AUDIT.md)): 21 findings by payoff, with what touches batch E.
 Its #1 and #2 (every item at once; the 1,000 cap on tick lists) go with E1, #4 (one FoldGroup) at the start of E2, and
-#3 (one single-pick list) and #6 (the place words) with E4's mockups. Its 375/1280 px walk is still to do.
+#3 (one single-pick list) and #6 (the place words) with E4's mockups. Its 375/1280 px walk was done in the map session
+(2026-12-11): every check confirmed its finding.
 
 ## Waiting for Ethan's check (by hand)
 
@@ -463,6 +464,11 @@ Known rough edges:
 
 ## Still for Ethan to decide
 
+- **The app's map into `VISUAL_DIRECTION.md`** (2026-12-11): the dated change proposed in the
+  [map record](progress/plan-app-map.md#proposed-change-to-visual_directionmd-not-written-waits-for-ethans-yes) (tabs
+  Items · Collections · Sets · Wanted with Items home, the search button and rail field, the View button, the notice
+  line, Just added folding). Written once Ethan says yes.
+
 - Still open from batch run B2: where "Most exact, if it has one." sits on Items' Scan a barcode card (a third line, as
   built, or in place of its second line); Ethan decides in the manual check.
 
@@ -498,7 +504,8 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
 - **Gifting and purchase capture** ([plan](docs/GIFTING_CAPTURE_PLAN.md), 2026-12-09): forwarded receipts as order
   cards, gift lists, ownership history and a Given filter, wishlists for occasions shared with people or links (marks
   hidden from the owner by RLS until the reveal), offers and claim links between accounts. Sessions GC0 to GC9, 46
-  plan hours; Ethan's answers are in it (2026-12-10). GC0 (the mockups) comes after batch E's map session.
+  plan hours; Ethan's answers are in it (2026-12-10). **Where it lives** (the map, 2026-12-11): one **Wanted** tab,
+  For me (wants, GC3) · For others (gift ideas, GC2), joining the bar with GC3. GC0 (the mockups) is next for it.
 - Price paid in other currencies (today USD only; the database's `msrp_currency` already takes any ISO code).
 - Limited editions in the Items lede ("N things · M limited editions", VISUAL_DIRECTION §7 Items): nothing records one
   yet (S14b review).
@@ -515,9 +522,13 @@ Dec 2 tabs. Still in force from Dec 2: no invented demo details, stop on "Saved"
   only "I gave it away" (GC1); how a thing came is Bought or A gift (E5's split); given, sold and gone things are
   hidden in E2, E4 and E5 unless Items' Show filter says so.
   **Mockup picks** (2026-12-11, [table](docs/BATCH_E_PLAN.md#ethans-picks-on-the-mockups-2026-12-11-in-chat)): all 18
-  open choices answered (e.g. "Recently added", places 4 levels deep, the chart's Count: Things · Spent). Left before
-  batch E is fully planned: the map session (now also the switch at six views and where Lent out lives), then one
-  mockup session (E5 redrawn, laptop widths, E2's Filter and sort sheet, the `VISUAL_DIRECTION.md` changes).
+  open choices answered (e.g. "Recently added", places 4 levels deep, the chart's Count: Things · Spent).
+  **The map** (2026-12-11, [plan](docs/BATCH_E_PLAN.md#the-apps-map-decided-2026-12-11), [record](progress/plan-app-map.md)):
+  tabs **Items · Collections · Sets · Wanted** (Items home and first; Wanted with GC3); a search button in the top bar
+  and a search field in the rail open one Search page (new part **E7**); a **View button** replaces Items' switch
+  (six views); one **notice line** (Review, due back); **Just added folds**; **Lent out** is a page under Items.
+  Next: one mockup session (E5 redrawn, laptop widths, E2's Filter and sort sheet, the View menu, the Search page,
+  Wanted's icon, the `VISUAL_DIRECTION.md` changes), then E1 → E2 → E7 → E3 → E4 → E5 → E6.
   - **Where a thing is kept** (a box, a room, a house). Items already have a private `location` column, which the
     backend accepts, but no screen shows it.
   - **Faster pictures in the lists:** a small thumbnail made when a photo or cutout is saved (and once for the old

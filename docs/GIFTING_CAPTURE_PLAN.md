@@ -18,9 +18,14 @@ answered this plan's questions on 2026-12-10 ([his answers](#ethans-answers-2026
 section below.
 
 **The look:** every screen here is new or changes Items, so each needs mockups and a dated change to
-`VISUAL_DIRECTION.md` before it is built (CLAUDE.md D). Where Gifts and Wishlist live (a tab or not) is the batch E
-**map session**'s question ([BATCH_E_PLAN](BATCH_E_PLAN.md#first-the-apps-map-a-plan-session-of-its-own)); this plan
-says what the screens hold, not where they sit.
+`VISUAL_DIRECTION.md` before it is built (CLAUDE.md D).
+
+**Where it lives** (batch E's map, 2026-12-11; [the map](BATCH_E_PLAN.md#the-apps-map-decided-2026-12-11)): the tabs
+are **Items · Collections · Sets · Wanted**. **Wanted** holds both halves of this plan's lists: **For me** (wants,
+lists for occasions, a set's missing pieces: GC3) and **For others** (gift ideas: GC2), a `Segmented` at its top.
+The Wanted tab joins the bar when GC3 is built. People and occasions stay pages reached from Items' groupings (no
+People tab). Lines that ask something of you ("Waiting for you", GC6 and GC8) join Items' **notice line**, beside
+Review and due back.
 
 ## Rules every part keeps
 
@@ -125,7 +130,7 @@ erDiagram
 - **Where it shows:** a **person's page** gains "Ideas for ‹name›" (open ones) and "Gave to ‹name›" (history, newest
   first, so you don't give the same thing twice); an **occasion's page** gains a "Giving" section, grouped by person
   ("Mom · 2 of 3 bought"), with the occasion's spent total; and one **Gifts** list across occasions (open ideas first,
-  grouped by occasion, then person). Where Gifts lives is the map session's call.
+  grouped by occasion, then person): **Wanted · For others** (the map, 2026-12-11), its + **New gift idea**.
 - **Budgets** per person or occasion are Later; GC2 shows what was spent.
 - **A bought gift is not an item:** it was never yours to keep, so it stays a gift idea and never enters Items. If the
   person has an account (GC6), **Given** offers **Send it to Sam's Provenance** (GC8).
@@ -133,7 +138,7 @@ erDiagram
 ## 3. Wishlists, and lists for occasions (GC3)
 
 - **Wants:** the `wishlist` table (in the schema since S4, never used) is "Wanted": a release ("this steelbook"), a
-  work ("any copy"), or a name and a link. Added from the catalog search's **Want it** (E's map), a set's missing piece
+  work ("any copy"), or a name and a link. Added from the Search page's **Want it** ([E7](BATCH_E_PLAN.md#e7-one-search-a-look-change-from-the-map-2026-12-11)), a set's missing piece
   (**Want it** on its tile), or by hand. `notes` stay private; **Note for givers** ("size M", "the blue one") is what
   people you share with see. **I got it** marks it got and links the item (the add form, prefilled), so it leaves the
   list.
@@ -349,10 +354,10 @@ Plan hours (estimates, never logged as actual). Every build session meets CLAUDE
 
 | Session | Phase | Type, model | Needs | Plan h | Migration |
 |---|---|---|---|---|---|
-| **GC0** The mockups and the spec change | 0 | Plan, Opus | the map session | 2.5 | none (spec change in VISUAL_DIRECTION) |
+| **GC0** The mockups and the spec change | 0 | Plan, Opus | the map (settled 2026-12-11) and E's mockup session (Wanted's icon) | 2.5 | none (spec change in VISUAL_DIRECTION) |
 | **GC1** Ownership history and Given | 1: one account | Build, Opus | GC0; after E1 (both change Items' reads) | 4.5 | `<ts>_item_history.sql` |
 | **GC2** Gift lists | 1 | Build, Opus | GC1 | 4 | `<ts>_gift_ideas.sql` |
-| **GC3** Wishlists and occasion lists | 1 | Build, Opus | GC0 (Want it from the catalog search waits for E's search) | 3.5 | `<ts>_wish_lists.sql` (alters `wishlist`) |
+| **GC3** Wishlists and occasion lists | 1 | Build, Opus | GC0 (Want it from the Search page waits for E7); adds the Wanted tab to the bar | 3.5 | `<ts>_wish_lists.sql` (alters `wishlist`) |
 | **GC4** Receipts by upload, the order card | 2: capture | Build, Opus | GC2 (A gift for…) | 5 | `<ts>_receipts.sql` |
 | **GC4e** Receipt eval | 2 | Eval, Sonnet | GC4 | 1.5 | none; `docs/RECEIPT_EVAL.md`, about $0.05 to $0.20 |
 | **GC4b** A photo meets its receipt | 2 | Build, Opus | GC4 | 2.5 | maybe none (an AO change) |
@@ -393,7 +398,9 @@ Each at 375 and 1280 px, built from today's components ([BATCH_E_PLAN](BATCH_E_P
    what** after the reveal (GC7).
 8. **Send to someone…** (a connection, a username, a link; Opens on, They can open it early), the recipient's offer
    (Accept, Decline), **the wrapped tile**, **From people you don't know**, the claim link page signed out, and the
-   "Waiting for you" line on Items (GC8).
+   "Waiting for you" part of Items' notice line (GC8).
+9. **The Wanted tab** (the map, 2026-12-11) at 375 and 1280 px: For me and For others, the + for each, the tab in the
+   bar and the rail with the icon E's mockup session draws, and its empty states (no wants yet; no ideas yet).
 
 Icons: today's **gift** marks gift ideas and marks; anything new (a send arrow, say) is decided in the mockups.
 
@@ -415,14 +422,14 @@ Asked in the plan session; the sections above are written to them.
 | 10 | Pass on history with an offer | **Off by default**, ticked per offer |
 | 11 | How accounts meet | **Exact username, a QR code (as Venmo), or an invite link**, each a request; connections are then picked from a list (Ethan's idea: usernames and QR codes are new, since accounts have only an email today) |
 | 12 | Giving to someone you aren't connected with | **Allowed, as a request** under "From people you don't know" (a Marketplace hand-off); a claim link works too |
-| 13 | Where Gifts and Wishlist live | **The map session** decides, with the other tabs |
+| 13 | Where Gifts and Wishlist live | **The map session** decides, with the other tabs. Decided 2026-12-11: **one Wanted tab**, For me · For others |
 | 14 | Which inbound mail service | Still open: chosen in GC5 by DMARC verdicts, signed webhooks, price at a million a month and terms (Postmark, Mailgun, SendGrid, Cloudflare Email Workers) |
 
 ## Later (from this plan)
 
 - Budgets per person and occasion; gift ideas for a group ("the Smiths").
 - Several givers chipping in on one want; quantities on wants ("plates, 8").
-- Price tracking on wanted releases (E's map; only from sources whose terms allow it).
+- Price tracking on wanted releases (a line on a want, in Wanted · For me; only from sources whose terms allow it).
 - Email invites and notifications (an offer, a share, a reveal); phone reminders.
 - Things lent to you, and joint ownership (E's Later), built on GC6's connections.
 - Reading receipts already in a mailbox in bulk (D5a's tooling did this for Ethan once, by hand).

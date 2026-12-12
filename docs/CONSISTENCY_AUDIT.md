@@ -13,11 +13,10 @@ the frame and list pages, the item page and its sheets, intake and the front doo
 `scripts/check_colors.mjs --report`, plus a small script for the pairs it doesn't check (non-text edges, tinted rows,
 photo overlays).
 
-**Not covered.** The walk at 375 px and 1280 px did not happen past one laptop look at Collections: the dev server
-was not reachable from Chrome. The likely cause is that servers started by the agent were invisible to the browser,
-which goes through a local proxy. Nothing was measured on a real phone, with a screen reader or at 2,000 real things.
-The scale findings come from the code: page sizes, caps, and what is drawn for each row. **Before E2 and E4's mockups
-are picked, walk the screens named here at both widths** (the checklist at the end).
+**Not covered at first.** The walk at 375 px and 1280 px did not happen past one laptop look at Collections: the dev
+server was not reachable from Chrome. Nothing was measured on a real phone, with a screen reader or at 2,000 real
+things. The scale findings come from the code: page sizes, caps, and what is drawn for each row. **The walk was done
+in the map session (2026-12-11)**: every check confirmed its finding ([results](#the-walk-done-2026-12-11)).
 
 **Batch E tags.** **[E1]** to **[E6]** mark a finding that a part of [batch E](BATCH_E_PLAN.md) touches. Fix it in that
 part, or settle it before the part's mockups. **Look change** marks a fix that changes how a screen looks, which needs
@@ -434,14 +433,21 @@ odd rem sizes across intake. Either add a 14 px label size to §2.2 or move thes
 - **A set's list top has no filter button** (`SetView.vue:32`). §6.1 says every list page has one, and §7 "A set"
   names only search. Ethan decides; then fix the spec text or the page.
 
-## The walk still to do (before E2's and E4's mockups)
+## The walk (done 2026-12-11)
 
-At 375 px and 1280 px, in both schemes:
+Run in the map session ([record](../progress/plan-app-map.md)): local Supabase, a throwaway local user with 20 things
+(made-up photos, the fake cutout worker, one fake review card; $0), Chrome with the app in a 375 px and a 1280 px frame
+(the window itself reported 1920 px, so the first laptop looks were redone in the frame). Both schemes, light forced
+with `data-scheme`. Every check confirmed its finding:
 
-- Items grouped by category with a 60-character name: does the tile name cover the photo (#12)?
-- An empty input, an unselected chip and an AI-unsure field in light mode (#7).
-- A cutout tile with a pale object in light mode: can you read the name (#7)?
-- Segmented on Items at 375 px (#9).
-- Edit on an item with 15 photos, phone and laptop panel (#17).
-- The scan page at 1280 px (#18).
-- Keyboard only: open and close the review card's full-screen photo, and the laptop filter panel (#19).
+| Check | 375 px | 1280 px | Finding |
+|---|---|---|---|
+| A 60-character name on a grouped tile | 4 lines, covering about 40% of the tile; the first line sits where the overlay is still light | 5 lines, about half the tile (157 px tile) | #12 confirmed |
+| A pale cutout in light mode | On the 128 px Just added tile, white "Watercolour" over a pale cutout is hard to read; a white teacup tile's edge nearly vanishes into the paper | (not looked at) | #7 confirmed on screen (it was a calculation) |
+| An empty input, an unselected segment, an AI-unsure field (light) | Faint but findable: the search field's edge, the white segments on paper, the AI-unsure tint with its "?" note | (not looked at) | #7 as written: harder to find, still usable |
+| Segmented on Items | Segments 38 px high (Fold all and Open all 44, group headings 48) | (same code) | #9 confirmed. The map replaces Items' switch with a 44 px View button |
+| Edit with 15 photos | Name starts about 2,080 px down the sheet | Name about 2,075 px down the 480 px panel; date and price inputs squeezed to 209 px | #17 confirmed, a little worse than the 1,800 px estimate |
+| The scan page | (not looked at) | The card is 848 px wide, so the 4:3 camera would be about 816 × 612 (worked out from the card; no camera here) | #18 confirmed |
+| Keyboard | (not looked at) | Review's full-screen photo: focus stays on the button behind it and Escape does nothing. The laptop filter panel stays open after focus moves to a tile behind it | #19 confirmed, both |
+
+Not covered: a real phone, a screen reader, 2,000 things, dark-scheme contrast measured on screen.
