@@ -1,7 +1,8 @@
-# Batch E: faster Items, nested groups, places, a timeline
+# Batch E: faster Items, nested groups, places, a timeline, one search
 
 From the Dec 9 demo. Ethan's answers were given in chat on 2026-12-09 (a Plan session that put the questions to him).
-No app code here. **The look changes (E2, E4) need mockups and a dated change to `VISUAL_DIRECTION.md` before they are
+No app code here. The app's map (tabs, Items as home, search) was settled on 2026-12-11 ([below](#the-apps-map-decided-2026-12-11)).
+**The look changes (E2, E4, E5, E6, E7) need mockups and a dated change to `VISUAL_DIRECTION.md` before they are
 built** (CLAUDE.md D). E1 and E3 change no screen's look and can be built first.
 
 **Shared with the gifting plan** ([GIFTING_CAPTURE_PLAN](GIFTING_CAPTURE_PLAN.md), 2026-12-10):
@@ -50,11 +51,11 @@ The canvas's open choices, all answered. Each part below is written to them.
 | E2 | A subgroup's heading | **Smaller and indented**: 15 px, 14 px in, no hairline |
 | E2 | Hide Just added | **For the account**, on every device |
 | E2 | The sort "Newest first" | Renamed **"Recently added"**, beside "Got it: newest first" and "Got it: oldest first" |
-| E2 | The five-way switch at 375 px | Fine at five. What replaces it at six (with When) is **the map session's call** |
+| E2 | The five-way switch at 375 px | Fine at five. At six: **the View button** (map session, 2026-12-11) |
 | E4 | A place's page | Its own things as tiles, and **each place inside as a row** ("Box 3 · 14 things") |
 | E4 | Delete, "Leave them without a place" | The places inside **move up to the top** |
 | E4 | How deep places nest | **4 levels** (house › room › shelf › box) |
-| E5 | Six groupings on a phone | **The map session's call** |
+| E5 | Six groupings on a phone | **The View button's menu** (map session, 2026-12-11) |
 | E5 | The chart's settings | **Trimmed:** Count: Things · Spent; Split by: None · Bought / A gift · Category. Full price, Place and Person go to Later |
 | E5 | Two "Show"s on one screen | The chart's becomes **"Count"**; Items' Show filter (GC1) keeps its word |
 | E5 | Colours; months to years | As planned: green Bought, violet A gift, hatched "about"; bars turn to years past about 6 years |
@@ -63,32 +64,46 @@ The canvas's open choices, all answered. Each part below is written to them.
 | E6 | Back by | **No rush · In 2 weeks · In 1 month · Pick a date** |
 | E6 | Lend several at once; people by search | **Both as planned**, the From picker included |
 
-## First: the app's map (a Plan session of its own)
+## The app's map (decided 2026-12-11)
 
-Ethan, 2026-12-09, after the mockups: the app's organisation "needs to be rethought" before more lands on Items. **E1
-and E3 do not depend on it** (speed, and places in the database) and can be built now. **E2, E4, E5 and E6 wait** for
-the map session, which may move where their screens live.
+Settled in the map session (Ethan, 2026-12-11, in chat; [record](../progress/plan-app-map.md)). He picked **map A** of
+three on the design canvas "Provenance: the app's map" (A: four tabs; B: Items · Shelves · Wanted; C: five tabs with a
+People tab). Already answered on 2026-12-09: Items is home, on **All**; places, people, occasions and the timeline stay
+views inside Items, each heading opening its page.
 
-Answered so far:
-- **Items is the page the app opens to** (today it is Collections), on its **All** view.
-- **One search for everything:** a search on every page finds your things first, then releases in the shared catalog
-  ("In the catalog", with "I have it" and "Want it").
-- **Places, people, occasions and the timeline stay views inside Items** (the grouping switch), each heading opening
-  its page.
+- **The tabs: Items · Collections · Sets · Wanted**, in that order, in the phone's tab bar and the laptop rail. Items
+  is home: the app opens on it and the wordmark goes to it. **Wanted joins when GC3 builds it**; until then the bar is
+  Items · Collections · Sets (Items first from E2). Four tabs are 94 px each at 375 px. **Wanted's icon** is drawn in the
+  next mockup session (a ribbon bookmark was drawn; Ethan left it open).
+- **One search:** a **search button** in the phone's top bar on every signed-in page (between the wordmark and the
+  account initial), and a **search field at the top of the laptop rail**. Both open the **Search page** (`/search`):
+  **Your things** first (tiles), then **In the catalog** (a row per shared release, with **I have it**, the add form
+  prefilled, and **Want it**, to Wanted · For me). Each list keeps its own scoped search ("Search Books", "Search sets").
+- **Items' top**, top to bottom: title and lede; **one notice line** (Review and lending together: "2 photos to review
+  · 1 overdue", each part a link, hidden when neither has anything; GC8's "Waiting for you" joins it); the list top
+  (search, the **View button**, the filter button); the quiet line; then **Just added as a foldable group** (its
+  three-photo peek when folded, kept per grouping on the device like any group; the account's Hide Just added switch
+  still hides it); then the groups.
+- **The View button** replaces the grouping switch: a 44 px button in the list top, between the search and the filter
+  button, saying the view ("Category ▾"). It opens a menu of **All · Category · Occasion · Person · Place · When**, each
+  row with a hint ("Books › Manga, folding inside"): a sheet on a phone, a menu under the button on a laptop. Picking
+  closes it. It has room for a seventh. `Segmented` stays for two to four choices elsewhere (a collection's Show,
+  Wanted's For me · For others).
+- **Wanted holds wants and gift ideas:** **For me** (your wishlist, lists for occasions, a set's missing pieces folded,
+  then everything wanted; GC3) and **For others** (gift ideas by occasion, then person, "Mom · 2 of 3 bought"; GC2's
+  one Gifts list). A `Segmented` at the top; the + follows it (**Add a want**, **New gift idea**). Price tracking, when
+  it comes, is a line on a want; each source's terms are checked first (Later).
+- **Lent out is a page under Items** (`/lent`; Items stays lit in the bar, and it has no +). Reached from the notice
+  line, the Place grouping's **Lent out** group, a person's page and the item page's loan card. **Borrowed** (things
+  lent to you, Later) becomes its second section once accounts can share.
+- **People and occasions** stay pages reached from Items' groupings (and Wanted · For others). No People tab: the bar
+  keeps its fifth slot free, which map C showed as a People tab for when accounts connect (GC6). Later, if that grows.
 
-Open, for that session:
-- **The tabs.** Today Collections · Items · Sets. Coming: a wishlist (wanted releases, a set's missing pieces), the
-  catalog search, price tracking. Options raised: Items · Collections · Sets · Wishlist; Items · Collections · Wanted
-  (sets inside Wanted); Items · Shelves (collections and sets) · Wanted.
-- **Is Items too busy?** Planned for its top: title, Review line, due-back line, search, Just added, a six-way switch,
-  the quiet line. Ethan asks whether **lending gets its own page**: what you have lent out and (with joint accounts)
-  what you are borrowing, "with a bunch of info", instead of a line and a Place group on Items.
-- **Price tracking** for wishlist releases, on stores the user picks: only from sources whose terms allow it (no
-  scraping a site that forbids it; APIs may need an agreement or cost money). Check each first.
-- Phone and laptop: the tab bar, the laptop rail, the search's place in the top bar.
-- **Items' views switch at six** (with E5's When): chips that scroll sideways, a menu button, or fewer views (Ethan,
-  2026-12-11, left to this session).
-- **Where Lent out lives:** a page reached from Items' due-back line, or a place of its own beside borrowing (above).
+Not picked: **B** (Collections and Sets behind one Shelves tab: Sets a tap further, a new word) and **C** (five tabs:
+a full bar, and due-back leaving Items for People).
+
+The look is in `VISUAL_DIRECTION.md`, "Changed 2026-12-11, the app's map" (Ethan's yes, 2026-12-12). What moves in
+each part is written in E2, E4, E5, E6 below and in the gifting plan's GC0.
 
 ## E1: every item at once, and thumbnails (no look change)
 
@@ -125,12 +140,17 @@ Done when: Books shows all 6 on the first draw; a second visit to Items download
   when the parent opens. Things filed on the parent itself are loose tiles **below** the subgroups. The parent's count
   is everything under it; its three-photo peek takes from everything under it. Fold all / Open all work on both
   levels. Folds are kept per grouping on the device, as today (§6.3).
-- **All**: the **first** grouping, on the left of the switch, and the one Items opens on (Ethan, 2026-12-09). No
+- **All**: the **first** view in the View menu, and the one Items opens on (Ethan, 2026-12-09). No
   headings: every thing as tiles, newest added first. Just added stays above it.
 - **Loose tiles** have a caption above them, "In Books itself · 3", so they don't read as the last subgroup's.
   **Subgroup headings** are smaller and indented: 15 px, 14 px in, no hairline (picks, 2026-12-11).
-- **The switch** becomes All · Category · Occasion · Person · Place (Place arrives with E4; until then, four). Five
-  fit at 375 px (about 67 px a segment). What replaces it at six, when E5 adds When, is the map session's call.
+- **The View button** ([the map](#the-apps-map-decided-2026-12-11)) replaces the switch: "Category ▾" in the list
+  top, between the search and the filter button, opening a menu of All · Category · Occasion · Person (Place arrives
+  with E4, When with E5). A sheet on a phone, a menu under the button on a laptop; 44 px (audit #9).
+- **From the map** (2026-12-11), also in E2: **Items is home** (the app opens on it, the wordmark goes to it) and comes
+  **first** in the tab bar and rail (Items · Collections · Sets); the Review line becomes **the notice line** (Review
+  now, lending from E6); **Just added is a foldable group** (folded: the three-photo peek; kept per grouping on the
+  device). The search button in the top bar and the rail's search field come with E7.
 - **Hide Just added:** a switch in the account sheet, **kept for the account** (every device). Stored with the
   account, not in the browser; the build picks where (auth user metadata needs no migration).
 - **Sort by date** (Ethan, 2026-12-09), in Items' Filter and sort sheet (§6.1): **Recently added** (`created_at`,
@@ -145,7 +165,8 @@ Done when: Books shows all 6 on the first draw; a second visit to Items download
 
 Mockups (artifacts) first: the nested Books heading open and folded at phone and laptop widths; a subgroup inside;
 loose tiles below; the five-way switch at 375 px; the account sheet switch. Drawn at 390 px and picked (2026-12-11);
-**still to draw:** the laptop width and the Filter and sort sheet (Show above Sort, the three sorts).
+**still to draw:** the laptop width, the Filter and sort sheet (Show above Sort, the three sorts), the View button and
+its menu, the notice line and Just added folded (drawn on the map canvas at 390 px; redrawn to the spec).
 
 ## E3: places in the database (no look change)
 
@@ -171,7 +192,7 @@ and the batch place through confirm.
 
 ## E4: places on screen (a look change)
 
-**Model: Sonnet** after the mockups. Branch `e4-places-ui`. Needs E3, and E2 for the switch.
+**Model: Sonnet** after the mockups. Branch `e4-places-ui`. Needs E3, and E2 for the View button.
 
 - **The place picker** (Edit, the add form, a review card, the Add sheet's batch line, Move to…): a search, **Recently
   used** (up to 5), **All places** browsed one level at a time, **Not placed**, and **New place** (inside the place
@@ -179,7 +200,7 @@ and the batch place through confirm.
 - **The item page:** a row in Details, as From is: the pin icon, "Kept in", "Home › Basement › Box 3" (each part opens
   that place) and **Move to…**; "Not placed" with **Choose a place** when it has none. Places nest at most 4 levels.
 - **Once per batch:** on the Add items sheet, "Put them in: Box 3" (optional), carried to each card.
-- **The Place grouping** in Items: top places as headings, the places inside as foldable groups (as nested Category),
+- **The Place grouping** in Items (**Place** in the View menu): top places as headings, the places inside as foldable groups (as nested Category),
   loose things in a place below its inner places, "Not placed" last.
 - **A place's page** (`/places/<id>`, as an occasion's): eyebrow "Place", the path, the name, "3 places inside · 41
   things", then the places inside as **rows** ("Box 3 · 14 things", each opening its page) and its own things as
@@ -200,7 +221,7 @@ to draw:** the laptop width.
 ## E5: the timeline, a When grouping (a look change)
 
 **Model: Sonnet** after the mockups (the chart's maths is plain counting). Branch `e5-timeline`. Needs E1 (every item
-in the list, with its occasion's date) and E2 (nested groups, the switch).
+in the list, with its occasion's date) and E2 (nested groups, the View button).
 
 Ethan's answers (2026-12-09): a **When** grouping in Items, not a page of its own; the bars can count things, split
 bought and gifts, money spent, and by category ("and anything else you can think of"); a date that is only "about"
@@ -209,8 +230,7 @@ counts in its month in a lighter, hatched tone; things with no date are a "No da
 **Words** (2026-12-10): the split was "Bought or given"; it is **Bought / A gift**, its two series **Bought** and **A
 gift**, since **Given** means given away (GC1).
 
-- **The switch** becomes All · Category · Occasion · Person · Place · When. Six don't fit as equal segments at 375
-  px; whether chips that scroll sideways or a menu button replace it is **the map session's call** (2026-12-11).
+- **When** is the sixth row of the View menu (the map, 2026-12-11): "The chart, then years and months".
 - **The chart** at the top of When: one bar per month (per year when the span passes about six years, or a Months ·
   Years switch), on one axis. **Count:** Things · Spent. **Split by:** None · Bought / A gift · Category (the top
   categories, past seven folded into Other). Trimmed on 2026-12-11: Full price and splits by Place and Person go to
@@ -234,7 +254,7 @@ gift**, since **Given** means given away (GC1).
 
 Mockups: the When grouping at 390 px with the chart split Bought / A gift, a tapped bar, the hatched "about" months,
 the No date link, and the six-way switch. Picked (2026-12-11); **still to redraw:** Count in place of Show, the
-trimmed settings, the switch once the map session decides it, and the laptop width.
+trimmed settings, When in the View menu, and the laptop width.
 
 ## E6: lending (a migration and a look change)
 
@@ -263,11 +283,13 @@ page** (its loan history). Phone notifications and "lent to me" are Later (below
 - **The item page:** above "Kept in", a card in the accent tint, "Lent to Sam since Dec 2 · back by Jan 5" (overdue in `warn`, with the
   icon and the word "Overdue", never colour alone) and **Mark returned** (a sheet: returned on, today; a note). Below
   the details, **Lending history**: each loan, person, from and to.
-- **Items:** a line like the Review line, "2 things are due back" (or "1 overdue"), when any are due within 7 days or
-  overdue; it opens the Lent out page. The Place grouping gets a **Lent out** group (with who has each, in the meta
+- **Items:** lending joins **the notice line** (the map, 2026-12-11): "2 photos to review · 2 due back" (or "1
+  overdue", in `warn` with the icon), when any are due within 7 days or overdue; its part opens the Lent out page. The Place grouping gets a **Lent out** group (with who has each, in the meta
   line), after the places and before Not placed.
-- **The Lent out page** (`/lent`): "Out now" grouped by person (each thing, since when, back by), then **History**
-  (past loans, newest first).
+- **The Lent out page** (`/lent`), a page under Items (Items stays lit in the bar; no +): "Out now" grouped by person
+  (each thing, since when, back by), then **History** (past loans, newest first). Reached from the notice line, the
+  Place grouping's Lent out group, a person's page and the item page's loan card. **Borrowed** joins it as a second
+  section when things lent to you come (Later).
 - **A person's page:** "Lent to ‹name› now" (overdue first) and "Borrowed before" (past loans).
 - **With GC1** ([its lending row](GIFTING_CAPTURE_PLAN.md#1-ownership-history-and-the-given-filter-gc1)): a given,
   sold or gone thing can't be lent (Lend… is not offered, and Select skips it); giving a lent thing to its borrower
@@ -275,7 +297,27 @@ page** (its loan history). Phone notifications and "lent to me" are Later (below
   in its history and on the Lent out page.
 
 Mockups: the Lend sheet, the item page's loan card and history, the Items line, and the Lent out page. Picked
-(2026-12-11). Where the Lent out page lives (a page reached from Items, or more) is the map session's call.
+(2026-12-11). Where the Lent out page lives: a page under Items (the map, 2026-12-11).
+
+## E7: one search (a look change; from the map, 2026-12-11)
+
+**Model: Sonnet** after the mockups; `/code-review high` (it reads the shared catalog). Branch `e7-search`. Needs E1
+(every item loaded, so your things are searched in full) and E2 (Items first).
+
+- **Where:** a **search button** in the phone's top bar on every signed-in page (`aria-label` "Search everything"),
+  and a **search field at the top of the laptop rail**. Both open the **Search page** (`/search`), the cursor in its
+  field. Each list keeps its own scoped search.
+- **Your things** first, as tiles (a sideways row past 8, "See all N" opening Items with the search filled in): name,
+  release title, category, and with E4 a place on the path.
+- **In the catalog:** shared releases that match, a row each (58 px thumbnail, title, kind and edition), with **I have
+  it** (the add form, prefilled with the release) and, once GC3 is built, **Want it** (to Wanted · For me). **Catalog
+  facts only**, never `created_by` or anything private (as the shared page). A new read endpoint over `releases` (and
+  their works), paged; the scoring is the build's to pick and test (trigram on titles is a start). Not TMDB or Open
+  Library: `/catalog/search` stays for intake.
+- **Given, sold and gone things** (GC1): Your things follows Items' **Show** filter (Have at first).
+- The 36 px row buttons get a 44 px hit area (audit #9).
+
+Mockups: the Search page at 390 and 1280 px (drawn at 390 on the map canvas), the bar's button and the rail's field.
 
 ## Built from what the app already has (checked 2026-12-09)
 
@@ -285,11 +327,12 @@ The mockups were checked against today's components; every part builds from thes
   `ConfirmSheet` (the action first, Cancel under it with the focus, no close button), its choices in the slot.
 - **Chips** are `Chip.vue` (44 px when tappable); **chosen people** are the From picker's giver chip (name and a 44 px
   Take out button). **Rows** are `ListRow`; **picking things** is `TickList`; **switches** are `Switch.vue`;
-  **two to five choices** are `Segmented`.
+  **two to four choices** are `Segmented`; **Items' views** are the View button's menu (the map).
 - **Group headings** are Items' `group-head` (§6.3) at every level; nesting indents at most two levels (14 px each),
   and a deeper group shows its path in the heading ("Box 3 › Shoebox"). Today's inline parent ("Movies & TV › Blu-ray")
   goes when Category nests.
-- **Lines at the top of Items** (due back) are `ReviewLine`'s shape, in the `after-stats` slot.
+- **The notice line** at the top of Items (Review and due back in one line) is `ReviewLine`'s shape, in the
+  `after-stats` slot.
 - **A place's page and the Lent out page** use `ListTop` (title, lede, search, quiet line), eyebrow section heads and
   foldable groups, as an occasion's or a person's page (`GroupingView`); a long history is folded at first, as "Sent ·
   N" is.
@@ -319,15 +362,17 @@ and fixes them in the same branch:
   native select), #6 ("Where from" vs "From"), #14 (leaving a sheet with work asks first), #16 (one empty state), #19
   (keyboard and screen reader, Select included), #20.
 - **E6:** #3 and #20 as E4, and the chip field for people.
-The audit's walk at 375 and 1280 px is still to do; the map session or E2's mockups do it first.
+The audit's walk at 375 and 1280 px was done in the map session (2026-12-11): all seven checks confirmed the findings;
+the numbers are in [the audit](CONSISTENCY_AUDIT.md#the-walk-done-2026-12-11).
 
 ## Order
 
-The map session first (or beside E1 and E3); it now also decides the switch at six views and where Lent out lives.
-Then one mockup session redraws E5 to the picks, adds the laptop widths and E2's Filter and sort sheet, and writes
-the dated changes into `VISUAL_DIRECTION.md`. Then:
-E1 → E2 mockups and spec change → E2 → E3 → E4 mockups and spec change → E4 → E5 → E6. E1 and E3 can be built while
-the mockups for E2, E4, E5 and E6 are being picked.
+The map was settled on 2026-12-11 ([above](#the-apps-map-decided-2026-12-11)). Next, one mockup session: E5 redrawn to
+the picks, the laptop widths, E2's Filter and sort sheet, the View button and menu, the notice line, Just added
+folded, E7's Search page, Wanted's icon, and the dated changes into `VISUAL_DIRECTION.md` (the map's is already in).
+Then:
+E1 → E2 mockups and spec change → E2 → E7 → E3 → E4 mockups and spec change → E4 → E5 → E6. E1 and E3 can be built while
+the mockups are being picked. The Wanted tab comes with the gifting plan's GC3.
 
 ## Later (from this plan)
 
@@ -338,3 +383,6 @@ the mockups for E2, E4, E5 and E6 are being picked.
   (things that live in two accounts), which is not designed yet (Ethan, 2026-12-09).
 - **Reminders on the phone** when a loan is due (a push notification or an email): the app has no notifications yet.
 - **More for the When chart** (trimmed from E5, 2026-12-11): Count by Full price; Split by Place and by Person.
+- **A People tab** (map C, 2026-12-11): people, occasions, thank-yous to send and Lent out in one tab, the bar's fifth
+  slot. Worth another look when accounts connect (GC6).
+- **Price tracking** on a want, from sources whose terms allow it (check each first; some need an agreement or cost).
