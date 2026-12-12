@@ -1,7 +1,8 @@
 ## Map: the app's map, settled (done)
 
 Branch `plan-app-map`, from main at fdd852b. Plan session (no app code). Edits `docs/BATCH_E_PLAN.md`,
-`docs/GIFTING_CAPTURE_PLAN.md`, `docs/CONSISTENCY_AUDIT.md`, `PROGRESS.md` and `PROJECT_LOG.md`. Migration: none.
+`docs/GIFTING_CAPTURE_PLAN.md`, `docs/CONSISTENCY_AUDIT.md`, `docs/VISUAL_DIRECTION.md` (on Ethan's yes), `PROGRESS.md`
+and `PROJECT_LOG.md`. Migration: none.
 Intake prompt: unchanged. Mockups: a private design canvas, "Provenance: the app's map" (8 boards), owned by Ethan.
 
 ### What was decided
@@ -35,8 +36,8 @@ line) over "Just added on All only".
   GC3). "Waiting for you" joins the notice line, Want it comes from E7's Search page, and GC0 gains screen 9, the
   Wanted tab. Answer 13 is filled in.
 - `CONSISTENCY_AUDIT.md`: the walk's results replace "The walk still to do".
-- `PROGRESS.md`: the batch E entry under Later, the audit line under Next, and "Still for Ethan to decide" (the spec
-  change below).
+- `PROGRESS.md`: the batch E entry under Later, the audit line under Next, and the map under "Still for Ethan to
+  decide" (its decided list).
 
 ### What moves, part by part
 
@@ -51,9 +52,9 @@ line) over "Just added on All only".
 - **GC0:** draws the Wanted tab (For me, For others, both +, empty states) at both widths. Gifts and the wishlist
   need no tab of their own, and "Waiting for you" is drawn in the notice line.
 
-### Proposed change to `VISUAL_DIRECTION.md` (not written: waits for Ethan's yes)
+### The change to `VISUAL_DIRECTION.md` (written 2026-12-12, on Ethan's yes)
 
-A dated table in §1, after V4c's:
+Proposed first, then written on Ethan's yes in a second commit on this branch. A dated table in §1, after V4c's:
 
 > **Changed 2026-12-11, the app's map** (Ethan's picks in the map session, map A on the private canvas "Provenance:
 > the app's map"; [plan](BATCH_E_PLAN.md#the-apps-map-decided-2026-12-11)). **No token changes.**
@@ -80,7 +81,9 @@ And the sections that follow from it:
 - **§6.3:** Just added is a foldable group on Items, like the others (its peek when folded).
 - **§7:** Collections loses "the home tab". Items: the Review line becomes the notice line, and Just added folds. New
   entries for **Search** (/search), **Wanted** (For me · For others) and **Lent out** (/lent), from the map canvas.
-- **§4:** Wanted's tab icon, once drawn.
+- **§4:** Wanted's tab icon, once drawn (a note says it is still to draw).
+- As written, also: the floating + is on Wanted and never on Search or Lent out (§5.1); a page opened from a tab's page
+  keeps that tab lit (§5.1); the rail's labelled button for Wanted follows its switch (§5.2).
 
 ### Decided here (tell me if you want it the other way)
 
@@ -113,14 +116,12 @@ and its things are still in the local database (a `db reset` clears them).
 ### Not checked, and not done
 
 - The canvas wasn't viewed rendered, and light mode wasn't drawn.
-- `VISUAL_DIRECTION.md` is not changed: the proposal above waits for Ethan's yes.
 - The walk didn't cover a real phone, a screen reader, 2,000 things, or dark-scheme contrast measured on screen.
 
 ### For Ethan to check
 
 1. The canvas "Provenance: the app's map": the Settled board and map A match what you picked.
 2. `BATCH_E_PLAN.md`, "The app's map (decided 2026-12-11)" and the new E7, reads as you meant it.
-3. The proposed `VISUAL_DIRECTION.md` change above: say yes and it goes into the spec (this branch, or the mockup
-   session's).
+3. `VISUAL_DIRECTION.md`, "Changed 2026-12-11, the app's map" and the new §7 entries (Search, Wanted, Lent out).
 
 **Model:** Opus 5.5. **Hours:** 0.75 (Dec 11 00:24 to 00:31 MST, then 23:41 to about 00:05, from session timestamps, the pause of over 15 minutes between them removed; about 31 minutes, rounded up). **OpenAI spend:** $0.

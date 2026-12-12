@@ -102,8 +102,8 @@ views inside Items, each heading opening its page.
 Not picked: **B** (Collections and Sets behind one Shelves tab: Sets a tap further, a new word) and **C** (five tabs:
 a full bar, and due-back leaving Items for People).
 
-The look changes go into `VISUAL_DIRECTION.md` as a dated change once Ethan says yes (proposed in the record). What
-moves in each part is written in E2, E4, E5, E6 below and in the gifting plan's GC0.
+The look is in `VISUAL_DIRECTION.md`, "Changed 2026-12-11, the app's map" (Ethan's yes, 2026-12-12). What moves in
+each part is written in E2, E4, E5, E6 below and in the gifting plan's GC0.
 
 ## E1: every item at once, and thumbnails (no look change)
 
@@ -369,8 +369,8 @@ the numbers are in [the audit](CONSISTENCY_AUDIT.md#the-walk-done-2026-12-11).
 
 The map was settled on 2026-12-11 ([above](#the-apps-map-decided-2026-12-11)). Next, one mockup session: E5 redrawn to
 the picks, the laptop widths, E2's Filter and sort sheet, the View button and menu, the notice line, Just added
-folded, E7's Search page, Wanted's icon, and the dated changes into `VISUAL_DIRECTION.md` (the map's, once Ethan says
-yes). Then:
+folded, E7's Search page, Wanted's icon, and the dated changes into `VISUAL_DIRECTION.md` (the map's is already in).
+Then:
 E1 → E2 mockups and spec change → E2 → E7 → E3 → E4 mockups and spec change → E4 → E5 → E6. E1 and E3 can be built while
 the mockups are being picked. The Wanted tab comes with the gifting plan's GC3.
 

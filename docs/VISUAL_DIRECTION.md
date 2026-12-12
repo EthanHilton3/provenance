@@ -69,6 +69,20 @@ a Lightbox idea were tried and dropped; E is today's spec plus these. **No token
 | Small pictures of a thing | **The cutout too:** wherever a thing shows small (a folded group's peek, a thank-you row, the tick list, a set's piece picker) its thumbnail shows what its tile does: the cutout, framed, over its tint (§6.4, Thumbnails) |
 | Photo strips | **Stay photos:** the item page's and Edit's thumbnails are of each photo as taken; a review's photos waiting to be read are photos too |
 
+**Changed 2026-12-11, the app's map** (Ethan's picks in the map session: map A of three on the private canvas
+"Provenance: the app's map"; [plan](BATCH_E_PLAN.md#the-apps-map-decided-2026-12-11), [record](../progress/plan-app-map.md)).
+**No token changes.** Built in batch E's E2 and E7 and the gifting plan's GC3.
+
+| Question | Decision |
+|---|---|
+| Tabs | **Items · Collections · Sets · Wanted**, home is **Items** (on All). Wanted joins with GC3; until then three. This replaces "Collections · Items · Sets, home is Collections" above |
+| The wordmark | Goes to **Items** |
+| Search | A **search button** in the phone's top bar and a **search field** at the top of the laptop rail open one **Search page**: your things, then In the catalog (I have it, Want it). Lists keep their own search (§5, §7 Search) |
+| Items' views | A **View button** ("Category ▾", 44 px) in the list top opens a menu of All · Category · Occasion · Person · Place · When. This replaces the Segmented switch on Items (§6.1) |
+| Items' top | **One notice line** for Review, due back and "Waiting for you"; **Just added is a foldable group** (§6.3, §7 Items) |
+| Wanted | **For me · For others** (Segmented): wants and lists for occasions, then gift ideas (§7 Wanted). Its icon is drawn in the next mockup session (§4) |
+| Lent out | **A page under Items** (no +; Items stays lit), reached from the notice line, the Place grouping, a person's page and the loan card (§7 Lent out) |
+
 ## 2. Tokens
 
 ### 2.1 Colour: Ledger
@@ -161,6 +175,9 @@ the badged cabinet.
 
 **The floating +** is a plain plus (`M12 6v12M6 12h12`, stroke 2.2, 28 px) in `on-accent` on the accent rounded square.
 
+**Wanted** (changed 2026-12-11) gets a tab icon in the same recipe, drawn in the next mockup session (a ribbon
+bookmark was tried on the map canvas, not picked).
+
 Other icons (search, filter, back, more, camera, photos, barcode, pencil) are plain 24-grid line icons at 1.8, as
 Continuity's `Icon.vue`. **Tag** (a price tag) marks the price rows; **gift** (a wrapped box) marks "From" and the
 thank-you row (2026-12-03). **Group** (two figures, G1 2026-12-04) marks a group of people:
@@ -171,14 +188,17 @@ thank-you row (2026-12-03). **Group** (two figures, G1 2026-12-04) marks a group
 ### 5.1 Phone (under 1024 px)
 
 - **App bar**, on every signed-in page, as Continuity's `AppHeader.vue`: 52 px plus the top safe area, fixed, `ground`
-  at 90% with a blur, a `line` hairline under it. Left: the wordmark (a tap goes to Collections). Right: the account
-  initial (opens the Account sheet). Middle: the page's name, which **fades in (150 ms) once the page's big title has
+  at 90% with a blur, a `line` hairline under it. Left: the wordmark (a tap goes to **Items**; changed 2026-12-11).
+  Right: the **search button** (44 px, the search icon, `aria-label` "Search everything", opening the Search page;
+  added 2026-12-11), then the account initial (opens the Account sheet). Middle: the page's name, which **fades in (150 ms) once the page's big title has
   scrolled under the bar**; `aria-hidden`, since the page heading already names it.
-- **Tab bar**, as Continuity's `BottomNav.vue`: three equal tabs, Collections · Items · Sets, 56 px plus the bottom
-  safe area, the 150 ms bounce on tap.
+- **Tab bar**, as Continuity's `BottomNav.vue`: equal tabs, **Items · Collections · Sets · Wanted** (changed 2026-12-11;
+  three until GC3 adds Wanted), 56 px plus the bottom safe area, the 150 ms bounce on tap. A page opened from a tab's
+  page keeps that tab lit (Lent out keeps Items).
 - **Back row**, on pages opened from a list (a collection, a set, an item): 44 px under the bar. Left: "‹ Parent name"
   (back to where you came from). Right: the page's buttons (Edit on an item, then More ⋯).
-- **Floating +**, on Collections, Items, Sets and inside a collection; never on a set's page or an item page. Bottom
+- **Floating +**, on Collections, Items, Sets, Wanted and inside a collection; never on a set's page, an item page,
+  Search or Lent out. Bottom
   right, 18 px in, 16 px above the tab bar; accent, a soft shadow (`0 10px 24px rgb(0 0 0 / .35)`). It **slides away
   (200 ms) while you scroll down and comes back when you scroll up or stop**. Under reduced motion it stays put. Its
   `aria-label` names what it does ("New collection", "Add items", "New set", "Add to this collection").
@@ -188,11 +208,13 @@ thank-you row (2026-12-03). **Group** (two figures, G1 2026-12-04) marks a group
 
 ### 5.2 Laptop (1024 px and up)
 
-- **Rail** (Continuity's `SideRail.vue`, 248 px, `side`): the wordmark, the three pages with the same icons, then the
+- **Rail** (Continuity's `SideRail.vue`, 248 px, `side`): the wordmark, the **search field** ("Search everything",
+  44 px, opening the Search page; added 2026-12-11), the pages with the same icons in the tab bar's order, then the
   **review notice** when photos are waiting ("2 photos waiting for you", a dot, "Review them"; opens Review), and the
   account at the foot. No sets or other lists in the rail.
 - **No floating +.** A labelled primary button beside each page's title: **New collection** (Collections), **Add** with a
-  chevron that opens the same menu (inside a collection), **Add items** (Items), **New set** (Sets).
+  chevron that opens the same menu (inside a collection), **Add items** (Items), **New set** (Sets), **Add a want** or
+  **New gift idea** (Wanted, following its switch).
 - Back is a "‹ Parent name" link above the title.
 - Sheets become centred dialogs (Continuity's rule), except **Edit**, which opens as a 480 px panel at the right edge
   **with the page behind it dimmed and blurred** like any sheet (2026-12-03), and **Filter**, which opens as a panel
@@ -211,7 +233,11 @@ Every list page (Collections, a collection, Items, Sets, a set) starts the same 
 3. **One quiet line** (13 px, `muted`, the current choice in `text` 600): "Sorted by recently changed", "Sorted by newest
    first · Fold all", "In progress · sorted by closest to done", "In number order".
 
-Items adds its **Category · Occasion · Person** switch (Segmented) between 2 and 3.
+Items adds its **View button** in row 2, between the search field and the filter button (changed 2026-12-11; it was
+the Category · Occasion · Person switch): 44 px, `chip`, radius 14, the view's name (15 px 600) and a down chevron. It
+opens a menu of **All · Category · Occasion · Person · Place · When** (Place with E4, When with E5), each a 56 px row
+with a one-line hint in `muted` and a tick on the current one: a sheet on a phone, a menu under the button on a
+laptop. Picking closes it.
 
 The filter button opens a **Filter and sort** sheet (Reset left, "Show N …" at the bottom). Its contents per page are
 in §7.
@@ -249,7 +275,8 @@ turns 90° when open (150 ms), the name (17 px 600) and the count (13 px `muted`
 Under an open heading, the group's things are tiles in the tile grid (§6.2); the heading sits on the page with a hairline
 under it (V4c, as a collection's Everything inside). **Fold all** and **Open all** are two buttons in the quiet line
 (changed 2026-12-04; it was one word that flipped). The folded set is kept
-per grouping on the device.
+per grouping on the device. **Just added** on Items is one of these groups (changed 2026-12-11), above the others:
+folded, its peek; open, its sideways row.
 
 ### 6.4 Cutouts and framing (added 2026-12-09, V4)
 
@@ -291,7 +318,7 @@ thumbnails, a review's photos).
 
 Built from the parts above; the phone board's numbers in brackets.
 
-### Collections, the home tab [1, 2, 6]
+### Collections [1, 2, 6]
 
 - Title "Collections", lede "N collections" (top level only). List top; sort: recently changed (default), name, most
   things.
@@ -335,13 +362,15 @@ Built from the parts above; the phone board's numbers in brackets.
 ### Items [7, 8]
 
 - Title "Items", lede "N things · M limited editions".
-- The **Review line** when photos are waiting: a 44 px row on `accent` at 16% over `card`, a dot, "2 photos waiting for
-  you", "Review" (underlined). It opens Review (today's intake page).
-- **Just added** (V4, 2026-12-09), under the search and above the Category · Occasion · Person switch: a heading (17 px
-  600) and one sideways row of the 8 newest things as tiles (128 px wide on a phone, 176 on a laptop, gaps 10 and 16,
+- **The notice line** (changed 2026-12-11; it was the Review line): a 44 px row on `accent` at 16% over `card`, a dot,
+  then each thing that asks something of you, as links separated by " · ": "2 photos to review" (opens Review), "2
+  due back" or "1 overdue" (`warn`, with the icon; opens Lent out; from E6), "1 waiting for you" (GC6, GC8). Hidden when
+  none has anything.
+- **Just added** (V4, 2026-12-09), under the quiet line and above the groups, **a foldable group** (§6.3; changed
+  2026-12-11): its heading (17 px 600) and, open, one sideways row of the 8 newest things as tiles (128 px wide on a phone, 176 on a laptop, gaps 10 and 16,
   snapping), the meta line saying when ("Today", "Yesterday", "Dec 3"). Hidden while searching or filtering, and when
   there is nothing.
-- List top with the Category · Occasion · Person switch and foldable groups (§6.3). **Changed 2026-12-09 (V4c):** each
+- List top with the **View button** (§6.1; changed 2026-12-11) and foldable groups (§6.3). **Changed 2026-12-09 (V4c):** each
   group's things are **tiles** (§6.2) in the tile grid, not rows; the meta line is the category (left out when grouped by
   category), the condition and "Sealed". A cutout shows on the tile and in the folded peek (§6.4). An occasion's or a person's page is
   as decided on Dec 2 (its items, rename, merge, delete, thank-yous to send).
@@ -376,6 +405,33 @@ Built from the parts above; the phone board's numbers in brackets.
   small button with the camera icon) and the line "The AI reads the card again from every photo (up to 4; N more fit).
   Changes you made on this card are replaced; photos you added stay." The card then shows as being read until the new
   card is ready.
+
+### Search (added 2026-12-11, the map)
+
+- `/search`, from the top bar's search button or the rail's field, the cursor in its field ("Search everything"); on
+  a phone the field sits in the top bar with Back.
+- **Your things** first: a heading with the count, then tiles (128 px wide on a phone, a sideways row; "See all N"
+  opens Items with the search filled in).
+- **In the catalog:** a row per shared release (58 px thumbnail, title, kind and edition) with **I have it** (the add
+  form, prefilled) and **Want it** (to Wanted · For me; from GC3). Catalog facts only. Row buttons have a 44 px hit area.
+- Built in E7 ([plan](BATCH_E_PLAN.md#e7-one-search-a-look-change-from-the-map-2026-12-11)).
+
+### Wanted (added 2026-12-11, the map; built with GC2 and GC3)
+
+- Title "Wanted", lede ("14 wants · 2 lists"), then **For me · For others** (Segmented, 44 px), then the list top.
+- **For me:** lists for occasions as rows ("Birthday 2027 · 6 wants · shared with 3 people"), **Missing from your
+  sets** as a folded group (its peek drawn as missing tiles), then **Everything wanted** as tiles.
+- **For others:** gift ideas grouped by occasion, then a row per person ("Mom · 2 of 3 bought"), "No occasion" last.
+- The + follows the switch: **Add a want**, **New gift idea**. What each screen holds is the
+  [gifting plan's](GIFTING_CAPTURE_PLAN.md); GC0 draws it at both widths.
+
+### Lent out (added 2026-12-11, the map; built in E6)
+
+- `/lent`, a page under Items (back row "‹ Items"; Items stays lit; no +). Reached from the notice line, the Place
+  grouping's Lent out group, a person's page and the item page's loan card.
+- Title "Lent out", lede ("3 things out · 1 overdue"), **Out now** grouped by person (a row per thing: since when, back
+  by; overdue in `warn` with the icon and the word), then **History** (folded). **Borrowed** joins as a second section
+  when things lent to you come (Later).
 
 ### Sets [10, 11, 12, 13]
 

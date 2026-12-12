@@ -464,11 +464,6 @@ Known rough edges:
 
 ## Still for Ethan to decide
 
-- **The app's map into `VISUAL_DIRECTION.md`** (2026-12-11): the dated change proposed in the
-  [map record](progress/plan-app-map.md#proposed-change-to-visual_directionmd-not-written-waits-for-ethans-yes) (tabs
-  Items · Collections · Sets · Wanted with Items home, the search button and rail field, the View button, the notice
-  line, Just added folding). Written once Ethan says yes.
-
 - Still open from batch run B2: where "Most exact, if it has one." sits on Items' Scan a barcode card (a third line, as
   built, or in place of its second line); Ethan decides in the manual check.
 
@@ -482,6 +477,9 @@ Answered 2026-12-04 ([record](progress/b2-answers.md)): a box with no list from 
 says a photo of the back ticks them; no collection hides the single films (kept); a card takes 15 added photos; a
 photo's barcode hit waits for **Use it**; full price is USD only; a shared full price stays fill-once for now; no IGDB
 credit yet; a signed-out private page goes to log-in and back (kept).
+
+Decided 2026-12-11 in the map session ([record](progress/plan-app-map.md)): tabs **Items · Collections · Sets ·
+Wanted**, home is Items; written into `VISUAL_DIRECTION.md` ("Changed 2026-12-11, the app's map") on Ethan's yes.
 
 Decided 2026-12-03 in V2 ([list](docs/sister-app/00-SYNTHESIS.md#decided-2026-12-03-in-v2)): the Showcase look in
 Ledger, the bell jar with a gem, tabs Collections · Items · Sets with a floating +, Edit as a sheet. These replace the
