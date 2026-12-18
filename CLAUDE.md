@@ -31,6 +31,14 @@ Read every session. Keep it short; details live in the docs it links to.
 - **Ethan merges PRs.** Merge only when Ethan asks in so many words for that PR.
 - Ports: Provenance uses **8001** (backend) and **5174** (frontend), so it can run beside Continuity (8000, 5173).
   Every default (code, examples, docs) uses Provenance's ports, never Continuity's.
+- **One editing session per folder at a time.** A second session that edits files gets its own worktree on its own
+  branch (`git worktree add ..\provenance-<name> -b <branch> origin/main`), or waits.
+- Before the first edit and before every commit, run `git status`. A changed file this session didn't change belongs
+  to another session: never stage it, and tell Ethan. If it's a file this session must edit, stop and ask.
+- Stage files by name, and in a shared file (PROGRESS.md, PROJECT_LOG.md, DESIGN.md, a plan) only this session's own
+  lines (a patch of its own hunks through `git apply --cached`; `git add -p` needs a keyboard). Never `git add -A`,
+  `git add .` or `git commit -a`.
+- Never amend, rebase or force-push a pushed commit; fix it with a new commit.
 
 ## C. Running things
 
